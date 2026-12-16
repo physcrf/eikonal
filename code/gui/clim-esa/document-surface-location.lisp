@@ -95,23 +95,76 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
   (+ (document-surface-base-content-origin-x pane)
      (if pane (document-surface-measure-offset pane) 0)))
 
-(defun document-surface-title-band (pane)
-  "PANE 顶部只读文档标题带的 (values TITLE STYLE ASCENT DESCENT HEIGHT)，没有给 NIL。
+(defun %wrap-title-lines (text measure wrap)
+  "贪心按空白把 TEXT 折成不超过 WRAP 的行，返回 ((行 . 宽) ...)。
 
-标题来自文档协议的 `DOCUMENT-DISPLAY-TITLE`（eikonal 文档读页头 `:title`）；它是
-投影层派生量，不产生文档节点、不参与编辑。高度 = 标题字形的 ascent+descent 再加
-半个 `BODY-PADDING` 作为与正文的间距。缓存键含文档、标题、字体样式键和这个间距
-token，所以换主题/换字体/改标题后会重新量。"
+  MEASURE 量字符串宽；WRAP 不是正数时不折。单词比 WRAP 还宽就让它独占一行。"
+  (let ((lines '())
+        (current '())
+        (current-width 0)
+        (wrap-p (and (realp wrap) (plusp wrap))))
+    (dolist (segment (loop with start = 0
+                           for newline = (position #\Newline text :start start)
+                           collect (subseq text start (or newline (length text)))
+                           while newline
+                           do (setf start (1+ newline))))
+      (setf current '() current-width 0)
+      (loop for s = 0 then (1+ j)
+            for j = (position-if (lambda (c)
+                                   (or (char= c #\Space) (char= c #\Tab)))
+                                 segment :start s)
+            for word = (subseq segment s (or j (length segment)))
+            when (plusp (length word))
+              do (let ((width (or (funcall measure word) 0))
+                       (space (if current (or (funcall measure " ") 0) 0)))
+                   (cond ((null current)
+                          (setf current (list word) current-width width))
+                         ((and wrap-p (<= (+ current-width space width) wrap))
+                          (push word current)
+                          (setf current-width (+ current-width space width)))
+                         (t
+                          (push (cons (format nil "~{~a~^ ~}" (nreverse current))
+                                      current-width)
+                                lines)
+                          (setf current (list word) current-width width))))
+            while j)
+      (when current
+        (push (cons (format nil "~{~a~^ ~}" (nreverse current)) current-width)
+              lines)))
+    (nreverse lines)))
+
+(defun document-surface-title-lines (pane style title wrap)
+  "把 TITLE 按 WRAP 折成 ((行 . 宽) ...)；量不出来给 NIL。
+
+  以前标题带只画一行，长标题冲出窗格被裁掉（用户 2026-12-16 报「标题没有换行」）。"
+  (when (and pane style (stringp title) (plusp (length title)))
+    (let ((measure (lambda (string)
+                     (with-noted-errors ()
+                       (eikonal.clim:stream-string-width pane string
+                                                         :text-style style)))))
+      (or (%wrap-title-lines title measure wrap)
+          (let ((width (funcall measure title)))
+            (list (cons title width)))))))
+
+(defun document-surface-title-band (pane)
+  "PANE 顶部只读文档标题带的 (values TITLE STYLE ASCENT DESCENT HEIGHT LINES STEP)。
+
+  标题来自文档协议的 `DOCUMENT-DISPLAY-TITLE`（eikonal 文档读页头 `:title`）；它是
+  投影层派生量，不产生文档节点、不参与编辑。LINES 是按版心宽折好的 ((行 . 宽) ...)，
+  HEIGHT = 各行加上标题字形的 ascent+descent 再加半个 `BODY-PADDING` 作为与正文的
+  间距。缓存键含文档、标题、字体样式键、折行宽和这个间距 token，所以换主题/换字体/
+  改标题/窗格变宽都会重新量。"
   (let* ((session (and pane (document-surface-session pane)))
          (document (and session (base:session-document session))))
     (when document
       (let ((title (with-noted-errors ()
                      (eikonal.document:document-display-title document))))
         (when (and (stringp title) (plusp (length title)))
-          (let* ((key (list document title
+          (let* ((wrap (with-noted-errors () (document-surface-wrap-width pane)))
+                 (key (list document title
                             (with-noted-errors ()
                               (document-surface-style-key pane session))
-                            (ui-body-padding))))
+                            (ui-body-padding) wrap)))
             (if (equal key (document-surface-title-band-key pane))
                 (values-list (document-surface-title-band-value pane))
                 (let* ((base (with-noted-errors ()
@@ -131,9 +184,14 @@ token，所以换主题/换字体/改标题后会重新量。"
                     (let ((fallback (max 1.0 (* 2 (ui-body-padding)))))
                       (setf ascent (round (* 0.75 fallback))
                             descent (round (* 0.25 fallback)))))
-                  (let* ((gap (max 0 (round (* 0.5 (ui-body-padding)))))
+                  (let* ((lines (document-surface-title-lines pane style title wrap))
+                         (line-count (max 1 (length lines)))
+                         (step (max 1 (round (* 1.2 (+ ascent descent)))))
+                         (gap (max 0 (round (* 0.5 (ui-body-padding)))))
                          (value (list title style ascent descent
-                                      (+ ascent descent gap))))
+                                      (+ (* (1- line-count) step)
+                                         ascent descent gap)
+                                      lines step)))
                     (setf (document-surface-title-band-key pane) key
                           (document-surface-title-band-value pane) value)
                     (values-list value))))))))))

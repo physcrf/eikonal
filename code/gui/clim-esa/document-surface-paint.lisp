@@ -4,6 +4,7 @@
 
 ;; Defined below with the paint trace; HANDLE-REPAINT (earlier in this file) records too.
 (declaim (ftype (function (t t t t &optional t t) t) record-paint-event))
+(declaim (ftype (function (t) t) eikonal.editor.base::redisplay-frame-overlays))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 绘制
@@ -320,6 +321,45 @@ FM1.5 起 preview 就是 session text-cursor 上的事务；这里只读事务�
 
 (declaim (ftype (function (t) t) eikonal.editor.surface:document-surface-inline-object-at-caret))
 
+(defun document-surface-adjacent-object-path (pane caret)
+  "光标紧挨着的行内对象及其文档路径；对象在光标处（对象节点），或紧挨在光标左侧。"
+  (let* ((session (document-surface-session pane))
+         (document (and session (base:session-document session))))
+    (when (and document caret)
+      (multiple-value-bind (node path)
+          (%caret-object-node-and-path document caret)
+        (when node
+          (values (doc:node-object node) path))))))
+
+(defun document-surface-adjacent-cover-object (pane)
+  "光标旁「文字型」行内对象本体（INLINE-OBJECT-CARET-COVER-P 为真），否则 NIL。
+
+引用角标本身就是文字：光标格用对象自己的盒（宽 + 抬升/字号高度），盖住整个 1,2
+（用户 2026-12-16）。公式/图片这类对象返回 NIL，旁边仍是 2px 细竖条。"
+  (when (and pane (document-surface-object-on-caret-line-p pane))
+    (let* ((session (document-surface-session pane))
+           (layout (document-surface-layout pane))
+           (caret (and session
+                       (base:view-state-caret (base:session-view-state session)))))
+      (when (and session layout caret
+                 ;; 对象右缘停靠位（:AFTER）上的光标在对象之后，不属于对象本身。
+                 (not (eq :after (document-surface-caret-affinity pane))))
+        (multiple-value-bind (object path)
+            (document-surface-adjacent-object-path pane caret)
+          (declare (ignore path))
+          (and object
+               (eikonal.typesetting.clim:inline-object-caret-cover-p object)
+               object))))))
+
+(defun document-surface-adjacent-object-cover-width (pane)
+  "光标旁「文字型」行内对象的盒宽；公式/图片这类对象返回 NIL。"
+  (let ((object (document-surface-adjacent-cover-object pane)))
+    (when object
+      (multiple-value-bind (x y width height)
+          (document-surface-object-layout-rect pane object)
+        (declare (ignore x y height))
+        (and width (max 2 width))))))
+
 (defun document-surface-resolve-caret (pane &key layout)
   "光标当前状态的唯一解析入口。
 
@@ -351,21 +391,41 @@ X 或 Y 算不出来时返回 NIL（空版面、没有 caret）。"
                 (document-surface-caret-cell layout index offset side caret prefix)
               ;; 用户 2026-12-15：光标默认就是英文半角字符宽度 —— 行内对象旁边也不再用
               ;; 2px 细竖条，统一落到 BLANK-CARET-WIDTH（半角字符宽，行高一半封顶）。
-              (let ((width
-                      (cond
-                        ;; FF360402 把这条删了，于是行内对象两侧的边界位落回
-                        ;; BLANK-CARET-WIDTH（半角字符宽），一个宽方块正好压在公式第一个字上
-                        ;; （用户 2026-12-15：t1>t2 左边粗光标遮住 t_1 的 t）。对象旁边
-                        ;; 回到细竖条；空处仍是半角字符宽。
-                        ((and (eikonal.editor.surface:document-surface-inline-object-adjacent-p
-                               pane)
-                              (document-surface-object-on-caret-line-p pane))
-                         2)
-                        ((and cell-width (plusp cell-width)) cell-width)
-                        (t (document-surface-blank-caret-width
-                            pane ascent descent)))))
+              (let* ((adjacent
+                       (eikonal.editor.surface:document-surface-inline-object-adjacent-p
+                        pane))
+                     ;; 引用角标这类「文字型」行内对象：光标格就是对象盒，盖住 1,2
+                     ;; （用户 2026-12-16：作者单位角标的光标盖不住）。公式/图片
+                     ;; 还是 2px 细竖条，不挡住公式本身。
+                     (cover-object (and adjacent
+                                        (eq (document-surface-caret-affinity pane) :cover)
+                                        (document-surface-adjacent-cover-object pane)))
+                     (width
+                       (cond
+                         ;; FF360402 把这条删了，于是行内对象两侧的边界位落回
+                         ;; BLANK-CARET-WIDTH（半角字符宽），一个宽方块正好压在公式第一个字上
+                         ;; （用户 2026-12-15：t1>t2 左边粗光标遮住 t_1 的 t）。对象旁边
+                         ;; 回到细竖条；空处仍是半角字符宽。
+                         ((and adjacent (document-surface-object-on-caret-line-p pane))
+                          (if cover-object
+                              (or (nth-value 2 (document-surface-object-layout-rect
+                                                pane cover-object))
+                                  2)
+                              2))
+                         ((and cell-width (plusp cell-width)) cell-width)
+                         (t (document-surface-blank-caret-width
+                             pane ascent descent)))))
+                ;; 抬高的文字型对象（作者单位角标）：光标块贴住角标本身（抬升 + 缩小
+                ;; 后的字号高度），不是整行高（用户 2026-12-16：盖住了但贴不住上标）。
+                (when cover-object
+                  (multiple-value-bind (rise up down)
+                      (eikonal.typesetting.clim:inline-object-caret-extent
+                       cover-object ascent descent :style style)
+                    (setf y (+ y (- ascent rise up))
+                          ascent up
+                          descent down)))
                 (values caret (and side :next) x y ascent descent width
-                        character style prefix)))))))))
+                        (and (not cover-object) character) style prefix)))))))))
 
 (defun document-surface-caret-metrics (pane &key layout)
   "光标这一格的统一度量：`(values X Y ASCENT DESCENT WIDTH CHARACTER STYLE)`。
@@ -380,8 +440,12 @@ S4 起绘制与 CARET-RECT 共用它；2026-12-11 再收一层：
 
 (defun document-surface-paint-caret
     (pane x top ascent descent width character style role
-     composition composition-caret)
+     composition composition-caret
+     &optional cover-object)
   "Draw the caret block/text or the IME preedit at (X, TOP).
+
+COVER-OBJECT 是光标压住的「文字型」行内对象（引用上标角标）：块画完后用反白墨色
+把对象文字重画一遍（用户 2026-12-16：光标是完全盖住上标而不是反白）。
 
 This is a decoration drawer: it draws only, never records output history and
 never reports the IME anchor (CLIM's decoration layer owns that)."
@@ -399,13 +463,25 @@ never reports the IME anchor (CLIM's decoration layer owns that)."
            (+ x width) (+ top (- height bottom-inset))
            :filled (not inactive)
            :ink (document-surface-caret-ink-for-role role))
-          (when (and active character)
-            (eikonal.clim:with-drawing-options
-                (pane :ink (document-surface-caret-text-ink)
-                      :text-style (or style
-                                      (with-noted-errors ()
-                                        (eikonal.clim:medium-text-style pane))))
-              (eikonal.clim:draw-text* pane (string character) x (+ top ascent))))))))
+          (cond
+            ((and active cover-object)
+             (let ((ink (document-surface-caret-text-ink))
+                   (eikonal.typesetting.clim:*inline-object-ink*
+                     (document-surface-caret-text-ink)))
+               (eikonal.clim:with-drawing-options
+                   (pane :ink ink
+                         :text-style (or style
+                                         (with-noted-errors ()
+                                           (eikonal.clim:medium-text-style pane))))
+                 (eikonal.typesetting.clim:draw-inline-object
+                  cover-object pane x (+ top ascent) ascent))))
+            ((and active character)
+             (eikonal.clim:with-drawing-options
+                 (pane :ink (document-surface-caret-text-ink)
+                       :text-style (or style
+                                       (with-noted-errors ()
+                                         (eikonal.clim:medium-text-style pane))))
+               (eikonal.clim:draw-text* pane (string character) x (+ top ascent)))))))))
 
 (defun document-surface-caret-decoration (pane layout draw-y)
   "The caret/preedit decoration for PANE, or NIL when it should not be drawn.
@@ -827,24 +903,24 @@ content alone would reuse stale pixels."
   DRAW-Y 是正文 layout y=0 的 pane y；标题带在它上面，所以顶边是
   `(- draw-y height)`。标题在正文版心内水平居中（用户 2026-12-15「标题居中」）；
   它随内容一起滚动：scroll 增大时自然移出视口。"
-  (multiple-value-bind (title style ascent descent height)
+  (multiple-value-bind (title style ascent descent height lines step)
       (document-surface-title-band pane)
+    (declare (ignore descent))
     (when (and title height)
       (let* ((origin-x (document-surface-content-origin-x pane))
              (wrap (eikonal.editor.surface:document-surface-wrap-width pane))
-             (text-width (with-noted-errors ()
-                           (eikonal.clim:stream-string-width
-                            pane title :text-style style)))
-             (x (if (and wrap text-width (< text-width wrap))
-                    (+ origin-x (round (/ (- wrap text-width) 2)))
-                    origin-x))
              (top (- draw-y height))
-             (baseline (+ top ascent))
+             (step (max 1 (or step 0)))
              (ink (or (with-noted-errors () (eikonal.clim:pane-foreground pane))
                       eikonal.clim:+black+)))
-        (declare (ignore descent))
         (eikonal.clim:with-drawing-options (pane :text-style style :ink ink)
-          (eikonal.clim:draw-text* pane title x baseline))))))
+          (loop for (line . width) in (or lines (list (cons title nil)))
+                for i from 0
+                for x = (if (and wrap width (< width wrap))
+                            (+ origin-x (round (/ (- wrap width) 2)))
+                            origin-x)
+                for baseline = (+ top ascent (* i step))
+                do (eikonal.clim:draw-text* pane line x baseline)))))))
 
 (defun document-surface-display (frame pane)
   "display function：量版面、画内容、安装 caret/selection decoration。"
@@ -1691,4 +1767,8 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
           ;; 屏幕上的对话区于是只在整帧 stage 时才更新，还可能正好撞上重画的中间状态
           ;; —— 同一段字在多个滚动偏移上叠印（用户 2026-12-14「残影严重」）。
           (eikonal.clim.render:note-sheet-region-painted
-           pane (eikonal.clim:sheet-region pane)))))))
+           pane (eikonal.clim:sheet-region pane))
+          ;; 整块 inline 重画不经过 damage FLUSH，也不经过 REDISPLAY-FRAME-PANE
+          ;; 的 :after 钩子；不在这里补画逻辑浮层（身份选择卡等），鼠标移到重叠的
+          ;; 编辑区时重画就会把卡片盖掉（用户 2026-12-16 报）。
+          (eikonal.editor.base::redisplay-frame-overlays frame))))))

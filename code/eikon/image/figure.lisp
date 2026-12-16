@@ -9,7 +9,12 @@
   ((%image :initarg :image :reader figure-image)
    (%caption :initarg :caption :initform "" :accessor figure-caption)
    (%label :initarg :label :initform nil :accessor figure-label)
-   (%display-caption :initform nil :accessor figure-display-caption))
+   (%display-caption :initform nil :accessor figure-display-caption)
+   ;; 折行后的题注行（排版时按可用宽算好，绘制复用），以及行高/行距。
+   (%caption-lines :initform nil :accessor figure-caption-lines)
+   (%caption-ascent :initform 0 :accessor figure-caption-ascent)
+   (%caption-descent :initform 0 :accessor figure-caption-descent)
+   (%caption-step :initform 0 :accessor figure-caption-step))
   (:documentation "An image with a caption and a serialization label."))
 
 (defmethod eikonal.document:document-object-reference-kind ((object figure-object))
@@ -135,6 +140,71 @@ IMG1：figure 不再只认路径/字节，PDF/SVG/DSL 的 image-object 都能进
                 (+ image-ascent)
                 (+ image-depth caption-height))))))
 
+(defun figure-wrap-caption (text measure wrap)
+  "贪心按空白把 TEXT 折成不超过 WRAP 的行，返回 ((行 . 宽) ...)。
+
+  MEASURE 量字符串宽；WRAP 不是正数时不折。单词比 WRAP 还宽就让它独占一行。"
+  (let ((lines '())
+        (current '())
+        (current-width 0)
+        (wrap-p (and (realp wrap) (plusp wrap))))
+    (dolist (segment (loop with start = 0
+                           for newline = (position #\Newline text :start start)
+                           collect (subseq text start (or newline (length text)))
+                           while newline
+                           do (setf start (1+ newline))))
+      (setf current '() current-width 0)
+      (loop for s = 0 then (1+ j)
+            for j = (position-if (lambda (c)
+                                   (or (char= c #\Space) (char= c #\Tab)))
+                                 segment :start s)
+            for word = (subseq segment s (or j (length segment)))
+            when (plusp (length word))
+              do (let ((width (or (funcall measure word) 0))
+                       (space (if current (or (funcall measure " ") 0) 0)))
+                   (cond ((null current)
+                          (setf current (list word) current-width width))
+                         ((and wrap-p (<= (+ current-width space width) wrap))
+                          (push word current)
+                          (setf current-width (+ current-width space width)))
+                         (t
+                          (push (cons (format nil "~{~a~^ ~}" (nreverse current))
+                                      current-width)
+                                lines)
+                          (setf current (list word) current-width width))))
+            while j)
+      (when current
+        (push (cons (format nil "~{~a~^ ~}" (nreverse current)) current-width)
+              lines)))
+    (nreverse lines)))
+
+(defun figure-caption-layout (object stream metrics width)
+  "在可用宽 WIDTH 内折题注；values (LINES WIDTH ASCENT DESCENT STEP)。
+
+  LINES 是 ((行 . 宽) ...)。不再折的时候只有一行 —— 修复前图题注永远是一行，
+  比版心宽就被窗格裁掉（用户 2026-12-16 报「图片的 caption 不换行」）。"
+  (let* ((text (or (figure-display-caption object) ""))
+         (size (or (ignore-errors
+                     (eikonal.clim:text-style-size
+                      (eikonal.clim:medium-text-style stream)))
+                   10))
+         (measure (if metrics
+                      (lambda (string)
+                        (eikonal.typesetting:measure-run metrics nil string))
+                      (lambda (string)
+                        (or (ignore-errors
+                              (eikonal.clim:stream-string-width stream string))
+                            (* size (length string) 0.5)))))
+         (lines (when (plusp (length text))
+                  (figure-wrap-caption text measure width)))
+         (line-width (reduce #'max lines :key #'cdr :initial-value 0)))
+    (multiple-value-bind (run-width ascent descent)
+        (if metrics
+            (eikonal.typesetting:measure-run metrics nil "Ag")
+            (values (* size 0.5) (* size 0.75) (* size 0.25)))
+      (declare (ignore run-width))
+      (values lines line-width ascent descent (+ ascent descent 2)))))
+
 (defmethod api:inline-object-p ((object figure-object)) t)
 
 (defmethod api:inline-object-metrics ((object figure-object) stream)
@@ -143,34 +213,58 @@ IMG1：figure 不再只认路径/字节，PDF/SVG/DSL 的 image-object 都能进
 (defmethod api:inline-object-typeset-box ((object figure-object)
                                           &key stream width document numbering
                                             metrics)
-  "Figure box: image above, caption below; the box is painted by DRAW-INLINE-OBJECT."
-  (declare (ignore width numbering))
+  "Figure box: image above, wrapped caption below; painted by DRAW-INLINE-OBJECT."
+  (declare (ignore numbering))
   (let* ((caption (figure-resolved-caption object :document document)))
     (setf (figure-display-caption object) caption)
-    (multiple-value-bind (box-width ascent depth)
-        (figure-metrics object stream :metrics metrics)
-      (eikonal.typesetting:make-hbox
-       :width (max 0.0 box-width)
-       :height (max 0.0 ascent)
-       :depth (max 0.0 depth)))))
+    (multiple-value-bind (image-width image-ascent image-depth)
+        (api:inline-object-metrics (figure-image object) stream)
+      (multiple-value-bind (lines caption-width caption-ascent caption-descent caption-step)
+          (figure-caption-layout object stream metrics width)
+        (setf (figure-caption-lines object) (mapcar #'car lines)
+              (figure-caption-ascent object) caption-ascent
+              (figure-caption-descent object) caption-descent
+              (figure-caption-step object) caption-step)
+        (let* ((line-count (length lines))
+               (caption-height (if (plusp line-count)
+                                   (+ 4 (* (1- line-count) caption-step)
+                                      caption-ascent caption-descent)
+                                   0)))
+          (eikonal.typesetting:make-hbox
+           :width (max 0.0 (max image-width caption-width))
+           :height (max 0.0 image-ascent)
+           :depth (max 0.0 (+ image-depth caption-height))))))))
 
 (defmethod api:draw-inline-object ((object figure-object) stream x y ascent)
-  "Draw the image at the baseline, then the caption below it."
+  "Draw the image at the baseline, then the caption lines below it."
   (let* ((image (figure-image object))
-         (caption (or (figure-display-caption object)
-                      (figure-caption object))))
+         (lines (figure-caption-lines object))
+         (caption-ascent (figure-caption-ascent object))
+         (step (max 1 (figure-caption-step object))))
     (api:draw-inline-object image stream x y ascent)
-    (when (plusp (length caption))
-      (let ((size (or (ignore-errors
-                       (eikonal.clim:text-style-size
-                        (eikonal.clim:medium-text-style stream)))
-                      10)))
-        (eikonal.clim:with-drawing-options
-            (stream :text-style (eikonal.clim:medium-text-style stream)
-                    :ink eikonal.clim:+black+)
-          (eikonal.clim:draw-text* stream caption
-                                   x
-                                   (+ y 4 (* size 0.75))))))))
+    (cond
+      (lines
+       (eikonal.clim:with-drawing-options
+           (stream :text-style (eikonal.clim:medium-text-style stream)
+                   :ink eikonal.clim:+black+)
+         (loop for line in lines
+               for i from 0
+               do (eikonal.clim:draw-text* stream line x
+                                           (+ y 4 caption-ascent (* i step))))))
+      (t
+       (let ((caption (or (figure-display-caption object)
+                          (figure-caption object))))
+         (when (plusp (length caption))
+           (let ((size (or (ignore-errors
+                            (eikonal.clim:text-style-size
+                             (eikonal.clim:medium-text-style stream)))
+                           10)))
+             (eikonal.clim:with-drawing-options
+                 (stream :text-style (eikonal.clim:medium-text-style stream)
+                         :ink eikonal.clim:+black+)
+               (eikonal.clim:draw-text* stream caption
+                                        x
+                                        (+ y 4 (* size 0.75)))))))))))
 
 (defmethod api:inline-object-presentation-type ((object figure-object))
   'figure-object)
