@@ -133,7 +133,7 @@
 - 真实 X11/Wayland 窗口验证：窗口创建/关闭/移动/缩放/最大化/最小化，键盘与自动重复，输入法组合文本与候选窗，剪贴板/primary selection，鼠标位置/滚轮/抓取/光标形状，HiDPI 缩放，截图与 `capture-mirror-frame` 回读。
 - 更新 `eikonal.clim` 的 README、系统表、端口说明和文档中的 SDL2 假设；为 sdl3 记录已知差异。
 - 默认切换（`eikonal.clim.asd` 依赖和 `*server-path-search-order*`）原定单独决策；2026-12-16 已确认并切换，sdl2 仍保留为显式回退。
-- sdl3 已采用：eikonal 仓库里引用 `eikonal.sdl2.ffi`/`eikonal.clim.sdl2` 内部符号的探针和文档已迁移；`dev/deps.sexp` 的 pin 与提交后冷启动复验仍待收口。
+- sdl3 已采用：eikonal 仓库里引用 `eikonal.sdl2.ffi`/`eikonal.clim.sdl2` 内部符号的探针和文档已迁移；`dev/deps.sexp` 的 `eikonal.clim` pin 已更新到新提交；提交后的冷启动复验未重跑。
 - 出口：实机证据、文档和切换决定落盘；sdl2 套件仍通过，或明确记录后续仍保留 sdl2 作为回退。
 
 ## 4. 依赖、风险与已定事项
@@ -153,7 +153,7 @@
 - **初始范围**：x86_64 Linux；不移植 audio/joystick/haptic/gamecontroller/syswm。
 - **目标与工具链（2026-12-16 收口）**：目标 SDL 3.4.2；`c2ffi` 用上游 `llvm-21.1.0` 分支（`f52a6c9`）本地构建，Clang 21.1.8、CMake 4.2.3；加载时用 `SDL_GetVersion` 检查运行时不低于 3.4.2。
 - **spec 生成范围**：`SDL3.h` 包含全部 SDL3 头（不按模块过滤声明）；`SDL3.h` 跳过 `SDL_oldnames.h`，宏白名单只保留后端需要的 `SDL_`/`SDLK_` 常量；只提交 x86_64 Linux spec。
-- **eikonal 应用侧**：`platform-ui.lisp` 的合成输入改为按 mirror 类型在 `EIKONAL.CLIM.SDL3`/`EIKONAL.CLIM.SDL2` 中取函数；SDL3 绑定接受旧 `:SCANCODE-*` scancode 关键字和 `:MOUSEBUTTONDOWN`/`:MOUSEBUTTONUP` 事件关键字，迁移后的探针可继续用现有 token；应用侧文档与运行前提改为 SDL3；`dev/deps.sexp` pin 仍待提交后更新。
+- **eikonal 应用侧**：`platform-ui.lisp` 的合成输入改为按 mirror 类型在 `EIKONAL.CLIM.SDL3`/`EIKONAL.CLIM.SDL2` 中取函数；SDL3 绑定接受旧 `:SCANCODE-*` scancode 关键字和 `:MOUSEBUTTONDOWN`/`:MOUSEBUTTONUP` 事件关键字，迁移后的探针可继续用现有 token；应用侧文档与运行前提改为 SDL3；`dev/deps.sexp` pin 已更新。
 - **事件循环线程模型（Linux）**：保留独立 SDL 循环线程；Apple 等平台要求进程主线程，后续平台支持前另定。
 
 ### 待定
@@ -161,7 +161,7 @@
 - 其他架构（darwin/windows/arm 等）与更低 SDL3 最低版本的 spec 生成时间；目前只承诺 x86_64 Linux + SDL 3.4.2。
 - Apple 等平台的事件循环主线程模型和其他平台支持时间。
 - 是否/何时删除 `:sdl2` 端口作为回退；目前保留。
-- 本轮实现尚未提交：`eikonal.clim` 开工前已有的工作树改动与 SDL3 改动都仍在工作树，后续按意图拆分提交，更新 eikonal 的 `dev/deps.sexp` pin 并做冷启动复验。
+- 本轮已提交：`eikonal.clim` 开工前已有的工作树改动与 SDL3 改动、eikonal 应用侧改动均已提交；eikonal 的 `dev/deps.sexp` pin 已更新。提交后的冷启动复验未重跑。
 
 ### 风险
 
@@ -177,7 +177,7 @@
 - **测试依赖隔离**：切换前主 `eikonal.clim` 默认依赖 sdl2；sdl3 测试因此只挂 core/render/raster-image，避免测试系统自己加载 libSDL2；切换后仍保留这一独立边界。
 - **主线程**：当前独立 SDL 循环线程在 Linux 3.4.2 可用，但 SDL3 API 文档要求主线程，Apple 平台会约束这个模型；初始 Linux 范围可先不动，但必须在 SDL3.0 记录并作为后续平台前置项。
 - **X11 补丁**：SDL3 对 X11 错误的处理可能已变化，旧 `XSetErrorHandler` 补丁需重新验证。
-- **跨仓**：任务页在 eikonal 仓库；本轮已切换默认并迁移 eikonal 应用侧探针/文档；`eikonal.clim` 改动提交后仍需更新 eikonal 的 `dev/deps.sexp` pin 并做冷启动复验。
+- **跨仓**：任务页在 eikonal 仓库；本轮已切换默认并迁移 eikonal 应用侧探针/文档；`eikonal.clim` 改动已提交，`dev/deps.sexp` pin 已更新；冷启动复验未重跑。
 
 ## 5. 结果
 
@@ -204,10 +204,11 @@
 - **未做/待效果确认**：
   - 未在物理显示器上人工验证输入法候选窗、光标外观和 HiDPI 缩放的实际效果；自动化套件与离屏 DPI 路径通过。
   - X11 错误处理补丁从 sdl2 保留，未专门针对新版 SDL3 环境再次触发错误路径。
-  - 本轮改动与开工前既有的 `eikonal.clim` 工作树改动都尚未提交。
+  - 本轮改动与开工前既有的 `eikonal.clim` 工作树改动均已提交；冷启动复验未重跑。
 
 ### 默认切换与回归（2026-12-16，用户确认「切换到sdl3，测试」）
 
+- **提交**：`eikonal.clim` `dc55631`（SDL3 绑定/后端、默认切换与累计修复）；`eikonal` `b1a70e90`（SDL3 切换、应用侧迁移与文档对齐）；本页的 pin/提交状态更新与 `dev/deps.sexp` 单独提交。
 - **切换**：`eikonal.clim.asd` 的默认依赖从 `eikonal.clim.sdl2` 改为 `eikonal.clim.sdl3`；`silex/windowing/ports.lisp` 的 `*server-path-search-order*` 改为 `(:sdl3 :null)`。SDL2 后端与绑定不删除，仍通过 `(ql:quickload "eikonal.clim.sdl2")` 和 `:sdl2-soft`/`:sdl2-hw` 显式回退。
 - **默认选择验证**：`(ql:quickload :eikonal.clim)` 后 `*server-path-search-order*` 为 `(:SDL3 :NULL)`，默认 `find-port` 得到 `EIKONAL.CLIM.SDL3::SDL3.SW.PORT`；同一进程没有 `EIKONAL.CLIM.SDL2`/`EIKONAL.SDL2` 包、`/proc/self/maps` 无 `libSDL2`。`eikonal.editor` 的默认加载同样只有 `EIKONAL.CLIM.SDL3`，无 SDL2 包/库。
 - **eikonal.clim 回归**（2026-12-16，全部 0 failures）：
@@ -220,4 +221,4 @@
   - `make test-fast`：**TEST-FAST-OK**，539/539，约 2.8 s（预算 5 s）。
   - 迁移的手工探针：`check-ask-form-pane` 18/0、`check-surface-accept` 10/0、`check-gui-paint-report` 10/0、`check-formula-key-path` 5/0、`check-key-repeat-coalesce` 12/0；`check-sdl-click-translator` 仍为 **6/1**，失败项是切换前 CL2 任务已记录的「SDL click 后 caret 移动」，不属于本次切换回归。
 - **应用侧迁移**：`code/gui/clim-esa/platform-ui.lisp` 的合成输入按 mirror 类型选择 `EIKONAL.CLIM.SDL3` 或 `EIKONAL.CLIM.SDL2`；SDL3 绑定接受旧 `:SCANCODE-*` 与 `:MOUSEBUTTONDOWN`/`:MOUSEBUTTONUP` 关键字；6 个引用 SDL2 内部符号的 dev 探针迁移到 backend-aware helper 或 SDL3 内部接口；eikonal 的 `README.md`、`documentation/runbook.md`、`documentation/architecture.md`、`dev/Containerfile`、`dev/restore-drill.sh` 和 `run.lisp` 缓存提示同步改为 SDL3 前提（容器基镜像改 `ubuntu:26.04`，并保留 SDL2 包供回退）。
-- **仍待**：`eikonal/dev/deps.sexp` 的 `eikonal.clim` pin 仍是旧提交（本轮改动未提交）；提交后需更新 pin 并做冷启动复验。物理输入法/光标/HiDPI 仍需人工确认。
+- **仍待**：物理输入法/光标/HiDPI 仍需人工确认；提交后的冷启动复验未重跑。

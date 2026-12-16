@@ -24,7 +24,7 @@ CHECKOUT_RE = re.compile(
 def load(path=DEPS):
     text = path.read_text(encoding="utf-8")
     data = {"checkouts": []}
-    for key in ("format", "created", "sbcl", "sdl2", "quicklisp-dist"):
+    for key in ("format", "created", "sbcl", "sdl2", "sdl3", "quicklisp-dist"):
         match = re.search(rf":{key}\s+\"([^\"]*)\"", text)
         if match:
             data[key] = match.group(1)
@@ -40,18 +40,18 @@ def main(argv):
             for row in data["checkouts"]:
                 print(f'{row["name"]} {row["commit"]} {row.get("version", "")}'.strip())
         else:
-            for key in ("sbcl", "sdl2", "quicklisp-dist"):
+            for key in ("sbcl", "sdl2", "sdl3", "quicklisp-dist"):
                 print(f'{key}={data.get(key, "")}')
             for row in data["checkouts"]:
                 print(f'{row["name"]}_commit={row["commit"]}')
                 print(f'{row["name"]}_version={row.get("version", "")}')
         return 0
     field = argv[0]
-    if field in ("sbcl", "sdl2", "quicklisp-dist"):
+    if field in ("sbcl", "sdl2", "sdl3", "quicklisp-dist"):
         print(data.get(field, ""))
         return 0
     if len(argv) < 2:
-        print("usage: deps.py {commit|version} <checkout> | sbcl | sdl2 | quicklisp-dist | list | sexp",
+        print("usage: deps.py {commit|version} <checkout> | sbcl | sdl2 | sdl3 | quicklisp-dist | list | sexp",
               file=sys.stderr)
         return 2
     name = argv[1]

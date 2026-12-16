@@ -1,11 +1,12 @@
 ;;; 三仓 + 工具链的当前 pin（V3）。人工更新；check-compatibility 只报告。
 ;;; EIKONAL_EIKONAL_COMMIT 等环境变量可覆盖单个值（fresh-checkout 用）。
 (:format 1
- :created "2026-12-14"
+ :created "2026-12-16"
  :sbcl "2.6.0.debian"
  :sdl2 "2.32.10"
+ :sdl3 "3.4.2"
  :quicklisp-dist "2026-01-01"
  :checkouts
-  ((:name "eikonal" :commit "60cfa77d" :version "1.0.0")
-   (:name "eikonal.clim" :commit "30b4504" :version "1.0.0")
-   (:name "eikonal.harness" :commit "cb168fa" :version "0.1.0")))
+  ((:name "eikonal" :commit "b1a70e90" :version "1.0.0")
+   (:name "eikonal.clim" :commit "dc55631" :version "1.0.0")
+   (:name "eikonal.harness" :commit "c67dc70" :version "0.1.0")))
