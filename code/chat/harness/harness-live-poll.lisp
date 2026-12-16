@@ -54,34 +54,6 @@ LAST-TOOL-NAME 是**上一拍**最后一条工具调用的名字：工具调用�
       (chat:chat-session-clear-live-answer session))
     (values (length rows) (nreverse messages) last-tool-name)))
 
-(defun event-usage-sample (event)
-  "一条事件里报的用量样本；没有就 NIL。
-
-口径与 harness token-meter 的 `%USAGE-OF' 一致：`assistant/message' 自己带 `:usage' 就用它，
-否则（message 或 attempt）取 `:stream' 里最后一个 `:usage' 分片。"
-  (let ((type (eikonal.harness.api.values:event-type event))
-        (data (eikonal.harness.api.values:event-data event)))
-    (cond
-      ((and (eq type :assistant/message) (member :usage data))
-       (getf data :usage))
-      ((or (eq type :assistant/message) (eq type :assistant/attempt))
-       (let ((chunk (eikonal.harness.api.values:last-assistant-stream-chunk
-                     (getf data :stream) :usage)))
-         (when chunk (getf chunk :usage))))
-      (t nil))))
-
-(defun usage-prompt-tokens (sample)
-  "一条用量样本的 prompt 侧 token（输入 + 缓存读 + 缓存写），都没有就给 NIL。"
-  (let ((input (getf sample :input-tokens))
-        (output (getf sample :output-tokens))
-        (total (getf sample :total-tokens)))
-    (if (and total output (>= total output))
-        (- total output)
-        (and input
-             (+ input
-                (or (getf sample :cache-read-tokens) 0)
-                (or (getf sample :cache-write-tokens) 0))))))
-
 (defun turn-last-prompt-tokens (turn-events)
   "这一回合**最后一次请求**的 prompt 侧 token（面板「上下文」那个百分比的分子）。
 

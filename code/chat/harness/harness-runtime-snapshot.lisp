@@ -161,6 +161,71 @@ TEXT 是 %RUN-DEV-PROBE 的渲染结果（含 `@@@' 行）；这里只留 `@@@' 
                 (getf result :failures)
                 (getf result :duration-ms))))))
 
+(defun event-usage-sample (event)
+  "一条事件里报的用量样本；没有就 NIL。
+
+口径与 harness token-meter 的 `%USAGE-OF' 一致：`assistant/message' 自己带 `:usage'
+就用它，否则（message 或 attempt）取 `:stream' 里最后一个 `:usage' 分片。"
+  (let ((type (eikonal.harness.api.values:event-type event))
+        (data (eikonal.harness.api.values:event-data event)))
+    (cond
+      ((and (eq type :assistant/message) (member :usage data))
+       (getf data :usage))
+      ((or (eq type :assistant/message) (eq type :assistant/attempt))
+       (let ((chunk (eikonal.harness.api.values:last-assistant-stream-chunk
+                     (getf data :stream) :usage)))
+         (when chunk (getf chunk :usage))))
+      (t nil))))
+
+(defun usage-prompt-tokens (sample)
+  "一条用量样本的 prompt 侧 token（输入 + 缓存读 + 缓存写），都没有就给 NIL。"
+  (let ((input (getf sample :input-tokens))
+        (output (getf sample :output-tokens))
+        (total (getf sample :total-tokens)))
+    (if (and total output (>= total output))
+        (- total output)
+        (and input
+             (+ input
+                (or (getf sample :cache-read-tokens) 0)
+                (or (getf sample :cache-write-tokens) 0))))))
+
+(defun %snapshot-context-line (agent)
+  "AGENT 最近一次请求的上下文占用和窗口；读不到就给 NIL。
+
+读的是 harness session 事件里的 `:request/context'（窗口）和最后一条
+`:assistant/message' / `:assistant/attempt' 的 usage（prompt 侧 token）。窗口在会话
+生命周期里通常只上报一次，所以找**全部历史**里的最后一条，不是只在当前回合找。
+这条事实必须每步更新：同回合内上下文一直在涨，缓存旧值会让模型继续猜剩余预算。"
+  (when agent
+    (handler-case
+        (let* ((session (eikonal.harness.api.values:agent-session agent))
+               (events (and session
+                            (eikonal.harness.api.values:session-events session))))
+          (when events
+            (let ((sample nil)
+                  (window nil))
+              (loop for event across events
+                    do (let ((usage (event-usage-sample event)))
+                         (when usage (setf sample usage)))
+                       (when (eq (eikonal.harness.api.values:event-type event)
+                                 :request/context)
+                         (let ((value
+                                 (getf (eikonal.harness.api.values:event-data event)
+                                       :context-window)))
+                           (when (and (integerp value) (plusp value))
+                             (setf window value)))))
+              (let ((used (and sample (usage-prompt-tokens sample))))
+                (cond
+                  ((and window used)
+                   (let ((percent (min 100 (round (* 100 used) window)))
+                         (remaining (max 0 (- window used))))
+                     (format nil "context used ~d/~d (~d%, ~d left)"
+                             used window percent remaining)))
+                  (window
+                   (format nil "context window ~d (used unknown)" window))
+                  (t nil))))))
+      (condition () nil))))
+
 (defun %snapshot-scene (agent)
   "活窗口的 :scene；没有 bridge/超时/出错时 NIL（不拖垮装配）。"
   (let* ((session (and agent (ignore-errors (chat-session-of-agent agent)))))
@@ -197,38 +262,44 @@ TEXT 是 %RUN-DEV-PROBE 的渲染结果（含 `@@@' 行）；这里只留 `@@@' 
                      (if newline (subseq cut 0 newline) cut)
                      (string #\Newline) "[truncated]"))))
 
+(defun %snapshot-render (context-line lines)
+  "把每一步都变的 CONTEXT-LINE 和按回合缓存的 LINES 合成一段有界快照。"
+  (let ((all (remove nil (cons context-line lines))))
+    (if all
+        (%snapshot-bounded
+         (with-output-to-string (out)
+           (write-string "Runtime snapshot:" out)
+           (terpri out)
+           (dolist (line all)
+             (format out "- ~a~%" line))))
+        "")))
+
 (defun runtime-snapshot-text (context)
   "这一回合的运行时快照；每段取不到就省略，绝不抛错。
 
 CONTEXT 是 system prompt 的装配 plist（`:AGENT' / `:TURN' / `:STEP'）。按
-(agent, turn) 缓存：第一步取数，同回合后续步骤复用；没有 turn 的装配（审计/直接
+(agent, turn) 缓存其余事实：第一步取数，同回合后续步骤复用；上下文占用单独
+每步读会话事件（它随步增长，缓存会让模型误判预算）。没有 turn 的装配（审计/直接
 调用）不缓存，也不查 scene。"
   (handler-case
       (let* ((agent (getf context :agent))
              (turn (getf context :turn))
-             (key (and agent turn)))
-        (when key
-          (bt:with-lock-held (*runtime-snapshot-lock*)
-            (let ((cached (gethash agent *runtime-snapshot-cache*)))
-              (when (and cached (equal (getf cached :turn) turn))
-                (return-from runtime-snapshot-text (getf cached :text))))))
-        (let* ((scene (and turn (%snapshot-scene agent)))
-               (lines (remove nil (list (%snapshot-image-line)
-                                        (%snapshot-tools-line agent)
-                                        (%snapshot-probe-line)
-                                        (%snapshot-test-line)
-                                        (%snapshot-frame-line scene))))
-               (text (if lines
-                         (%snapshot-bounded
-                          (with-output-to-string (out)
-                            (write-string "Runtime snapshot:" out)
-                            (terpri out)
-                            (dolist (line lines)
-                              (format out "- ~a~%" line))))
-                         "")))
-          (when key
-            (bt:with-lock-held (*runtime-snapshot-lock*)
-              (setf (gethash agent *runtime-snapshot-cache*)
-                    (list :turn turn :text text))))
-          text))
+             (key (and agent turn))
+             (context-line (%snapshot-context-line agent))
+             (cached (and key
+                          (bt:with-lock-held (*runtime-snapshot-lock*)
+                            (gethash agent *runtime-snapshot-cache*)))))
+        (if (and cached (equal (getf cached :turn) turn))
+            (%snapshot-render context-line (getf cached :lines))
+            (let* ((scene (and turn (%snapshot-scene agent)))
+                   (lines (remove nil (list (%snapshot-image-line)
+                                            (%snapshot-tools-line agent)
+                                            (%snapshot-probe-line)
+                                            (%snapshot-test-line)
+                                            (%snapshot-frame-line scene)))))
+              (when key
+                (bt:with-lock-held (*runtime-snapshot-lock*)
+                  (setf (gethash agent *runtime-snapshot-cache*)
+                        (list :turn turn :lines lines))))
+              (%snapshot-render context-line lines))))
     (condition () nil)))

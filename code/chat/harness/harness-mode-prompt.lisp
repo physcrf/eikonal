@@ -100,6 +100,25 @@ Instrumentation is not a second project:
 - Checkpoint before a risky load; after a restart, replay only what the recipe says."
   "自托管：热载/重启边界。")
 
+(defparameter +mode-context-budget-text+
+  "Context budget is reported, not guessed:
+- The Runtime snapshot's `context used X/Y (... left)` is the route's real window and
+  the latest request's prompt size. Use it instead of inferring a ~200k limit from the
+  transcript.
+- Automatic compaction may prune older context at the runtime's configured threshold;
+  that is normal and the turn continues. Do not end the turn or ask to continue merely
+  because the transcript is growing.
+- If you have already located a cause, make the minimal edit and verify it now; stop
+  only when the task is fixed or genuinely blocked."
+  "上下文预算：用快照里的真实窗口/用量；自动压缩正常、不终止回合；已定位就落改动并验证。")
+
+(defparameter +mode-self-dev-delivery-text+
+  "In this development mode a ticket, a localization, or a plan is not a fix by
+itself. Once the cause is located, apply the minimal edit and run the acceptance check
+before ending the turn. If you truly cannot proceed, end with the concrete blocker and
+the evidence you already have."
+  "自开发模式交付约束：开票/定位/计划不是修复；已定位就要先改并验证，真阻塞才停。")
+
 (defparameter +mode-lite-routing-text+
   "Route by question type; do not rediscover the tool surface.
 - Static facts (where a definition lives, what the source/doc/table says): read/grep/glob first.
@@ -396,16 +415,40 @@ or re-read the same range while the source has not changed."
                    +mode-self-hosting-text+))
             (otherwise
              (error "没有模式 prompt 的档位：~s" action-space)))))
-    (if (member action-space
-                '(:runtime-dev :runtime-dev-lite :standard :repair :editor-act))
-        (list (first texts)
-              (concatenate 'string
-                           (second texts)
-                           (string #\Newline) (string #\Newline)
-                           +mode-page-content-routing-text+)
-              (third texts)
-              (fourth texts))
-        texts)))
+    (let* ((with-page
+             (if (member action-space
+                         '(:runtime-dev :runtime-dev-lite :standard :repair
+                           :editor-act))
+                 (list (first texts)
+                       (concatenate 'string
+                                    (second texts)
+                                    (string #\Newline) (string #\Newline)
+                                    +mode-page-content-routing-text+)
+                       (third texts)
+                       (fourth texts))
+                 texts))
+           (budget
+             (and (member action-space
+                          '(:runtime-dev :runtime-dev-lite :standard :repair
+                            :document :editor-act))
+                  +mode-context-budget-text+))
+           (delivery
+             (and (member action-space '(:runtime-dev :repair))
+                  +mode-self-dev-delivery-text+))
+           (routing
+             (concatenate 'string
+                          (second with-page)
+                          (if budget
+                              (concatenate 'string
+                                           (string #\Newline) (string #\Newline)
+                                           budget)
+                              "")
+                          (if delivery
+                              (concatenate 'string
+                                           (string #\Newline) (string #\Newline)
+                                           delivery)
+                              ""))))
+      (list (first with-page) routing (third with-page) (fourth with-page)))))
 
 (defun ensure-agent-mode-sections (agent action-space)
   "给 AGENT 的作用域挂上四段 mode prompt；返回已挂上的 disposer 列表。
