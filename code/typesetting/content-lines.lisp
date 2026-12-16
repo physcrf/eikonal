@@ -751,12 +751,37 @@ content box (the line end).
                            ((nth-value 4 (layout-stop-geometry layout previous)) :next)
                            (t nil))))))))))
 
+(defun %content-line-clamp-x (line x)
+  "把纵向移动的像素命中 X 夹进 LINE 自己的内容范围（首内容盒左缘 … 末内容盒右缘）。
+
+行间公式这一行通常只有一个窄/居中的盒：下面一行的光标 x 落在公式盒右缘之外时，
+`LAYOUT-GAP-AT-PIXEL` 会把命中算成这一行的行尾缝隙，而那个缝隙和相邻段落共享、
+解析到别的行上，落点细胞 y 不变被丢掉，搜索继续往上，整条行间公式就被跳过
+（用户 2026-12-16）。夹进本行内容范围后命中必然落在这一行上。"
+  (let ((line-x (content-line-x line))
+        (first-box (%line-first-content-box line))
+        (last-box (%line-last-content-box line)))
+    (if (null first-box)
+        x
+        (let ((left (+ line-x (box-x first-box)))
+              (right (+ line-x (box-x last-box) (box-width last-box))))
+          (cond ((< x left) left)
+                ((<= x right) x)
+                ;; 行外右边：文字行的行尾缝隙就是本行文字的结束位置（行尾停靠位），
+                ;; 夹到 right 保持原来的行为；对象行（行间公式）的行尾缝隙属于
+                ;; 下一行，夹回盒内一点，命中才是这个对象自己的停靠位。
+                ((typep last-box 'text-box) right)
+                (t (max left (- right 0.01))))))))
+
 (defun caret-cell-vertical (layout cell direction &key goal-x)
   "纵向上/下的邻居细胞（总函数）；到头给 NIL。
 
 候选行必须与当前细胞**不同 y** 且方向一致；落点细胞的 y 也必须真的在方向上
 （0.5 容差）——同一 y 的落点（块行共用块起点、表格同一行的另一格）跳过，继续找
-更远的候选行。找不到就不动，不再返回一个「位置变了、屏幕没动」的细胞。"
+更远的候选行。找不到就不动，不再返回一个「位置变了、屏幕没动」的细胞。
+
+像素命中的 x 先夹进候选行自己的内容范围（`%CONTENT-LINE-CLAMP-X`）：候选行比
+当前行窄（行间公式）时，行外的 x 不能把命中算到相邻行共享的缝隙上。"
   (when (and cell (member direction '(:up :down)))
     (let* ((lines (layout-content-lines layout))
            (line (caret-cell-line layout cell))
@@ -777,7 +802,9 @@ content box (the line end).
                                        (< target-y from-y)
                                        (> target-y from-y))
                                (let* ((hit (layout-gap-at-pixel
-                                            layout x (+ target-y 1.0)))
+                                            layout
+                                            (%content-line-clamp-x target x)
+                                            (+ target-y 1.0)))
                                       (hit-position
                                         (and hit (if (consp hit) (second hit) hit))))
                                  (when hit-position
