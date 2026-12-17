@@ -37,8 +37,9 @@
 
 (register-generic-style)
 
-;;; `numeric` style：generic 的排版不变，文献引用改成按首次出现编号（正文 `[1]`，
-;;; 参考文献块 `[1] 作者 年 标题…`）。给 APS/PRB 这类用数字引用的论文页用。
+;;; `numeric` style：generic 的编号/引用基础上，文献引用改成按首次出现编号（正文
+;;; `[1]`，参考文献块 `[1] 作者 年 标题…`）；正文段落首行缩进两个字符（APS/PRB
+;;; 的段落版式）。给 APS/PRB 这类用数字引用的论文页用。
 ;;; 图/表编号是裸值（正文自己写 "Fig. " / "Table "，与 \ref 一致）：图是阿拉伯
 ;;; 数字，表是罗马数字（REVTeX 的 TABLE I）；题注另用 APS 的 :CAPTION-FORMAT
 ;;; 前缀（~a 处填编号）："FIG. 1." / "TABLE I."。
@@ -47,6 +48,9 @@
   :contract eikonal.eikon:+eikon-style-contract+
   :system "eikonal.eikon.generic"
   :extends "generic"
+  ;; 页面 style 的显式属性：值是正文字号倍数。generic/plain 没写，默认不缩进；
+  ;; 只有 numeric（以及以后显式继承/覆盖它的 style）才缩首行。
+  :page '(:paragraph-first-indent 2)
   :citation '(:style :numeric :sort :alphabetical :format "[~d]")
   :cross-references '((:figure :format "~d" :caption-format "FIG. ~a." :scope :document)
                       (:table :format "~@r" :caption-format "TABLE ~a." :scope :document)

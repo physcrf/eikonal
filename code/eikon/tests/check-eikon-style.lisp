@@ -56,6 +56,23 @@
        (string= "~d.~d.~d"
                 (second (assoc 3 (eikonal.eikon:eikon-style-numbering
                                   (eikonal.eikon:find-eikon-style "generic"))))))
+(check "numeric style 段首缩进为 2 字号"
+       (= 2 (getf (eikonal.eikon:eikon-style-page
+                   (eikonal.eikon:find-eikon-style "numeric"))
+                  :paragraph-first-indent)))
+(check "generic style 默认不缩进"
+       (null (getf (eikonal.eikon:eikon-style-page
+                    (eikonal.eikon:find-eikon-style "generic"))
+                   :paragraph-first-indent)))
+
+(let ((bad (eikonal.eikon:define-eikon-style
+               "bad-page-indent-test"
+             :extends "generic"
+             :page '(:paragraph-first-indent -1))))
+  (check "负的段首缩进被契约自检抓出来"
+         (let ((issues (eikonal.eikon:check-style-conformance bad)))
+           (and issues (plusp (length issues)))))
+  (eikonal.eikon:unregister-eikon-style "bad-page-indent-test"))
 
 (let ((bad (eikonal.eikon:define-eikon-style
                "bad-numbering-test"

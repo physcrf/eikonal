@@ -97,8 +97,8 @@ x 是 0 —— 光标画在气泡左边的空白里（方块里还带着正文�
   (let* ((document (eikonal.document:make-text-document "hello"))
          (layout (typeset-document
                   document (make-fixed-metrics) :width 200
-                  :paragraph-style (lambda (nodes width)
-                                     (declare (ignore nodes))
+                  :paragraph-style (lambda (nodes width &optional base)
+                                     (declare (ignore nodes base))
                                      (list :align :right
                                            :align-width width
                                            :group :probe))))
@@ -124,8 +124,8 @@ x 是 0 —— 光标画在气泡左边的空白里（方块里还带着正文�
 聊天用它把过程串展开后的成员行缩进在总账抬头下面（用户 2026-11-04 要「总账行是一个
 总框包含其他折叠行」）。缩进只动 X 与折行宽度，段前/段后留白和组逻辑不变。"
   (let* ((document (eikonal.document:make-text-document "hello world"))
-         (style (lambda (nodes width)
-                  (declare (ignore nodes width))
+         (style (lambda (nodes width &optional base)
+                  (declare (ignore nodes width base))
                   (list :indent 16 :group :probe)))
          (layout (typeset-document document (make-fixed-metrics) :width 200
                                    :paragraph-style style))

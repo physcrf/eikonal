@@ -271,10 +271,12 @@ MIN-INNER-WIDTH 是文字区（不含 PAD-X）的最小宽度：不够就把**�
 ;;; 排版：用户消息按主题的最大宽度右对齐 + 消息间距
 ;;; ---------------------------------------------------------------------------
 
-(defun chat-paragraph-style (nodes width)
+(defun chat-paragraph-style (nodes width &optional base)
   "段落样式：聊天主题的用户消息右对齐/限宽，消息首行留间距。
 
-NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用宽度。返回
+NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用宽度；BASE 是这段首
+节点在文档里的下标（引擎的段落样式契约，见 %TYPESET-PARAGRAPH-FLOW），聊天
+不用它，也不缩进段首——那是文档页的事。返回
 `(:width :align :align-width :group :before :after)` 或 NIL。"
   (when (and eikonal.chat:*chat-presentation* nodes)
     (let* ((attributes (doc:node-attributes (first nodes)))

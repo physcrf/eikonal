@@ -294,8 +294,11 @@
                 (member character '(#\Newline #\Return)))
               (text-box-string box))))
 
-(defun %wrap-boxes (boxes width metrics)
+(defun %wrap-boxes (boxes width metrics &key first-indent)
   "贪心断行；单个 text-box 超宽时按字符拆。行首/行尾空白不进盒。
+
+FIRST-INDENT 是首行缩进（像素）：第一行按 WIDTH - FIRST-INDENT 断行，续行仍按
+WIDTH（LaTeX \\parindent 的排版语义）。
 
 断行只在 `%BREAKPOINT-AT` 说是断点的地方发生（唯一规则）：溢出时若当前盒不是断点，
 就退到**本行里最后一个断点**把尾巴挪到下一行；行内一个断点都没有时才让这一行宽出去
@@ -314,17 +317,26 @@
          (current-start 0)
          (position 0)
          (vector (coerce boxes 'vector))
-         (count (length boxes)))
+         (count (length boxes))
+         ;; 首行缩进：只有**第一行**少用这么宽。第一行于是更早换行，续行仍占满
+         ;; WIDTH —— 行盒自己不用再缩，几何与命中照旧。
+         (first-width (if (and (numberp first-indent) (plusp first-indent))
+                          (max 1.0 (- width first-indent))
+                          width))
+         (line-index 0))
     (labels ((box-at (index)
                (and (<= 0 index) (< index count) (aref vector index)))
              (breakable-p (index)
                (%breakpoint-at (box-at (1- index)) (box-at index) index count))
+             (line-width ()
+               (if (zerop line-index) first-width width))
              (emit (ordered)
                (multiple-value-bind (items trailing)
                    (%trim-trailing-whitespace ordered)
                  ;; 只剩行尾空白（整行就是空格）也要留一行：光标得有地方待。
                  (when (or items trailing)
-                   (push (%line-box items trailing) lines))))
+                   (push (%line-box items trailing) lines)
+                   (incf line-index))))
              (flush ()
                (emit (nreverse current))
                (setf current '() current-width 0.0))
@@ -360,14 +372,14 @@
                       ;; 行首空白丢掉；当前行是空的，起点跟着往前走。
                       (setf current-start (1+ index))
                       nil)
-                     ((and (> (box-width box) width)
+                     ((and (> (box-width box) (line-width))
                            (not (text-box-p box)))
                       ;; 对象宽于整行：独占一行，不拆对象。
                       (flush)
                       (setf current-start index)
                       (push box current)
                       (flush))
-                     ((and (> (box-width box) width)
+                     ((and (> (box-width box) (line-width))
                            (text-box-p box)
                            (= 1 (length (text-box-string box))))
                       ;; 单个字符比整行还宽（极窄的表格列/窗口）：它已经是不可再拆的
@@ -377,13 +389,15 @@
                       (setf current-start index)
                       (push box current)
                       (flush))
-                     ((> (box-width box) width)
-                      (flush)
-                      (setf current-start index)
-                      (dolist (piece (%split-wide-text-box box width metrics))
-                        ;; 拆开的是**同一个超宽盒**，碎片之间当然可以断。
-                        (add piece index)))
-                     ((and current (> (+ current-width (box-width box)) width))
+                     ((> (box-width box) (line-width))
+                      (let ((line-w (line-width)))
+                        (flush)
+                        (setf current-start index)
+                        (dolist (piece (%split-wide-text-box box line-w metrics))
+                          ;; 拆开的是**同一个超宽盒**，碎片之间当然可以断。
+                          (add piece index))))
+                     ((and current
+                           (> (+ current-width (box-width box)) (line-width)))
                       (cond
                         ((breakable-p index)
                          (flush)
@@ -432,9 +446,10 @@
                       sum (box-width (nth index boxes)))))
       (values (- width used) first last))))
 
-(defun %optimal-break-lines (boxes width metrics)
+(defun %optimal-break-lines (boxes width metrics &key first-indent)
   "Knuth-Plass 风格断行：在合法断点里最小化行尾余量的平方和。
 
+FIRST-INDENT 同 %WRAP-BOXES：首行可用宽是 WIDTH - FIRST-INDENT，续行是 WIDTH。
 只处理左对齐（ragging）的坏度；两端对齐/连字符以后再说。盒数或断点太多时
 退回贪心（%WRAP-BOXES），避免 O(n²) 的 DP 拖慢长段落。"
   (let* ((breakpoints (%break-opportunities boxes))
@@ -442,7 +457,7 @@
          (node-count (length positions)))
     (if (or (> node-count 1500)
             (some (lambda (box) (> (box-width box) width)) boxes))
-        (%wrap-boxes boxes width metrics)
+        (%wrap-boxes boxes width metrics :first-indent first-indent)
         ;; D8：把「去掉首尾空白后的宽度」做成 O(1) 查询。旧实现对每个 (a,b)
         ;; 都走 %TRIMMED-SLACK，里面用 NTH 扫整段；DP 本身 O(n²) 次调用，
         ;; 合起来是 O(n³)。这里预先算好三张表：
@@ -470,14 +485,20 @@
                              (if (zerop index) -1 (aref last-content (1- index)))
                              index)))
           (labels ((trimmed (start end)
-                     (let* ((first (aref next-content start))
+                     ;; 首行缩进只作用在从 0 开始的第一行；START > 0 是续行。
+                     (let* ((line-width (if (and (zerop start)
+                                                 (numberp first-indent)
+                                                 (plusp first-indent))
+                                            (max 1.0 (- width first-indent))
+                                            width))
+                            (first (aref next-content start))
                             (last (if (>= first end)
                                       0
                                       (1+ (aref last-content (1- end))))))
                        (if (or (>= first end) (<= last first))
-                           (values width first first)
-                           (values (- width (- (aref prefix last)
-                                               (aref prefix first)))
+                           (values line-width first first)
+                           (values (- line-width (- (aref prefix last)
+                                                    (aref prefix first)))
                                    first last)))))
             (let ((best (make-array node-count
                                     :initial-element most-positive-double-float))
@@ -509,4 +530,5 @@
                                               (subseq boxes last end))
                                    lines))
                            (setf index a)))
-                (or lines (%wrap-boxes boxes width metrics)))))))))
+                (or lines (%wrap-boxes boxes width metrics
+                                       :first-indent first-indent)))))))))

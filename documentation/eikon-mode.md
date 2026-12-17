@@ -165,6 +165,10 @@ insert/type/delete/last。`M-x eikon-save-as` 另存为新的 `.eikon`；
 `plain` 回退（仅 generic 未加载时用，不写进导言）。style 契约版本 `:contract` 与页面格式
 `eikonal-version`、style 包版本 `eikonal-style-version` 分开。
 
+style 的 `:page` 是页面级排版属性表。目前支持 `:paragraph-first-indent`（单位正文
+字号，默认 0；`numeric` style 设为 2，即首行缩进两个字号）。generic/plain 不写，
+所以默认不缩进；版头、块和居中行不缩。
+
 导言字段是**文档的**：已知字段（style/title/author/date/edition）进 `eikon-document`
 （`eikon-document-field`，可 `setf`），未知 `eikonal-*` 字段原样保留。导言字段是标题/
 作者/日期/版的**唯一来源**；`:title-page` 生成块只表示“这里放标题页”；摘要用

@@ -42,8 +42,15 @@ layout     lines flows index width height version paragraph-cache cache-key
 - `typeset-document document metrics &key width style-context line-break justify
   cjk-spacing paragraph-style`：返回 `layout`；缓存键含 document/revision/
   edit-epoch/宽度/metrics/style-context、断行策略与注解指纹（edit-epoch 让事务内
-  编辑立即触发新 layout）。段落缓存按「段内容 + 段首下标 + 宽度/样式」分键。
-- `typeset-paragraph nodes metrics width`：返回 `line-box` 列表。
+  编辑立即触发新 layout）。段落缓存按「段内容 + 段首下标 + 宽度/样式/首行缩进」
+  分键。`paragraph-style` 是 `(lambda (nodes width base) ...)`（`base` 是这段首
+  节点在文档里的下标），键有 `:width :align :align-width :group :before :after
+  :indent :first-indent`。
+- `typeset-paragraph nodes metrics width &key … first-indent`：返回 `line-box`
+  列表。`:first-indent` 是**段首缩进**（像素，`\parindent`）：只有第一行按
+  `width - first-indent` 断行并右移，续行照旧占满宽度（`%wrap-boxes` /
+  `%optimal-break-lines` 都接这个参数）。贪心与最优断行都只认「从 0 开始的
+  第一行」，续行（`start > 0`）仍是整幅宽。
 - `typeset-node node context`：行内对象/自定义块扩展点；不要递归回
   `typeset-document` / `typeset-paragraph`（会形成第二条排版真值）。
 - `layout-invalidate` / `layout-cache-clear`。
@@ -63,12 +70,17 @@ codec 里合并成一个 `:QUOTE` 块。代码块例外：style context 可给 `
 | 项 | 值 | 出处 |
 | --- | --- | --- |
 | 段内行距 | 0.32 × 行高（`*LINE-LEADING-RATIO*`） | TeXmacs `par-line-sep = 0.2fn`，LaTeX article 10pt 为 1.2× |
-| 正文段间距 | 0.5 × 字号（`+DOCUMENT-PARAGRAPH-GAP-RATIO+`） | LaTeX 用 `\parindent`，本编辑器不缩进 |
+| 正文段间距 | 0.5 × 字号（`+DOCUMENT-PARAGRAPH-GAP-RATIO+`） | TeXmacs 的段间距 |
 | display 公式上下 | 1.0 × 字号（`+DOCUMENT-DISPLAY-SKIP-RATIO+`） | `\abovedisplayskip = \belowdisplayskip = 10pt @ 10pt` |
 | 标题 | 见 `+DOCUMENT-HEADING-SPACE-RATIOS+` | 按 `\section` / `\subsection` / `\subsubsection` 默认 ex 值 |
 
 - 行距按**行高**的比例算，段前/段后按**字号**算；整段取首行高度，行内公式撑高某行
   不改本段行距。
+- 段首缩进由页面 style 的 `:page :paragraph-first-indent` 决定（单位正文字号，
+  默认 0；`numeric` style 为 2，即 2 × 字号）。只缩正文文字段落的第一行。块
+  （列表/代码/表格/引用）、居中行（`:align`、Abstract 标题）和版头不缩——版头是
+  第一个标题块之前的段落（题名/作者/单位/摘要），由
+  `*DOCUMENT-FIRST-LINE-INDENT-START*` 判定。
 - 段前与上一段的段后**合并取大者**（不叠加）。display 公式上下合起来是一个字号。
 - 代码块自己给 `:line-height`，这种行不再加行距。
 - 两行之间的行距在命中测试里算**下面**那一行（`layout-line-at-y`）；最后一行下方

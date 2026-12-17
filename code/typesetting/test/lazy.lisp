@@ -54,9 +54,9 @@
 ;;; 2026-12-11：用户气泡「文字跑到最左」的两条根因，各钉一条断言。
 ;;; ---------------------------------------------------------------------------
 
-(defun right-aligned-style (paragraph width)
+(defun right-aligned-style (paragraph width &optional base)
   "每段都右对齐、全部同组：让 FLUSH 真的叠一份 DX 到盒上。"
-  (declare (ignore paragraph width))
+  (declare (ignore paragraph width base))
   (list :align :right :group :test))
 
 (test clone-line-does-not-rewrite-the-source-line

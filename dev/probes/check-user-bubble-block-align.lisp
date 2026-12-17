@@ -70,8 +70,8 @@
        (layout (eikonal.typesetting:typeset-document
                 document (eikonal.typesetting:make-fixed-metrics)
                 :width 300
-                :paragraph-style (lambda (paragraph width)
-                                   (declare (ignore paragraph width))
+                :paragraph-style (lambda (paragraph width &optional base)
+                                   (declare (ignore paragraph width base))
                                    (list :width 260
                                          :align :right
                                          :align-width 295

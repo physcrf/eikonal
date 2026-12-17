@@ -26,8 +26,8 @@
 ;;;
 ;;;   * 行距 0.2 × 行高 —— TeXmacs 的 par-line-sep = 0.2fn；LaTeX 的
 ;;;     \baselineskip = 12pt 配 10pt 字号，也是 1.2 倍。
-;;;   * 段间距 0.5 × 字号 —— LaTeX 正文不用段间距（靠 \parindent 首行缩进），
-;;;     本编辑器不缩进，所以拿半行空白顶上。
+;;;   * 段间距 0.5 × 字号 —— 不缩进的页面靠半行空白分段；页面 style 显式要
+;;;     `:PARAGRAPH-FIRST-INDENT` 时，段首缩进与这段间距并存。
 ;;;   * display 公式上下 1.0 × 字号 —— LaTeX 的 \abovedisplayskip =
 ;;;     \belowdisplayskip = 10pt，字号也是 10pt，正好一个 em。这两份留白和下面
 ;;;     段落的 :BEFORE 由引擎按「取大者」合并（不叠加），所以公式上下就是 1 个字号的
@@ -38,6 +38,44 @@
 
 (defparameter +document-paragraph-gap-ratio+ base:+paragraph-gap-ratio+
   "正文段间距，单位是**字号**。")
+
+(defvar *document-first-line-indent-chars* 0.0
+  "当前排版的段首缩进，单位是**字号**；默认 0（不缩进）。
+
+不是全局策略：DOCUMENT-SURFACE-LAYOUT 排版前从页面 style 的 `:PAGE` 属性
+`:PARAGRAPH-FIRST-INDENT` 绑定这个变量。numeric style 写 2，generic/plain
+不写，所以只有显式设置过的页面才缩首行。")
+
+(defvar *document-first-line-indent-start* 0
+  "正文起点（节点下标）：小于它的段落属于版头（题名/作者/单位/摘要），首行不缩进。
+
+DOCUMENT-SURFACE-LAYOUT 排版前按「第一个标题块的下标」绑定它（见
+DOCUMENT-SURFACE-FRONT-MATTER-END）。")
+
+(defun document-surface-page-style-property (document key default)
+  "从 Eikonal 文档的页面 style `:PAGE` 属性取 KEY；不是 Eikonal 文档或没有给 DEFAULT。
+
+GUI 不编译依赖 EIKONAL.EIKON（聊天/普通文档不是 eikonal-document）；和
+`DOCUMENT-SURFACE-DISPLAY-IMAGE-P` 一样在运行期找符号，不把来源包编进 GUI。"
+  (let* ((package (find-package "EIKONAL.EIKON"))
+         (document-style (and package (find-symbol "EIKON-DOCUMENT-STYLE" package)))
+         (style-page (and package (find-symbol "EIKON-STYLE-PAGE" package))))
+    (if (and document-style style-page
+             (fboundp document-style) (fboundp style-page))
+        (let* ((style (ignore-errors (funcall document-style document)))
+               (page (and style
+                          (ignore-errors (funcall style-page style)))))
+          (if page (getf page key default) default))
+        default)))
+
+(defun document-surface-page-paragraph-first-indent (document)
+  "页面 style 要求的段首缩进（字号倍数）；未声明或非法值按 0 处理。
+
+`numeric` style 的 `:PAGE` 写 `:PARAGRAPH-FIRST-INDENT 2`；generic 不写，
+所以 generic/plain 页面默认不缩进。"
+  (let ((value (document-surface-page-style-property
+                document :paragraph-first-indent 0.0)))
+    (if (and (realp value) (>= value 0)) value 0.0)))
 
 (defparameter +document-display-skip-ratio+ base:+display-skip-ratio+
   "display 公式上下的留白，单位是字号（LaTeX \\abovedisplayskip = 10pt @ 10pt）。")
@@ -89,12 +127,32 @@
          (class (and symbol (find-class symbol nil))))
     (and class (typep object class))))
 
-(defun document-surface-default-paragraph-style (nodes width)
-  "默认段落样式：display 公式居中、正文分段、标题留白（比例见上面三个参数）。
+(defun document-surface-front-matter-end (document)
+  "版头（题名/作者/单位/摘要）在 DOCUMENT 里的结束下标：第一个标题块的节点下标。
+
+没有标题的页给 0：整篇都算正文（是否缩进首行仍由页面 style 的
+:PARAGRAPH-FIRST-INDENT 决定）。"
+  (let ((nodes (doc:document-nodes document)))
+    ;; DOCUMENT-NODES 的契约是**列表**（见 EIKONAL.DOCUMENT 的 generic）；
+    ;; 用 ACROSS 会报 "not of type VECTOR when binding #:V1"（聊天记录这种
+    ;; 上万节点的文档一刷新就炸）。
+    (or (loop for node in nodes
+              for index from 0
+              when (and (eq (doc:node-kind node) :block)
+                        (eq (doc:node-block-kind node) :heading))
+                return index)
+        0)))
+
+(defun document-surface-default-paragraph-style (nodes width &optional base)
+  "默认段落样式：display 公式居中、正文分段、标题留白，按页面 style 缩首行。
 
   TYPESET-DOCUMENT 已经把 display 对象切成独立段；这里给那一段指定居中、可用
   宽度和上下留白。标题块（:BLOCK :HEADING）按 :LEVEL 取 LaTeX 的节标题间距。
-  其余段落只给段间距，行距交给引擎默认值（*LINE-LEADING-RATIO*）。"
+  正文段落给段间距；页面 style 的 `:PAGE :PARAGRAPH-FIRST-INDENT` 非零时再加
+  `:FIRST-INDENT`（由 DOCUMENT-SURFACE-LAYOUT 绑进
+  *DOCUMENT-FIRST-LINE-INDENT-CHARS*）；行距交给引擎默认值（*LINE-LEADING-RATIO*）。
+  BASE 是这段首节点在文档里的下标，比 *DOCUMENT-FIRST-LINE-INDENT-START* 小的段
+  是版头，不缩进。"
   (let* ((size (document-surface-body-font-size))
          (attributes (and nodes (doc:node-attributes (first nodes))))
          (block-kind (and nodes
@@ -145,10 +203,23 @@
                    size
                    (if (document-surface-prose-base-p)
                        (ui-prose-paragraph-gap)
-                       +document-paragraph-gap-ratio+))))
-         (if (or align abstract-title-p)
-             (list :align (or align :center) :align-width width :before gap)
-             (list :before gap)))))))
+                       +document-paragraph-gap-ratio+)))
+             ;; 段首缩进：只有正文文字段落缩，块（列表/代码/表格/引用）、
+             ;; 居中行（:ALIGN / Abstract 标题）和版头（BASE 小于正文起点）不缩。
+             (first-indent
+               (and (null block-kind)
+                    (not align)
+                    (not abstract-title-p)
+                    (not (and (integerp base)
+                              (integerp *document-first-line-indent-start*)
+                              (< base *document-first-line-indent-start*)))
+                    (%px-of-ratio size *document-first-line-indent-chars*))))
+         (cond
+           ((or align abstract-title-p)
+            (list :align (or align :center) :align-width width :before gap))
+           ((and first-indent (plusp first-indent))
+            (list :before gap :first-indent first-indent))
+           (t (list :before gap))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 布局缓存
@@ -456,7 +527,15 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                            (eikonal.typesetting:*typeset-hidden-node-p* hidden-p)
                            (eikonal.typesetting:*typeset-hidden-key* hidden-key)
                            (eikonal.typesetting:*typeset-section-numbers-p*
-                             section-numbering-p))
+                             section-numbering-p)
+                           ;; 版头（题名/作者/单位/摘要）不缩进首行：正文从第一个
+                           ;; 标题块开始（用户 2026-12-17 报「段首缩进两个字符」）。
+                           (*document-first-line-indent-start*
+                             (document-surface-front-matter-end document))
+                           ;; 段首缩进是页面 style 的显式属性：numeric=2，generic/
+                           ;; plain 默认 0（这里不设全局默认值）。
+                           (*document-first-line-indent-chars*
+                             (document-surface-page-paragraph-first-indent document)))
                        (eikonal.typesetting:typeset-document
                         document
                         metrics

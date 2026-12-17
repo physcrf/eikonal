@@ -242,6 +242,12 @@ include 允许的层级、导出映射。第三方 style 可以在自己的测�
             (push (format nil "cross-reference ~s 的格式 ~s 要有 ~d 个整数指令"
                           kind format depth)
                   issues)))))
+    ;; 页面排版属性：段首缩进是正文字号倍数，默认不写（不缩进）。
+    (let ((indent (getf (eikon-style-page style) :paragraph-first-indent)))
+      (unless (or (null indent)
+                  (and (realp indent) (>= indent 0)))
+        (push (format nil "page :paragraph-first-indent ~s 不是非负数" indent)
+              issues)))
 
     ;; TOC 深度：0–6。
     (let ((depth (getf (eikon-style-toc style) :depth)))

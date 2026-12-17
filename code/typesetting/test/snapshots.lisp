@@ -96,8 +96,8 @@
                                  (eikonal.document:make-text-run "c"))))
          (layout (typeset-document
                   document (make-fixed-metrics) :width 100
-                  :paragraph-style (lambda (nodes width)
-                                     (declare (ignore nodes width))
+                  :paragraph-style (lambda (nodes width &optional base)
+                                     (declare (ignore nodes width base))
                                      (list :group :g :after 18))))
          (lines (layout-lines layout)))
     ;; 组内每行是行高 14 + 行距 4 = 18；18 只出现在最后一行的下面。
@@ -118,8 +118,8 @@ COLLAPSED = 上一段落下去的位置；不塌缩的话第二行会再往下�
          (calls 0)
          (layout (typeset-document
                   document (make-fixed-metrics) :width 100
-                  :paragraph-style (lambda (nodes width)
-                                     (declare (ignore nodes width))
+                  :paragraph-style (lambda (nodes width &optional base)
+                                     (declare (ignore nodes width base))
                                      (if (= (incf calls) 1)
                                          (list :after 20)
                                          (list :before 8)))))

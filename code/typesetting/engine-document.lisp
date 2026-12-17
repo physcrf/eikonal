@@ -7,10 +7,13 @@
                                                    (base-path #())
                                                    (line-break :greedy)
                                                    justify cjk-spacing
-                                                   document numbering)
+                                                   document numbering
+                                                   first-indent)
   "把一段节点排成 line-box 列表。BASE-INDEX 是这段首节点在整个 document 里的下标。
 
-LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES。"
+LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES。
+FIRST-INDENT 是首行缩进（像素）：第一行按 WIDTH - FIRST-INDENT 断行，续行仍按
+WIDTH（段落样式的 :FIRST-INDENT，见 %TYPESET-PARAGRAPH-FLOW）。"
   (let* ((context (make-typeset-context :metrics metrics :width width
                                         :style-context style-context
                                         :annotations annotations
@@ -23,8 +26,10 @@ LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL；后者用 %OPTIMAL-BREAK-LINES�
 (boxes (%boxes-for-nodes nodes context :base-index base-index
                                          :base-path base-path)))
     (let ((lines (if (eq line-break :optimal)
-                     (%optimal-break-lines boxes width metrics)
-                     (%wrap-boxes boxes width metrics))))
+                     (%optimal-break-lines boxes width metrics
+                                           :first-indent first-indent)
+                     (%wrap-boxes boxes width metrics
+                                  :first-indent first-indent))))
       ;; CM3 T2：成行时写入行的第一个/最后一个文档缝隙（包装行保持 NIL）。
       (%assign-line-positions lines nodes base-path base-index document))))
 
@@ -185,15 +190,18 @@ names its node invalidate only that object's paragraph."
         append (gethash index annotations)))
 
 (defun %paragraph-key (document width style-context nodes base line-break justify
-                       cjk-spacing view-style-key annotation-key annotations)
+                       cjk-spacing view-style-key annotation-key annotations
+                       first-indent)
   "段落缓存键：宽度/样式/节点/段首下标之外，断行与间距开关也必须算进去。
 
 BASE 是这段首节点在**整个 document** 里的下标。少了它，在上方插入节点后段落内容
 不变、下标整体后移，缓存里的行盒仍带旧 NODE-INDEX，光标/命中会错位。
 
+FIRST-INDENT 也在键里：它改变了第一行的断行位置，缩进量变了必须重排这一段。
+
 含行内对象的段落还带对象编辑指纹（见 %PARAGRAPH-OBJECT-KEY）；文本段落不带，
 继续命中缓存。"
-  (list width style-context nodes base line-break justify cjk-spacing
+  (list width first-indent style-context nodes base line-break justify cjk-spacing
         *typeset-section-numbers-p* view-style-key
         ;; 段落只要自己的注解子集；全篇 key 仍用于整版面失效。
         ;; 注意：ANNOTATIONS 表存在但本段没有注解时，局部键就是 NIL，
@@ -260,20 +268,24 @@ BASE 是这段首节点在**整个 document** 里的下标。少了它，在上�
        :y y))))
 
 (defun %paragraph-line-clones (paragraph-lines metrics style width indent
-                               justify number paragraph-key)
+                               justify number paragraph-key first-indent)
   "把 PARAGRAPH-LINES（带盒）克隆成可按 Y 放置的行；缩进/两端对齐/公式编号都算好。
 
+INDENT 是整段缩进（每一行都让），FIRST-INDENT 只加在**第一行**（LaTeX 的
+\\parindent：段首缩进两字符，续行回到左边距）。
 INITIAL 的逐行处理与惰性恢复共用这一处，保证恢复出来的盒与首次排版逐像素一致。
 返回的 Y 一律是 0，调用方放置时再设 Y。"
   (let ((count (length paragraph-lines))
         (index 0)
+        (line-number 0)
         (clones '()))
     (dolist (line paragraph-lines)
       (let ((cloned (%clone-line line 0
                                  (and justify (< (incf index) count) width)
                                  paragraph-key)))
-        (when (plusp indent)
-          (%shift-line-x cloned indent))
+        (let ((shift (+ indent (if (zerop line-number) first-indent 0))))
+          (when (and shift (plusp shift))
+            (%shift-line-x cloned shift)))
         (when number
           (setf (line-box-boxes cloned)
                 (append (line-box-boxes cloned)
@@ -282,7 +294,9 @@ INITIAL 的逐行处理与惰性恢复共用这一处，保证恢复出来的盒
                                (max 0 (- (or (getf style :align-width)
                                              width)
                                          indent
+                                         (if (zerop line-number) first-indent 0)
                                          +equation-number-gap+)))))))
+        (incf line-number)
         (push cloned clones)))
     (nreverse clones)))
 
@@ -442,8 +456,13 @@ typeset paragraphs -> assemble layout."
                          pending-align-width width))))
         (loop for paragraph across paragraphs
           do (let* ((empty (typep paragraph 'empty-paragraph))
+                 ;; BASE 在算样式之前就要拿到：段落样式是 `(lambda (nodes width base) ...)`，
+                 ;; 版头（题名/作者/单位/摘要）不缩进的判定靠它。
+                 (base (if empty
+                           (empty-paragraph-index paragraph)
+                           (gethash (first paragraph) node-indices 0)))
                  (style (and (not empty) paragraph-style
-                             (funcall paragraph-style paragraph width)))
+                             (funcall paragraph-style paragraph width base)))
                  ;; 空行没有节点属性，别把它当成「另一个组」：它会打断聊天用户气泡
                  ;; 的右对齐（组一变就 flush）。留在当前组里，只贡献一行高度。
                  (group (if empty pending-group (getf style :group)))
@@ -452,6 +471,14 @@ typeset paragraphs -> assemble layout."
                  (indent (if empty 0 (or (getf style :indent) 0)))
                  (wrap-width (max 1 (- (or (and (not empty) (getf style :width)) width)
                                        indent)))
+                 ;; 首行缩进（\parindent）：只缩第一行，续行不缩。段落样式键
+                 ;; :FIRST-INDENT（像素），比整行还宽就没有意义，夹到 1px 以内。
+                 (first-indent (if empty
+                                   0
+                                   (let ((value (or (getf style :first-indent) 0)))
+                                     (if (and (numberp value) (plusp value))
+                                         (min value (max 0 (- wrap-width 1)))
+                                         0))))
                  (before (if empty 0 (or (getf style :before) 0))))
             ;; 组变了（或本来就不分组）先把上一组落下去。
             (when (or (null group)
@@ -467,14 +494,12 @@ typeset paragraphs -> assemble layout."
                           (max 0.0 (- before last-after))
                           before))
               (setf last-after 0))
-            (let* ((base (if empty
-                             (empty-paragraph-index paragraph)
-                             (gethash (first paragraph) node-indices 0)))
-                   (key (and (not empty)
+            (let* ((key (and (not empty)
                              (%paragraph-key document wrap-width style-context
                                              paragraph base line-break justify
                                              cjk-spacing view-style-key
-                                             annotation-key annotations)))
+                                             annotation-key annotations
+                                             first-indent)))
                    (cached (and key old-cache (gethash key old-cache))))
               (labels ((build-paragraph-lines ()
                        (if cached
@@ -513,8 +538,9 @@ typeset paragraphs -> assemble layout."
                                                       :boundaries boundaries
                                                       :line-break line-break
                                                       :justify justify
-                                                      :cjk-spacing cjk-spacing
-                                                      :base-index base))))))
+                                                       :cjk-spacing cjk-spacing
+                                                       :first-indent first-indent
+                                                       :base-index base))))))
               (let* ((paragraph-lines (build-paragraph-lines))
                      ;; 这一段的行距：整段一个值，行内对象把某行撑高也不改行距。
                      ;; 空段落是一整行空白，它本身就是间距，不再叠行距。
@@ -532,7 +558,7 @@ typeset paragraphs -> assemble layout."
                         pending-after (or (getf style :after) 0)))
                 (let ((clones (%paragraph-line-clones
                                paragraph-lines metrics style wrap-width indent
-                               justify number key)))
+                               justify number key first-indent)))
                   ;; 段内续行只吃 INTRA 那一档行距，段与段之间仍是整档 LEADING：
                   ;; 折行的长文才看得出「同一段」，换段才明显（见
                   ;; *INTRA-PARAGRAPH-LEADING-SCALE*）。
@@ -544,8 +570,11 @@ typeset paragraphs -> assemble layout."
                              (push cloned pending)
                              (incf y (+ (line-box-height cloned)
                                         (if (< index last-index) intra leading)))
-                             (setf max-width (max max-width
-                                                  (+ indent (line-box-width cloned))))))
+                             (setf max-width
+                                   (max max-width
+                                        (+ indent
+                                           (if (zerop index) first-indent 0)
+                                           (line-box-width cloned))))))
                   (when (and lazy-p key)
                     (let* ((old-source (gethash key old-lazy-sources))
                            (reuse-build (and old-source
@@ -561,7 +590,8 @@ typeset paragraphs -> assemble layout."
                                                (%paragraph-line-clones
                                                 (funcall #'build-paragraph-lines)
                                                 metrics style wrap-width indent
-                                                justify number key)))))
+                                                justify number key
+                                                first-indent)))))
                       ;; 只留几何；盒等 ensure-line-boxes 再建。几何克隆同时进
                       ;; paragraph-cache：下一次 layout 直接克隆几何，不再排版整段。
                       (dolist (cloned clones)
@@ -671,9 +701,12 @@ typeset paragraphs -> assemble layout."
   "排 DOCUMENT；同 document/revision/宽度/度量/样式函数/注解位置/断行策略
 返回同一个 layout。LINE-BREAK 是 :GREEDY（默认）或 :OPTIMAL。
 
-PARAGRAPH-STYLE 是 `(lambda (nodes width) ...)`，返回这一段的
-`(:width :align :align-width :group :before :after)` 或 NIL；聊天用它把用户消息按主题的
-最大宽度右对齐、给消息之间留间距。不给就是原来的全局宽度/左对齐。
+PARAGRAPH-STYLE 是 `(lambda (nodes width base) ...)`（BASE 是这段首节点在文档里的
+下标），返回这一段的
+`(:width :align :align-width :group :before :after :indent :first-indent)` 或
+NIL；聊天用它把用户消息按主题的最大宽度右对齐、给消息之间留间距；文档页用
+`:FIRST-INDENT` 做段首缩进（\parindent：只缩第一行，见 %PARAGRAPH-LINE-CLONES）。
+不给就是原来的全局宽度/左对齐。
 
 EQUATION-NUMBERS 为真时，每条顶层 display 公式按文档顺序得到 `(1)`、`(2)`……，号排在
 正文右边缘、和公式同基线。号是排版产物（和节号一样），不写进 document：插入一条公式，
