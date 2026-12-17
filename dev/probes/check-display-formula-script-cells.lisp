@@ -192,7 +192,49 @@
                     (path-index right-paths
                                 '((0 0) (0 1) (0) (1 0)))
                     (format nil "右序列=~s" right-paths))
-             ;; 继续右一次走到公式后文字，然后往左逐格回走。
+             ;; 上下键：基与上下标之间直上直下（量盒中心会落到隔壁格的脚本，
+             ;; 或因为下标太矮而走不动）。
+             (flet ((path-after (start direction)
+                      ;; 停在 start 叶上要连 INTERNAL 一起看：seed 后公式状态还留着
+                      ;; 上一次的路径，光标在对象外面时读到的就是旧路径（假停靠）。
+                      (seed-caret session pane 0 0)
+                      (loop repeat 80
+                            for s = (probe-step session pane :right)
+                            until (and (getf (first s) :internal)
+                                       (equal (second s) start)))
+                      (second (probe-step session pane direction))))
+               (let ((x (path-after '(0 0) :up))
+                     (a (path-after '(0 1) :down))
+                     (y (path-after '(1 0) :down))
+                     (b (path-after '(1 1) :up))
+                     (k-up (path-after '(2 1 0) :up))
+                     (k-down (path-after '(2 1 0) :down))
+                     (i-up (path-after '(2 1 1) :up))
+                     (cell-down (path-after '(0) :down)))
+                 (format t "~&@@@ VERT x^a x:up=~s a:down=~s | y_b y:down=~s b:up=~s | k:up=~s k:down=~s i:up=~s | cell(0):down=~s~%"
+                         x a y b k-up k-down i-up cell-down)
+                 (check "上标：基 x 按上到指数 a，指数 a 按下回到基 x"
+                        (and (equal x '(0 1)) (equal a '(0 0)))
+                        (format nil "x:up=~s a:down=~s" x a))
+                 (check "下标：基 y 按下到下标 b，下标 b 按上回到基 y"
+                        (and (equal y '(1 1)) (equal b '(1 0)))
+                        (format nil "y:down=~s b:up=~s" y b))
+                 (check "嵌套 a_{k_i}：k 按下到 i、按上到外层基 a；i 按上回到 k"
+                        (and (equal k-down '(2 1 1))
+                             (equal k-up '(2 0))
+                             (equal i-up '(2 1 0)))
+                        (format nil "k:up=~s k:down=~s i:up=~s" k-up k-down i-up))
+                 (check "上标脚本格 (0) 按下回到基 x"
+                        (equal cell-down '(0 0))
+                        (format nil "cell(0):down=~s" cell-down)))))
+             ;; 先把光标走到公式后面，再往左逐格回走。
+             (let ((pane (frame-pane frame)))
+             (seed-caret session pane 0 0)
+             (let ((entered nil))
+               (dotimes (i 80)
+                 (let ((s (probe-step session pane :right)))
+                   (cond ((second s) (setf entered t))
+                         (entered (return))))))
              (press pane :right)
              (let ((left-paths nil))
                (dotimes (i 40)

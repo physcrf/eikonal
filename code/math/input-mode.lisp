@@ -415,6 +415,11 @@ draws with, so a caller can compare centers from one typeset box tree."
     (and name (member (string-upcase name) '("SUP" "^" "SUB" "_")
                       :test #'string=))))
 
+(defun formula-sup-expression-p (value)
+  "True when VALUE is a superscript node (SUP, ^)."
+  (let ((name (and (formula-tree-p value) (formula-form-head-name value))))
+    (and name (member (string-upcase name) '("SUP" "^") :test #'string=))))
+
 (defun formula-frac-expression-p (value)
   "True when VALUE is a fraction node (FRAC/DIVIDE)."
   (let ((name (and (formula-tree-p value) (formula-form-head-name value))))
@@ -456,6 +461,30 @@ the script cell sits between the dagger and the group cell."
              (formula-bracket-group-expression-p
               (formula-path-value (formula-node formula) cell)))
            (formula-editor-enclosing-cell-chain formula path)))
+
+(defun formula-editor-path-prefix-p (prefix path)
+  (and (<= (length prefix) (length path))
+       (equal prefix (subseq path 0 (length prefix)))))
+
+(defun formula-editor-script-ancestors (formula path)
+  "PATH 的每一层上下标归属，最内层在前；每项 (SCRIPT BASE SCRIPT-ARG SUP-P)。
+
+SCRIPT 是 sup/sub 节点的路径，BASE / SCRIPT-ARG 是它的基与指数（下标）的内容
+路径。上下键靠这份归属在基与脚本之间直上直下，不再比较盒中心。"
+  (let ((expression (formula-node formula))
+        (result '()))
+    (loop for prefix = (butlast path) then (butlast prefix)
+          while prefix
+          for value = (formula-path-value expression prefix)
+          when (formula-script-expression-p value)
+            do (let ((indices (formula-content-argument-indices value)))
+                 (when (second indices)
+                   (push (list prefix
+                               (append prefix (list (first indices)))
+                               (append prefix (list (second indices)))
+                               (formula-sup-expression-p value))
+                         result))))
+    (nreverse result)))
 
 (defun formula-editor-cell-neighbors (paths cell)
   "Reading-order neighbours of the composite CELL in PATHS.
@@ -517,8 +546,52 @@ falls back to the leaf order (and NIL at the end, which lets the caret leave)."
           (when next
             (formula-editor-focus-leaf state formula next direction)
             (return-from formula-editor-spatial-move t))))
-      (when (member direction '(:right :down))
+      (when (member direction '(:up :down))
+        ;; 脚本格的光标画在脚本自己那一行：朝基那一下（上标的 :down、下标的 :up）
+        ;; 回到基的最后一叶，反方向离开公式，与普通叶的上下一致。
+        (when (formula-script-expression-p current-value)
+          (let* ((indices (formula-content-argument-indices current-value))
+                 (base (and (first indices) (append current (list (first indices)))))
+                 (toward-base (if (formula-sup-expression-p current-value) :down :up))
+                 (last (and (eq direction toward-base)
+                            (first (last (remove-if-not
+                                          (lambda (path)
+                                            (formula-editor-path-prefix-p base path))
+                                          paths))))))
+            (when last
+              (formula-editor-focus-leaf state formula last direction)
+              (return-from formula-editor-spatial-move t))))
         (return-from formula-editor-spatial-move nil)))
+    (when (and current (member direction '(:up :down)))
+      ;; 上下键在基与上下标之间直上直下。量盒中心会把光标带到隔壁格的上下标
+      ;; （x^a 的 a 往下落在 y_b 的 y 上，因为 y 的中心更近），下标又常常矮到过不了
+      ;; 「竖向为主」的门槛（a_k 的 k 往上去不了自己的基 a）。所以按归属走：
+      ;; 脚本叶朝基 → 基的最后一叶；基的最后一叶朝脚本 → 脚本的第一叶。
+      (dolist (entry (formula-editor-script-ancestors formula current))
+        (destructuring-bind (script base script-arg sup-p) entry
+          (declare (ignore script))
+          (let* ((base-leaves (remove-if-not
+                               (lambda (path)
+                                 (formula-editor-path-prefix-p base path))
+                               paths))
+                 (script-leaves (remove-if-not
+                                 (lambda (path)
+                                   (formula-editor-path-prefix-p script-arg path))
+                                 paths))
+                 (toward-base (if sup-p :down :up))
+                 (around (if sup-p :up :down))
+                 (target (cond
+                           ((and (eq direction toward-base)
+                                 (formula-editor-path-prefix-p script-arg current))
+                            (first (last base-leaves)))
+                           ((and (eq direction around)
+                                 (equal current (first (last base-leaves)))
+                                 script-leaves)
+                            (first script-leaves)))))
+            (when target
+              (formula-editor-focus-leaf state formula target direction)
+              (return-from formula-editor-spatial-move t))))))
+    ;; 复合格（括号组、上下标脚本、分式）的最后一叶按右：在阅读顺序里还有自己
     ;; Inside a text leaf, left/right are character motions; only at the ends
     ;; does the spatial move take over.
     (multiple-value-bind (text kind)
