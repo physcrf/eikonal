@@ -421,6 +421,16 @@ in font units with y up."
 (defparameter *outline-path-cache* (make-hash-table :test #'equal)
   "Glyph name -> its parsed segments.  The table they come from is read-only.")
 
+(defparameter *outline-design-cache* (make-hash-table :test #'equalp)
+  "Glyph name + pixel scale -> its local outline geometry.
+
+The outline paths are vector shapes; building the polygon/XOR region on every
+paint is expensive (a page of \\mathcal glyphs repainted on each caret move).
+Keep the local geometry and only translate it into place when drawing.")
+
+(defparameter *outline-design-cache-limit* 4096
+  "Bound the design cache; rare zoom levels should not grow it without end.")
+
 (defun outline-segments (name)
   "NAME's segments, parsed once.  The table's entries are dotted -- the path
 data is the tail of (name advance (x0 y0 x1 y1) . data) -- so it is CDDDR that
@@ -508,6 +518,30 @@ rasterizer, so a glyph's curved edges come out antialiased."
    (eikonal.clim:region-difference region-a region-b)
    (eikonal.clim:region-difference region-b region-a)))
 
+(defun outline-design-for (name pixel-x pixel-y)
+  "Return (MULTI . DESIGN) for NAME at local origin (0,0).
+
+DESIGN is either a polygon point list (single contour) or a region built from
+the symmetric difference of several contours.  The caller translates it to the
+glyph's position; the geometry itself is independent of that translation."
+  (let* ((key (list name pixel-x pixel-y))
+         (cached (gethash key *outline-design-cache*)))
+    (unless cached
+      (let* ((polygons (outline-polygons (outline-segments name)
+                                         0 0 pixel-x pixel-y))
+             (multi (rest polygons))
+             (design (cond ((null polygons) nil)
+                           (multi
+                            (reduce #'region-xor
+                                    (mapcar #'eikonal.clim:make-polygon* polygons)))
+                           (t (first polygons)))))
+        (when (> (hash-table-count *outline-design-cache*)
+                 *outline-design-cache-limit*)
+          (clrhash *outline-design-cache*))
+        (setf cached (cons (and multi t) design)
+              (gethash key *outline-design-cache*) cached)))
+    cached))
+
 (defun cmex-outline-name (font code)
   "The outline to draw FONT's CODE with, or NIL if this glyph has none.
 
@@ -588,27 +622,27 @@ ink top/bottom=~a/~a~%"
                   (+ baseline (* depth scale))
                   (- origin-y (* ink-top pixel-y))
                   (- origin-y (* ink-bottom pixel-y))))
-        (let ((polygons (outline-polygons (outline-segments name)
-                                          x origin-y pixel-x pixel-y)))
-          ;; A circled operator is not one outline but several: \bigoplus is a
-          ;; disc with four arm-shaped holes cut out, \bigodot a ring with the
-          ;; dot sitting in the hole.  Drawing the contours one at a time fills
-          ;; the holes in -- the black circle the user saw -- and joining them
-          ;; into one polygon runs odd-even edges between them, blackening whole
-          ;; areas.  What the design means is the *symmetric difference* of the
-          ;; contour-bounded regions (a point is painted when an odd number of
-          ;; contours enclose it), which REGION-XOR builds out of region algebra
-          ;; so that the rasterizer fills it -- with antialiasing, which the old
-          ;; hand-written scanline fill did not have.  A single-contour glyph
-          ;; (a fence, a radical, a union) goes through DRAW-POLYGON* unchanged.
-          (when polygons
-            (if (rest polygons)
-                (eikonal.clim:draw-design
-                 stream
-                 (reduce #'region-xor
-                         (mapcar #'eikonal.clim:make-polygon* polygons))
-                 :filled t)
-                (eikonal.clim:draw-polygon* stream (first polygons) :filled t))))
+        ;; A circled operator is not one outline but several: \bigoplus is a
+        ;; disc with four arm-shaped holes cut out, \bigodot a ring with the
+        ;; dot sitting in the hole.  Drawing the contours one at a time fills
+        ;; the holes in -- the black circle the user saw -- and joining them
+        ;; into one polygon runs odd-even edges between them, blackening whole
+        ;; areas.  What the design means is the *symmetric difference* of the
+        ;; contour-bounded regions (a point is painted when an odd number of
+        ;; contours enclose it), which REGION-XOR builds out of region algebra
+        ;; so that the rasterizer fills it -- with antialiasing, which the old
+        ;; hand-written scanline fill did not have.  A single-contour glyph
+        ;; (a fence, a radical, a union) goes through DRAW-POLYGON* unchanged.
+        ;;
+        ;; The outline geometry is cached at the local origin; only the
+        ;; translation changes per paint (mathcal glyphs used to rebuild the
+        ;; polygon/XOR region dozens of times per page).
+        (let ((design (outline-design-for name pixel-x pixel-y)))
+          (when (cdr design)
+            (eikonal.clim:with-translation (stream x origin-y)
+              (if (car design)
+                  (eikonal.clim:draw-design stream (cdr design) :filled t)
+                  (eikonal.clim:draw-polygon* stream (cdr design) :filled t)))))
         t))))
 
 (defparameter *prime-shear* 0.16
