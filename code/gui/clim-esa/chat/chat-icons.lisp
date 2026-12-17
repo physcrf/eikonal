@@ -58,15 +58,6 @@
 「折叠行图标都略微靠上，包括鲸鱼尾巴」）。"
   (round (* +chat-icon-box+ 0.11)))
 
-(defun chat-icon-glyph-text-style ()
-  "图标里那个 `?` 用的文本样式：族与 face 照面板正文那档，字号压到方框里放得下。
-
-与折叠行图标原来那档（正文 +6）无关：现在图标是画的，只有 `?` 这一笔还是字，字号得跟
-+CHAT-ICON-BOX+ 配（26 pt 的 `?` 会顶出 16 px 的方框）。"
-  (eikonal.clim:merge-text-styles
-   (eikonal.clim:make-text-style nil nil (round (* +chat-icon-box+ 0.95)))
-   *info-pane-text-style*))
-
 (defun chat-draw-sparkle (pane cx cy radius &key filled)
   "以 (CX, CY) 为中心、外径 RADIUS 画一颗四角星（凹边）—— dsh web 的 Sparkle。
 
@@ -375,14 +366,29 @@
          (eikonal.clim:draw-line* pane (gx 8.32) (gy 11.81) (gx 15.23) (gy 11.81)
                                   :line-thickness thickness))
 
-        ;; IconQuestionOutline14：问号 —— 外圆 + 圈里的那个 `?`（问号照正文那一族画小一档，
-        ;; 与 dsh web 的 IconQuestionOutline14 同一个意思）。
+        ;; IconQuestionOutline14：问号 —— 外圆 + 圈里那个 `?`。
+        ;; `?` 原来是 `DRAW-TEXT* "?"` 的字形：字号从 0.95 压到 0.55，墨迹仍占内圆直径
+        ;; 八成（18 px 方框实测 12–13px / 内圆 15.6px，上下只剩 1.8px），看着就是「问号
+        ;; 大了点，抵着圆圈上面」（用户 2026-12-17 报）。所以照别的图标一样画成线稿：
+        ;; 钩弧（中心 8,6.39、半径 1.75×1.6，180°→-60°）+ 收向圆心的短柄 + 底下一颗
+        ;; 实心点。含线宽墨迹落在 4.12..12.53 网格，圆心 8 上下各留约 2.8px（18px 方框），
+        ;; 点顶上与柄底之间空出一整行像素，不粘成一团。
         (:question
          (eikonal.clim:draw-circle* pane (gx 8) (gy 8) (* s (/ 7.6 16))
                                     :filled nil :line-thickness thickness)
-         (eikonal.clim:draw-text* pane "?" (gx 8) (gy 12.4)
-                                  :text-style (chat-icon-glyph-text-style)
-                                  :align-x :center :align-y :baseline))
+         (eikonal.clim:draw-polygon*
+          pane
+          (append
+           (loop for degrees from 180 downto -60 by 20
+                 for radians = (* pi (/ degrees 180))
+                 append (list (gx (+ 8 (* 1.75 (cos radians))))
+                              (gy (- 6.39 (* 1.6 (sin radians))))))
+           (list (gx 8.6) (gy 7.85)
+                 (gx 8.15) (gy 7.95)
+                 (gx 8) (gy 8.0)))
+          :filled nil :line-thickness thickness)
+         (eikonal.clim:draw-circle* pane (gx 8) (gy 11.8) (* s (/ 0.73 16))
+                                    :filled t))
 
         ;; 太极：`lisp-*` 那一族工具（本机 Lisp 工具的标记，见 CHAT-DRAW-TAIJI-ICON）。
         (:taiji (chat-draw-taiji-icon pane x y s))

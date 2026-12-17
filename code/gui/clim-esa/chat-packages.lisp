@@ -646,7 +646,6 @@
    #:chat-draw-whale-frame
    #:chat-draw-whale-icon
    #:chat-icon-baseline-drop
-   #:chat-icon-glyph-text-style
    #:chat-icon-line-thickness
    #:chat-whale-points
    #:%page-context-session
