@@ -684,16 +684,30 @@ The object identity is preserved, so a buffer item keeps its place.
           (formula-cell-paths-cache formula) nil)
     formula))
 
+(defparameter *math-x-height-scale* 1.2
+  "公式字号相对所在正文的放大倍数：让数学小写字母与正文 x 高一致。
+
+正文族（:PROSE：Noto Sans CJK SC 的 x 高 543/1000 em，用户配置的 HarmonyOS
+Sans SC 519/1000）比 Computer Modern / Latin Modern Math 的数学斜体（x 高
+431/1000 em）高出一截，同样名义字号下公式小写字母显得偏小。LaTeX 里正文是
+CM Roman、数学是 CM Math Italic，两者 x 高相同，PDF 里一样大。519/431 ≈ 1.2
+取自 HarmonyOS Sans SC 与 latinmodern-math.otf 实测：用户 2026-12-17 对比
+LaTeX PDF 报“数学公式字体应该更大一点，小写字母与正文同等大小”。")
+
 (defun formula-scale-for-stream (stream)
   "The scale that draws a formula at the size of STREAM's own text.
 
 The engine's design size is 10pt = 655360 scaled points and DRAW-CHAR asks CLIM
 for a font of SCALE * <that> units, so a stream whose text style has size S
-wants SCALE = S/655360: the formula then comes out exactly as large as the text
-around it.  Streams that do not answer for their text style get the default."
+wants SCALE = S/655360 times *MATH-X-HEIGHT-SCALE*: math fonts have a smaller
+x-height than the body face at the same nominal size, and the lowercase letters
+should end up as tall as the text around them.  Streams that do not answer for
+their text style get the default."
   (let ((size (ignore-errors
                 (eikonal.clim:text-style-size (eikonal.clim:medium-text-style stream)))))
-    (if (numberp size) (/ size 655360) +default-formula-scale+)))
+    (if (numberp size)
+        (/ (* size *math-x-height-scale*) 655360)
+        +default-formula-scale+)))
 
 (defun formula-effective-scale (formula &optional stream)
   "The scale to measure and draw FORMULA with: the one its caller gave it when
