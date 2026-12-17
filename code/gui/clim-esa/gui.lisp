@@ -313,11 +313,31 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
     (t
      (eikonal.clim:make-gray-color 0.62))))
 
+(defun chat-status-narrow-layout (pane text-x width pad gap model effort-text)
+  "窄条那行 info 的排版：模型名靠左，思考强度靠右，两者分开。
+
+WIDTH 是这一行看得见的宽度、TEXT-X 是左边文字起点、PAD 是右侧留白、GAP 是两段
+之间至少留的像素。思考强度整段放不下时先丢它（模型名还能截短）；模型名也放不下
+给 NIL。返回 (values MODEL-TEXT EFFORT-TEXT EFFORT-X)。"
+  (let* ((room (- width text-x pad))
+         (effort-width (and effort-text (plusp room)
+                            (status-bar-text-width pane effort-text)))
+         (effort-x (and effort-width
+                        (let ((x (- width pad effort-width)))
+                          (and (>= x text-x) x))))
+         (left-room (if effort-x
+                        (- effort-x text-x gap)
+                        room))
+         (model-text (and model (plusp left-room)
+                          (%chat-call "CHAT-FIT-TEXT" pane model left-room))))
+    (values model-text (and effort-x effort-text) effort-x)))
+
 (defun draw-chat-status-bar (frame pane)
   "底部左侧那一半：状态点 + 目录，模型名右对齐。
 
-编辑区展开时聊天那一半只有 560（0.7 档 392）宽，只画模型名 + 思考强度；目录让给
-右边编辑那一半 —— 老行为，只是现在靠像素量、不靠空格凑。"
+编辑区展开时聊天那一半只有 560（0.7 档 392）宽：模型名靠左、思考强度靠右，两者
+分开（用户 2026-12-16 要的排法）；目录让给右边编辑那一半 —— 老行为，只是现在靠
+像素量、不靠空格凑。编辑区收起后恢复成目录在左、模型名与思考强度在右。"
   (let* ((session (or (frame-chat-session frame)
                       (with-noted-errors ()
                         (eikonal.chat:chat-session-for-anchor
@@ -332,6 +352,10 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
          (dot +status-bar-dot-size+)
          (text-x (+ pad icon (ui-status-bar-gap)))
          (model (and session (%chat-call "CHAT-HEADER-MODEL-NAME" session)))
+         (parts (and session (multiple-value-list
+                              (%chat-call "CHAT-HEADER-MODEL-PARTS" session))))
+         (model-name (first parts))
+         (effort-text (second parts))
          (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
          (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+)))
     ;; 聊天气泡当「这是对话的状态栏」的标记；状态点缩成右上角的小徽标，
@@ -341,14 +365,16 @@ lisp/python/code 这类**源码缓冲区**是 `:code`。判据见 `STATUS-ICON-F
      pane (+ pad icon -2) (+ (- y (floor icon 2)) 2) dot
      (chat-status-dot-ink session))
     ;; 窄条看**实际宽度**，不看编辑区开没开：分界线现在能拖，聊天列可能比默认的
-    ;; 392 宽得多（编辑区开着也可能够摆下目录）。低于约 660@1.0 只写模型名。
+    ;; 392 宽得多（编辑区开着也可能够摆下目录）。低于约 660@1.0 只写模型名与思考强度。
     (if (< width (design-px base:+narrow-window-threshold+))
-        ;; 窄条：状态点 + 模型名（放不下就截）。
-        (let ((room (- width text-x pad)))
-          (when (and model (plusp room))
-            (let ((text (%chat-call "CHAT-FIT-TEXT" pane model room)))
-              (when text
-                (draw-status-bar-text pane text text-x y ink-main)))))
+        ;; 窄条（编辑区展开时）：模型名靠左，思考强度靠右，两者分开。
+        (multiple-value-bind (model-shown effort-shown effort-x)
+            (chat-status-narrow-layout pane text-x width pad (ui-status-bar-gap)
+                                       model-name effort-text)
+          (when effort-x
+            (draw-status-bar-text pane effort-shown effort-x y ink-muted))
+          (when model-shown
+            (draw-status-bar-text pane model-shown text-x y ink-main)))
         ;; 宽条：左边目录，模型名右对齐。
         (let* ((model-width (and model (status-bar-text-width pane model)))
                (model-x (and model-width

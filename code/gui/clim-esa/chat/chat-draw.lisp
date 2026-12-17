@@ -84,14 +84,21 @@
           ((string= key "max") "最高")
           (t effort))))
 
-(defun chat-header-model-name (session)
-  "这条会话用的模型名 + 思考强度（后端不报模型就给 NIL，比如自带的 echo 后端）。"
+(defun chat-header-model-parts (session)
+  "这条会话的模型名与思考强度文字，分开给：(values MODEL \"思考强度 高\")。
+
+后端不报就各自给 NIL（比如自带的 echo 后端）。info 条窄的时候这两段分列左右
+（模型靠左、思考强度靠右），所以这里不先拼成一串。"
   (let* ((backend (eikonal.chat:chat-session-backend session))
          (model (and backend (eikonal.chat:chat-backend-model backend)))
          (effort (and backend (eikonal.chat:chat-backend-reasoning-effort backend)))
          (label (chat-reasoning-effort-label effort)))
-    (cond ((and model label)
-           (format nil "~a · 思考强度 ~a" model label))
+    (values model (and label (format nil "思考强度 ~a" label)))))
+
+(defun chat-header-model-name (session)
+  "这条会话用的模型名 + 思考强度（后端不报模型就给 NIL，比如自带的 echo 后端）。"
+  (multiple-value-bind (model effort-text) (chat-header-model-parts session)
+    (cond ((and model effort-text) (format nil "~a · ~a" model effort-text))
           (model model)
           (t nil))))
 
