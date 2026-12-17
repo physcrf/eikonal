@@ -331,10 +331,50 @@
                          ((eq value :none) "none")
                          (t (%xml-escape (princ-to-string value) :attribute t)))))))
 
+(defparameter +drawing-math-font-families+
+  '("Latin Modern Math" "STIX Two Math" "XITS Math" "TeX Gyre Pagella Math"
+    "TeX Gyre Termes Math" "DejaVu Math TeX Gyre" "Asana Math" "MathJax_Math")
+  "font-family 写 \"math\" 时按这个顺序挑系统里装着的数学字体（用户 2026-12-17：
+  图里的字应该可以用数学字体）。文案里的数学字母用 Unicode 数学区字符
+  （𝑡、𝐺、𝛾 …），普通 ASCII 在数学字体里是直立体。")
+
+(defvar *drawing-math-font-family* :unknown)
+
+(defun drawing-math-font-family ()
+  "系统里可用的数学字体族名；一个都没有给 NIL。用 fontconfig 查一次后缓存。"
+  (when (eq *drawing-math-font-family* :unknown)
+    (setf *drawing-math-font-family*
+          (handler-case
+              (let ((listing (uiop:run-program '("fc-list" ":" "family")
+                                               :output :string
+                                               :error-output nil
+                                               :ignore-error-status t)))
+                (or (loop for family in +drawing-math-font-families+
+                          when (search family listing :test #'char-equal)
+                            return family)
+                    :none))
+            (error () :none))))
+  (and (not (eq *drawing-math-font-family* :none)) *drawing-math-font-family*))
+
+(defun %drawing-resolve-attributes (name attributes)
+  "text 的 font-family 写 \"math\" 时换成本机的数学字体族名；别的族名原样放行。"
+  (let ((family (getf attributes :font-family)))
+    (if (and (string-equal name "text")
+             (stringp family)
+             (string-equal family "math"))
+        (let ((resolved (drawing-math-font-family)))
+          (if resolved
+              (let ((copy (copy-list attributes)))
+                (setf (getf copy :font-family) resolved)
+                copy)
+              attributes))
+        attributes)))
+
 (defun %emit-shape (shape stream)
-  (let ((name (getf shape :name))
-        (attributes (getf shape :attributes))
-        (children (getf shape :children)))
+  (let* ((name (getf shape :name))
+         (attributes (%drawing-resolve-attributes
+                      name (getf shape :attributes)))
+         (children (getf shape :children)))
     (cond
       ((string-equal name "group")
        (format stream "<g")

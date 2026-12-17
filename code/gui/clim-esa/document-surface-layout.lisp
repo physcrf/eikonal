@@ -81,6 +81,14 @@
            (and family
                 (document-surface-proportional-profile-p family))))))
 
+(defun document-surface-display-image-p (object)
+  "OBJECT 是不是图片/绘图对象。本系统不依赖 EIKONAL.IMAGE（它由伞系统带进来），
+  所以按包与类名认，读代码时不硬引用那个包。"
+  (let* ((package (find-package "EIKONAL.IMAGE"))
+         (symbol (and package (find-symbol "IMAGE-OBJECT" package)))
+         (class (and symbol (find-class symbol nil))))
+    (and class (typep object class))))
+
 (defun document-surface-default-paragraph-style (nodes width)
   "默认段落样式：display 公式居中、正文分段、标题留白（比例见上面三个参数）。
 
@@ -97,8 +105,11 @@
                          (if (and (integerp level) (<= 1 level 6)) level 1))))
          (display-p (and (= (length nodes) 1)
                          (eq (doc:node-kind (first nodes)) :inline-object)
-                         (eikonal.typesetting:typeset-display-object-p
-                          (doc:node-object (first nodes)))))
+                         (let ((object (doc:node-object (first nodes))))
+                           (or (eikonal.typesetting:typeset-display-object-p object)
+                               ;; 图片/绘图独占一段时按 display 对象排：居中 + display
+                               ;; 上下留白（用户 2026-12-17：mnd.eikon 里的图应该居中）。
+                               (document-surface-display-image-p object)))))
          ;; 段落级对齐：首节点（文本 run）属性里带 :ALIGN（:LEFT/:CENTER/:RIGHT）
          ;; 时覆盖默认左对齐，页面里写作
          ;; (make-text-run "…" :attributes (list :align :center))。
