@@ -1704,6 +1704,25 @@ the cursor appeared in the wrong cell and sometimes outside the formula)."
           (- (formula-box-height box)
              (- baseline (formula-box-depth node)))))
 
+(defun formula-caret-script-resolve (formula path)
+  "When PATH is a sup/sub script cell, the path its caret is measured with.
+
+The script cell's stop sits **after the exponent/subscript**, at that argument's
+own height.  The sup/sub node's own source box is the base width on the baseline
+(the script hangs outside it), so measuring the cell directly put the caret back
+after the base and across both rows (user 2026-12-17: 上下标附近的光标).  The
+caret therefore follows the script argument (content argument 1); nested scripts
+resolve to their innermost argument."
+  (let ((value (formula-path-value (formula-node formula) path)))
+    (when (and (formula-tree-p value)
+               (member (string-upcase (or (formula-form-head-name value) ""))
+                       '("SUP" "^" "SUB" "_")
+                       :test #'string=))
+      (let ((indices (formula-content-argument-indices value)))
+        (when (second indices)
+          (let ((child (append path (list (second indices)))))
+            (or (formula-caret-script-resolve formula child) child)))))))
+
 (defun formula-caret-local-box (formula path offset &optional stream at-start-p)
   "Caret for PATH/OFFSET in FORMULA, as (values X TOP BOTTOM) local pixels.
 
@@ -1721,7 +1740,8 @@ the next character goes) and the left edge of an `(EMPTY)` slot.  The old code
 added the *whole formula's* width for a structure cell, which put the caret past
 the formula's right edge where the pane clipped it (user 2026-11-23: “有时候都
 看不到光标”)."
-  (let* ((box (formula-box formula))
+  (let* ((path (or (formula-caret-script-resolve formula path) path))
+         (box (formula-box formula))
          (scale (formula-effective-scale formula stream))
          (value (formula-path-value (formula-node formula) path)))
     (multiple-value-bind (text kind) (formula-text-leaf-value value)

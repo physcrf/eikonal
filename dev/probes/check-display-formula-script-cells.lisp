@@ -75,16 +75,23 @@
 (defvar *probe-frame* nil)
 (defvar *probe-document* nil)
 
+(defun local-box (formula path)
+  "脚本格里实际画光标用的本地盒（FORMULA-CARET-LOCAL-BOX）：(x top bottom)。"
+  (multiple-value-list
+   (eikonal.math::formula-caret-local-box formula path 0 nil nil)))
+
+(defun box-brief (box)
+  (format nil "(~,0f ~,0f ~,0f)" (first box) (second box) (third box)))
+
 (defun probe-caret (pane)
   (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
     (multiple-value-bind (x y ascent descent w)
         (eikonal.editor.surface::document-surface-caret-metrics pane)
-      (declare (ignore y))
       (list :index (and caret (eikonal.document:document-position-index caret))
             :offset (and caret (eikonal.document:document-position-offset caret))
             :internal (and caret (eikonal.document:document-position-internal caret))
             :side (eikonal.editor.surface:document-surface-caret-affinity pane)
-            :x x :width w
+            :x x :y y :ascent ascent :descent descent :width w
             :blank (eikonal.editor.surface:document-surface-blank-caret-width
                     pane ascent descent)))))
 
@@ -122,7 +129,6 @@
           do (return index)))
 
 (multiple-value-bind (document formula) (script-document)
-  (declare (ignore formula))
   (let* ((session (eikonal.base:make-document-session
                    document :backend :tree :mode probe-script-cells-mode))
          (frame (eikonal.editor.surface:open-document-session
@@ -132,6 +138,40 @@
            (setf *probe-frame* frame
                  *probe-document* document)
            (check "frame/session 就绪" (wait-session frame))
+           ;; 光标几何：脚本格的光标画在指数/下标自己那一行，紧跟脚本内容的右缘；
+           ;; 旧行为量的是 sup/sub 节点自己的源盒（基的宽度、基线那一行），光标
+           ;; 回到基的右缘、跨两行高。
+           (let* ((x (local-box formula '(0 0)))
+                  (a (local-box formula '(0 1)))
+                  (sup-cell (local-box formula '(0)))
+                  (y (local-box formula '(1 0)))
+                  (b (local-box formula '(1 1)))
+                  (sub-cell (local-box formula '(1)))
+                  (i (local-box formula '(2 1 1)))
+                  (inner-cell (local-box formula '(2 1)))
+                  (outer-cell (local-box formula '(2))))
+             (format t "~&@@@ BOXES sup=~a a=~a x=~a sub=~a b=~a y=~a i=~a~%"
+                     (box-brief sup-cell) (box-brief a) (box-brief x)
+                     (box-brief sub-cell) (box-brief b) (box-brief y)
+                     (box-brief i))
+             (check "上标格 (0) 的光标盒 = 指数 a 的盒（紧跟指数、在指数行）"
+                    (and (equal sup-cell a) (= (first sup-cell) (first a)))
+                    (format nil "sup-cell=~a a=~a" (box-brief sup-cell) (box-brief a)))
+             (check "上标格 (0) 高于基 x：x 在基右缘之后，top 更小"
+                    (and (< (second sup-cell) (second x))
+                         (> (first sup-cell) (first x)))
+                    (format nil "sup-cell=~a x=~a" (box-brief sup-cell) (box-brief x)))
+             (check "下标格 (1) 的光标盒 = 下标 b 的盒，且低于基 y"
+                    (and (equal sub-cell b)
+                         (> (second sub-cell) (second y))
+                         (> (first sub-cell) (first y)))
+                    (format nil "sub-cell=~a b=~a y=~a"
+                            (box-brief sub-cell) (box-brief b) (box-brief y)))
+             (check "嵌套脚本 a_{k_i}：外层格 (2) 与内层格 (2 1) 都量到最内层 i"
+                    (and (equal outer-cell i) (equal inner-cell i))
+                    (format nil "outer=~a inner=~a i=~a"
+                            (box-brief outer-cell) (box-brief inner-cell)
+                            (box-brief i))))
            (let* ((pane (frame-pane frame))
                   (right-paths nil)
                   (entered nil))
@@ -144,7 +184,6 @@
                         (push (second s) right-paths))
                        (entered (return)))))
              (setf right-paths (nreverse right-paths))
-             (format t "~&@@@ 右序列：~s~%" right-paths)
              (check "下标 k 后面按右：k → i → 内层脚本格 (2 1) → 外层脚本格 (2) → 句点 (3)"
                     (path-index right-paths
                                 '((2 1 0) (2 1 1) (2 1) (2) (3)))
@@ -163,7 +202,6 @@
                    (when (and (> i 20) (null path))
                      (return))))
                (setf left-paths (nreverse left-paths))
-               (format t "~&@@@ 左序列：~s~%" left-paths)
                (check "句点往左：句点 → 外层脚本格 (2) → 内层脚本格 (2 1) → i → k（与右键互逆）"
                       (path-index left-paths
                                   '((3) (2) (2 1) (2 1 1) (2 1 0)))
