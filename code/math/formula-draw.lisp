@@ -96,7 +96,14 @@ then carries the *grown* slot (\\sum is 80, its display design 88; \\bigcup is
           do (setf (gethash (cons "cmr" unicode) table) unicode)
              ;; and some of them need the second font: the families are
              ;; remembered per glyph.
-             (when (and (fourth (assoc name *symbols-unicode* :test #'string=))
+             (when (and (or (fourth (assoc name *symbols-unicode* :test #'string=))
+                            ;; Blackboard bold: the AMS papers use the msbm
+                            ;; design, whose serifed letters FreeSerif
+                            ;; reproduces closely.  LM Math's blackboard is a
+                            ;; different, sans-like design (\mathbb{I} is a
+                            ;; plain hollow rectangle), so prefer the AMS-like
+                            ;; fallback when it is installed.
+                            (uiop:string-prefix-p "bbb-" name))
                         (fallback-font-available-p)
                         (not (script-capital-symbol-p name)))
                (setf (gethash (cons "cmr" unicode) *glyph-family*)
@@ -458,10 +465,10 @@ reaches it, not a FOURTH."
   "SEGMENTS as coordinate lists for DRAW-POLYGON*, one per subpath.
 
 The glyph origin goes to (X, Y) and PIXEL-X / PIXEL-Y are pixels per font unit
-horizontally and vertically (CLIM's y grows downwards, the font's upwards).  The
-two are equal for a glyph whose advance is CM's width, which is the usual case;
-they differ only where LM draws the shape wider than the box CM made for it (the
-contour integral).  A cubic is sampled into segments no longer than about 3px on
+horizontally and vertically (CLIM's y grows downwards, the font's upwards).  They
+are equal except where the vertical fit stretches a glyph to the box height; the
+horizontal scale is always the design's natural one (see OUTLINE-GEOMETRY).  A
+cubic is sampled into segments no longer than about 3px on
 screen, which keeps a big brace's curves smooth without spending points on a
 small one."
   (let ((polygons '())
@@ -574,46 +581,53 @@ that is drawn scaled.  Bound from the REPL when a glyph does not look right.
 Defined before DRAW-GLYPH-OUTLINE, which reads it - defining it after the
 function made the compiler treat it as an undefined variable.")
 
+(defparameter *operator-glyph-size-factor* nil
+  "Non-NIL when DRAW-CHAR shrinks the arithmetic operator glyphs (+, −, ±, ∓)
+by this factor.
+
+The stream formula's scale carries *MATH-X-HEIGHT-SCALE* (1.2) so lowercase
+letters match the prose x-height; the digits come from a family pre-scaled by
+*MATH-DIGIT-SCALE*/*MATH-X-HEIGHT-SCALE*, but +/−/±/∓ still come from the 10pt
+cmr/cmsy designs full size and look bigger than the digits beside them (user
+2026-12-17).  Bound to *MATH-OPERATOR-SCALE* while a stream-scale formula is
+drawn; an explicit-SCALE formula keeps the unscaled digit fonts and leaves
+this NIL.")
+
+(defparameter *operator-glyphs*
+  '(("cmr" . #x2B)                            ; +
+    ("cmsy" . 0)                              ; −
+    ("cmsy" . 6)                              ; ±
+    ("cmsy" . 7))                             ; ∓
+  "The plus/minus glyphs as (font name . slot).")
+
+(defun operator-glyph-p (font-name code)
+  "True when FONT-NAME's CODE is one of the plus/minus operators."
+  (and (stringp font-name)
+       (not (null (member (cons font-name code) *operator-glyphs* :test #'equal)))))
+
 (defun draw-glyph-outline (stream x baseline font code scale)
   "Draw FONT's CODE as its outline inside the TeX box, or return NIL when this
 glyph has no outline (the caller then draws the display font's glyph instead).
 
 The mapping is the SVG renderer's: one font unit is the design size / 1000, the
 glyph keeps its own origin, and its ink bottom is brought onto the box's depth
-so that TeX's shift_amount finishes the placement.  Latin Modern's advance is
-CM's width (bracketleft.v2 is 417 units, cmex 2 is 4.167pt), so nothing has to
-be stretched horizontally -- which is the whole point, since stretching is what
-went wrong.  Where LM *does* draw the shape wider than the box CM made for it
-(the contour integral's advance is 665 units where cmex 72's box is about 4.7pt,
-and the 24pt design is wider still), the outline is fitted to the box width
-instead, so it cannot overhang the formula's edge."
-  (let* ((name (cmex-outline-name font code))
-         (entry (and name (assoc name eikonal.math.typesetting::*math-glyph-paths*
-                                 :test #'string=))))
+so that TeX's shift_amount finishes the placement.  Horizontally the outline is
+drawn at its natural scale too, exactly like TeX (and SVG-DRAW-GLYPH-PATH): the
+outlines are the CM designs, and CM's integrals overhang their advance (cmex
+90's ink is 887 units wide on a 555.6-unit box), so fitting the ink into the
+advance squeezed \\int to 0.56x and made it look far too thin and tall.  Every
+other outline has its Latin Modern advance equal to CM's width (bracketleft.v2
+is 417 units, cmex 2 is 4.167pt), so the old fit was natural there anyway."
+  (multiple-value-bind (entry pixel-x pixel-y)
+      (outline-geometry font code scale)
     (when entry
-      (let* ((ink-box (third entry))                     ; (x0 y0 x1 y1)
+      (let* ((name (first entry))
+             (ink-box (third entry))                     ; (x0 y0 x1 y1)
              (ink-bottom (second ink-box))
              (ink-top (fourth ink-box))
-             (unit (/ (float (tex:math-font-size font) 1.0d0) 1000.0d0))
-             (height (tex:char-height-of font code))
              (depth (tex:char-depth-of font code))
-             (box-width (* scale (tex:char-width-of font code)))
-             (advance (second entry))
-             ;; Vertical fit: CM's grown designs (radicals, fences, n-ary
-             ;; operators) are exactly as tall as the box; LM Math's shapes are
-             ;; often shorter, which left the radical bar detached and matrix
-             ;; parentheses too small.  Map the ink's bottom onto the box depth
-             ;; and its top onto the box height, like the horizontal fit below.
-             (natural-y (* unit scale))
-             (target-height (* scale (+ height depth)))
-             (natural-height (* natural-y (- ink-top ink-bottom)))
-             (fit (if (plusp natural-height)
-                      (/ target-height natural-height)
-                      1.0d0))
-             (pixel-y (* natural-y fit))
              ;; TeX's y grows upwards and its reference point is the baseline.
-             (origin-y (+ baseline (* scale depth) (* pixel-y ink-bottom)))
-             (pixel-x (if (plusp advance) (/ box-width advance) pixel-y)))
+             (origin-y (+ baseline (* scale depth) (* pixel-y ink-bottom))))
         (when *draw-trace*
           (format t "~&@@@OUTLINE ~a code=~a outline=~a box extent=~a bottom=~a ~
 ink top/bottom=~a/~a~%"
@@ -644,6 +658,35 @@ ink top/bottom=~a/~a~%"
                   (eikonal.clim:draw-design stream (cdr design) :filled t)
                   (eikonal.clim:draw-polygon* stream (cdr design) :filled t)))))
         t))))
+
+(defun outline-geometry (font code scale)
+  "The outline of FONT's CODE at SCALE as (values ENTRY PIXEL-X PIXEL-Y).
+
+ENTRY is the *MATH-GLYPH-PATHS* entry, or NIL when the glyph has no outline.
+PIXEL-X / PIXEL-Y are pixels per font unit horizontally and vertically.
+
+Both are the design's natural scale (one font unit = design size / 1000), as
+TeX draws the glyph (and SVG-DRAW-GLYPH-PATH): CM's integrals overhang their
+advance (cmex 90's ink is 887 units wide on a 555.6-unit box), so fitting the
+ink into the advance squeezed \\int to 0.56x and made it look far too thin and
+tall.  Only the vertical scale is stretched to the box height: CM's grown
+designs (radicals, fences, n-ary operators) are exactly as tall as the box
+while LM Math's shapes are often shorter, which left the radical bar detached
+and matrix parentheses too small."
+  (let* ((name (cmex-outline-name font code))
+         (entry (and name (assoc name eikonal.math.typesetting::*math-glyph-paths*
+                                 :test #'string=))))
+    (when entry
+      (let* ((ink-box (third entry))                     ; (x0 y0 x1 y1)
+             (unit (/ (float (tex:math-font-size font) 1.0d0) 1000.0d0))
+             (height (tex:char-height-of font code))
+             (depth (tex:char-depth-of font code))
+             (natural (* unit scale))
+             (natural-height (* natural (- (fourth ink-box) (second ink-box))))
+             (fit (if (plusp natural-height)
+                      (/ (* scale (+ height depth)) natural-height)
+                      1.0d0)))
+        (values entry natural (* natural fit))))))
 
 (defparameter *prime-shear* 0.16
   "撇号（U+2032）的水平剪切系数：画的时候做 (x, y) -> (x + k*Y, y)。
@@ -771,15 +814,22 @@ substituted for (see the section above DRAW-GLYPH-OUTLINE)."
              ;; baseline placement.
              (ink raw-ink)
              (prime-p (eql (char-code character) #x2032))
-             (size (if ink
-                       ;; the ink fills the box: (top - bottom) is in 1/1000 em
-                       (let ((fill (max 1 (round (* scale (+ height depth) 1000
-                                                    (/ 1 (- (first ink) (second ink))))))))
-                         (if (and prime-p *prime-size-factor*
-                                  (plusp *prime-size-factor*))
-                             (max 1 (round (* fill *prime-size-factor*)))
-                             fill))
-                       (max 1 (round (* scale extent)))))
+              (base-size
+                (if ink
+                    ;; the ink fills the box: (top - bottom) is in 1/1000 em
+                    (let ((fill (max 1 (round (* scale (+ height depth) 1000
+                                                 (/ 1 (- (first ink) (second ink))))))))
+                      (if (and prime-p *prime-size-factor*
+                               (plusp *prime-size-factor*))
+                          (max 1 (round (* fill *prime-size-factor*)))
+                          fill))
+                    (max 1 (round (* scale extent)))))
+              ;; +/−/±/∓ keep the digit size when the formula is scaled for the
+              ;; prose x-height (see *OPERATOR-GLYPH-SIZE-FACTOR*).
+              (size (if (and *operator-glyph-size-factor*
+                             (operator-glyph-p font-name code))
+                        (max 1 (round (* base-size *operator-glyph-size-factor*)))
+                        base-size))
               (style (eikonal.clim:make-text-style family slope size))
               ;; 真正要画的字符：希腊字母换到 LM Math 的数学斜体码点（µ 是 U+00B5，
               ;; 换到 U+1D707；不换的话 LM Math 里没有 U+00B5，字形从替代字体里来，
