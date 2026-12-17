@@ -173,8 +173,8 @@
        (move-down-and-count)
        (check "下移后状态栏重画了" (>= *info-calls* 1)
               (format nil "calls=~d" *info-calls*))
-       (check "状态栏算出的行标签是 L2"
-              (equal "L2" (fourth *info-segments*))
+       (check "状态栏算出的行标签是 L2 50%（行号 + 全文百分比）"
+              (equal "L2 50%" (fourth *info-segments*))
               (format nil "~s" (fourth *info-segments*)))
        (check "光标真的到了第二行" (= 2 (or (caret-line) 0)) (caret-line))
 

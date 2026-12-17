@@ -433,6 +433,15 @@ WIDTH 是这一行看得见的宽度、TEXT-X 是左边文字起点、PAD 是右
                (line (and y (eikonal.typesetting:line-index-line-number-at-y index y))))
           (and line (1+ line)))))))
 
+(defun document-surface-caret-percent (pane line)
+  "光标视觉行 LINE 占全文视觉总行数的百分比（1..100）；量不出来给 NIL。"
+  (let* ((layout (eikonal.editor.surface:document-surface-layout pane))
+         (index (and layout
+                     (eikonal.typesetting:layout-page-line-index layout)))
+         (total (and index (eikonal.typesetting:line-index-count index))))
+    (when (and line total (plusp total))
+      (max 1 (min 100 (round (* 100 line) total))))))
+
 (defun editor-buffer-cursor-label (buffer)
   "缓冲区 point 的「行:列」；没有 session/view-state 时的回落。"
   (when buffer
@@ -474,7 +483,11 @@ WIDTH 是这一行看得见的宽度、TEXT-X 是左边文字起点、PAD 是右
                     (editor-buffer-cursor-label buffer)))
                (window
                 (let ((line (document-surface-caret-line-number window)))
-                  (and line (format nil "L~d" line))))
+                  (and line
+                       (let ((percent (document-surface-caret-percent window line)))
+                         (if percent
+                             (format nil "L~d ~d%" line percent)
+                             (format nil "L~d" line))))))
                (t nil))))
       (cond
         ((or (null window) (not (frame-editor-visible-p frame)))
@@ -506,7 +519,7 @@ WIDTH 是这一行看得见的宽度、TEXT-X 是左边文字起点、PAD 是右
   "底部右侧那一半：图标 + 路径在左，行:列、minor modes、模式在右。
 
 buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视觉行 `L42` ——
-树文档正文常是一个/几个对象，按节点数逻辑行没有意义。
+  树文档正文常是一个/几个对象，按节点数逻辑行没有意义；后面跟全文百分比（`L42 37%`）。
 
 右边从右往左排（模式最靠右），左边再用剩下的宽度截路径：路径是识别「这是哪块缓冲区」
 的第一信息，但模式与行:列不能被它挤掉。"
