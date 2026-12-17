@@ -28,7 +28,7 @@
   :cross-references '((:figure :format "图 ~d" :scope :document)
                  (:table :format "表 ~d" :scope :document)
                  (:code :format "代码 ~d" :scope :document)
-                 (:equation :format "式 (~d)" :scope :document))
+                 (:equation :format "~d" :scope :document))
   :citation '(:style :author-year :sort :alphabetical)
   :toc '(:depth 3)
   :includes '(:levels (1 2 3 4 5 6))

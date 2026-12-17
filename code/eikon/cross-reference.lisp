@@ -121,9 +121,9 @@ equations with the :CROSS-REFERENCES format; both are style data, not hard-coded
          (cond
            ((and format number)
             (format nil format (parse-integer number :junk-allowed t)))
-           (number (format nil "式 (~a)" number))
-           (label (format nil "公式 ~a" label))
-           (t "公式"))))
+           (number number)
+           (label label)
+           (t ""))))
       ;; Figure/table/code numbers are already decorated by the style format
       ;; (:CROSS-REFERENCES "图 ~d"); do not add the type word twice.
       (:table (or number (if label (format nil "表 ~a" label) "表")))

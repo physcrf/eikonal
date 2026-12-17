@@ -112,7 +112,7 @@
     (check "引用文字由索引派生"
            (equal (eikonal.eikon:cross-reference-display-text
                    ref :document document)
-                  "式 (1)")))
+                  "1")))
   (eikonal.eikon:eikon-document-save document)
   (let* ((reloaded (eikonal.eikon:eikon-document-load *path*))
          (reloaded-ref (cross-reference-at reloaded #(3))))
