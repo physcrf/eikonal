@@ -8,7 +8,7 @@
 ;;;; 单位（FM2 D3）：
 ;;;;   :token          当前内容格的下/上一格（复用 FORMULA-EDITOR-FOCUS-SIBLING）
 ;;;;   :subexpression  进入第一个内容子式 / 回到父级（FOCUS-CHILD / FOCUS-PARENT）
-;;;;   :script         先不声明（CE3 后段再接）
+;;;;   :script         基 ↔ 上下标（与上下键同一套显式规则 FORMULA-EDITOR-MOVE）
 ;;;;
 ;;;; 移动是可逆包装：快照 path/offset/anchor → 调现有输入引擎 → 读回；失败恢复，
 ;;;; 不在适配器里重写输入引擎。
@@ -50,7 +50,7 @@
 
 (defmethod eikonal.focus:navigable-capabilities ((navigable formula-navigable))
   (declare (ignore navigable))
-  '(:token :subexpression))
+  '(:token :subexpression :script))
 
 (defmethod eikonal.focus:navigable-revision ((navigable formula-navigable))
   (eikonal.document:document-revision (formula-navigable-document navigable)))
@@ -150,10 +150,55 @@ view-state 拿不到 session，这里直接问 document 的只读标志（buffer
         (%formula-restore state snapshot)
         nil))))
 
+(defun %formula-move-script (navigable direction)
+  "基 ↔ 上下标：:down/:forward 从基进脚本，:up/:backward 从脚本回基。
+
+上下键方向由脚本自己的上下标决定（上标朝上、下标朝下才是进脚本），交给
+FORMULA-EDITOR-MOVE 执行同一套显式规则；没有可走的归属层返回 NIL。
+"
+  (let* ((state (formula-navigable-state navigable))
+         (formula (formula-navigable-formula navigable))
+         (current (formula-edit-state-path state))
+         (forward (member direction '(:down :forward) :test #'eq))
+         (snapshot (%formula-snapshot state)))
+    (when current
+      (let* ((expression (formula-node formula))
+             (value (formula-path-value expression current))
+             (entry (cond
+                      ((formula-script-expression-p value)
+                       (let ((indices (formula-content-argument-indices value)))
+                         (list current
+                               (append current (list (first indices)))
+                               (append current (list (second indices)))
+                               (formula-sup-expression-p value))))
+                      (t (find-if
+                          (lambda (entry)
+                            (destructuring-bind (script base script-arg sup-p)
+                                entry
+                              (declare (ignore sup-p))
+                              (if forward
+                                  (and (not (equal current script))
+                                       (formula-editor-path-prefix-p
+                                        base current))
+                                  (formula-editor-path-prefix-p
+                                   script-arg current))))
+                          (formula-editor-script-ancestors formula current))))))
+        (when entry
+          (destructuring-bind (script base script-arg sup-p) entry
+            (declare (ignore script base script-arg))
+            (let ((key (if forward
+                           (if sup-p :up :down)
+                           (if sup-p :down :up))))
+              (handler-case
+                  (and (formula-editor-move state key) t)
+                (error ()
+                  (%formula-restore state snapshot)
+                  nil)))))))))
+
 (defmethod eikonal.focus:navigable-focus-move ((navigable formula-navigable)
                                                position direction unit
                                                &key (count 1))
-  (if (member unit '(:token :subexpression) :test #'eq)
+  (if (member unit '(:token :subexpression :script) :test #'eq)
       (let ((current position)
             (boundary nil)
             (moved t))
@@ -163,7 +208,9 @@ view-state 拿不到 session，这里直接问 document 的只读标志（buffer
                        (ecase unit
                          (:token (%formula-move-token navigable direction))
                          (:subexpression
-                          (%formula-move-subexpression navigable direction))))
+                          (%formula-move-subexpression navigable direction))
+                         (:script
+                          (%formula-move-script navigable direction))))
                  (unless moved
                    (setf boundary
                          (if (eq unit :token) :exit
