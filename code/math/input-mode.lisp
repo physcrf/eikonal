@@ -409,39 +409,70 @@ draws with, so a caller can compare centers from one typeset box tree."
            (member (symbol-name (first value)) '("FENCE" "DELIM")
                    :test #'string=))))
 
-(defun formula-editor-enclosing-group-path (formula path)
-  "Path of the bracketed group PATH ends, or NIL.
+(defun formula-script-expression-p (value)
+  "True when VALUE is a superscript or subscript node (SUP/SUB, ^/_)."
+  (let ((name (and (formula-tree-p value) (formula-form-head-name value))))
+    (and name (member (string-upcase name) '("SUP" "^" "SUB" "_")
+                      :test #'string=))))
 
-A group ends at PATH when every step from PATH up to the group enters the
-parent's **last content argument**: `⟨T b_1 b_2^†⟩` ends at the dagger, so the
-expval* cell (caret just after the closing ⟩) is the stop to its right."
-  (let ((expression (formula-node formula)))
+(defun formula-frac-expression-p (value)
+  "True when VALUE is a fraction node (FRAC/DIVIDE)."
+  (let ((name (and (formula-tree-p value) (formula-form-head-name value))))
+    (and name (member (string-upcase name) '("FRAC" "/" "DIVIDE")
+                      :test #'string=))))
+
+(defun formula-editor-composite-cell-p (value)
+  "True for a composite cell that owns a caret stop of its own.
+
+A bracketed group (the stop is just after its closing delimiter), a sup/sub
+script node (just after the exponent/subscript) and a fraction (just after the
+denominator) are each one cell with one caret stop."
+  (or (formula-bracket-group-expression-p value)
+      (formula-script-expression-p value)
+      (formula-frac-expression-p value)))
+
+(defun formula-editor-enclosing-cell-chain (formula path)
+  "Paths of the composite cells that end at PATH, innermost first.
+
+A cell ends at PATH when every step from PATH up to the cell enters the parent's
+**last content argument**: `⟨T b_1 b_2^†⟩` ends at the dagger, so its group cell
+is the stop to the dagger's right; the script `b_2^†` ends at the dagger too, so
+the script cell sits between the dagger and the group cell."
+  (let ((expression (formula-node formula))
+        (cells '()))
     (loop for child = path then parent
+          while (consp child)
           for parent = (butlast child)
-          for parent-value = (and parent (formula-path-value expression parent))
-          while (and parent-value (consp child))
+          for parent-value = (formula-path-value expression parent)
           for content = (formula-content-argument-indices parent-value)
-          unless (eql (first (last child)) (first (last content)))
-            do (return nil)
-          when (formula-bracket-group-expression-p parent-value)
-            do (return parent))))
+          while (eql (first (last child)) (first (last content)))
+          when (formula-editor-composite-cell-p parent-value)
+            do (push parent cells))
+    (nreverse cells)))
 
-(defun formula-editor-group-neighbors (paths group)
-  "Reading-order neighbours of the bracketed GROUP cell in PATHS.
+(defun formula-editor-enclosing-group-path (formula path)
+  "Path of the innermost bracketed group PATH ends, or NIL."
+  (find-if (lambda (cell)
+             (formula-bracket-group-expression-p
+              (formula-path-value (formula-node formula) cell)))
+           (formula-editor-enclosing-cell-chain formula path)))
 
-Returns (values LAST-LEAF NEXT-LEAF): GROUP's last content leaf and the first
-leaf after GROUP (NIL when GROUP ends the formula).  The group cell (caret just
-after the closing delimiter) sits between the two, so Right from LAST-LEAF stops
-at the cell before reaching NEXT-LEAF."
-  (let* ((leaves (remove-if-not (lambda (path) (formula-path-under-p path group))
+(defun formula-editor-cell-neighbors (paths cell)
+  "Reading-order neighbours of the composite CELL in PATHS.
+
+Returns (values LAST-LEAF NEXT-LEAF): CELL's last content leaf and the first
+leaf after CELL (NIL when CELL ends the formula).  The cell's own caret stop
+sits between the two, so Right from LAST-LEAF stops at the cell before reaching
+NEXT-LEAF."
+  (let* ((leaves (remove-if-not (lambda (path) (formula-path-under-p path cell))
                                 paths))
          (last-leaf (first (last leaves)))
          (position (and last-leaf
-                        (> (length last-leaf) (length group))
+                        (> (length last-leaf) (length cell))
                         (position last-leaf paths :test #'equal)))
          (next (and position (nth (1+ position) paths))))
     (values last-leaf
-            (and next (not (formula-path-under-p next group)) next))))
+            (and next (not (formula-path-under-p next cell)) next))))
 
 (defun formula-editor-spatial-move (state direction)
   "Move STATE's focus to the nearest content leaf in DIRECTION.
@@ -454,44 +485,40 @@ falls back to the leaf order (and NIL at the end, which lets the caret leave)."
          (current (formula-edit-state-path state))
          (current-value (formula-path-value (formula-node formula) current))
          (paths (formula-content-leaf-paths (formula-node formula))))
-    ;; Focusing a fence cell means "just after the closing delimiter" (the
-    ;; right delimiter carries the fence path).  There is no cell to its right
-    ;; or below inside the formula; the old center search fell back to the
-    ;; content leaf on the left and put the caret back inside the parentheses.
-    (when (and (formula-bracket-group-expression-p current-value)
-               (member direction '(:right :down)))
-      ;; Right on a nested group's cell steps out to the group that contains it.
-      ;; When the group is not the last content of an outer group, the cell is
-      ;; just one stop in the reading order: continue with the leaf after it
-      ;; instead of leaving math mode (mnd.eikon 公式 (2) 的 `(… a_k) .`),
-      ;; otherwise the caret could never pass the closing parenthesis.
+    ;; 复合格（括号组、上下标脚本、分式）各有一个自己的停靠格：组格在右括号
+    ;; 之后，脚本格在指数/下标之后，分式格在分母之后。焦点停在格上时不能再往
+    ;; 自己的内容叶里钻（旧的中心搜索会把光标送回左括号内）。
+    ;;   右：先走同末叶的外层复合格（由内向外），再走格后的第一叶，都没有才
+    ;;       离开公式，让文档光标接管；
+    ;;   左：回到格内紧前面的停靠点——内层复合格，或格内最后一叶；
+    ;;   下：没有格内目标，离开公式（与旧行为一致）。
+    (when (formula-editor-composite-cell-p current-value)
+      (when (eq direction :left)
+        (multiple-value-bind (last next)
+            (formula-editor-cell-neighbors paths current)
+          (declare (ignore next))
+          (when last
+            (let* ((chain (formula-editor-enclosing-cell-chain formula last))
+                   (inner (loop for cell in chain
+                                until (equal cell current)
+                                collect cell)))
+              (if inner
+                  (formula-editor-focus state formula (first (last inner)))
+                  (formula-editor-focus-leaf state formula last direction))
+              (return-from formula-editor-spatial-move t)))))
       (when (eq direction :right)
-        (let ((outer (formula-editor-enclosing-group-path formula current)))
-          (if outer
-              (progn
-                (formula-editor-focus state formula outer)
-                (return-from formula-editor-spatial-move t))
-              (multiple-value-bind (last next)
-                  (formula-editor-group-neighbors paths current)
-                (declare (ignore last))
-                (when next
-                  (formula-editor-focus-leaf state formula next direction)
-                  (return-from formula-editor-spatial-move t))))))
-      (return-from formula-editor-spatial-move nil))
-    ;; 括号组（⟨…⟩、(…)）的最后一叶在阅读顺序里还有一站：组格（光标在右括号
-    ;; 之后）。少了这一站，组内最后一叶按右就直接落到组外下一格——mnd.eikon
-    ;; 公式 (2) 里 a_k 的下标 k 上按右跳过了右括号直接到句点（用户 2026-12-17）；
-    ;; 公式 (3) 的 b_2^† 后按右则直接跳出了数学环境（用户 2026-12-16）。放在算符格
-    ;; 两落点之前，组内末尾的算符字形（如 †）按右也是先到组格。
-    (when (and (eq direction :right) current)
-      (let ((group (formula-editor-enclosing-group-path formula current)))
-        (when group
-          (let* ((position (position current paths :test #'equal))
-                 (target (and position (nth (1+ position) paths))))
-            (when (or (null target)
-                      (not (formula-path-under-p target group)))
-              (formula-editor-focus state formula group)
-              (return-from formula-editor-spatial-move t))))))
+        (let ((outer (formula-editor-enclosing-cell-chain formula current)))
+          (when outer
+            (formula-editor-focus state formula (first outer))
+            (return-from formula-editor-spatial-move t)))
+        (multiple-value-bind (last next)
+            (formula-editor-cell-neighbors paths current)
+          (declare (ignore last))
+          (when next
+            (formula-editor-focus-leaf state formula next direction)
+            (return-from formula-editor-spatial-move t))))
+      (when (member direction '(:right :down))
+        (return-from formula-editor-spatial-move nil)))
     ;; Inside a text leaf, left/right are character motions; only at the ends
     ;; does the spatial move take over.
     (multiple-value-bind (text kind)
@@ -530,20 +557,15 @@ falls back to the leaf order (and NIL at the end, which lets the caret leave)."
                           (> (length text) 1)))
              (formula-editor-focus state formula current (1+ offset))
              (return-from formula-editor-spatial-move t))))))
-    ;; Right at the end of a fraction selects the fraction itself before
-    ;; leaving the formula.  A second Right then exits math mode, so the user
-    ;; can look at / edit the whole fraction without losing the formula focus
-    ;; (user 2026-11-24).
+    ;; 复合格（括号组、上下标脚本、分式）的最后一叶按右：在阅读顺序里还有自己
+    ;; 的停靠格，由内向外逐格停（a_k 的 k → 脚本格 → 组格 → 句点；b_2^† 的 † →
+    ;; 脚本格 → 组格；分母末叶 → 分式格）。少了这一站，格内最后一叶按右就直接
+    ;; 跳过右括号/退出数学环境（用户 2026-12-17 / 2026-12-16）。放在算符格两落点
+    ;; 之前，格内末尾的算符字形（如 †）按右也是先到脚本格/组格。
     (when (and (eq direction :right) current)
-      (let* ((parent-path (butlast current))
-             (parent (formula-path-value (formula-node formula)
-                                         parent-path)))
-        (when (and parent
-                   (string= "FRAC"
-                            (or (formula-form-head-name parent) ""))
-                   (eql (first (last current))
-                        (1- (formula-child-count parent))))
-          (formula-editor-focus state formula parent-path)
+      (let ((chain (formula-editor-enclosing-cell-chain formula current)))
+        (when chain
+          (formula-editor-focus state formula (first chain))
           (return-from formula-editor-spatial-move t))))
     ;; 算符格（`=`、`+`、关系符）是一个字形，没有「格内」的偏移可走，但它有**两处**
     ;; 落点：字的右边和左边。左/右键先在这两处之间走，再跨到相邻叶——以前只有右边
@@ -582,22 +604,12 @@ falls back to the leaf order (and NIL at the end, which lets the caret leave)."
                             (:left (and (plusp position)
                                         (nth (1- position) paths)))))))
         (when (eq direction :left)
-          ;; 组格按左回到组内最后一叶；组外下一叶按左先停在组格（与右键对称）。
-          (if (formula-bracket-group-expression-p current-value)
-              (multiple-value-bind (last next)
-                  (formula-editor-group-neighbors paths current)
-                (declare (ignore next))
-                (when last
-                  (formula-editor-focus-leaf state formula last direction)
-                  (return-from formula-editor-spatial-move t)))
-              (when target
-                (let ((group (formula-editor-enclosing-group-path formula target)))
-                  (when group
-                    (multiple-value-bind (last next)
-                        (formula-editor-group-neighbors paths group)
-                      (when (and (equal last target) (equal next current))
-                        (formula-editor-focus state formula group)
-                        (return-from formula-editor-spatial-move t))))))))
+          ;; 复合格外第一叶按左：先停在复合格（由外向内，与右键对称）。
+          (when target
+            (let ((chain (formula-editor-enclosing-cell-chain formula target)))
+              (when chain
+                (formula-editor-focus state formula (first (last chain)))
+                (return-from formula-editor-spatial-move t)))))
         ;; 表格的行不靠左右键换：最右列再按右**离开这一行的格子**；换行是下/上键
         ;; 的事（用户 2026-12-06）。离开时先停在**这一格自己的末尾**——焦点落到
         ;; array 上，光标贴在它的右沿，仍然在外层表格的同一个格里；再按一次才出格

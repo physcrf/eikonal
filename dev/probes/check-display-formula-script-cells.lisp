@@ -1,0 +1,181 @@
+;;; check-display-formula-script-cells.lisp --- 上下标（sup/sub）自己的停靠格。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
+;;;     --load dev/probes/check-display-formula-script-cells.lisp
+;;;
+;;; 契约（用户 2026-12-17：上下标附近的光标行为）：
+;;;   * 脚本节点（sup/sub）是一个复合格，和括号组、分式一样有自己的停靠格：
+;;;     格内最后一叶按右先停在脚本格（指数/下标之后），再按右才到外层复合格或
+;;;     下一叶；
+;;;   * 左右严格互逆：x^a 的 a → 脚本格 → 下一个叶；嵌套 a_{k_i} 的 i → 内层
+;;;     脚本格 → 外层脚本格 → 句点；
+;;;   * 左对称：句点 → 外层脚本格 → 内层脚本格 → i；脚本格按左回到格内最后一叶。
+
+(setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
+(setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.math" :silent t))
+
+(eikonal.base:define-mode probe-script-cells-mode
+    (:description "Probe sup/sub script cells" :lighter "PSC"))
+(defmethod eikonal.base:mode-document-capabilities ((mode probe-script-cells-mode))
+  '(:text.edit :inline.object :object.edit :selection :copy))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name (and (not ok) detail))
+  (finish-output)
+  ok)
+
+(defun brief (caret)
+  (format nil "i=~a o=~a int=~s side=~a x=~,2f w=~a"
+          (getf caret :index) (getf caret :offset) (getf caret :internal)
+          (getf caret :side) (or (getf caret :x) -1) (getf caret :width)))
+
+(defun wait-until (predicate &key (seconds 10))
+  (loop repeat (round (* seconds 100))
+        until (funcall predicate)
+        do (sleep 0.01))
+  (funcall predicate))
+
+(defun frame-pane (frame)
+  (eikonal.editor.base::document-editor-editor-pane frame))
+
+(defun wait-session (frame)
+  (wait-until (lambda ()
+                (let ((pane (frame-pane frame)))
+                  (and pane (eikonal.editor.surface:document-surface-session pane)
+                       (eikonal.editor.surface:document-surface-layout pane))))))
+
+(defun script-formula ()
+  "x^a y_b a_{k_i} ."
+  (eikonal.math:make-math-formula
+   (eikonal.math:seq
+    (eikonal.math:sup #\x #\a)
+    (eikonal.math:sub #\y #\b)
+    (eikonal.math:sub #\a (eikonal.math:sub #\k #\i))
+    #\.)
+   :style :display))
+
+(defun script-document ()
+  "文字 + 行间公式 + 文字。"
+  (let ((formula (script-formula)))
+    (values (eikonal.file-io:make-tree-document
+             :nodes (list (eikonal.document:make-text-run "x")
+                          (eikonal.document:make-inline-object formula)
+                          (eikonal.document:make-text-run "y")))
+            formula)))
+
+(defvar *probe-frame* nil)
+(defvar *probe-document* nil)
+
+(defun probe-caret (pane)
+  (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
+    (multiple-value-bind (x y ascent descent w)
+        (eikonal.editor.surface::document-surface-caret-metrics pane)
+      (declare (ignore y))
+      (list :index (and caret (eikonal.document:document-position-index caret))
+            :offset (and caret (eikonal.document:document-position-offset caret))
+            :internal (and caret (eikonal.document:document-position-internal caret))
+            :side (eikonal.editor.surface:document-surface-caret-affinity pane)
+            :x x :width w
+            :blank (eikonal.editor.surface:document-surface-blank-caret-width
+                    pane ascent descent)))))
+
+(defun seed-caret (session pane index offset)
+  (setf (eikonal.base:view-state-caret (eikonal.base:session-view-state session))
+        (eikonal.document:make-document-position index offset)
+        (eikonal.editor.surface:document-surface-caret-affinity pane) nil)
+  (ignore-errors (eikonal.editor.surface::document-surface-refresh pane))
+  (probe-caret pane))
+
+(defun press (pane direction)
+  (let ((eikonal.clim:*application-frame* *probe-frame*)
+        (eikonal.math::*formula-edit-document* *probe-document*))
+    (eikonal.editor.surface:document-surface-move-caret-with-object pane direction))
+  (ignore-errors (eikonal.editor.surface::document-surface-refresh pane))
+  (probe-caret pane))
+
+(defun probe-step (session pane direction)
+  "按一次方向键，回 (list caret path node-text)。"
+  (let ((caret (press pane direction)))
+    (let* ((state (eikonal.math:formula-edit-state-of
+                   (eikonal.base:session-view-state session)))
+           (node (and state
+                      (ignore-errors
+                        (eikonal.math::formula-editor-current-node state)))))
+      (list caret
+            (and state (copy-list (eikonal.math::formula-edit-state-path state)))
+            (and node (princ-to-string node))))))
+
+(defun path-index (paths expected)
+  "EXPECTED 在 PATHS 里连续出现的起始位置（NIL 没有）。"
+  (loop for tail on paths
+        for index from 0
+        when (equal expected (subseq tail 0 (length expected)))
+          do (return index)))
+
+(multiple-value-bind (document formula) (script-document)
+  (declare (ignore formula))
+  (let* ((session (eikonal.base:make-document-session
+                   document :backend :tree :mode probe-script-cells-mode))
+         (frame (eikonal.editor.surface:open-document-session
+                 session :title "formula script cells")))
+    (unwind-protect
+         (progn
+           (setf *probe-frame* frame
+                 *probe-document* document)
+           (check "frame/session 就绪" (wait-session frame))
+           (let* ((pane (frame-pane frame))
+                  (right-paths nil)
+                  (entered nil))
+             (seed-caret session pane 0 0)
+             ;; 逐格往右，直到离开公式。
+             (dotimes (i 80)
+               (let ((s (probe-step session pane :right)))
+                 (cond ((second s)
+                        (setf entered t)
+                        (push (second s) right-paths))
+                       (entered (return)))))
+             (setf right-paths (nreverse right-paths))
+             (format t "~&@@@ 右序列：~s~%" right-paths)
+             (check "下标 k 后面按右：k → i → 内层脚本格 (2 1) → 外层脚本格 (2) → 句点 (3)"
+                    (path-index right-paths
+                                '((2 1 0) (2 1 1) (2 1) (2) (3)))
+                    (format nil "右序列=~s" right-paths))
+             (check "上标 a 后面按右：x → a → 脚本格 (0) → y（不跳格）"
+                    (path-index right-paths
+                                '((0 0) (0 1) (0) (1 0)))
+                    (format nil "右序列=~s" right-paths))
+             ;; 继续右一次走到公式后文字，然后往左逐格回走。
+             (press pane :right)
+             (let ((left-paths nil))
+               (dotimes (i 40)
+                 (let* ((s (probe-step session pane :left))
+                        (path (second s)))
+                   (when path (push path left-paths))
+                   (when (and (> i 20) (null path))
+                     (return))))
+               (setf left-paths (nreverse left-paths))
+               (format t "~&@@@ 左序列：~s~%" left-paths)
+               (check "句点往左：句点 → 外层脚本格 (2) → 内层脚本格 (2 1) → i → k（与右键互逆）"
+                      (path-index left-paths
+                                  '((3) (2) (2 1) (2 1 1) (2 1 0)))
+                      (format nil "左序列=~s" left-paths))
+               (check "脚本格 (0) 按左回到上标最后一叶 a"
+                      (path-index left-paths '((0) (0 1)))
+                      (format nil "左序列=~s" left-paths)))
+             (ignore-errors (eikonal.clim:frame-exit frame))))
+      (sleep 0.2))))
+
+(format t "~&@@@ SCRIPT-CELLS：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(finish-output)
+(if (zerop *failures*)
+    (progn (format t "~&@@@ SCRIPT-CELLS-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ SCRIPT-CELLS-FAILED~%") (uiop:quit 1)))

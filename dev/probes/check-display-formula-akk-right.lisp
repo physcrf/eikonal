@@ -176,13 +176,16 @@
                     (and k-pos
                          (search "MATH-VARIABLE" (or (third k-step) "")))
                     (and k-step (brief (first k-step))))
-             (check "k 后面按右先停在 delim 组格 (4)（仍在数学环境里，不跳到括号外）"
+             (check "k 后面按右先停在 a_k 的脚本格 (4 1 4)（仍在数学环境里）"
                     (and after-k
-                         (equal '(4) (first after-k))
+                         (equal '(4 1 4) (first after-k))
                          (null (getf (first after-k-step) :side)))
                     (format nil "k 之后的编辑格序列=~s" after-k))
+             (check "脚本格再按右停在 delim 组格 (4)"
+                    (and after-k (equal '(4) (second after-k)))
+                    (format nil "k 之后的编辑格序列=~s" after-k))
              (check "组格再按右才到括号外的句点 (5)"
-                    (and after-k (equal '(5) (second after-k)))
+                    (and after-k (equal '(5) (third after-k)))
                     (format nil "k 之后的编辑格序列=~s" after-k))
              (let* ((exit (nth-value 1 (walk-right session pane)))
                     (next (press pane :right)))
@@ -202,10 +205,11 @@
                                      collect (second (probe-step session pane :left))))
                       (p4 (position '(4) letters :test #'equal)))
                  (format t "~&@@@ 左序列：~s~%" letters)
-                 (check "句点往左：先回 delim 组格 (4)，再进组内最后一叶 k（(4 1 4 1)）"
+                 (check "句点往左：先回 delim 组格 (4)，再到脚本格 (4 1 4)，再进下标 k（(4 1 4 1)）"
                         (and p4
                              (member '(5) (subseq letters 0 p4) :test #'equal)
-                             (equal '(4 1 4 1) (nth (1+ p4) letters)))
+                             (equal '(4 1 4) (nth (1+ p4) letters))
+                             (equal '(4 1 4 1) (nth (+ p4 2) letters)))
                         (format nil "左序列=~s" letters))))
              (ignore-errors (eikonal.clim:frame-exit frame))))
       (sleep 0.2))))

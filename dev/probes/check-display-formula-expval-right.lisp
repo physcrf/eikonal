@@ -136,6 +136,10 @@
   "b_2^† 那一格：expval* 内容 seq 的 sup 的指数。"
   (equal path '(5 1 2 1)))
 
+(defun script-cell-p (path)
+  "b_2^† 的脚本格（光标在指数 † 之后、⟩ 之前）。"
+  (equal path '(5 1 2)))
+
 (defun expval-cell-p (path)
   "expval* 组格（光标在右尖括号 ⟩ 之后）。"
   (equal path '(5)))
@@ -193,19 +197,22 @@
                              (subseq txt 0 (min 60 (length txt)))
                              txt))))
              (finish-output)
-             (check "在 b_2^† 后按右停在 expval* 组格（仍在数学环境里）"
+             (check "在 b_2^† 后按右先停在脚本格 (5 1 2)（仍在数学环境里）"
                     (and after-dagger
-                         (expval-cell-p (second after-dagger))
+                         (script-cell-p (second after-dagger))
                          (null (getf (first after-dagger) :side)))
                     (and after-dagger
                          (format nil "~a path=~s"
                                  (brief (first after-dagger))
                                  (second after-dagger))))
-             (check "在组格再按一次右才退出到公式右缘（光标在公式外面）"
+             (check "脚本格再按右停在 expval* 组格 (5)（仍在数学环境里）"
                     (and after-group
-                         (outside-p (first after-group) (second after-group))
-                         (eq :after (getf (first after-group) :side)))
-                    (and after-group (brief (first after-group))))
+                         (expval-cell-p (second after-group))
+                         (null (getf (first after-group) :side)))
+                    (and after-group
+                         (format nil "~a path=~s"
+                                 (brief (first after-group))
+                                 (second after-group))))
              (check "退出后停在公式右缘边界位（不在任何编辑格里）"
                     (and exit (= 1 (getf exit :index))
                          (zerop (getf exit :offset))
