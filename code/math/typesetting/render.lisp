@@ -316,6 +316,22 @@ metrics with lmroman10 at 7pt would be too narrow."
            "Latin Modern Math")
           (t name))))
 
+(defun script-capital-unicode-p (unicode)
+  "True when UNICODE is a \\mathcal / \\mathcal-bold capital letter.
+
+Latin Modern Roman has no script glyphs; naming it in the SVG makes the
+renderer substitute another hand.  Latin Modern Math has the Computer Modern
+calligraphic design at the same codepoint (see SCRIPT-CAPITAL-SYMBOL-P in
+EIKONAL.MATH)."
+  (let ((symbols (and (find-package "EIKONAL.MATH")
+                      (find-symbol "*SYMBOLS-UNICODE*" "EIKONAL.MATH")))
+        (predicate (and (find-package "EIKONAL.MATH")
+                        (find-symbol "SCRIPT-CAPITAL-SYMBOL-P" "EIKONAL.MATH"))))
+    (and symbols predicate (boundp symbols) (fboundp predicate)
+         (loop for (name entry-unicode) in (symbol-value symbols)
+               thereis (and (eql entry-unicode unicode)
+                            (funcall predicate name))))))
+
 (defun cmex-preview-transform (font code w h d)
   "Scale/translate to map Latin Modern's Unicode ink onto the CM metric box."
   (if (not (and (typep font 'math-font) (equal (math-font-name font) "cmex")))
@@ -386,8 +402,11 @@ optical sizes in lmroman7/lmroman5)."
             (setf sx (* sx (optical-stretch-x ctx font code)))
             (let ((px (sp->pt ctx x))
                   (py (- (sp->pt ctx y)))
-                  (text (xml-escape (string (code-char unicode))))
-                  (fam (svg-font-name font))
+                   (text (xml-escape (string (code-char unicode))))
+                   (fam (if (and (equal (math-font-name font) "cmr")
+                                 (script-capital-unicode-p unicode))
+                            "Latin Modern Math"
+                            (svg-font-name font)))
                   (size (sp->pt ctx (math-font-size font))))
               (flet ((emit ()
                        (format out "<text x=\"~F\" y=\"~F\" font-family=\"~A\" font-size=\"~F\">~A</text>~%"

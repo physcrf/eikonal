@@ -26,22 +26,37 @@
   (check "系统装了 FreeSerif，:free-serif 字体族应被识别"
          (and free (eikonal.math::fallback-font-available-p))
          (format nil "free=~a available=~a" (and free t) fallback))
-  (let* ((noads (eikonal.math::symbol-noads "cal-D"))
-         (printed (format nil "~s" noads)))
+  (flet ((noad-code (name)
+           (let* ((n (first (eikonal.math::symbol-noads name)))
+                  (f (and n (eikonal.math.typesetting::n-nucleus n)))
+                  (mc (and f (eikonal.math.typesetting::field-math-char f))))
+             (and mc (eikonal.math.typesetting::mc-code mc)))))
     (check "cal-D 排成字形（#x1D49F），不是文字 \"cal-D\""
-           (and (search "119967" printed) (not (search "\"cal-D\"" printed)))
-           (subseq printed 0 (min 120 (length printed))))
+           (eql (noad-code "cal-D") #x1D49F)
+           (format nil "~s" (noad-code "cal-D")))
     (check "公式校验：cal-C 也是字形"
-           (let ((p (format nil "~s" (eikonal.math::symbol-noads "cal-C"))))
-             (and (search "119966" p) (not (search "\"cal-C\"" p))))
-           nil)
-    (when fallback
-      (check "绘制字体族记成 :free-serif"
-             (eq (gethash (cons "cmr" #x1D49F) eikonal.math::*glyph-family*)
-                 :free-serif)
+           (eql (noad-code "cal-C") #x1D49E)
+           (format nil "~s" (noad-code "cal-C"))))
+  (when fallback
+      (check "\\mathcal 大写字母用 Latin Modern Math 画，不走 :free-serif"
+             (null (gethash (cons "cmr" #x1D49F) eikonal.math::*glyph-family*))
              (format nil "~s"
                      (gethash (cons "cmr" #x1D49F)
-                              eikonal.math::*glyph-family*))))))
+                              eikonal.math::*glyph-family*)))
+      (check "FreeSerif 专属符号仍走 :free-serif"
+             (eq (gethash (cons "cmr" #x2605) eikonal.math::*glyph-family*)
+                 :free-serif)
+             (format nil "~s"
+                     (gethash (cons "cmr" #x2605)
+                              eikonal.math::*glyph-family*)))
+      (let ((svg-fn (find-symbol "SCRIPT-CAPITAL-UNICODE-P"
+                                 "EIKONAL.MATH.TYPESETTING")))
+        (check "SVG 对 \\mathcal 指定 Latin Modern Math 字体"
+               (and svg-fn (fboundp svg-fn) (funcall svg-fn #x1D49F))
+               nil)
+        (check "SVG 对普通符号不改成 Latin Modern Math"
+               (and svg-fn (fboundp svg-fn) (not (funcall svg-fn #x2605)))
+               nil))))
 
 (format t "~&@@@ ~a/~a checks passed~%" (- *checks* *failures*) *checks*)
 (uiop:quit (if (zerop *failures*) 0 1))

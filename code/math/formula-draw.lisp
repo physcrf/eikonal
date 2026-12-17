@@ -47,6 +47,18 @@ came out twice as big and too heavy.")
   "(\"cmr\" . slot) -> the text family to draw a fallback glyph with, when the
 default serif does not have it (see UNICODE.LISP).")
 
+(defun script-capital-symbol-p (name)
+  "True for the script capitals (cal-A / b-cal-A, \\mathcal / \\mathcal-bold).
+
+Latin Modern Math carries the Computer Modern calligraphic designs at those
+codepoints; FreeSerif draws a different cursive hand (user: \\mathcal 的花体和
+LaTeX 差别大), so these glyphs must not be routed to the free-serif fallback."
+  (let ((start (cond ((uiop:string-prefix-p "b-cal-" name) 6)
+                     ((uiop:string-prefix-p "cal-" name) 4))))
+    (and start
+         (= (length name) (1+ start))
+         (upper-case-p (char name start)))))
+
 (defun cmex-larger-chain (code)
   "CODE and, following cmex10's NEXTLARGER links, every larger design of the
 same glyph.  A big operator grows along this chain in display style, and the box
@@ -85,7 +97,8 @@ then carries the *grown* slot (\\sum is 80, its display design 88; \\bigcup is
              ;; and some of them need the second font: the families are
              ;; remembered per glyph.
              (when (and (fourth (assoc name *symbols-unicode* :test #'string=))
-                        (fallback-font-available-p))
+                        (fallback-font-available-p)
+                        (not (script-capital-symbol-p name)))
                (setf (gethash (cons "cmr" unicode) *glyph-family*)
                      +fallback-family+)))
     ;; The cmr accent slots ((accent NAME x), see MATH-OBJECTS.LISP): plain.tex's
