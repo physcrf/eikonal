@@ -268,6 +268,10 @@ CM 的一族字体共用槽位号：cmsy10 的 0x30 (48) 是 \\prime、0x79 (121
   (let ((name (and (typep font 'math-font) (math-font-name font))))
     (cond ((equal name "cmex") (cdr (assoc code *cmex-glyph-names*)))
           ((equal name "cmsy") (cdr (assoc code *cmsy-glyph-names*)))
+          ;; \mathcal capitals: the cmr font carries the Unicode script
+          ;; codepoint (see unicode.lisp); the glyph to draw is the cmsy10
+          ;; calligraphic design of the same letter.
+          ((equal name "cmr") (script-capital-glyph-name code))
           (t nil))))
 
 (defun svg-draw-glyph-path (ctx x y font code w h d)
@@ -316,13 +320,36 @@ metrics with lmroman10 at 7pt would be too narrow."
            "Latin Modern Math")
           (t name))))
 
+(defun script-capital-glyph-name (unicode)
+  "The glyph-path name (\"cal-A\") when UNICODE is a \\mathcal capital letter
+that has a Computer Modern cmsy10 outline, else NIL.
+
+\\mathcal is the Computer Modern calligraphic alphabet of cmsy10 (what LaTeX
+with the default fonts typesets).  Latin Modern Math carries the Unicode
+script letters, which are a *different* hand: its U+2110 I is a cursive
+J-shape where CM's calligraphic I has a bar above and below (user
+2026-12-17).  So these glyphs are drawn from their cmsy10 outlines, recorded
+in *MATH-GLYPH-PATHS* by tools/gen-glyph-paths.py.  Bold script (b-cal-) has
+no cmsy10 design and keeps the Unicode text route."
+  (let ((symbols (and (find-package "EIKONAL.MATH")
+                      (find-symbol "*SYMBOLS-UNICODE*" "EIKONAL.MATH")))
+        (predicate (and (find-package "EIKONAL.MATH")
+                        (find-symbol "SCRIPT-CAPITAL-SYMBOL-P" "EIKONAL.MATH"))))
+    (and symbols predicate (boundp symbols) (fboundp predicate)
+         (loop for (name entry-unicode) in (symbol-value symbols)
+               when (and (eql entry-unicode unicode)
+                         (= (length name) 5)
+                         (string= name "cal-" :end1 4 :end2 4)
+                         (funcall predicate name))
+                 do (return name)))))
+
 (defun script-capital-unicode-p (unicode)
   "True when UNICODE is a \\mathcal / \\mathcal-bold capital letter.
 
 Latin Modern Roman has no script glyphs; naming it in the SVG makes the
-renderer substitute another hand.  Latin Modern Math has the Computer Modern
-calligraphic design at the same codepoint (see SCRIPT-CAPITAL-SYMBOL-P in
-EIKONAL.MATH)."
+renderer substitute another hand.  The ones with a cmsy10 outline never reach
+the text route (SVG-DRAW-GLYPH-PATH handles them); the bold ones (b-cal-) are
+still drawn from Latin Modern Math's Unicode script block."
   (let ((symbols (and (find-package "EIKONAL.MATH")
                       (find-symbol "*SYMBOLS-UNICODE*" "EIKONAL.MATH")))
         (predicate (and (find-package "EIKONAL.MATH")

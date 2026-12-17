@@ -516,7 +516,12 @@ slot, and slot 105 is the bracket there while it is the letter i in cmr -- the
 first version asked any font and drew the i of \\sin as a bracket.  A glyph CM
 has no grown design for is left to the text font as well: LM's ladders for the
 bars and the slashes do not line up with CM's 12/18/24/30pt (divides.v1 is
-12.02pt and slash.v1 is 13.10pt), so there is no size to match them by."
+12.02pt and slash.v1 is 13.10pt), so there is no size to match them by.
+
+The \\mathcal capitals are the exception on the cmr side: the cmr font carries
+their Unicode script codepoint, but the design LaTeX draws is cmsy10's
+calligraphic letter (see SCRIPT-CAPITAL-GLYPH-NAME in
+EIKONAL.MATH.TYPESETTING), so they are drawn as their CM outline."
   (let ((font-name (tex:math-font-name font)))
     (cond
       ((equal font-name "cmex")
@@ -525,7 +530,9 @@ bars and the slashes do not line up with CM's 12/18/24/30pt (divides.v1 is
       ;; 10pt radical was drawn short and its bar detached, and the relations
       ;; (\leq, \approx ...) did not match LM Math's own designs.
       ((equal font-name "cmsy")
-       (cdr (assoc code eikonal.math.typesetting::*cmsy-glyph-names*))))))
+       (cdr (assoc code eikonal.math.typesetting::*cmsy-glyph-names*)))
+      ((equal font-name "cmr")
+       (eikonal.math.typesetting::script-capital-glyph-name code)))))
 
 (defparameter *draw-trace* nil
   "When true, DRAW-CHAR prints the size and the baseline it picks for a glyph

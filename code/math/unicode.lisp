@@ -96,21 +96,41 @@ is not available, which turns the symbol back into its name)."
         (declare (ignore name))
         (values unicode source font)))))
 
+(defun calligraphic-cmsy-slot (name)
+  "The cmsy10 slot of the \\mathcal capital NAME (cal-A .. cal-Z), else NIL.
+
+TeX sets \\mathcal{A} with cmsy10's calligraphic 'A', so its width, height and
+depth are that slot's metrics.  Borrowing the plain cmr letter instead gives a
+different box (cal-I was 0.361em where cmsy's I is 0.545em), and the glyph
+itself is drawn from the cmsy10 outline anyway (see SCRIPT-CAPITAL-GLYPH-NAME
+in EIKONAL.MATH.TYPESETTING)."
+  (and (= (length name) 5)
+       (string= name "cal-" :end1 4 :end2 4)
+       (let ((letter (char name 4)))
+         (and (upper-case-p letter)
+              (+ 65 (- (char-code letter) (char-code #\A)))))))
+
 (defun install-unicode-glyphs (&optional (fonts (cm-fonts)))
   "Give the cmr font of FONTS an entry for every drawable Unicode fallback, so
 that FETCH finds it and the engine typesets the character.  Existing codes are
 never replaced.  Returns FONTS."
-  (let ((cmr (and fonts (< 0 (length fonts)) (aref fonts 0))))
+  (let ((cmr (and fonts (< 0 (length fonts)) (aref fonts 0)))
+        (cmsy (and fonts (< 2 (length fonts)) (aref fonts 2))))
     (when cmr
       (loop for (name unicode source font) in *symbols-unicode*
             unless (eikonal.math.typesetting::math-font-char-exists-p cmr unicode)
-              do (setf (gethash unicode (eikonal.math.typesetting::math-font-chars cmr))
-                       (if source
-                           (let ((code (char-code source)))
-                             (list (eikonal.math.typesetting:math-font-char-width cmr code)
-                                   (eikonal.math.typesetting:math-font-char-height cmr code)
-                                   (eikonal.math.typesetting:math-font-char-depth cmr code)
-                                   (eikonal.math.typesetting:math-font-char-italic cmr code)))
-                           (list +unicode-fallback-width+
-                                 +unicode-fallback-height+ 0 0))))))
+              do (let* ((slot (and cmsy (calligraphic-cmsy-slot name)))
+                        (metric-font (if (and slot
+                                              (eikonal.math.typesetting::math-font-char-exists-p cmsy slot))
+                                         cmsy cmr))
+                        (code (cond ((eq metric-font cmsy) slot)
+                                    (source (char-code source)))))
+                   (setf (gethash unicode (eikonal.math.typesetting::math-font-chars cmr))
+                         (if code
+                             (list (eikonal.math.typesetting:math-font-char-width metric-font code)
+                                   (eikonal.math.typesetting:math-font-char-height metric-font code)
+                                   (eikonal.math.typesetting:math-font-char-depth metric-font code)
+                                   (eikonal.math.typesetting:math-font-char-italic metric-font code))
+                             (list +unicode-fallback-width+
+                                   +unicode-fallback-height+ 0 0)))))))
   fonts)
