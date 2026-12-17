@@ -399,6 +399,33 @@ draws with, so a caller can compare centers from one typeset box tree."
                                    2)))))))
     (error () nil)))
 
+(defun formula-bracket-group-expression-p (value)
+  "True when VALUE is a bracketed group: a fence or a delimiter pair (⟨…⟩, (…))."
+  (if (formula-tree-p value)
+      (or (typep value 'math-fence)
+          (typep value 'math-delimiter))
+      (and (consp value)
+           (symbolp (first value))
+           (member (symbol-name (first value)) '("FENCE" "DELIM")
+                   :test #'string=))))
+
+(defun formula-editor-enclosing-group-path (formula path)
+  "Path of the bracketed group PATH ends, or NIL.
+
+A group ends at PATH when every step from PATH up to the group enters the
+parent's **last content argument**: `⟨T b_1 b_2^†⟩` ends at the dagger, so the
+expval* cell (caret just after the closing ⟩) is the stop to its right."
+  (let ((expression (formula-node formula)))
+    (loop for child = path then parent
+          for parent = (butlast child)
+          for parent-value = (and parent (formula-path-value expression parent))
+          while (and parent-value (consp child))
+          for content = (formula-content-argument-indices parent-value)
+          unless (eql (first (last child)) (first (last content)))
+            do (return nil)
+          when (formula-bracket-group-expression-p parent-value)
+            do (return parent))))
+
 (defun formula-editor-spatial-move (state direction)
   "Move STATE's focus to the nearest content leaf in DIRECTION.
 
@@ -414,8 +441,14 @@ falls back to the leaf order (and NIL at the end, which lets the caret leave)."
     ;; right delimiter carries the fence path).  There is no cell to its right
     ;; or below inside the formula; the old center search fell back to the
     ;; content leaf on the left and put the caret back inside the parentheses.
-    (when (and (formula-fence-expression-p current-value)
+    (when (and (formula-bracket-group-expression-p current-value)
                (member direction '(:right :down)))
+      ;; Right on a nested group's cell steps out to the group that contains it.
+      (when (eq direction :right)
+        (let ((outer (formula-editor-enclosing-group-path formula current)))
+          (when outer
+            (formula-editor-focus state formula outer)
+            (return-from formula-editor-spatial-move t))))
       (return-from formula-editor-spatial-move nil))
     ;; Inside a text leaf, left/right are character motions; only at the ends
     ;; does the spatial move take over.
@@ -469,6 +502,16 @@ falls back to the leaf order (and NIL at the end, which lets the caret leave)."
                    (eql (first (last current))
                         (1- (formula-child-count parent))))
           (formula-editor-focus state formula parent-path)
+          (return-from formula-editor-spatial-move t))))
+    ;; Right on the last cell of a bracketed group (⟨…⟩, (…)) selects the
+    ;; group cell itself — caret just after the closing delimiter — before
+    ;; leaving the formula, like FRAC above.  mnd.eikon 公式 (3)：光标在
+    ;; b_2^† 后按右曾直接跳出数学环境（用户 2026-12-16）。
+    (when (and (eq direction :right) current
+               (equal current (first (last paths))))
+      (let ((group (formula-editor-enclosing-group-path formula current)))
+        (when group
+          (formula-editor-focus state formula group)
           (return-from formula-editor-spatial-move t))))
     ;; 算符格（`=`、`+`、关系符）是一个字形，没有「格内」的偏移可走，但它有**两处**
     ;; 落点：字的右边和左边。左/右键先在这两处之间走，再跨到相邻叶——以前只有右边
