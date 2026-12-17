@@ -28,6 +28,62 @@
             (error () :missing))))
   (eq *svg-tool-state* :ok))
 
+;;; 数学字体：eikon 文档的公式用 eikonal.math 自带的 Latin Modern Math 画；图里
+;;; 文字写 :font-family "math" 时也得用它（用户 2026-12-17：图里公式没有用文档的
+;;; 数学字体）。它不一定装在系统里，所以给 rsvg-convert 生成一份 fontconfig 配置，
+;;; 把自带字体目录一起列进去。
+
+(defun svg-math-fonts-directory ()
+  "eikonal.math 自带的字体目录（含 latinmodern-math.otf）；没有给 NIL。"
+  (handler-case
+      (let ((directory (asdf:system-relative-pathname
+                        "eikonal.math" "typesetting/tools/fonts/")))
+        (and (probe-file (merge-pathnames "latinmodern-math.otf" directory))
+             directory))
+    (error () nil)))
+
+(defvar *svg-fontconfig-file* :unknown
+  "含自带字体的 fontconfig 配置路径（只生成一次）；NIL = 没有自带字体，用系统配置。")
+
+(defun svg-fontconfig-file ()
+  "rsvg-convert 要用的 FONTCONFIG_FILE 路径；没有自带数学字体给 NIL。"
+  (when (eq *svg-fontconfig-file* :unknown)
+    (setf *svg-fontconfig-file*
+          (let ((fonts (svg-math-fonts-directory)))
+            (when fonts
+              (handler-case
+                  (let* ((root (merge-pathnames "eikonal-fontconfig/"
+                                                (uiop:temporary-directory)))
+                         (cache (merge-pathnames "cache/" root))
+                         (file (merge-pathnames "fonts.conf" root))
+                         (system-config (or (uiop:getenv "FONTCONFIG_FILE")
+                                            "/etc/fonts/fonts.conf")))
+                    (ensure-directories-exist cache)
+                    (with-open-file (out file :direction :output
+                                              :if-exists :supersede
+                                              :external-format :utf-8)
+                      (format out "<fontconfig>~%")
+                      (format out "  <include ignore_missing=\"yes\">~a</include>~%"
+                              (namestring system-config))
+                      (format out "  <dir>~a</dir>~%" (namestring fonts))
+                      (format out "  <cachedir>~a</cachedir>~%" (namestring cache))
+                      (format out "</fontconfig>~%"))
+                    (namestring file))
+                (error () nil))))))
+  *svg-fontconfig-file*)
+
+(defun %svg-run-program (command)
+  "跑 rsvg-convert：有自带数学字体就带上 fontconfig 配置。"
+  (let ((config (svg-fontconfig-file)))
+    (if config
+        (uiop:run-program command
+                          :timeout +svg-timeout-seconds+
+                          :output nil :error-output :string
+                          :environment (list (format nil "FONTCONFIG_FILE=~a" config)))
+        (uiop:run-program command
+                          :timeout +svg-timeout-seconds+
+                          :output nil :error-output :string))))
+
 (defun %svg-read (pathname)
   "读 SVG 源（最多 +SVG-MAX-SOURCE-BYTES+ 字符）。"
   (with-open-file (in pathname :element-type 'character
@@ -185,11 +241,9 @@
     (unwind-protect
          (progn
            (handler-case
-               (uiop:run-program
+               (%svg-run-program
                 (list "rsvg-convert" "-w" (princ-to-string target)
-                      "-o" (namestring temporary) (namestring pathname))
-                :timeout +svg-timeout-seconds+
-                :output nil :error-output :string)
+                      "-o" (namestring temporary) (namestring pathname)))
              (error (condition)
                (error "SVG 转换失败：~a" condition)))
            (eikonal.clim:make-pattern-from-bitmap-file temporary :format :png))
@@ -245,11 +299,9 @@
                (write-string source out)))
            (ensure-directories-exist destination)
            (handler-case
-               (uiop:run-program
+               (%svg-run-program
                 (list "rsvg-convert" "-f" "pdf" "-o" (namestring destination)
-                      (namestring input))
-                :timeout +svg-timeout-seconds+
-                :output nil :error-output :string)
+                      (namestring input)))
              (error (condition)
                (error "SVG → PDF 转换失败：~a" condition)))
            destination)
@@ -277,11 +329,9 @@
                (write-string source out)))
            (ensure-directories-exist destination)
            (handler-case
-               (uiop:run-program
+               (%svg-run-program
                 (list "rsvg-convert" "-w" (princ-to-string (max 1 (round width)))
-                      "-o" (namestring destination) (namestring input))
-                :timeout +svg-timeout-seconds+
-                :output nil :error-output :string)
+                      "-o" (namestring destination) (namestring input)))
              (error (condition)
                (error "SVG → PNG 转换失败：~a" condition)))
            destination)

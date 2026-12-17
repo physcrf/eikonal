@@ -341,19 +341,22 @@
 (defvar *drawing-math-font-family* :unknown)
 
 (defun drawing-math-font-family ()
-  "系统里可用的数学字体族名；一个都没有给 NIL。用 fontconfig 查一次后缓存。"
+  "图里 :font-family \"math\" 用的族名：优先 eikon 文档数学引擎自带的 Latin
+  Modern Math（页面公式就是它画的），没带就退回系统里已装的数学字体，一个都没有
+  给 NIL。结果缓存。"
   (when (eq *drawing-math-font-family* :unknown)
     (setf *drawing-math-font-family*
-          (handler-case
-              (let ((listing (uiop:run-program '("fc-list" ":" "family")
-                                               :output :string
-                                               :error-output nil
-                                               :ignore-error-status t)))
-                (or (loop for family in +drawing-math-font-families+
-                          when (search family listing :test #'char-equal)
-                            return family)
-                    :none))
-            (error () :none))))
+          (or (and (svg-math-fonts-directory) "Latin Modern Math")
+              (handler-case
+                  (let ((listing (uiop:run-program '("fc-list" ":" "family")
+                                                   :output :string
+                                                   :error-output nil
+                                                   :ignore-error-status t)))
+                    (or (loop for family in +drawing-math-font-families+
+                              when (search family listing :test #'char-equal)
+                                return family)
+                        :none))
+                (error () :none)))))
   (and (not (eq *drawing-math-font-family* :none)) *drawing-math-font-family*))
 
 (defun %drawing-resolve-attributes (name attributes)

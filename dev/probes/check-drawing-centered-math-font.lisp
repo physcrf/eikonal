@@ -129,23 +129,67 @@
                (and (numberp intro-x) (<= (abs intro-x) 1))
                (format nil "intro-x=~a" intro-x))))))
 
+(defun probe-file-bytes (path)
+  (with-open-file (in path :element-type '(unsigned-byte 8))
+    (let ((bytes (make-array (file-length in) :element-type '(unsigned-byte 8))))
+      (read-sequence bytes in)
+      bytes)))
+
+(defun probe-rasterized-drawing (source)
+  "把绘图 DSL 栅格化成 PNG 字节（走 rsvg-convert，和屏幕同一条路）。"
+  (let* ((svg (eikonal.image:drawing->svg source))
+         (png (merge-pathnames
+               (format nil "eikonal-probe-~d-~d.png"
+                       (get-universal-time) (random 1000000))
+               (uiop:temporary-directory))))
+    (unwind-protect
+         (progn
+           (eikonal.image::svg-source->png svg png :width 160)
+           (probe-file-bytes png))
+      (ignore-errors (delete-file png)))))
+
 (defun probe-math-font ()
-  (let* ((svg (eikonal.image:drawing->svg
-               "(drawing :width 100 :height 40 (text :x 10 :y 30 :text \"t\" :font-size 12 :font-family \"math\"))"))
+  (let* ((drawing "(drawing :width 100 :height 40 (text :x 10 :y 30 :text \"t₁\" :font-size 20 :font-family \"math\"))")
          (resolved (eikonal.image::drawing-math-font-family))
+         (svg (eikonal.image:drawing->svg drawing))
          (explicit (eikonal.image:drawing->svg
-                    "(drawing :width 100 :height 40 (text :x 10 :y 30 :text \"t\" :font-size 12 :font-family \"DejaVu Serif\"))")))
-    (check "系统里找得到数学字体"
-           (stringp resolved)
+                    "(drawing :width 100 :height 40 (text :x 10 :y 30 :text \"t₁\" :font-size 20 :font-family \"DejaVu Serif\"))"))
+         (fonts (eikonal.image::svg-math-fonts-directory))
+         (config (eikonal.image::svg-fontconfig-file))
+         (match (and config
+                     (handler-case
+                         (uiop:run-program
+                          '("fc-match" "-f" "%{file}" "Latin Modern Math")
+                          :output :string :error-output nil
+                          :environment (list (format nil "FONTCONFIG_FILE=~a" config)))
+                       (error () nil)))))
+    (check "eikonal 自带数学字体目录存在"
+           (and fonts (probe-file (merge-pathnames "latinmodern-math.otf" fonts)))
+           (format nil "fonts=~a" fonts))
+    (check "font-family \"math\" 解析成文档数学字体 Latin Modern Math"
+           (equal resolved "Latin Modern Math")
            (format nil "resolved=~s" resolved))
-    (check "font-family \"math\" 换成数学字体族名"
-           (and (stringp resolved)
-                (search (format nil "font-family=\"~a\"" resolved) svg)
+    (check "SVG 里写的是 Latin Modern Math"
+           (and (search "font-family=\"Latin Modern Math\"" svg)
                 (null (search "font-family=\"math\"" svg)))
-           (format nil "svg-has-math=~a" (and (search "font-family=" svg) t)))
+           "font-family=\"Latin Modern Math\"")
+    (check "fontconfig 配置把 Latin Modern Math 指到自带 OTF"
+           (and (stringp match) (search "latinmodern-math.otf" match))
+           (format nil "match=~s" match))
     (check "显式族名原样保留"
            (and (search "font-family=\"DejaVu Serif\"" explicit) t)
-           "DejaVu Serif")))
+           "DejaVu Serif")
+    (let* ((math-png (probe-rasterized-drawing drawing))
+           (latin-png (probe-rasterized-drawing
+                       "(drawing :width 100 :height 40 (text :x 10 :y 30 :text \"t₁\" :font-size 20 :font-family \"Latin Modern Math\"))"))
+           (bogus-png (probe-rasterized-drawing
+                       "(drawing :width 100 :height 40 (text :x 10 :y 30 :text \"t₁\" :font-size 20 :font-family \"NoSuchFontFamilyZZ\"))")))
+      (check "栅格化后 math 与显式 Latin Modern Math 一致"
+             (and math-png latin-png (equalp math-png latin-png))
+             (format nil "bytes=~a/~a" (length math-png) (length latin-png)))
+      (check "栅格化后 math 不是回退字体（与未知族名不同）"
+             (and math-png bogus-png (not (equalp math-png bogus-png)))
+             (format nil "math=~a bogus=~a" (length math-png) (length bogus-png))))))
 
 (handler-case (probe-drawing-centered)
   (error (condition)
