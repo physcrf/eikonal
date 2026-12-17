@@ -93,7 +93,10 @@ IMG1：figure 不再只认路径/字节，PDF/SVG/DSL 的 image-object 都能进
 ;;; ---------------------------------------------------------------------------
 
 (defun figure-resolved-caption (object &key document index)
-  "题注文字：编号由索引派生（图 2.1），没有索引时退化为纯题注。"
+  "题注文字：编号由索引派生（图 2.1），没有索引时退化为纯题注。
+
+题注前缀可来自 style 的 :CROSS-REFERENCES 图项 :CAPTION-FORMAT（~a 处填编号），
+例如 numeric 的 \"FIG. ~a.\"；没有时用 CROSS-REFERENCE-DISPLAY-LABEL。"
   (let* ((index (or index (and document (eikon-cross-reference-index document))))
          (entry (and index
                      (cross-reference-entry-by-identity
@@ -101,7 +104,15 @@ IMG1：figure 不再只认路径/字节，PDF/SVG/DSL 的 image-object 都能进
     (let ((caption (figure-caption object)))
       (cond
         (entry
-         (let ((label (cross-reference-display-label entry)))
+         (let* ((style (and document
+                            (ignore-errors (eikon-document-style document))))
+                (spec (and style
+                           (assoc :figure (eikon-style-cross-references style))))
+                (caption-format (getf (rest spec) :caption-format))
+                (number (cross-reference-entry-number entry))
+                (label (if (and caption-format number)
+                           (format nil caption-format number)
+                           (cross-reference-display-label entry))))
            (if (plusp (length caption))
                (format nil "~a  ~a" label caption)
                label)))

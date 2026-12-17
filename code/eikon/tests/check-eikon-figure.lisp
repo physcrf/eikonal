@@ -236,4 +236,36 @@
   (check "label-index 列出 label"
          (search "fig/bands" (eikonal.document:node-plain-text label-index))))
 
+;;; ---------------------------------------------------------------------------
+;;; 4. numeric（APS/PRB）：图号是裸数字，题注前缀 FIG. 1.
+;;; ---------------------------------------------------------------------------
+
+(defparameter *numeric-path*
+  (write-file (merge-pathnames "figures-numeric.eikon" *dir*)
+              (page-text
+               "numeric"
+               (heading "Introduction" 1)
+               (figure "Spacetime network" "fig/bands")
+               "(xref \"fig/bands\")")))
+
+(let* ((document (eikonal.eikon:eikon-document-load *numeric-path*))
+       (index (eikonal.eikon:eikon-cross-reference-index document))
+       (figure-entry (eikonal.eikon:cross-reference-entry-by-label index "fig/bands"))
+       (figure (eikonal.eikon:cross-reference-entry-object figure-entry)))
+  (check "numeric 图号是裸数字 1"
+         (equal (eikonal.eikon:cross-reference-entry-number figure-entry) "1")
+         (format nil "~s" (eikonal.eikon:cross-reference-entry-number figure-entry)))
+  (check "numeric 正文 xref 显示 1（页面自己写 Fig. ）"
+         (equal (eikonal.eikon:cross-reference-display-text
+                 (eikonal.eikon:cross-reference "fig/bands") :document document)
+                "1")
+         (format nil "~s" (eikonal.eikon:cross-reference-display-text
+                           (eikonal.eikon:cross-reference "fig/bands")
+                           :document document)))
+  (check "numeric 题注前缀是 FIG. 1."
+         (equal (eikonal.eikon:figure-resolved-caption figure :document document)
+                "FIG. 1.  Spacetime network")
+         (format nil "~s" (eikonal.eikon:figure-resolved-caption
+                           figure :document document))))
+
 (report-audit :label "figure/题注检查")
