@@ -1,15 +1,9 @@
 # eikonal 文档索引
 
-> 状态：current。2026-12-14 从清理前的版本恢复了当前有效的设计/使用文档；
-> 归档、历史、变更记录、迁移说明与旧状态页不再保留，需要时查 git 提交历史。
-> 易变事实（API 数、检查数、导出面、工具数）以源码、`eikonal-package.sexp`、
-> `code/api/api-manifest.sexp` 与 `make test` 的实际输出为准，本文不抄写数字。
-
-## 定位
-
-eikonal 是一个用 Common Lisp 写的类 Emacs 编辑器：document 是连续的 Lisp 节点序列
-（文本、富文本、图片、公式、链接、块），GUI 是 document 的投影；`.md` 与 `.eikon`
-共用同一套 document 模型。运行方式与当前状态见仓库根 [`../README.md`](../README.md)。
+> 状态：current；最后核对：2026-12-17。当前有效的设计/使用文档；归档、历史、变更记录、
+> 迁移说明与旧状态页不再保留，需要时查 git 提交历史。易变事实（API 数、检查数、导出
+> 面、工具数）以源码、`eikonal-package.sexp`、`code/api/api-manifest.sexp` 与
+> `make test` 的实际输出为准，本文不抄写数字。
 
 ## 我该读哪篇
 
@@ -26,10 +20,10 @@ eikonal 是一个用 Common Lisp 写的类 Emacs 编辑器：document 是连续�
 
 ## 文档政策
 
-- 这里只保留**当前有效**的设计/使用文档；历史计划、归档包、发布日志、任务台账与
-  变更摘要不再入库，需要时读 git 提交历史。
-- bug 工作记忆（本地、不入库）在 `tasks/bugs/README.md`。
-- 文档中的路径引用由 `make doc-refs` 检查；发现指向已删文件的旧路径时直接修正，
-  不要让它继续漂。
-- 说过时事实时先查源码：系统图看各 `.asd` 与 [architecture.md](architecture.md)，
-  API 面看 `code/api/api-manifest.sexp`，当前状态看仓库根 README 与 `make test` 输出。
+- 这里只保留**当前有效**的设计/使用文档；历史计划、归档包、发布日志、任务台账与变更
+  摘要不再入库，需要时读 git 提交历史。
+- bug 工作记忆在 `tasks/bugs/README.md`（一个 bug 一个 ledger；历史 ledger 已清理，查
+  git 历史）。
+- 文档中的路径引用由 `make doc-refs` 检查；发现指向已删文件的旧路径时直接修正。
+- 说过时事实时先查源码：系统图看各 `.asd` 与 [architecture.md](architecture.md)，API 面
+  看 `code/api/api-manifest.sexp`，当前状态看仓库根 README 与 `make test` 输出。

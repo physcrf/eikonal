@@ -16,7 +16,7 @@ import sys
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-SKIP_PARTS = {".git", ".scratch", "_eikonal-fasl", "dist", "_eikonal-fasl"}
+SKIP_PARTS = {".git", ".scratch", "_eikonal-fasl", "dist", "fixtures"}
 SCAN_SUFFIXES = {".lisp", ".asd", ".sh", ".py", ".md", ".sexp", ".txt"}
 DOCS = ROOT / "documentation"
 PATH_RE = re.compile(r"(?<![A-Za-z0-9_./-])documentation/[A-Za-z0-9_./<>-]+")
