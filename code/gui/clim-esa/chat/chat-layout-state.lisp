@@ -18,7 +18,7 @@
 ;;; | :TO-EDITOR       | M-右、M-下（输入框）、Esc（对话区·输入收着） | 不动   | 放回   | 不动 | 编辑区 |
 ;;; | :TOGGLE-EDITOR   | Esc（输入框）                              | 放回   | 开/收  | 不动 | 开：编辑区；收：留原处 |
 ;;; | :TOGGLE-CHAT     | Esc（编辑区）                              | 开/收  | 保证开 | 不动 | 放回：进聊天（收着就给对话区）；收起：编辑区 |
-;;; | :TURN-END        | 回合结束（COM-CHAT-COMPOSER-RESTORE）      | 不动   | 不动   | 展开 | 在对话区才给输入框 |
+;;; | :TURN-END        | 回合结束（COM-CHAT-COMPOSER-RESTORE）      | 不动   | 不动   | 展开 | 不动（不抢焦点） |
 ;;;
 ;;; 三条不变量（审计按「意图 × 起始状态」验，见 CHECK-CHAT-SURFACE）：
 ;;;   1. 两列不能都不可见；
@@ -197,13 +197,12 @@
   t)
 
 (defun chat-layout-turn-end (frame)
-  "回合结束：卡片展开；人正在读对话就顺手把手交回输入框。
+  "回合结束：卡片展开；**不搬焦点**，人把光标放哪就留在哪。
 
-人已经把字交给编辑区时不抢焦点 —— 自动抢焦点会打断正在敲的字（用户 2026-11-15）。
+用户 2026-11-15：自动抢焦点会打断正在敲的字（编辑区）；用户 2026-12-17：思考时人在读
+对话，答完也别把手拉回输入框 —— 只有卡片放回来，光标留在对话区/编辑区原处。
 "
   (chat-layout-transition frame :restore)
-  (when (eq (eikonal.editor.surface:focus-target-kind (eikonal.editor.surface:focus-target frame)) :transcript)
-    (chat-layout-intent frame :type))
   t)
 
 (defun chat-layout-intent (frame intent)

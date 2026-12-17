@@ -123,11 +123,9 @@
             (chat-composer-repaint frame)
             (progn
               (chat-composer-relayout frame)
-              ;; 任务条刚出现：输入框变成零行，字不能还打给一块看不见的窗格。
-              (when (and shown
-                         (eq (eikonal.editor.surface:focus-target-kind (eikonal.editor.surface:focus-target frame)) :input))
-                (with-noted-errors ()
-                  (eikonal.editor.chat:chat-layout-intent frame :to-transcript)))))))))
+              ;; 任务条刚出现时**不把焦点推去对话区**（用户 2026-12-17）：思考中光标在
+              ;; 输入框就留在输入框，打一个字草稿会让那一行卡片回来。
+              t))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 点卡片：动作按钮 / 展开输入框

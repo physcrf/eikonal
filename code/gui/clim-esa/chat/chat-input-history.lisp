@@ -109,8 +109,8 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
 用户 2026-11-15：「输入框并没有完全收起来」—— 没有目标/待办/计划时，收起的卡片高度是
 0（对话区补上那几行），不是一个还戳在那里的单行输入框；有任务时那一行换成任务条。
 
-字不能打进一块看不见的窗格：输入区收成 0 行时焦点交给对话区（有草稿时输入框留着，
-那种情况不抢焦点）。回合结束时 `COM-CHAT-COMPOSER-RESTORE` 再把卡片放回来。
+收成 0 行时**不搬焦点**（用户 2026-12-17：光标不该跳到对话区末尾）：焦点留在输入框
+目标上，打一个字卡片就以一行回来。回合结束时 `COM-CHAT-COMPOSER-RESTORE` 再把卡片放回来。
 "
   ;; 先把后端状态问一遍（`CHAT-TASK-BAR-MODEL` 不带 `:PEEK`，最多一秒缓存一次）：
   ;; 任务条要**立刻**出现，不能等下一拍 tick，否则先按「什么都没有」收起、焦点也按
@@ -120,9 +120,10 @@ DIRECTION 是 `:previous`（C-上）或 `:next`（C-下）。光标落在新内�
     ;; 已经收着时 SET-EXPANDED 不会再重排，可「一行 → 0 行」的差别必须自己排。
     (unless changed
       (eikonal.editor.chat:chat-composer-relayout frame))
-    (let ((composer (frame-chat-composer frame)))
-      (when (and composer (zerop (eikonal.editor.chat:chat-composer-input-lines composer)))
-        (eikonal.editor.chat:chat-layout-intent frame :to-transcript)))))
+    ;; **不收焦点**：卡片收成 0 行时以前会把焦点推去对话区，光标直接跳到对话区末尾
+    ;; （用户 2026-12-17）。焦点留在输入框目标上：光标不画，字照收，打一个字那张
+    ;; 一行卡片就回来（`CHAT-COMPOSER-COLLAPSED-ROWS` 认草稿）。
+    t))
 
 (defmethod eikonal.clim:handle-event ((pane eikonal.editor.chat:chat-input-pane)
                                       (event eikonal.clim:pointer-button-press-event))
