@@ -111,26 +111,40 @@ in EIKONAL.MATH.TYPESETTING)."
               (+ 65 (- (char-code letter) (char-code #\A)))))))
 
 (defun install-unicode-glyphs (&optional (fonts (cm-fonts)))
-  "Give the cmr font of FONTS an entry for every drawable Unicode fallback, so
+  "Give the cmr fonts of FONTS an entry for every drawable Unicode fallback, so
 that FETCH finds it and the engine typesets the character.  Existing codes are
-never replaced.  Returns FONTS."
-  (let ((cmr (and fonts (< 0 (length fonts)) (aref fonts 0)))
-        (cmsy (and fonts (< 2 (length fonts)) (aref fonts 2))))
-    (when cmr
-      (loop for (name unicode source font) in *symbols-unicode*
-            unless (eikonal.math.typesetting::math-font-char-exists-p cmr unicode)
-              do (let* ((slot (and cmsy (calligraphic-cmsy-slot name)))
-                        (metric-font (if (and slot
-                                              (eikonal.math.typesetting::math-font-char-exists-p cmsy slot))
-                                         cmsy cmr))
-                        (code (cond ((eq metric-font cmsy) slot)
-                                    (source (char-code source)))))
-                   (setf (gethash unicode (eikonal.math.typesetting::math-font-chars cmr))
-                         (if code
-                             (list (eikonal.math.typesetting:math-font-char-width metric-font code)
-                                   (eikonal.math.typesetting:math-font-char-height metric-font code)
-                                   (eikonal.math.typesetting:math-font-char-depth metric-font code)
-                                   (eikonal.math.typesetting:math-font-char-italic metric-font code))
-                             (list +unicode-fallback-width+
-                                   +unicode-fallback-height+ 0 0)))))))
+never replaced.  Returns FONTS.
+
+Every design size is covered: the cmr fonts sit in slots 0/4/8 (text, script,
+scriptscript) with their cmsy at 2/6/10.  Installing only the text design left
+the script sizes without those codes, so a Unicode fallback glyph inside a
+subscript or superscript (the C of \\mathcal{T}_{\\mathcal{C}}, the contour of
+\\oint_{\\mathcal{C}}) found no metric, FETCH failed, the noad built no box at
+all and the subscript vanished from the formula."
+  (loop for size-code from 0 to 2
+        for cmr-slot = (* 4 size-code)
+        for cmsy-slot = (+ 2 (* 4 size-code))
+        for cmr = (and (< cmr-slot (length fonts)) (aref fonts cmr-slot))
+        for cmsy = (and (< cmsy-slot (length fonts)) (aref fonts cmsy-slot))
+        when cmr
+          do (let ((scale (let ((design (eikonal.math.typesetting::math-font-design-size cmr)))
+                            (if (plusp design) (/ (float design 1.0d0) 655360.0d0) 1.0d0))))
+               (loop for (name unicode source font) in *symbols-unicode*
+                     unless (eikonal.math.typesetting::math-font-char-exists-p cmr unicode)
+                       do (let* ((slot (and cmsy (calligraphic-cmsy-slot name)))
+                                 (metric-font (if (and slot
+                                                       (eikonal.math.typesetting::math-font-char-exists-p cmsy slot))
+                                                  cmsy cmr))
+                                 (code (cond ((eq metric-font cmsy) slot)
+                                             (source (char-code source)))))
+                            (setf (gethash unicode (eikonal.math.typesetting::math-font-chars cmr))
+                                  (if (and code
+                                           (eikonal.math.typesetting::math-font-char-exists-p metric-font code))
+                                      (list (eikonal.math.typesetting:math-font-char-width metric-font code)
+                                            (eikonal.math.typesetting:math-font-char-height metric-font code)
+                                            (eikonal.math.typesetting:math-font-char-depth metric-font code)
+                                            (eikonal.math.typesetting:math-font-char-italic metric-font code))
+                                      (list (round (* +unicode-fallback-width+ scale))
+                                            (round (* +unicode-fallback-height+ scale))
+                                            0 0)))))))
   fonts)
