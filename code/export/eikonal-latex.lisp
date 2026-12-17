@@ -195,9 +195,12 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
     (aref commands (max 0 (min 5 (1- (or level 1)))))))
 
 (defun eikon-latex-caption-text (entry caption)
-  "CAPTION prefixed with the derived number (图 1 / 表 2.1), or just CAPTION."
-  (let ((number (and entry (cross-reference-entry-number entry)))
-        (caption (and caption (plusp (length caption)) caption)))
+  "CAPTION prefixed with the derived caption label (图 1 / FIG. 1. / TABLE I.), or just CAPTION."
+  (let* ((style (and *eikon-export-document*
+                     (ignore-errors
+                       (eikon-document-style *eikon-export-document*))))
+         (number (and entry (cross-reference-caption-label entry style)))
+         (caption (and caption (plusp (length caption)) caption)))
     (cond
       ((and number caption) (format nil "~a  ~a" number caption))
       (number number)

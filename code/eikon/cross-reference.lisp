@@ -140,6 +140,18 @@ equations with the :CROSS-REFERENCES format; both are style data, not hard-coded
       (:include (or label "章"))
       (t (or label "引用")))))
 
+(defun cross-reference-caption-label (entry &optional style)
+  "题注前缀：style 该项有 :CAPTION-FORMAT 时按它格式化编号（numeric 的
+\"FIG. ~a.\" / \"TABLE ~a.\"），否则退回 CROSS-REFERENCE-DISPLAY-LABEL。
+编号本身保持裸值，正文 xref 才能写成 \"Fig. 1\" / \"Table I\"。"
+  (let* ((kind (cross-reference-entry-kind entry))
+         (spec (and style (assoc kind (eikon-style-cross-references style))))
+         (caption-format (getf (rest spec) :caption-format))
+         (number (cross-reference-entry-number entry)))
+    (if (and caption-format number)
+        (format nil caption-format number)
+        (cross-reference-display-label entry style))))
+
 (defun cross-reference-display-text (object &key document index)
   "Text to show for OBJECT: resolved number, dangling placeholder, or unloaded note.
 
@@ -430,9 +442,9 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
              (entry (and index (cross-reference-entry-by-node index node))))
         (format nil "~a  ~a"
                 (if entry
-                    (cross-reference-display-label entry
-                                             (ignore-errors
-                                               (eikon-document-style document)))
+                    (cross-reference-caption-label
+                     entry
+                     (ignore-errors (eikon-document-style document)))
                     (if (eq kind :table) "表" "代码"))
                 caption)))))
 

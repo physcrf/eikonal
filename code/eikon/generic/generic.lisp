@@ -39,8 +39,9 @@
 
 ;;; `numeric` style：generic 的排版不变，文献引用改成按首次出现编号（正文 `[1]`，
 ;;; 参考文献块 `[1] 作者 年 标题…`）。给 APS/PRB 这类用数字引用的论文页用。
-;;; 图的编号是裸数字（正文自己写 "Fig. "，与 \ref 一致），题注另用 APS 的
-;;; `FIG. 1.` 前缀（:CAPTION-FORMAT，~a 处填编号）。
+;;; 图/表编号是裸值（正文自己写 "Fig. " / "Table "，与 \ref 一致）：图是阿拉伯
+;;; 数字，表是罗马数字（REVTeX 的 TABLE I）；题注另用 APS 的 :CAPTION-FORMAT
+;;; 前缀（~a 处填编号）："FIG. 1." / "TABLE I."。
 (eikonal.eikon:define-eikon-style
     "numeric"
   :contract eikonal.eikon:+eikon-style-contract+
@@ -48,7 +49,7 @@
   :extends "generic"
   :citation '(:style :numeric :sort :alphabetical :format "[~d]")
   :cross-references '((:figure :format "~d" :caption-format "FIG. ~a." :scope :document)
-                      (:table :format "表 ~d" :scope :document)
+                      (:table :format "~@r" :caption-format "TABLE ~a." :scope :document)
                       (:code :format "代码 ~d" :scope :document)
                       (:equation :format "~d" :scope :document)))
 

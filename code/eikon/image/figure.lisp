@@ -106,13 +106,7 @@ IMG1：figure 不再只认路径/字节，PDF/SVG/DSL 的 image-object 都能进
         (entry
          (let* ((style (and document
                             (ignore-errors (eikon-document-style document))))
-                (spec (and style
-                           (assoc :figure (eikon-style-cross-references style))))
-                (caption-format (getf (rest spec) :caption-format))
-                (number (cross-reference-entry-number entry))
-                (label (if (and caption-format number)
-                           (format nil caption-format number)
-                           (cross-reference-display-label entry))))
+                (label (cross-reference-caption-label entry style)))
            (if (plusp (length caption))
                (format nil "~a  ~a" label caption)
                label)))
