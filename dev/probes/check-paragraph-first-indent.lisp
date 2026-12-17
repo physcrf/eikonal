@@ -117,22 +117,62 @@
       (check "缩进为 0 时默认段落样式不带 :first-indent"
              (null (getf no-indent :first-indent))
              (format nil "style=~s" no-indent))
-      (check "缩进为 2 字号时正文段落带 :first-indent = 2 × 字号"
-             (and size (getf indented :first-indent)
-                  (< (abs (- (getf indented :first-indent) (* 2 size))) 0.01))
-             (format nil "size=~s style=~s" size indented))
+      ;; 用户 2026-12-17：「段首缩进只要两个英文字符」——宽度是实测的两个 `n`，
+      ;; 不是 2 × 字号（字号 14px 时 28px ≈ 四个多字符）。
+      (let* ((base-style (eikonal.editor.surface::document-surface-base-text-style stream))
+             (nn (eikonal.clim:with-drawing-options (stream :text-style base-style)
+                   (eikonal.clim:stream-string-width stream "nn"))))
+        (check "缩进为 2 时 :first-indent = 两个英文字符（nn）的实测宽"
+               (and size nn (getf indented :first-indent)
+                    (< (abs (- (getf indented :first-indent) nn)) 0.01)
+                    (< (getf indented :first-indent) (* 2 size)))
+               (format nil "nn=~s size=~s style=~s" nn size indented)))
       (check "版头（BASE 小于正文起点）不缩进"
              (null (getf front-style :first-indent))
-             (format nil "style=~s" front-style)))))
+             (format nil "style=~s" front-style))))
+  ;; 段内 display 公式后面的那半段不是新段落，不缩首行（用户 2026-12-17）。
+  (eikonal.clim.extensions:with-output-to-drawing-stream
+      (stream :raster :pattern :width 400 :height 200 :recording-p t)
+    (let* ((eikonal.editor.surface:*document-surface-style-stream* stream)
+           (eikonal.editor.surface::*document-first-line-indent-chars* 2.0)
+           (eikonal.editor.surface::*document-first-line-indent-start* 0)
+           (metrics (eikonal.typesetting:make-fixed-metrics))
+           (formula (eikonal.math:make-math-formula
+                     (eikonal.math:seq #\x #\= 1) :style :display))
+           (document (eikonal.file-io:make-tree-document
+                      :nodes (list (eikonal.document:make-text-run "Before the formula.")
+                                   (eikonal.document:make-inline-object formula)
+                                   (eikonal.document:make-text-run "After the formula."))))
+           (layout (eikonal.typesetting:typeset-document
+                    document metrics :width 400
+                    :style-context (constantly nil)
+                    :paragraph-style
+                    #'eikonal.editor.surface:document-surface-default-paragraph-style))
+           (lines (coerce (eikonal.typesetting:layout-lines layout) 'list))
+           (indent (eikonal.editor.surface::document-surface-first-line-indent-px
+                    (eikonal.editor.surface::document-surface-body-font-size)))
+           (first-line (first lines))
+           (after-line (third lines)))
+      (check "段内公式：段落有三行（前半段 / 公式 / 后半段）"
+             (= 3 (length lines)) (format nil "lines=~d" (length lines)))
+      (check "段内公式：前半段缩首行（:first-indent）"
+             (and first-line indent
+                  (< (abs (- (eikonal.typesetting:box-x first-line) indent)) 0.01))
+             (format nil "x=~s indent=~s"
+                     (and first-line (eikonal.typesetting:box-x first-line)) indent))
+      (check "段内公式：后半段不缩首行"
+             (and after-line
+                  (< (abs (eikonal.typesetting:box-x after-line)) 0.01))
+             (format nil "x=~s"
+                     (and after-line (eikonal.typesetting:box-x after-line)))))))
 
-(handler-case (probe-body)
-  (error (c)
-    (format t "~&@@@ 错误 ~a~%" c)
-    (finish-output)
-    (let ((*debug-io* *standard-output*))
-      (sb-debug:print-backtrace :count 12))
-    (finish-output)
-    (uiop:quit 2)))
+(handler-bind ((error (lambda (c)
+                        (format t "~&@@@ 错误 ~a~%" c)
+                        (finish-output)
+                        (sb-debug:print-backtrace :count 24 :stream *standard-output*)
+                        (finish-output)
+                        (uiop:quit 2))))
+  (probe-body))
 
 (format t "~&@@@ 检查 ~d 项，失败 ~d 项~%" *checks* *failures*)
 (finish-output)

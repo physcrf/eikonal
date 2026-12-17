@@ -40,11 +40,40 @@
   "正文段间距，单位是**字号**。")
 
 (defvar *document-first-line-indent-chars* 0.0
-  "当前排版的段首缩进，单位是**字号**；默认 0（不缩进）。
+  "当前排版的段首缩进，单位是**英文字符数**（\\parindent）；默认 0（不缩进）。
+
+值 N 表示缩进 N 个 `n` 的宽度（用正文字体实测，见
+`DOCUMENT-SURFACE-FIRST-LINE-INDENT-PX`），不是 N 倍字号：字号 14px 时两倍字号
+是 28px ≈ 四个多字符宽（用户 2026-12-17：「段首缩进只要两个英文字符」）。
 
 不是全局策略：DOCUMENT-SURFACE-LAYOUT 排版前从页面 style 的 `:PAGE` 属性
 `:PARAGRAPH-FIRST-INDENT` 绑定这个变量。numeric style 写 2，generic/plain
 不写，所以只有显式设置过的页面才缩首行。")
+
+(defparameter *document-first-line-indent-character* #\n
+  "量「一个英文字符」用的小写字母：缩进 N 个字符就是 N 个它的宽度。")
+
+(defun document-surface-first-line-indent-px (size)
+  "段首缩进的像素数（*DOCUMENT-FIRST-LINE-INDENT-CHARS* 个英文字符的宽度）。
+
+  宽度是正文字体里实测的 N 个 `n` 的像素宽（CLIM STREAM-STRING-WIDTH），不是
+  「N × 字号」。量不出来（没有排版流，比如离屏探针/测试）时退回每字符 0.5 字号
+  的估算。"
+  (let ((count *document-first-line-indent-chars*))
+    (when (and (numberp count) (plusp count) size)
+      (round (or (let ((stream *document-surface-style-stream*))
+                   (and stream
+                        (with-noted-errors ()
+                          (let ((style (document-surface-base-text-style stream)))
+                            (and style
+                                 (eikonal.clim:with-drawing-options
+                                     (stream :text-style style)
+                                   (eikonal.clim:stream-string-width
+                                    stream
+                                    (make-string (max 1 (round count))
+                                                 :initial-element
+                                                 *document-first-line-indent-character*))))))))
+                 (* count 0.5 size))))))
 
 (defvar *document-first-line-indent-start* 0
   "正文起点（节点下标）：小于它的段落属于版头（题名/作者/单位/摘要），首行不缩进。
@@ -213,7 +242,7 @@ GUI 不编译依赖 EIKONAL.EIKON（聊天/普通文档不是 eikonal-document�
                     (not (and (integerp base)
                               (integerp *document-first-line-indent-start*)
                               (< base *document-first-line-indent-start*)))
-                    (%px-of-ratio size *document-first-line-indent-chars*))))
+                    (document-surface-first-line-indent-px size))))
          (cond
            ((or align abstract-title-p)
             (list :align (or align :center) :align-width width :before gap))

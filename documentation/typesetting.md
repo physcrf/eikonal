@@ -76,11 +76,16 @@ codec 里合并成一个 `:QUOTE` 块。代码块例外：style context 可给 `
 
 - 行距按**行高**的比例算，段前/段后按**字号**算；整段取首行高度，行内公式撑高某行
   不改本段行距。
-- 段首缩进由页面 style 的 `:page :paragraph-first-indent` 决定（单位正文字号，
-  默认 0；`numeric` style 为 2，即 2 × 字号）。只缩正文文字段落的第一行。块
+- 段首缩进由页面 style 的 `:page :paragraph-first-indent` 决定（单位是**英文字符
+  数**，`\parindent` 的语义：N = 实测 N 个 `n` 的宽度；默认 0，`numeric` style 为 2，
+  即两个小写英文字符宽，不是 2 × 字号）。只缩正文文字段落的第一行。块
   （列表/代码/表格/引用）、居中行（`:align`、Abstract 标题）和版头不缩——版头是
   第一个标题块之前的段落（题名/作者/单位/摘要），由
   `*DOCUMENT-FIRST-LINE-INDENT-START*` 判定。
+- 段内 display 公式后面的那半段是**同一段**的续文，不是新段落：引擎在 `\[…\]`
+  这类行内 display 对象之后拆出的段落若前一段是 prose 段、再前一段是 display
+  段，就不给首行缩进（`%continuation-paragraph-p`）。LaTeX 里 `\[eq\]` 本身从不
+  结束段落，所以公式前后共用一次 `\parindent`。
 - 段前与上一段的段后**合并取大者**（不叠加）。display 公式上下合起来是一个字号。
 - 代码块自己给 `:line-height`，这种行不再加行距。
 - 两行之间的行距在命中测试里算**下面**那一行（`layout-line-at-y`）；最后一行下方

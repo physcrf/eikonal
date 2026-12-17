@@ -164,6 +164,30 @@ adjacent lines and a caret on the blank line was drawn on the previous line.
         (push (make-empty-paragraph (length nodes)) paragraphs))
       (coerce (nreverse paragraphs) 'vector))))
 
+(defun %display-paragraph-p (paragraph)
+  "PARAGRAPH 是独占一段的 display 对象吗（与 %PARAGRAPHS 的切分一致）？"
+  (and (listp paragraph)
+       (= (length paragraph) 1)
+       (eq (doc:node-kind (first paragraph)) :inline-object)
+       (typeset-display-object-p (doc:node-object (first paragraph)))))
+
+(defun %continuation-paragraph-p (paragraphs index)
+  "PARAGRAPHS[INDEX] 是段内 display 公式后面那半段文字吗？
+
+  %PARAGRAPHS 把段内的 display 公式切成独立一段，公式后面接着的文字于是成了
+  下一段；它在文档里还是同一个段落，不是新段落 —— 段首缩进（\\parindent）只给
+  真正的段落起点。判定：前一段是 display 对象段，再前一段是文字段（不是块、
+  不是空行、也不是另一条公式）。用户 2026-12-17 报「段内公式后面的行不是新
+  段落，不应该缩进」。"
+  (and (> index 0)
+       (%display-paragraph-p (aref paragraphs (1- index)))
+       (let ((host (and (> index 1) (aref paragraphs (- index 2)))))
+         (and host
+              (not (typep host 'empty-paragraph))
+              (not (%display-paragraph-p host))
+              (not (eq (doc:node-kind (first host)) :block))
+              t))))
+
 (defun %paragraph-object-key (document nodes)
   "The in-place edit fingerprint of NODES' inline objects, or NIL.
 
@@ -455,7 +479,13 @@ typeset paragraphs -> assemble layout."
                          pending-align :left
                          pending-align-width width))))
         (loop for paragraph across paragraphs
+          for paragraph-index from 0
           do (let* ((empty (typep paragraph 'empty-paragraph))
+                 ;; 段内 display 公式后面的文字不是新段落（用户 2026-12-17 报
+                 ;; 「段内公式后面的行不是新段落，不应该缩进」）：%PARAGRAPHS 把
+                 ;; 公式切成独立一段，紧跟着的文字段只是同一段的后半截。
+                 (continuation-p (and (not empty)
+                                      (%continuation-paragraph-p paragraphs paragraph-index)))
                  ;; BASE 在算样式之前就要拿到：段落样式是 `(lambda (nodes width base) ...)`，
                  ;; 版头（题名/作者/单位/摘要）不缩进的判定靠它。
                  (base (if empty
@@ -473,7 +503,7 @@ typeset paragraphs -> assemble layout."
                                        indent)))
                  ;; 首行缩进（\parindent）：只缩第一行，续行不缩。段落样式键
                  ;; :FIRST-INDENT（像素），比整行还宽就没有意义，夹到 1px 以内。
-                 (first-indent (if empty
+                 (first-indent (if (or empty continuation-p)
                                    0
                                    (let ((value (or (getf style :first-indent) 0)))
                                      (if (and (numberp value) (plusp value))
