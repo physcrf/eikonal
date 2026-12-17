@@ -173,6 +173,10 @@
            (and (search "font-family=\"Latin Modern Math\"" svg)
                 (null (search "font-family=\"math\"" svg)))
            "font-family=\"Latin Modern Math\"")
+    (check "数学模式下字母写成数学斜体（𝑡₁），下标保持"
+           (and (search (format nil ">~a~a</text>" (code-char #x1D461) (code-char #x2081)) svg)
+                (null (search ">t₁</text>" svg)))
+           (format nil "italic-t=~a" (and (search (string (code-char #x1D461)) svg) t)))
     (check "fontconfig 配置把 Latin Modern Math 指到自带 OTF"
            (and (stringp match) (search "latinmodern-math.otf" match))
            (format nil "match=~s" match))
@@ -181,12 +185,17 @@
            "DejaVu Serif")
     (let* ((math-png (probe-rasterized-drawing drawing))
            (latin-png (probe-rasterized-drawing
-                       "(drawing :width 100 :height 40 (text :x 10 :y 30 :text \"t₁\" :font-size 20 :font-family \"Latin Modern Math\"))"))
+                       "(drawing :width 100 :height 40 (text :x 10 :y 30 :text \"𝑡₁\" :font-size 20 :font-family \"Latin Modern Math\"))"))
+           (upright-png (probe-rasterized-drawing
+                         "(drawing :width 100 :height 40 (text :x 10 :y 30 :text \"t₁\" :font-size 20 :font-family \"Latin Modern Math\"))"))
            (bogus-png (probe-rasterized-drawing
                        "(drawing :width 100 :height 40 (text :x 10 :y 30 :text \"t₁\" :font-size 20 :font-family \"NoSuchFontFamilyZZ\"))")))
       (check "栅格化后 math 与显式 Latin Modern Math 一致"
              (and math-png latin-png (equalp math-png latin-png))
              (format nil "bytes=~a/~a" (length math-png) (length latin-png)))
+      (check "栅格化后 math 是斜体（不等于直立 t₁）"
+             (and math-png upright-png (not (equalp math-png upright-png)))
+             (format nil "italic=~a upright=~a" (length math-png) (length upright-png)))
       (check "栅格化后 math 不是回退字体（与未知族名不同）"
              (and math-png bogus-png (not (equalp math-png bogus-png)))
              (format nil "math=~a bogus=~a" (length math-png) (length bogus-png))))))

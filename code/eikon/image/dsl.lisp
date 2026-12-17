@@ -359,8 +359,26 @@
                 (error () :none)))))
   (and (not (eq *drawing-math-font-family* :none)) *drawing-math-font-family*))
 
+(defun %drawing-math-italic-char (char)
+  "数学模式下单个字符：字母换成 Unicode 数学斜体（Latin Modern Math 的数学斜体字母，
+  和 eikonal 文档公式里一样）；数字、下标等保持原样（数学里数字是直立体）。"
+  (let ((code (char-code char)))
+    (code-char
+     (cond
+       ((<= #x41 code #x5A) (+ #x1D434 (- code #x41)))
+       ((<= #x61 code #x7A)
+        (if (= code #x68) #x210E (+ #x1D44E (- code #x61))))
+       ((<= #x3B1 code #x3C9) (+ #x1D6FC (- code #x3B1)))
+       ((<= #x391 code #x3A1) (+ #x1D6E2 (- code #x391)))
+       ((<= #x3A3 code #x3A9) (+ #x1D6F4 (- code #x3A3)))
+       (t code)))))
+
+(defun %drawing-math-italic-text (text)
+  (map 'string #'%drawing-math-italic-char text))
+
 (defun %drawing-resolve-attributes (name attributes)
-  "text 的 font-family 写 \"math\" 时换成本机的数学字体族名；别的族名原样放行。"
+  "text 的 font-family 写 \"math\" 时换成本机的数学字体族名，并把字母写成数学斜体
+  （和文档公式一致）；别的族名原样放行。"
   (let ((family (getf attributes :font-family)))
     (if (and (string-equal name "text")
              (stringp family)
@@ -369,6 +387,9 @@
           (if resolved
               (let ((copy (copy-list attributes)))
                 (setf (getf copy :font-family) resolved)
+                (let ((text (getf copy :text)))
+                  (when (stringp text)
+                    (setf (getf copy :text) (%drawing-math-italic-text text))))
                 copy)
               attributes))
         attributes)))
