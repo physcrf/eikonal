@@ -10,7 +10,7 @@
 
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
-| [SE1 自修改与自扩展](SE1-self-modification-extension.md) | design | 聚焦自修改：live image 能力目录、扩展事务、可信验证、重启与最小信任根规划 |
+| [SE1 自修改与自扩展](SE1-self-modification-extension.md) | design | 聚焦自修改：live image 能力目录、扩展事务、可信验证、重启、可信边界与最小信任根规划 |
 
 ## 规则
 
