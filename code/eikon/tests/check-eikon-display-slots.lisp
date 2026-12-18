@@ -1242,6 +1242,26 @@
            (eikonal.display:unregister-display-helper name)))
        nil)
 
+(check "LaTeX 导出对页面标题显示覆盖显式报不支持"
+       (let* ((path (write-file
+                     (merge-pathnames "display-heading-export.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list (heading "One" 1))
+                      :functions
+                      '((:heading-label (lambda (ctx) "Custom "))))))
+              (document (eikonal.eikon:eikon-document-load path)))
+         (handler-case
+             (progn
+               (eikonal.eikon:eikon-export-latex
+                document
+                (merge-pathnames "latex-heading/" *dir*)
+                :basename "heading")
+               nil)
+           (error (condition)
+             (search "标题显示" (princ-to-string condition)))))
+       nil)
+
 (check "显示函数表单读取器拒绝尾随内容"
        (let ((original (symbol-function 'eikonal.eikon::eikon-read-line)))
          (unwind-protect

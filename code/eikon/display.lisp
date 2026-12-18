@@ -1088,6 +1088,14 @@
     (walk form))
   providers)
 
+(defun eikon-heading-display-overridden-p (document)
+  "True when the page :functions overrides a heading display slot."
+  (some (lambda (entry)
+          (member (string-downcase (string (first entry)))
+                  '("heading-number" "heading-name" "heading-label")
+                  :test #'string=))
+        (eikon-document-display-functions document)))
+
 (defun eikon-display-required-providers (document)
   "Providers required by the page's display :functions/:helpers source forms."
   (let ((providers '()))

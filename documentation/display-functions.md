@@ -165,6 +165,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   superscript 缩放/抬升。当前 marker 为 inline 节点时会被展平为字符串。
 - LaTeX 导出默认仍用 `\footnote` 自动编号；有效 reference marker 偏离默认数字时
   显式报“自定义脚注标记不支持”，不静默导出错误编号。
+- 页面 `:functions` 覆盖 `:heading-number`/`:heading-name`/`:heading-label` 时，
+  LaTeX 导出显式报“标题显示不支持”；未覆盖时保持自动编号路径。
 
 ## 7.2 DE2.4 列表 marker 槽
 
@@ -264,6 +266,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - 页面函数/helper 中引用已登记系统 helper/构造器时，写端已按其 owner 推导
   provider 并加入 `:requires`；缺失 provider 的只读打开/诊断、页面操作符的直接
   调用推导仍待做；函数/helper 编辑命令的真实 frame 交互验收待做。
+- 页面标题显示覆盖的 LaTeX 导出已改为显式报错；style 级标题显示与交叉引用
+  inline 样式仍待做。
 - 脚注/列表 marker 的带样式 inline 绘制与 LaTeX 自定义 marker 支持待做（当前
   自定义 marker 导出显式报错）。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
