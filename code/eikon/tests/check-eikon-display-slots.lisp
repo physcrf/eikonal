@@ -1229,6 +1229,20 @@
               (equal (eikonal.document:node-plain-text toc) "CUSTOM TOC")))
        nil)
 
+(check "bibliography-content 槽覆盖整体文献块"
+       (let* ((document
+                (bibliography-document
+                 '((:bibliography-content
+                    (lambda (ctx)
+                      (list (make-block
+                             :paragraph
+                             (list (make-text-run "CUSTOM BIB")))))))))
+              (bibliography (block-of-kind document :bibliography)))
+         (and bibliography
+              (equal (eikonal.document:node-plain-text bibliography)
+                     "CUSTOM BIB")))
+       nil)
+
 (check "bibliography-entry 默认槽生成块内容"
        (let* ((document (bibliography-document))
               (bibliography (block-of-kind document :bibliography)))

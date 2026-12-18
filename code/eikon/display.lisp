@@ -186,6 +186,12 @@ with the same text/attributes reuse a display-slot cache entry."
      (list :inline-object
            (eikonal.document:node-object value)
            (eikonal.document:node-attributes value)))
+    ((typep value 'eikonal.document:block)
+     (list :block
+           (eikonal.document:node-block-kind value)
+           (eikonal.document:node-attributes value)
+           (mapcar #'%eikon-display-value-key
+                   (coerce (eikonal.document:node-children value) 'list))))
     ((listp value)
      (mapcar #'%eikon-display-value-key value))
     (t value)))
@@ -956,6 +962,19 @@ with the same text/attributes reuse a display-slot cache entry."
      :output-type :generated-inline
      :input-revisions '(:toc :style :function-config)
      :cache-dependencies '(:toc :style :function-config)))
+  (unless (eikonal.display:find-display-slot :bibliography-content)
+    (eikonal.display:register-display-slot
+     :bibliography-content
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema
+     (list (eikonal.display:make-display-slot-field
+            :name :style :type :string :revision :style)
+           (eikonal.display:make-display-slot-field
+            :name :default-blocks :type :blocks :revision :bibliography))
+     :output-type :blocks
+     :input-revisions '(:bibliography :style :function-config)
+     :cache-dependencies '(:bibliography :style :function-config)))
   (dolist (spec '((:object-name :string)
                   (:object-number :string)
                   (:caption-prefix :inline)))

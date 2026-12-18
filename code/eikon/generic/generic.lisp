@@ -51,7 +51,8 @@
                                     (list (make-text-run
                                            (getf ctx :default-entry)))))))
     (:title-page-content . (lambda (ctx) (getf ctx :default-nodes)))
-    (:generated-block-content . (lambda (ctx) (getf ctx :default-nodes))))
+    (:generated-block-content . (lambda (ctx) (getf ctx :default-nodes)))
+    (:bibliography-content . (lambda (ctx) (getf ctx :default-blocks))))
   :cross-references '((:figure :format "图 ~d" :scope :document)
                  (:table :format "表 ~d" :scope :document)
                  (:code :format "代码 ~d" :scope :document)

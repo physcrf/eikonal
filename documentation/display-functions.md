@@ -285,11 +285,20 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - TOC/图表目录/索引生成块按块节点缓存解析；无来源时回退旧生成行。title-page
   使用专用 `:title-page-content`；bibliography 仍按条目槽生成。
 
+## 7.13 DE2.7 bibliography-content 槽（整体文献块生成）
+
+- `:bibliography-content`（`:blocks`）上下文 `:style`、`:default-blocks`；generic
+  默认返回默认文献块（来自 `:bibliography-entry` 的块，没有条目槽时把生成行
+  包成段落块）。
+- bibliography 生成块按块节点缓存解析；页面或 style 覆盖可整体替换文献块内容；
+  无来源时回退默认文献块。`bibliography-entry` 仍负责逐条目生成。
+
 ## 8. 当前边界
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订）；节点值按类型/文本/
-  属性规范化，列表递归规范化，因此重新构造的相同 inline 节点可复用缓存。尚未把
-  `input-revisions` 列表独立成显式 revision token，也未接 TOC/引用的只读快照缓存。
+  属性规范化，列表与 block 子节点递归规范化，因此重新构造的相同 inline/block
+  节点可复用缓存。尚未把 `input-revisions` 列表独立成显式 revision token，也未接
+  TOC/引用的只读快照缓存。
 - `:heading-label` 返回带样式 text-run 时，布局和 TOC 已保留样式；交叉引用已通过
   运行缓存保留 bold/italic/code/script/strikethrough 绘制，视觉仍待作者确认。
 - 页面函数/helper 中引用已登记系统 helper/构造器时，写端已按其 owner 推导
@@ -305,10 +314,10 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`，
   front-matter/metadata label 的 inline 样式已进入版面/标题页；独立只读快照/
   revision token 仍待做。
-- DE2.7 已落地 numeric `citation-label`、`bibliography-entry`、LaTeX 文献条目
-  导出、`title-page-content` 整体标题页生成与 TOC/图表目录/索引的
-  `generated-block-content` 整体生成；author-year 接入与 bibliography 整体生成
-  槽仍待做。
+- DE2.7 已落地 numeric `citation-label`、`bibliography-entry`、
+  `bibliography-content`、LaTeX 文献条目导出、`title-page-content` 整体标题页
+  生成与 TOC/图表目录/索引的 `generated-block-content` 整体生成；author-year 接入
+  仍待做。
 - 公式 label 与 marker 的带样式 inline 绘制、LaTeX 自定义公式/列表/脚注标记支持
   仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。

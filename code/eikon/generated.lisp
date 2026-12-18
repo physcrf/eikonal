@@ -417,6 +417,34 @@ title → subtitle → author → date → edition 顺序派生；每行返回 `
          (eikon-generated-block-content-context document block))
         (eikon-generated-block-default-nodes document block))))
 
+(defun eikon-bibliography-default-blocks (document)
+  (if (fboundp 'eikon-bibliography-entry-blocks)
+      (eikon-bibliography-entry-blocks document)
+      (mapcar (lambda (line)
+                (api:make-block
+                 :paragraph (list (api:make-text-run line))))
+              (eikon-bibliography-lines document))))
+
+(defun eikon-bibliography-content-context (document)
+  (list :style (or (eikon-document-style-name document)
+                   (let ((style (eikon-document-style document)))
+                     (and style (eikon-style-name style)))
+                   "")
+        :default-blocks (eikon-bibliography-default-blocks document)))
+
+(defun eikon-bibliography-content-value (document block)
+  "Resolve :bibliography-content for BLOCK; fall back to generated entries."
+  (let* ((slot (or (eikonal.display:find-display-slot :bibliography-content)
+                   (error 'eikonal.display:display-slot-error
+                          :message "未知展示槽：:bibliography-content")))
+         (style (eikon-document-style document)))
+    (if (or (%eikon-display-function-source document :bibliography-content)
+            (%eikon-style-slot-source style :bibliography-content))
+        (%eikon-cached-slot-value
+         document slot block
+         (eikon-bibliography-content-context document))
+        (eikon-bibliography-default-blocks document))))
+
 (defun eikon-generated-block-children (document block)
   "按当前 style 算 BLOCK 的 children；不是生成块给 NIL。"
   (let ((style (eikon-document-style document)))
@@ -429,9 +457,7 @@ title → subtitle → author → date → edition 顺序派生；每行返回 `
       ((:list-of-figures :list-of-tables :label-index)
        (eikon-generated-block-content-value document block))
       (:bibliography
-       (if (fboundp 'eikon-bibliography-entry-blocks)
-           (eikon-bibliography-entry-blocks document)
-           (%generated-lines->children (eikon-bibliography-lines document))))
+       (eikon-bibliography-content-value document block))
       (t nil))))
 
 (defun %generated-children-text (children)
