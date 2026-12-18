@@ -3,8 +3,9 @@
 > 状态：`in-progress`（2026-12-19；作者决策：CM 保持默认，MnSymbol 作为可选模式；
 > §2.2 的 special 绑定根因已修；§7 已清点 main_v1.pdf：110 个字形、5–10 六种光学
 > 尺寸、MnSymbolA/C/D/E/F/S，36 个大变体/伸缩拼片经 TFM NEXTLARGER/VARCHAR 链
-> 标到基础命令；可选模式实现待做。待确认：`\mathcal`（MnSymbolS，12 个字母/371 次
-> 绘制）是否纳入；模式入口形式）。
+> 标到基础命令；§8 给出接入设计草案：建议全局 special 入口（默认 NIL、公式捕获）
+> + CM 字体槽替换，`\mathcal` 建议纳入，复合字形（`\neq`/`\cdots`/`\mapsto`/
+> `\longmapsto`/`\iint`）建议在模式内专门处理；实现待做，这三项建议待作者确认）。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -275,3 +276,104 @@ bold。可用字体/TFM 的族为 A–F、S。
 OTF 轮廓绘制”，按数学类分批接入：基础运算符/关系符/箭头 → 大运算符/积分 → 括号/
 竖线/根号与 TFM 链 → TFM 定稿后再处理 `\mathcal`（待第 4 条确认）；最后补 GUI/PDF
 并排探针与回归。CM 默认与既有 MF2 基线不能回退。
+
+
+## 8. 可选模式接入设计（草案，2026-12-19）
+
+### 8.1 源命令交叉核对
+
+把 main_v1.tex 的控制序列计数与 §7 的 PDF 字形计数对照（raw source 计数包含宏定义
+和未用宏；PDF 是准绳）。匹配的项说明清点可信，差异项主要来自宏展开：
+
+| 源 | 源计数 | PDF MnSymbol 字形计数 |
+| --- | --- | --- |
+| `\sum` | 118 | summation 42 + summation.disp 76 = 118 |
+| `\prod` | 28 | product 9 + product.disp 19 = 28 |
+| `\sqrt` | 21 | radical 12 + alt1 6 + alt2 3 = 21 |
+| `\int` / `\iint` | 82 / 2 | integral 80 + uni222C 2；差 2 按 PDF 为准（可能来自未用宏定义） |
+| `\times` | 183 | multiply 185（PDF 多 2） |
+| `\pm` / `\mp` | 24 / 3 | plusminus 24 / minusplus 3 |
+| `\mapsto` | 8 | uni21A6 8 |
+| `\neq` + `\ne` | 4 + 5 | notequal 9 |
+| `\cdots` | 33 | uni22EF 33 |
+| `\emptyset` + `\varnothing` | 7 + 3 | uni2205 10 |
+| `\lesssim` / `\gtrsim` / `\gtrless` | 1 / 2 / 1 | uni2272 / uni2273 / uni2277 |
+| `\uparrow` / `\downarrow` | 75 / 65 | arrowup 75 / arrowdown 65 |
+| `\|` | 4 | parallel.alt1 4 |
+| `\triangle` | 2 | whiteuppointingtriangle 2 |
+| `\mathcal` | 85（另有宏展开） | MnSymbolS 12 字母 371 次 |
+| `\langle` / `\rangle` | 50 / 172 | 59 / 229（`\bigl`/宏展开也产生） |
+
+源里用的是标准 LaTeX 命令（ASCII 的 `+ - = < > |`、`\pm`、`\leq`、`\sum`、
+`\prod`、`\int`、`\sqrt`、`\mathcal` 等），没有使用 MnSymbol 内部别名
+（`\minus`、`\plus`、`\less`、`\gtr`、`\dsum` 等）。因此映射以**标准命令在
+eikonal 里的表示**为准，不把内部别名当用户入口。`\bar`/`\hat`/`\tilde` 等
+accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；它们保持 CM。
+
+源里 `\left`/`\right` 仅各 2 次，主要的大号围栏来自 `\bigl`/`\bigr`（各 75）、
+`\Bigl`/`\Bigr`（各 18）、`\big`（10）、`\Big`（34）；围栏的尺寸链必须覆盖这些
+入口，不能只测 `\left`/`\right`。
+
+### 8.2 eikonal 表示（`latex-string->node` + 真实 box 的 char node 核实）
+
+用 LaTeX 解析器把命令变成公式 box，再读 char node 的 (font, family, code)：
+
+- 简单槽：`\triangle`/`\bigtriangleup` → cmsy 52；`\varnothing`/`\emptyset` →
+  cmsy 59；`\le`/`\ge` → cmsy 20/21；`\to` → cmsy 33；`\langle`/`\rangle` →
+  cmsy 104/105；`\uparrow`/`\downarrow` → cmsy 34/35；`\sqrt` 的小号 radical →
+  cmsy 112；`\mathcal{A}` → cmr family 0 的 Unicode script 码 119964。
+- 大运算符：`\sum` display/inline = cmex 88/80；`\prod` = 89/81；`\int` = 90/82；
+  `\iint` = 两次 integral（90+90 / 82+82）。
+- 围栏：短内容 `\left(...\right)` = cmr 40/41；`\bigl`/`\Bigl` = cmex 0/16；
+  brackets/braces/angles/bars 同理（small family/code + large family/code）。
+- fallback：`\lesssim`/`\gtrsim`/`\gtrless` → cmr family 0 的 code
+  8818/8819/8823（Unicode 码位）。
+- 复合（与“不改符号映射”有张力，需要模式内专门处理）：`\neq`/`\ne` =
+  cmr61+cmsy54；`\cdots` = cmsy1×3；`\mapsto` = cmsy55+33；
+  `\longmapsto` = cmsy55+cmsy0+33；`\iint` = 两次 integral。要匹配 PDF，模式
+  需要把这些 eikonal 表示替换为 MnSymbol 的单字形/相应组合（见 8.3）。
+
+### 8.3 字体向量与接入方案（建议第一批实现）
+
+- 不改默认 CM 数学树/符号映射/节点类型。模式使用**独立的 CM 字体向量副本**：
+  按 CM (family, code) 替换 `math-font-chars` 的 TFM 度量，并在字体对象上记录
+  该 code 的 MnSymbol 轮廓名；公式中的 char node 仍引用原 CM family/code。
+- 轮廓绘制：CLIM `draw-char` 与 SVG 渲染器在 CM/Unicode 路径之前查模式映射；
+  MnSymbol 轮廓按自身基线和字号绘制；布局用 TFM advance/height/depth（保留
+  负 depth），不要用 OTF hmtx 或 §3.1 的 CM 14/15 比值。
+- 大运算符：保留 cmex 的 text/display code 选择与 next-larger 链，只把对应的
+  char 度量/轮廓换到 MnSymbolF 的 text/display 字形（summation/summation.disp、
+  product/product.disp、integral/integral.disp）。
+- 围栏/radical：把 CM small/large code 和 TFM 的 NEXTLARGER/VARCHAR 链换到
+  MnSymbolE；§7 的 36 个大变体/拼片必须一起接，不能只画小号。`\bigl`/`\Bigl`/
+  `\big`/`\Big` 和 `\left`/`\right` 的尺寸选择必须走这条链。
+- fallback：cmr family 0 的 8818/8819/8823 映射到 MnSymbolD 的 uni2272/2273/2277。
+  `\triangle`/`\varnothing` 在 eikonal 里已经是 cmsy 52/59，走简单槽，不需要
+  fallback。
+- `\mathcal`：eikonal 的 script 字母是 cmr family 0 的 Unicode script 码；模式
+  可用同一槽替换到 MnSymbolS A–Z，默认 CM 仍用原 cmsy 轮廓。按作者“全部
+  MnSymbol 字形”的字面范围，**建议纳入**；若作者只要符号子集，需要明确排除。
+- 复合：`\neq`、`\cdots`、`\mapsto`、`\longmapsto`、`\iint` 需要模式专用的
+  noad/大运算符表切换（把复合字符序列替换成 MnSymbol 单字形或对应组合），
+  不能只靠 (family, code) 的字体槽替换。建议放在简单符号/大运算符/围栏之后的
+  独立切片；若“不改符号映射”严格到可选模式也不能改复合，则这些字形与 PDF 的
+  差异只能作为已知限制记录。
+- 模式入口：建议 `*math-mnsymbol-p*`（默认 NIL）作为全局 special/配置，公式
+  创建时捕获到 formula；默认 CM 不读它。是否要文档 preamble 或公式属性入口，
+  待作者确认；不要做只对某一个调用点生效的半成品。
+- 尺寸：公式引擎当前 size code 只有 10/7/5；PDF 的 9/8/6 来自较小 stream 文本
+  字号。第一批覆盖 10/7/5；9/8/6 需要按 effective text size 选光学设计（或后续
+  扩展），不能简单用 10pt 缩放冒充。若第一批验收发现 9/8/6 是硬要求，需单独
+  追加这一片。
+
+### 8.4 建议切片
+
+1. 模式变量 + 公式捕获 + MnSymbol 字体向量 + 简单槽（simple/fallback 的 CM 槽）
+   的 TFM 度量 + 简单 MnSymbol 轮廓 + CLIM/SVG 探针；不含 fences/composites。
+2. 大运算符（cmex text/display 槽 + next-larger 链）。
+3. 围栏/radical（CM small/large 槽 + TFM NEXTLARGER/VARCHAR 链，36 个大变体/
+   拼片）。
+4. 复合（\neq/\cdots/\mapsto/\longmapsto/\iint）与 `\mathcal`（按 8.3 建议纳入）。
+5. 9/8/6 光学尺寸、main_v1.pdf 并排/源命令 corpus 回归、GUI 证据。
+
+默认 CM 路径、既有 MF2 基线以及 §2.2 的流公式运算符缩放不能回退。
