@@ -275,7 +275,23 @@
   (check "list-of-tables 生成表条目"
          (search "Parameters" (eikonal.document:node-plain-text lot)))
   (check "label-index 列出 label"
-         (search "fig/bands" (eikonal.document:node-plain-text label-index))))
+         (search "fig/bands" (eikonal.document:node-plain-text label-index)))
+  (check "list-of-figures 条目带跨目标锚点链接"
+         (let* ((children (eikonal.document:node-children lof))
+                (linked (find-if (lambda (node)
+                                   (and (typep node
+                                               'eikonal.document:text-run)
+                                        (getf (eikonal.document:node-attributes
+                                               node)
+                                              :link)))
+                                 (coerce children 'list)))
+                (link (and linked
+                           (getf (eikonal.document:node-attributes linked)
+                                 :link))))
+           (and linked
+                (eikonal.eikon:eikon-anchor-entry
+                 document (subseq link 1))
+                (eikonal.eikon:eikon-anchor-target-p link)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 4. numeric（APS/PRB）：图号是裸数字，题注前缀 FIG. 1.

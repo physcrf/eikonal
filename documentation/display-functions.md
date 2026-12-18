@@ -251,7 +251,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   `reference-label  caption  [label]` 生成格式。
 - LOF/LOT/label-index 的生成行改由该槽输出节点；系统继续负责条目顺序/生成块，
   `:text` 摘要从最终节点得到。页面可覆盖该槽，inline 节点保留样式。
-- 输出校验与 display slot 缓存沿用现有基础；LOF/LOT 当前仍不生成链接。
+- 输出校验与 display slot 缓存沿用现有基础；带 label 的 LOF/LOT/label-index 条目
+  生成 `#xref-<label>` 链接，由标题/交叉引用目标的 anchor 表解析。
 
 ## 7.9 DE2.7 citation-label 槽（numeric 首片）
 
@@ -322,11 +323,11 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - 脚注 reference/text 两面 marker（含注文区）、列表 marker、caption-prefix（含
   旧 `:caption` 兼容路径）与公式 label 的 inline 样式已进入版面；LaTeX 自定义
   列表（description）、脚注（局部 thefootnote）与公式（`\tag*`）标记已支持；
-  LOF/LOT 条目暂不生成链接。
+  LOF/LOT/label-index 条目带 `#xref-<label>` 锚点链接。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
   object-name/number/caption-prefix；列表 marker、caption-prefix（含旧 `:caption`
   兼容路径）与公式 label 的 inline 样式已进入版面，LaTeX 自定义列表/公式标记已
-  支持；LOF/LOT 条目暂不生成链接。
+  支持；LOF/LOT/label-index 条目带锚点链接。
 - DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`，
   front-matter/metadata label 的 inline 样式已进入版面/标题页；独立只读快照/
   revision token 仍待做。

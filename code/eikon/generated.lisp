@@ -222,7 +222,11 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
                                           document)
                                          (cross-reference-entry-caption entry)
                                          (cross-reference-entry-label entry))))
-                           (nodes (%eikon-inline-label-nodes value)))
+                           (link (let ((label
+                                         (cross-reference-entry-label entry)))
+                                   (when label
+                                     (format nil "#xref-~a" label))))
+                           (nodes (%eikon-toc-line-nodes nil value link)))
                       (list :text (%eikon-node-line-text nodes)
                             :nodes nodes)))))
 

@@ -26,10 +26,33 @@
     (setf (gethash candidate used) t)
     candidate))
 
+(defun eikon-cross-reference-anchor-id (entry)
+  "Anchor id for a labeled non-heading cross-reference target, or NIL."
+  (let ((label (cross-reference-entry-label entry))
+        (kind (cross-reference-entry-kind entry)))
+    (when (and label (not (member kind '(:section :heading) :test #'eq)))
+      (format nil "xref-~a" label))))
+
 (defun eikon-anchor-entries (document)
-  "骨架里的标题条目（带 :id）。"
-  (remove-if-not (lambda (entry) (getf entry :id))
-                 (eikon-heading-skeleton document)))
+  "标题骨架条目与带 label 的非标题目标条目（每个都有 :id 和 :path）。"
+  (let ((headings (remove-if-not (lambda (entry) (getf entry :id))
+                                 (eikon-heading-skeleton document)))
+        (used (make-hash-table :test #'equal))
+        (result '()))
+    (dolist (entry headings)
+      (setf (gethash (getf entry :id) used) t)
+      (push entry result))
+    (dolist (entry (cross-reference-index-entries
+                    (eikon-cross-reference-index document)))
+      (let ((id (eikon-cross-reference-anchor-id entry)))
+        (when (and id (not (gethash id used)))
+          (setf (gethash id used) t)
+          (push (list :id id
+                      :path (coerce (cross-reference-entry-path entry)
+                                    'vector)
+                      :kind (cross-reference-entry-kind entry))
+                result))))
+    (nreverse result)))
 
 (defun eikon-anchor-entry (document anchor)
   (let ((anchor (string-trim "#" (string anchor))))
