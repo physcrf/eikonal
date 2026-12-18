@@ -285,6 +285,52 @@
     (eikon-heading-label-string
      (eikon-list-marker-value document node))))
 
+(defun eikon-equation-display-context (document node)
+  (let* ((numbering (eikonal.typesetting:document-numbering
+                     document :sections nil :equations t))
+         (raw (gethash node (eikonal.typesetting:document-numbering-equations
+                             numbering)))
+         (object (and node
+                      (eq (eikonal.document:node-kind node) :inline-object)
+                      (eikonal.document:node-object node)))
+         (label (or (and object (cross-reference-object-label object)) ""))
+         (style (eikon-document-style document))
+         (counter (and raw (parse-integer raw :junk-allowed t))))
+    (list :number (or raw "")
+          :counter (or counter 0)
+          :label label
+          :style (or (eikon-document-style-name document)
+                     (and style (eikon-style-name style))
+                     "")
+          :default-number (or raw "")
+          :default-label (if raw (format nil "(~a)" raw) ""))))
+
+(defun eikon-equation-slot-value (document node slot-name)
+  (let ((slot (or (eikonal.display:find-display-slot slot-name)
+                  (error 'eikonal.display:display-slot-error
+                         :message (format nil "未知展示槽：~s" slot-name)))))
+    (let ((context (eikon-equation-display-context document node)))
+      (if (string= (string-downcase (string slot-name)) "equation-label")
+          (let ((number (eikon-equation-slot-value
+                         document node :equation-number)))
+            (%eikon-cached-slot-value
+             document slot node
+             (append (list :number number) context)))
+          (%eikon-cached-slot-value document slot node context)))))
+
+(defmethod eikonal.typesetting:typeset-document-equation-label-map
+    ((document eikon-document))
+  (let ((table (make-hash-table :test #'eq))
+        (numbering (eikonal.typesetting:document-numbering
+                    document :sections nil :equations t)))
+    (dolist (entry (eikonal.typesetting:document-numbering-equation-order
+                    numbering)
+            table)
+      (setf (gethash (car entry) table)
+            (eikon-heading-label-string
+             (eikon-equation-slot-value document (car entry) :equation-label))))
+    table))
+
 (defun eikon-heading-number-for-node (document node)
   (eikon-heading-slot-value document node :heading-number))
 
@@ -400,7 +446,30 @@
             :name :default-marker :type :string :revision :list-item))
      :output-type :inline
      :input-revisions '(:list-item :style :function-config)
-     :cache-dependencies '(:list-item :style :function-config))))
+     :cache-dependencies '(:list-item :style :function-config)))
+  (dolist (spec '((:equation-number :string)
+                  (:equation-label :inline)))
+    (unless (eikonal.display:find-display-slot (first spec))
+      (eikonal.display:register-display-slot
+       (first spec)
+       :owner :eikonal.eikon
+       :contract-version 1
+       :context-schema
+       (list (eikonal.display:make-display-slot-field
+              :name :number :type :string :revision :equation-number)
+             (eikonal.display:make-display-slot-field
+              :name :counter :type :integer :revision :equation-number)
+             (eikonal.display:make-display-slot-field
+              :name :label :type :string :revision :equation-label)
+             (eikonal.display:make-display-slot-field
+              :name :style :type :string :revision :style)
+             (eikonal.display:make-display-slot-field
+              :name :default-number :type :string :revision :equation-number)
+             (eikonal.display:make-display-slot-field
+              :name :default-label :type :string :revision :equation-label))
+       :output-type (second spec)
+       :input-revisions '(:equation-number :equation-label :style :function-config)
+       :cache-dependencies '(:equation-number :equation-label :style :function-config)))))
 
 (defun eikon-validate-display-configuration (document)
   "Validate the page :functions/:helpers fields before they are used."

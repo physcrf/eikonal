@@ -169,6 +169,17 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   marker 被展平为字符串后参与宽度预留与行首绘制。
 - LaTeX 导出使用 itemize/`\item` 近似；有效 marker 偏离默认时显式报错。
 
+## 7.3 DE2.4 公式编号与 label 槽
+
+- `:equation-number`（string）与 `:equation-label`（inline）上下文含 `:number`、
+  `:counter`、`:label`、`:style`、`:default-number`、`:default-label`；
+  `:equation-label` 收到已解析的 `:equation-number` 作为 `:number`。
+- generic 默认 number 为原始数字、label 为 `(n)`；页面可覆盖，输出校验与缓存沿用
+  现有槽基础。
+- 排版层 `typeset-document-equation-label-map` 由 eikon 方法提供，布局用
+  `:equation-label` 的展平字符串替代原本的 `(n)`。
+- LaTeX 导出仍用 `equation*` + `\tag{number}`；有效 label 偏离默认时显式报错。
+
 ## 8. 当前边界
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
@@ -179,7 +190,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   编辑命令仍待做。
 - 脚注/列表 marker 的带样式 inline 绘制与 LaTeX 自定义 marker 支持待做（当前
   自定义 marker 导出显式报错）。
-- DE2.4 仅落地列表 marker；公式、图表/代码、引用槽仍待做。
+- DE2.4 已落地列表 marker 与公式编号/label；图表/代码、引用槽仍待做。
+- 公式 label 与 marker 的带样式 inline 绘制、LaTeX 自定义公式/列表/脚注标记支持
+  仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
 - 节点预算已由构造器/`seq` 消费，但尚未接入 doc 级派生内容总预算。
 - 检查见 `code/display/tests/check-display.lisp`；当前实现记录与验证数见

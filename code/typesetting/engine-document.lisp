@@ -635,6 +635,14 @@ typeset paragraphs -> assemble layout."
       (flush))
   (values lines y max-width)))
 
+(defgeneric typeset-document-equation-label-map (document)
+  (:documentation
+   "Optional map (equation node -> displayed label string) for layout equation numbers.
+NIL uses the core \"(n)\" labels.")
+  (:method (document)
+    (declare (ignore document))
+    nil))
+
 (defgeneric typeset-document-list-marker (document node context)
   (:documentation
    "Optional generated marker string for a list-item node; NIL uses the core default.
@@ -687,12 +695,13 @@ as eikonal specialize this to supply their display-slot labels.")
                                       table))
                                 (make-hash-table :test #'eq)))
          (*equation-numbers* (if equation-numbers
-                                 (let ((table (make-hash-table :test #'eq)))
-                                   (dolist (entry (document-numbering-equation-order
-                                                   numbering))
-                                     (setf (gethash (car entry) table)
-                                           (format nil "(~a)" (cdr entry))))
-                                   table)
+                                 (or (typeset-document-equation-label-map document)
+                                     (let ((table (make-hash-table :test #'eq)))
+                                       (dolist (entry (document-numbering-equation-order
+                                                       numbering))
+                                         (setf (gethash (car entry) table)
+                                               (format nil "(~a)" (cdr entry))))
+                                       table))
                                  (make-hash-table :test #'eq)))
          (lazy-p (and *lazy-boxes-threshold*
                       (> (%document-text-length nodes) *lazy-boxes-threshold*)))

@@ -75,6 +75,7 @@
    #:typeset-document #:typeset-node #:typeset-paragraph
    #:typeset-document-heading-label-map
    #:typeset-document-list-marker
+   #:typeset-document-equation-label-map
    #:typeset-display-object-p
    #:typeset-numbered-equation-p
    #:typeset-document-prepare

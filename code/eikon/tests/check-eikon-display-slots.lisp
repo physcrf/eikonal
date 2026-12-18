@@ -15,6 +15,7 @@
   (asdf:load-system "eikonal.eikon")
   (asdf:load-system "eikonal.eikon.generic")
   (asdf:load-system "eikonal.eikon.book")
+  (asdf:load-system "eikonal.math")
   (asdf:load-system "eikonal.export/latex"))
 
 (defparameter *dir* (merge-pathnames "eikonal-display-slots-test/"
@@ -39,10 +40,14 @@
 (defun read-file (path)
   (uiop:read-file-string path :external-format :utf-8))
 
-(defun page-source (style &key helpers functions forms)
+(defun page-source (style &key helpers functions forms (requires '("eikonal.eikon")))
   (with-output-to-string (out)
-    (format out "(preamble :version 1 :requires (\"eikonal.eikon\") :style ~s"
-            style)
+    (format out "(preamble :version 1 :requires (")
+    (loop for provider in requires
+          for more = (rest (member provider requires))
+          do (format out "~s" provider)
+             (when more (format out " ")))
+    (format out ") :style ~s" style)
     (when helpers (format out " :helpers ~s" helpers))
     (when functions (format out " :functions ~s" functions))
     (format out ")~%")
@@ -76,6 +81,12 @@
      (and (typep node 'eikonal.document:block)
           (eq (eikonal.document:node-block-kind node) :list-item)))
    (coerce (eikonal.document:document-nodes document) 'list)))
+
+(defun equation-node-of (document)
+  (let ((entry (first (eikonal.typesetting:document-numbering-equation-order
+                       (eikonal.typesetting:document-numbering
+                        document :sections nil :equations t)))))
+    (and entry (car entry))))
 
 (defun block-of-kind (document kind)
   (find kind (coerce (eikonal.document:document-nodes document) 'list)
@@ -569,6 +580,92 @@
                nil)
            (error (condition)
              (search "自定义列表标记" (princ-to-string condition)))))
+       nil)
+
+(check "公式编号/label 默认槽与上下文"
+       (let* ((formula (eikonal.math:math (eikonal.math:seq "x")))
+              (node (eikonal.document:make-inline-object formula))
+              (document (eikonal.eikon:make-eikon-document
+                         :nodes (list node)
+                         :style (eikonal.eikon:find-eikon-style "generic")
+                         :style-name "generic"))
+              (context (eikonal.eikon::eikon-equation-display-context
+                        document node)))
+         (and (equal (eikonal.eikon:eikon-equation-slot-value
+                      document node :equation-number)
+                     "1")
+              (equal (eikonal.eikon:eikon-equation-slot-value
+                      document node :equation-label)
+                     "(1)")
+              (= 1 (getf context :counter))
+              (equal (getf context :default-label) "(1)")))
+       nil)
+
+(check "公式编号/label 槽页面覆盖进入版面"
+       (let* ((path (write-file
+                     (merge-pathnames "display-equation.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :requires '("eikonal.eikon" "eikonal.math")
+                      :forms (list "(math (seq \"x\"))")
+                      :functions
+                      '((:equation-number
+                         (lambda (ctx) (format "E~a" (getf ctx :number))))
+                        (:equation-label
+                         (lambda (ctx) (format "<~a>" (getf ctx :number))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (node (equation-node-of document))
+              (number (and node
+                           (eikonal.eikon:eikon-equation-slot-value
+                            document node :equation-number)))
+              (label (and node
+                          (eikonal.eikon:eikon-equation-slot-value
+                           document node :equation-label)))
+              (layout (and node
+                           (eikonal.typesetting:typeset-document
+                            document (eikonal.typesetting:make-fixed-metrics)
+                            :width 400 :equation-numbers t))))
+         (and node
+              (equal number "E1")
+              (equal label "<E1>")
+              (search "<E1>" (layout-text layout))))
+       nil)
+
+(check "公式编号槽输出类型被校验"
+       (let* ((path (write-file
+                     (merge-pathnames "display-equation-bad.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :requires '("eikonal.eikon" "eikonal.math")
+                      :forms (list "(math (seq \"x\"))")
+                      :functions
+                      '((:equation-number (lambda (ctx) 42)))))))
+         (handler-case
+             (let ((document (eikonal.eikon:eikon-document-load path)))
+               (eikonal.eikon:eikon-equation-slot-value
+                document (equation-node-of document) :equation-number)
+               nil)
+           (eikonal.display:display-type-error () t)))
+       nil)
+
+(check "LaTeX 导出对自定义公式标号显式报不支持"
+       (let* ((path (write-file
+                     (merge-pathnames "display-equation-export.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :requires '("eikonal.eikon" "eikonal.math")
+                      :forms (list "(math (seq \"x\"))")
+                      :functions
+                      '((:equation-label (lambda (ctx) "custom")))))))
+         (handler-case
+             (let ((document (eikonal.eikon:eikon-document-load path)))
+               (eikonal.eikon:eikon-export-latex
+                document
+                (merge-pathnames "latex-equation/" *dir*)
+                :basename "equation")
+               nil)
+           (error (condition)
+             (search "自定义公式标号" (princ-to-string condition)))))
        nil)
 
 (check "脚注 marker 默认槽（reference/text 两面）"
