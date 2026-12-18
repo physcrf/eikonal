@@ -162,9 +162,10 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - generic 默认实现：reference 面为数字，text 面为 `[n]`；book 继承；页面
   `:functions` 可覆盖并可按 `:mode` 分面。`eikon-update-footnotes` 派生两侧 marker；
   改函数/style 会重算，非法输出类型报错。
-- `footnote-marker-text` 使用 text 面并展平；reference 面现在把 inline marker
+- `footnote-marker-text` 仍返回 text 面的平面文字；reference 面把 inline marker
   规范成 cached runs，按 run 的 bold/italic/code/script/strikethrough 样式绘制，
-  保留原有 superscript 缩放/抬升。text 面/注文区仍展平。
+  保留原有 superscript 缩放/抬升。`eikon-endnote-area-document` 的注文区已保留
+  text 面 inline 节点及其属性。
 - LaTeX 导出默认仍用 `\footnote` 自动编号；有效 reference marker 偏离默认数字时
   显式报“自定义脚注标记不支持”，不静默导出错误编号。
 - 页面 `:functions` 或 style 自带的 `:heading-number`/`:heading-name`/
@@ -311,8 +312,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   命令的离屏 editor frame 验收已做，真实键位/体验待作者确认。
 - 页面与 style 的标题显示覆盖、style `:levels` 覆盖的 LaTeX 导出均已显式报错；
   交叉引用 inline 样式已进入版面，仅余删除线/交叉引用视觉的作者确认。
-- 脚注 reference marker 与列表 marker 的 inline 样式已进入绘制；脚注 text 面/
-  注文区、公式 label/图表前缀等的带样式 inline 绘制与 LaTeX 自定义 marker 支持
+- 脚注 reference/text 两面 marker（含注文区）与列表 marker 的 inline 样式已进入
+  绘制；公式 label/图表前缀等的带样式 inline 绘制与 LaTeX 自定义 marker 支持
   待做（当前自定义 marker 导出显式报错）。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
   object-name/number/caption-prefix；列表 marker 的 inline 样式已进入版面，其余

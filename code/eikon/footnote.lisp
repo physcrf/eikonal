@@ -198,6 +198,15 @@ these values."
   (eikon-update-footnotes document)
   nil)
 
+(defun %footnote-inline-nodes (value)
+  (cond
+    ((stringp value) (list (eikonal.document:make-text-run value)))
+    ((typep value 'eikonal.document:node) (list value))
+    ((listp value)
+     (loop for item in value
+           append (%footnote-inline-nodes item)))
+    (t nil)))
+
 (defun eikon-endnote-area-document (document footnotes)
   "Build the read-only endnote-area projection for FOOTNOTES.
 
@@ -207,12 +216,16 @@ painted by the continuous view and never saved or inserted into DOCUMENT."
     (dolist (footnote footnotes)
       (push (eikonal.document:make-block
              :footnote-entry
-             (cons (eikonal.document:make-text-run
-                    (concatenate 'string
-                                 (footnote-marker-text footnote) " "))
-                   (coerce (eikonal.document:document-nodes
-                            (footnote-body footnote))
-                           'list)))
+             (append
+              (let ((marker (or (footnote-text-marker footnote)
+                                (format nil "[~a]"
+                                        (%footnote-marker-render-text
+                                         footnote)))))
+                (%footnote-inline-nodes marker))
+              (list (eikonal.document:make-text-run " "))
+              (coerce (eikonal.document:document-nodes
+                       (footnote-body footnote))
+                      'list)))
             nodes))
     (let ((derived (make-eikon-document
                     :nodes (nreverse nodes)

@@ -1429,6 +1429,47 @@
                 (eq t (getf (second (first runs)) :bold)))))
        nil)
 
+(check "脚注 text marker inline 样式进入注文区"
+       (let* ((path (write-file
+                     (merge-pathnames "display-footnote-text-style.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :paragraph (list \"See \" (footnote (document \"note\"))))")
+                      :functions
+                      '((:footnote-marker
+                         (lambda (ctx)
+                           (if (eql (getf ctx :mode) :text)
+                               (list (make-text-run
+                                      "[M]" :attributes '(:bold t)))
+                               "M")))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (footnote (first (footnotes-of document))))
+         (eikonal.eikon::eikon-update-footnotes document)
+         (let* ((area (eikonal.eikon::eikon-endnote-area-document
+                       document (list footnote)))
+                (entry (find :footnote-entry
+                             (coerce (eikonal.document:document-nodes area)
+                                     'list)
+                             :key (lambda (node)
+                                    (and (typep node 'eikonal.document:block)
+                                         (eikonal.document:node-block-kind
+                                          node)))))
+                (marker (and entry
+                             (find "[M]" (coerce (eikonal.document:node-children
+                                                  entry)
+                                                 'list)
+                                   :key (lambda (node)
+                                          (if (typep node
+                                                     'eikonal.document:text-run)
+                                              (eikonal.document:node-text node)
+                                              ""))
+                                   :test #'string=))))
+           (and marker
+                (eq t (getf (eikonal.document:node-attributes marker)
+                            :bold)))))
+       nil)
+
 (check "脚注 marker 槽由页面函数覆盖并随改函数刷新"
        (let* ((path (write-file
                      (merge-pathnames "display-footnote-override.eikon" *dir*)
