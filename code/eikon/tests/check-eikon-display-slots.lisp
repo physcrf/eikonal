@@ -1170,6 +1170,75 @@
            (eikonal.display:display-type-error () t)))
        nil)
 
+(check "显示函数/helper 编辑辅助、保存重开与命令注册"
+       (let* ((path (write-file
+                     (merge-pathnames "display-edit-function.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :helpers '((mark (lambda () "A")))
+                      :functions
+                      '((:heading-label (lambda (ctx) (mark))))
+                      :forms (list (heading "One" 1)))))
+              (saved (merge-pathnames "display-edit-function-saved.eikon" *dir*))
+              (document (eikonal.eikon:eikon-document-load path))
+              (node (first (headings-of document))))
+         (eikonal.eikon:eikon-document-set-display-functions
+          document
+          (eikonal.eikon::eikon-display-functions-updated
+           (eikonal.eikon:eikon-document-display-functions document)
+           :heading-label '(lambda (ctx) "F ")))
+         (eikonal.eikon:eikon-document-set-display-helpers
+          document
+          (eikonal.eikon::eikon-display-helpers-updated
+           (eikonal.eikon:eikon-document-display-helpers document)
+           "mark" '(lambda () "B ")))
+         (eikonal.eikon:eikon-document-set-display-functions
+          document
+          (eikonal.eikon::eikon-display-functions-updated
+           (eikonal.eikon:eikon-document-display-functions document)
+           :heading-label '(lambda (ctx) (mark))))
+         (eikonal.eikon:eikon-document-save document saved)
+         (let ((reloaded (eikonal.eikon:eikon-document-load saved)))
+           (and (equal (eikonal.eikon:eikon-heading-label-for-node
+                        document node)
+                       "B ")
+                (equal (eikonal.eikon:eikon-heading-label-for-node
+                        reloaded (first (headings-of reloaded)))
+                       "B ")
+                (not (null (eikonal.editor.api:find-command-by-name
+                            "eikon-set-display-function"
+                            'eikonal.editor.api:global-table)))
+                (not (null (eikonal.editor.api:find-command-by-name
+                            "eikon-set-display-helper"
+                            'eikonal.editor.api:global-table))))))
+       nil)
+
+(check "显示函数表单读取器拒绝尾随内容"
+       (let ((original (symbol-function 'eikonal.eikon::eikon-read-line)))
+         (unwind-protect
+              (progn
+                (setf (symbol-function 'eikonal.eikon::eikon-read-line)
+                      (lambda (&rest arguments)
+                        (declare (ignore arguments))
+                        "(lambda (ctx) \"X\")"))
+                (let ((form (eikonal.eikon::eikon-read-display-form
+                             "Function form")))
+                  (and (consp form)
+                       (eq (first form) 'lambda)
+                       (handler-case
+                           (progn
+                             (setf (symbol-function
+                                    'eikonal.eikon::eikon-read-line)
+                                   (lambda (&rest arguments)
+                                     (declare (ignore arguments))
+                                     "(lambda (ctx) \"X\") trailing"))
+                             (eikonal.eikon::eikon-read-display-form
+                              "Function form")
+                             nil)
+                         (error () t)))))
+           (setf (symbol-function 'eikonal.eikon::eikon-read-line) original)))
+       nil)
+
 ;;; ---------------------------------------------------------------------------
 ;;; Explicit errors
 ;;; ---------------------------------------------------------------------------

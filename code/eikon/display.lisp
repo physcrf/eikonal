@@ -981,6 +981,51 @@
   (ignore-errors (eikon-update-generated-blocks document))
   document)
 
+(defun %eikon-display-slot-name-string (slot)
+  (string-left-trim '(#\:) (string slot)))
+
+(defun eikon-display-functions-updated (functions slot source)
+  "Return FUNCTIONS with SLOT replaced by SOURCE; NIL SOURCE removes the slot."
+  (let* ((name (string-downcase (%eikon-display-slot-name-string slot)))
+         (existing (find name functions
+                         :key (lambda (entry)
+                                (string-downcase
+                                 (%eikon-display-slot-name-string
+                                  (first entry))))
+                         :test #'string=))
+         (slot-symbol (if existing
+                          (first existing)
+                          (intern (string-upcase name) :keyword)))
+         (remaining (remove-if
+                     (lambda (entry)
+                       (string= name
+                                (string-downcase
+                                 (%eikon-display-slot-name-string
+                                  (first entry)))))
+                     functions)))
+    (if source
+        (append remaining (list (list slot-symbol source)))
+        remaining)))
+
+(defun eikon-display-helpers-updated (helpers name source)
+  "Return HELPERS with NAME replaced by SOURCE; NIL SOURCE removes the helper."
+  (let* ((normalized (string-downcase (string name)))
+         (existing (find normalized helpers
+                         :key (lambda (entry)
+                                (string-downcase (string (first entry))))
+                         :test #'string=))
+         (symbol (if existing
+                     (first existing)
+                     (intern (string-upcase normalized) :eikonal.eikon)))
+         (remaining (remove-if
+                     (lambda (entry)
+                       (string= normalized
+                                (string-downcase (string (first entry)))))
+                     helpers)))
+    (if source
+        (append remaining (list (list symbol source)))
+        remaining)))
+
 (defun eikon-document-set-display-functions (document functions)
   "Replace DOCUMENT's page :functions field, validating and invalidating caches."
   (let ((old (eikon-document-field document "functions")))

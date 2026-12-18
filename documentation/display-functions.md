@@ -144,6 +144,10 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   引用目前仍取展平文本。
 - `eikon-document-set-display-functions` / `-helpers` 修改页头函数并校验，成功后
   标记文档修改并清 display slot 缓存、layout 缓存、引用索引缓存和生成块。
+- 用户命令 `eikon-set-display-function` / `eikon-set-display-helper` 提示槽/helper
+  名与 Lisp 形式（空形式移除），经同一 setter 校验/标脏/失效；表单读取禁用
+  `*read-eval*` 并拒绝尾随内容。命令注册与保存/重开效果已测，真实 frame 交互待
+  作者确认。
 - 标题槽结果缓存存放在 eikon-document 的非序列化 cache；缓存键含槽名、节点、
   槽描述声明的上下文字段值、style、页面函数/helper 内容和有效函数源。重复解析
   命中缓存；改函数或 style 切换会清缓存。
@@ -255,8 +259,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   `input-revisions` 列表独立成 revision token，也未接 TOC/引用的只读快照缓存。
 - `:heading-label` 返回带样式 text-run 时，布局和 TOC 已保留样式；交叉引用目前
   仍展平为文本，需要共享的 inline 引用渲染协议。
-- 页面函数/helper 引用到 provider 的 `:requires` 推导、缺失 provider 诊断与函数
-  编辑命令仍待做。
+- 页面函数/helper 引用到 provider 的 `:requires` 推导与缺失 provider 诊断仍待做；
+  函数/helper 编辑命令的真实 frame 交互验收待做。
 - 脚注/列表 marker 的带样式 inline 绘制与 LaTeX 自定义 marker 支持待做（当前
   自定义 marker 导出显式报错）。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码

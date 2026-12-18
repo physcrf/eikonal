@@ -992,6 +992,60 @@ HX1.4：hyperlink 与 cross-reference 走同一个 OPEN-LINK follow 协议，
   "退出脚注正文编辑，回到主文档（C-c C-]）。"
   (eikon-exit-footnote-body-edit))
 
+(defun eikon-read-display-form (prompt)
+  (let ((text (string-trim '(#\Space #\Tab #\Newline #\Return)
+                           (eikon-read-line prompt ""))))
+    (when (zerop (length text))
+      (return-from eikon-read-display-form nil))
+    (let ((*read-eval* nil))
+      (multiple-value-bind (form end) (read-from-string text)
+        (unless (every (lambda (character)
+                         (member character
+                                 '(#\Space #\Tab #\Newline #\Return)))
+                       (subseq text end))
+          (error "有多余内容：~a" (subseq text end)))
+        form))))
+
+(api:define-user-command (eikon-set-display-function
+                          :name "Set a page display function"
+                          :command-table api:global-table) ()
+  "编辑当前页 :functions 中某一展示槽的函数；留空移除该槽。"
+  (handler-case
+      (let* ((document (eikon-document))
+             (slot (eikon-read-line "Display slot" ""))
+             (source (eikon-read-display-form
+                      "Function form (empty removes)")))
+        (when (zerop (length (string-trim '(#\Space #\Tab) slot)))
+          (error "槽名是空的。"))
+        (eikon-document-set-display-functions
+         document
+         (eikon-display-functions-updated
+          (eikon-document-display-functions document) slot source))
+        (api:refresh-current-pane clim:*application-frame*)
+        (mini:display-message "已更新展示槽 ~a 的函数。" slot))
+    (error (condition)
+      (mini:display-message "没有修改函数：~a" condition))))
+
+(api:define-user-command (eikon-set-display-helper
+                          :name "Set a page display helper"
+                          :command-table api:global-table) ()
+  "编辑当前页 :helpers 中某一 helper；留空移除该 helper。"
+  (handler-case
+      (let* ((document (eikon-document))
+             (name (eikon-read-line "Helper name" ""))
+             (source (eikon-read-display-form
+                      "Helper form (empty removes)")))
+        (when (zerop (length (string-trim '(#\Space #\Tab) name)))
+          (error "helper 名是空的。"))
+        (eikon-document-set-display-helpers
+         document
+         (eikon-display-helpers-updated
+          (eikon-document-display-helpers document) name source))
+        (api:refresh-current-pane clim:*application-frame*)
+        (mini:display-message "已更新 helper ~a。" name))
+    (error (condition)
+      (mini:display-message "没有修改 helper：~a" condition))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 键位
 ;;; ---------------------------------------------------------------------------
