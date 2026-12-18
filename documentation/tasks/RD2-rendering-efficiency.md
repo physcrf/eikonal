@@ -1,7 +1,8 @@
 # RD2 渲染效率：块记录与整页重录
 
-> 状态：`in-progress`（2026-12-19；RD2.0–RD2.2 已落地；RD2.3 页复用已恢复为默认
-> 开启，块记录跨页缓存待做）。
+> 状态：`completed`（待效果确认）（2026-12-19；RD2.0–RD2.2 已落地；RD2.3 采用
+> “安全恢复页复用”路径完成，页复用已恢复默认开启。块记录跨页缓存作为后续优化保留，
+> 不阻塞本轮验收；既有 GUI 探针失败与 main_v2 基准不可复现的限制见 §5）。
 > 来源：作者 2026-12-17 要求检查 eikonal 的渲染效率。审计发现块级
 > `TYPESET-BLOCK-RECORD` 在整页录制/回放时把块内容画了两遍；修掉后发现同一条
 > 路径上还有 ink、重复 presentation 与页复用/块记录缓存三个问题，登记在本页。
@@ -188,6 +189,8 @@ replay 块记录之后又调用了一次 `present-node-segment` 记录整块。�
   一次 SBCL 并发哈希表瞬时报错，随后重跑及 T/NIL 压力轮均 11/11 通过，未能稳定
   复现。此前记录的 `check-block-click-translator`/`check-sdl-click-translator`/
   `check-block-record-pane` 既有失败也仍在。
-- 仍待做：块记录跨页缓存。页边界重建时段落已能复用，但
-  `TYPESET-BLOCK-RECORD` 及其 painter 输出尚未按 `(block path, block cache key)`
-  跨页缓存；RD2.3 保持 in-progress。
+- 验收结论：RD2.3 采用“安全恢复页复用”路径完成。块记录跨页缓存作为后续优化保留，
+  `TYPESET-BLOCK-RECORD` 的 `unique-id`/`cache-value` 没有丢，未来可按
+  `(block path, block cache key)` 接入；作者已明确不另设 p95 数值目标，且原
+  `main_v2.eikon` 不在当前工作区，页边界只有本探针的单次测量。任务状态置为
+  `completed`（待作者效果确认）。
