@@ -312,11 +312,15 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
          (by-node (make-hash-table :test #'eq))
          (duplicates '())
          (unloaded '()))
-    (labels ((walk-body-sources (nodes site-path)
-               ;; Citations and cross-reference sources inside a footnote body
-               ;; belong to the main document's index; the site path is the
-               ;; footnote reference's main-document path (the body has no
-               ;; separate main-tree position).
+    (labels ((walk-body (nodes site-path numbering)
+               ;; Citations, cross-reference sources and labeled inline-object
+               ;; targets inside a footnote body belong to the main document's
+               ;; index; the site path is the footnote reference's
+               ;; main-document path (the body has no separate main-tree
+               ;; position).  Unlabeled body formulas keep their existing
+               ;; unnumbered export, and body block targets (heading/table/code)
+               ;; are not indexed yet because label materialization/rename would
+               ;; need body paths.
                (loop for node across (coerce nodes 'vector)
                      do (when (eq (eikonal.document:node-kind node) :inline-object)
                           (let ((object (eikonal.document:node-object node)))
@@ -331,11 +335,19 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
                                   (%register-citation
                                    key object site-path citations citation-order
                                    citation-sites numeric-p citation-counter
-                                   database unresolved))))))
+                                   database unresolved))))
+                            (when (cross-reference-object-label object)
+                              (let ((entry (%cross-reference-entry-for-node
+                                            node site-path numbering)))
+                                (when entry
+                                  (multiple-value-setq (entries duplicates)
+                                    (%register-cross-reference-entry
+                                     entry entries by-identity by-label by-node
+                                     duplicates)))))))
                         (when (eq (eikonal.document:node-kind node) :block)
-                          (walk-body-sources
+                          (walk-body
                            (eikonal.document:node-children node)
-                           site-path))))
+                           site-path numbering))))
              (walk (nodes path)
                (loop for index from 0
                      for node across (coerce nodes 'vector)
@@ -355,10 +367,11 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
                                  citation-sites numeric-p citation-counter
                                  database unresolved))))
                             (when (typep object 'footnote-object)
-                              (walk-body-sources
-                               (eikonal.document:document-nodes
-                                (footnote-body object))
-                               child-path))))
+                              (let ((body (footnote-body object)))
+                                (walk-body
+                                 (eikonal.document:document-nodes body)
+                                 child-path
+                                 (eikonal.typesetting:document-numbering body))))))
                         (when (and *cross-reference-chapter-level*
                                    (eq (eikonal.document:node-kind node) :block)
                                    (eq (eikonal.document:node-block-kind node) :heading)

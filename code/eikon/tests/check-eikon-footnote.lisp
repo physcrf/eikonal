@@ -241,7 +241,9 @@
                    (eikonal.eikon:make-cross-reference "target"))
                   (eikonal.document:make-text-run " citation ")
                   (eikonal.document:make-inline-object
-                   (make-instance 'probe-citation)))))
+                   (make-instance 'probe-citation))
+                  (eikonal.document:make-inline-object
+                   (eikonal.math:math 'x :label "body-eq")))))
        (footnote (eikonal.eikon:make-footnote :body body))
        (document
          (eikonal.eikon:make-eikon-document
@@ -251,7 +253,12 @@
                    :attributes '(:heading-level 1 :label "target"))
                   (eikonal.document:make-block
                    :paragraph (list (eikonal.document:make-text-run "See ")
-                                    (eikonal.document:make-inline-object footnote))))
+                                    (eikonal.document:make-inline-object footnote)))
+                  (eikonal.document:make-block
+                   :paragraph (list (eikonal.document:make-text-run "Eq ")
+                                    (eikonal.document:make-inline-object
+                                     (eikonal.eikon:make-cross-reference
+                                      "body-eq")))))
           :style (eikonal.eikon:find-eikon-style "generic")
           :style-name "generic")))
   (eikonal.document:document-prepare-display document)
@@ -262,6 +269,17 @@
                            body :type 'eikonal.eikon:cross-reference)))
          (citation (first (eikonal.document:document-objects
                            body :type 'probe-citation)))
+         (body-formula (first (eikonal.document:document-objects
+                               body :type 'eikonal.math:formula)))
+         (body-entry (eikonal.eikon:cross-reference-entry-by-label
+                      index "body-eq"))
+         (main-eq-ref (first (remove-if-not
+                              (lambda (object)
+                                (and (typep object 'eikonal.eikon:cross-reference)
+                                     (string= (eikonal.eikon:cross-reference-label object)
+                                              "body-eq")))
+                              (eikonal.document:document-objects
+                               document :type 'eikonal.eikon:cross-reference))))
          (citation-order (eikonal.eikon:cross-reference-index-citation-order index))
          (citation-sites (eikonal.eikon:cross-reference-index-citation-sites index))
          (crossref-sites (eikonal.eikon:cross-reference-index-cross-reference-sites index))
@@ -299,7 +317,29 @@
              (and crossref-site citation-site
                   (equalp (getf crossref-site :path) fn-path)
                   (equalp (getf citation-site :path) fn-path)))
-           (format nil "fn-path=~s sites=~s" fn-path citation-sites))))
+           (format nil "fn-path=~s sites=~s" fn-path citation-sites))
+    (check "注文内行内公式目标进入主索引"
+           (and body-entry
+                (eq (eikonal.eikon:cross-reference-entry-kind body-entry)
+                    :equation)
+                (eq (eikonal.eikon:cross-reference-entry-object body-entry)
+                    body-formula)
+                (equalp (eikonal.eikon:cross-reference-entry-path body-entry)
+                        fn-path))
+           (format nil "entry=~s formula=~s" body-entry body-formula))
+    (check "主文档引用可解析到注文内公式目标"
+           (and main-eq-ref
+                (not (null (eikonal.eikon:cross-reference-identity main-eq-ref)))
+                (eq (eikonal.eikon:cross-reference-identity main-eq-ref)
+                    (eikonal.document:document-object-identity body-formula))
+                (not (search "未定义"
+                             (eikonal.eikon:cross-reference-display-text
+                              main-eq-ref :document document))))
+           (format nil "ref=~s entry=~s"
+                   main-eq-ref
+                   (and main-eq-ref
+                        (eikonal.eikon:cross-reference-index-entry
+                         main-eq-ref :index index))))))
 
 (format t "~&@@@ 脚注检查：~d 项，失败 ~d 项~%" *checks* *failures*)
 (uiop:quit (if (zerop *failures*) 0 1))
