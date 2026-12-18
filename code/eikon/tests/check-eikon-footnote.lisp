@@ -16,6 +16,32 @@
   (asdf:load-system "eikonal.export/latex")
   (asdf:load-system "eikonal.eikon.generic"))
 
+;;; Test-only citation object: the real citation class lives in the optional
+;;; eikonal.ebib plugin; a small stub lets us check the index walk through a
+;;; footnote body without depending on that plugin.
+(defclass probe-citation () ())
+(defmethod eikonal.document:document-object-kind ((object probe-citation))
+  (declare (ignore object))
+  :citation)
+
+(unless (find-package "EIKONAL.EBIB.PAGE")
+  (defpackage #:eikonal.ebib.page
+    (:use #:cl)
+    (:export #:citation-keys #:citation-entry-label)))
+(let ((package (find-package "EIKONAL.EBIB.PAGE")))
+  (let ((keys (find-symbol "CITATION-KEYS" package))
+        (label (find-symbol "CITATION-ENTRY-LABEL" package)))
+    (unless (fboundp keys)
+      (setf (symbol-function keys)
+            (lambda (object)
+              (declare (ignore object))
+              '("probe-key"))))
+    (unless (fboundp label)
+      (setf (symbol-function label)
+            (lambda (key &optional database)
+              (declare (ignore database))
+              (format nil "Label(~a)" key))))))
+
 (defparameter *dir* (merge-pathnames "eikonal-footnote-test/"
                                      (uiop:temporary-directory)))
 (when (uiop:directory-exists-p *dir*)
@@ -202,6 +228,78 @@
                 (search "\\begin{equation*}x\\end{equation*}" latex)))
     (check "脚注正文的公式 provider 写入导出前置"
            (search "\\usepackage{amsmath}" latex))))
+
+
+;;; ---------------------------------------------------------------------------
+;;; 注文内的交叉引用/文献引用进入主文档索引
+;;; ---------------------------------------------------------------------------
+
+(let* ((body
+         (eikonal.eikon:make-eikon-document
+          :nodes (list
+                  (eikonal.document:make-inline-object
+                   (eikonal.eikon:make-cross-reference "target"))
+                  (eikonal.document:make-text-run " citation ")
+                  (eikonal.document:make-inline-object
+                   (make-instance 'probe-citation)))))
+       (footnote (eikonal.eikon:make-footnote :body body))
+       (document
+         (eikonal.eikon:make-eikon-document
+          :nodes (list
+                  (eikonal.document:make-block
+                   :heading (list (eikonal.document:make-text-run "Target"))
+                   :attributes '(:heading-level 1 :label "target"))
+                  (eikonal.document:make-block
+                   :paragraph (list (eikonal.document:make-text-run "See ")
+                                    (eikonal.document:make-inline-object footnote))))
+          :style (eikonal.eikon:find-eikon-style "generic")
+          :style-name "generic")))
+  (eikonal.document:document-prepare-display document)
+  (eikonal.eikon:relink-cross-references document)
+  (let* ((index (eikonal.eikon:eikon-cross-reference-index document))
+         (body (eikonal.eikon:footnote-body footnote))
+         (crossref (first (eikonal.document:document-objects
+                           body :type 'eikonal.eikon:cross-reference)))
+         (citation (first (eikonal.document:document-objects
+                           body :type 'probe-citation)))
+         (citation-order (eikonal.eikon:cross-reference-index-citation-order index))
+         (citation-sites (eikonal.eikon:cross-reference-index-citation-sites index))
+         (crossref-sites (eikonal.eikon:cross-reference-index-cross-reference-sites index))
+         (fn-path (eikonal.document:document-object-path document footnote))
+         (notes (eikonal.document:document-display-endnotes document)))
+    (check "注文内交叉引用被主索引收录并 relink"
+           (and (find crossref crossref-sites
+                      :key (lambda (site) (getf site :object)))
+                (not (null (eikonal.eikon:cross-reference-identity crossref)))
+                (not (search "未定义"
+                             (eikonal.eikon:cross-reference-display-text
+                              crossref :document document))))
+           (format nil "identity=~s sites=~s"
+                   (eikonal.eikon:cross-reference-identity crossref)
+                   (mapcar (lambda (site) (getf site :object)) crossref-sites)))
+    (check "注文内文献引用进入主引用索引"
+           (and (member "probe-key" citation-order :test #'string=)
+                (find "probe-key" citation-sites
+                      :key (lambda (site) (getf site :key))
+                      :test #'string=))
+           (format nil "order=~s sites=~s" citation-order citation-sites))
+    (check "注文与注文区文档把索引解析委托给主文档"
+           (and (eq (eikonal.eikon:eikon-cross-reference-index body) index)
+                (eq (eikonal.eikon:eikon-cross-reference-index notes) index))
+           (format nil "body=~s notes=~s index=~s"
+                   (eikonal.eikon:eikon-cross-reference-index body)
+                   (eikonal.eikon:eikon-cross-reference-index notes)
+                   index))
+    (check "注文内引用站点路径仍指向主文档脚注位置"
+           (let ((crossref-site (find crossref crossref-sites
+                                      :key (lambda (site) (getf site :object))))
+                 (citation-site (find "probe-key" citation-sites
+                                      :key (lambda (site) (getf site :key))
+                                      :test #'string=)))
+             (and crossref-site citation-site
+                  (equalp (getf crossref-site :path) fn-path)
+                  (equalp (getf citation-site :path) fn-path)))
+           (format nil "fn-path=~s sites=~s" fn-path citation-sites))))
 
 (format t "~&@@@ 脚注检查：~d 项，失败 ~d 项~%" *checks* *failures*)
 (uiop:quit (if (zerop *failures*) 0 1))

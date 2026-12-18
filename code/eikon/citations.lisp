@@ -74,7 +74,7 @@ bibliography block and cross-references.  Missing keys keep \`[key?]\`."
   "Drop cached citation bodies, e.g. before switching numeric/author-year."
   (let ((reset (%ebib-page-symbol "CITATION-RESET-DISPLAY-BODY")))
     (when (and reset (fboundp reset))
-      (dolist (object (eikonal.document:document-objects document))
+      (dolist (object (eikon-all-document-objects document))
         (when (eq (ignore-errors
                    (eikonal.document:document-object-kind object))
                   :citation)

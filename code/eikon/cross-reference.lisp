@@ -186,7 +186,7 @@ the identity and does not need it.  The whole tree is rebuilt first, so forward
 cross-references resolve in one pass."
   (let* ((index (eikon-cross-reference-index document))
          (resolved 0))
-    (dolist (object (eikonal.document:document-objects
+    (dolist (object (eikon-all-document-objects
                      document :type 'cross-reference))
       (let ((entry (cross-reference-index-entry object :index index)))
         (when entry
@@ -283,7 +283,7 @@ label is filled in as well, so saving cannot fail on a missing handle.
 "
   (let* ((index (eikon-cross-reference-index document))
          (assigned 0))
-    (dolist (object (eikonal.document:document-objects
+    (dolist (object (eikon-all-document-objects
                      document :type 'cross-reference))
       (when (and (cross-reference-identity object)
                  (null (cross-reference-label object)))
@@ -299,7 +299,7 @@ label is filled in as well, so saving cannot fail on a missing handle.
                 (let ((new-identity (and materialized target
                                          (eikonal.document:document-object-identity
                                           target))))
-                  (dolist (other (eikonal.document:document-objects
+                  (dolist (other (eikon-all-document-objects
                                   document :type 'cross-reference))
                     (when (eql (cross-reference-identity other) old-identity)
                       (when new-identity

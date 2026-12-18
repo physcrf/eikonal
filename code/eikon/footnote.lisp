@@ -102,7 +102,8 @@ these values."
           ;; 注文正文不单独存 style；它跟随主文档，编辑/排注文区时同一套版式。
           (setf (eikon-document-style body) style
                 (eikon-document-style-name body) style-name
-                (eikon-document-style-missing-p body) style-missing-p)))
+                (eikon-document-style-missing-p body) style-missing-p
+                (eikon-document-display-host body) document)))
       (push object objects))
     (nreverse objects)))
 
@@ -127,11 +128,13 @@ painted by the continuous view and never saved or inserted into DOCUMENT."
                             (footnote-body footnote))
                            'list)))
             nodes))
-    (make-eikon-document
-     :nodes (nreverse nodes)
-     :style (eikon-document-style document)
-     :style-name (eikon-document-style-name document)
-     :style-missing-p (eikon-document-style-missing-p document))))
+    (let ((derived (make-eikon-document
+                    :nodes (nreverse nodes)
+                    :style (eikon-document-style document)
+                    :style-name (eikon-document-style-name document)
+                    :style-missing-p (eikon-document-style-missing-p document))))
+      (setf (eikon-document-display-host derived) document)
+      derived)))
 
 (defmethod eikonal.document:document-display-endnotes ((document eikon-document))
   "The generic continuous view's derived endnote area, or NIL without footnotes."
@@ -139,6 +142,25 @@ painted by the continuous view and never saved or inserted into DOCUMENT."
     (when footnotes
       (eikon-endnote-area-document document footnotes))))
 
+
+;;; ---------------------------------------------------------------------------
+;;; 主文档 + 脚注正文的对象/索引遍历辅助
+;;; ---------------------------------------------------------------------------
+
+(defun eikon-footnote-body-objects (document &key type test)
+  "Objects inside all footnote bodies of DOCUMENT, in footnote order.
+
+Footnote nesting is forbidden, so this is one level.  TYPE/TEST are passed to
+DOCUMENT-OBJECTS."
+  (loop for footnote in (eikonal.document:document-objects
+                         document :type 'footnote-object)
+        append (eikonal.document:document-objects
+                (footnote-body footnote) :type type :test test)))
+
+(defun eikon-all-document-objects (document &key type test)
+  "DOCUMENT's objects plus the objects inside its footnote bodies."
+  (append (eikonal.document:document-objects document :type type :test test)
+          (eikon-footnote-body-objects document :type type :test test)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; object-edit：在独立 tree session 里编辑注文正文

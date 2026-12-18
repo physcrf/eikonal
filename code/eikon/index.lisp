@@ -250,7 +250,7 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
         (progn
           (incf (getf record :count))
           (push (list :key key :path path :object object) citation-sites)
-          (values counter unresolved citation-order))
+          (values counter unresolved citation-order citation-sites))
         (let* ((label (eikon-citation-label key database))
                ;; Missing keys keep [key?] and do not consume a number (XR1 D12).
                (number (and numeric-p label
@@ -273,7 +273,7 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
             (push (list :key key :path path :reason
                         (if database :missing-key :no-database))
                   unresolved))
-          (values counter unresolved citation-order)))))
+          (values counter unresolved citation-order citation-sites)))))
 
 (defun %build-cross-reference-index (document style)
   "One tree walk: entries, identity/label tables, duplicates and unloaded includes."
@@ -312,7 +312,31 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
          (by-node (make-hash-table :test #'eq))
          (duplicates '())
          (unloaded '()))
-    (labels ((walk (nodes path)
+    (labels ((walk-body-sources (nodes site-path)
+               ;; Citations and cross-reference sources inside a footnote body
+               ;; belong to the main document's index; the site path is the
+               ;; footnote reference's main-document path (the body has no
+               ;; separate main-tree position).
+               (loop for node across (coerce nodes 'vector)
+                     do (when (eq (eikonal.document:node-kind node) :inline-object)
+                          (let ((object (eikonal.document:node-object node)))
+                            (when (typep object 'cross-reference)
+                              (push (cons object site-path)
+                                    cross-reference-nodes))
+                            (let ((keys (eikon-citation-keys-of-object object)))
+                              (dolist (key keys)
+                                (multiple-value-setq
+                                    (citation-counter unresolved citation-order
+                                                       citation-sites)
+                                  (%register-citation
+                                   key object site-path citations citation-order
+                                   citation-sites numeric-p citation-counter
+                                   database unresolved))))))
+                        (when (eq (eikonal.document:node-kind node) :block)
+                          (walk-body-sources
+                           (eikonal.document:node-children node)
+                           site-path))))
+             (walk (nodes path)
                (loop for index from 0
                      for node across (coerce nodes 'vector)
                      for child-path = (concatenate 'vector path (vector index))
@@ -323,12 +347,18 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
                             (let ((keys (eikon-citation-keys-of-object object)))
                             (dolist (key keys)
                               (multiple-value-setq
-                                  (citation-counter unresolved citation-order)
+                                  (citation-counter unresolved citation-order
+                                                     citation-sites)
                                 (%register-citation
                                  key (eikonal.document:node-object node)
                                  child-path citations citation-order
                                  citation-sites numeric-p citation-counter
-                                 database unresolved))))))
+                                 database unresolved))))
+                            (when (typep object 'footnote-object)
+                              (walk-body-sources
+                               (eikonal.document:document-nodes
+                                (footnote-body object))
+                               child-path))))
                         (when (and *cross-reference-chapter-level*
                                    (eq (eikonal.document:node-kind node) :block)
                                    (eq (eikonal.document:node-block-kind node) :heading)
@@ -396,11 +426,18 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
   "The cross-reference index of DOCUMENT using its current style (the page entry point)."
   (when (fboundp 'eikon-install-citation-provider)
     (eikon-install-citation-provider))
-  ;; Heading/caption text in an index entry uses the display projection; refresh
-  ;; footnote markers (and other derived display caches) first.
-  (eikonal.document:document-prepare-display document)
-  (cross-reference-index
-   document :style (ignore-errors (eikon-document-style document))))
+  (let ((host (and (typep document 'eikon-document)
+                   (eikon-document-display-host document))))
+    (if host
+        ;; Footnote body / endnote projection documents resolve cross-references
+        ;; and citations against the main document's index.
+        (eikon-cross-reference-index host)
+        (progn
+          ;; Heading/caption text in an index entry uses the display projection; refresh
+          ;; footnote markers (and other derived display caches) first.
+          (eikonal.document:document-prepare-display document)
+          (cross-reference-index
+           document :style (ignore-errors (eikon-document-style document)))))))
 
 (defun cross-reference-index (document &key style)
   "The derived cross-reference index of DOCUMENT, cached per revision/edit/style.

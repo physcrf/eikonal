@@ -1,7 +1,7 @@
 # DE1 generic 文档元素集
 
 > 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。
-> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现；DE1.3 第一片（脚注对象/页面/编号/标记/LaTeX 导出）、文末只读注文区与正文 object-edit 已实现；DE1.3 的注文内搜索/引用索引与完整 marker 槽仍待做，DE1.4 未开工（2026-12-19）。待作者效果确认。
+> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现；DE1.3 第一片（脚注对象/页面/编号/标记/LaTeX 导出）、文末只读注文区、正文 object-edit 与注文内引用/文献引用源索引已实现；注文内目标（label/heading/formula）索引与完整 marker 槽仍待做，DE1.4 未开工（2026-12-19）。待作者效果确认。
 > 范围：只考虑 `generic` style。`book` / `thesis` / `numeric` 以后从这份元素集
 > 继承，不在这里定义章、节称呼或学术专属编号。
 > 本文是要素设计，不是当前能力清单；已有行为以源码与
@@ -191,7 +191,7 @@ LaTeX 导出都使用该语义，详见 §7。
 | :--- | :--- | :--- | :--- | :--- |
 | DE1.1 题注统一与表头语义 | P0 | 已实现（待作者效果确认） | 图/表/代码共用可编辑 `:caption` 块；表有 `:header-rows`；旧属性/`figure-caption` 读出迁移；视图、TOC、引用、导出同源 | — |
 | DE1.2 文前补齐 | P0 | 已实现（待作者效果确认） | `:subtitle` 字段、`:keywords` 内容块、标题页与标题带显示；不把词写成导言字符串 | — |
-| DE1.3 脚注 | P1 | 进行中（对象/页面/编号/导出/文末只读注文区/正文编辑会话已实现；注文内搜索/引用索引待做） | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
+| DE1.3 脚注 | P1 | 进行中（对象/页面/编号/导出/文末只读注文区/正文编辑会话/注文内引用源已实现；注文内目标索引与完整 marker 槽待做） | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
 | DE1.4 扩展元素 | P2 | 未开工 | 主题索引 / 术语表 / 定理环境按扩展 provider 单独立项，不并入 generic | DE1.1–DE1.3；DE2.1 的槽与构造器基础 |
 
 接缝：
@@ -514,3 +514,52 @@ DE1.1 先拆出可独立验证的表头语义 DE1.1a；题注统一/迁移记为
 - 主文档“整段正文 object-edit”历史语义的作者确认（见上）；完整 `:footnote-marker`
   槽（DE2.6）与样式覆盖；book/include 编号范围；注文内段落/列表/公式的 PDF 实际编译
   与排版校验；注文区标签/字号/缩进等效果确认。
+
+## 12. 实施记录（2026-12-19）：DE1.3 补记——注文内引用/文献索引
+
+> §11 的仍待中“注文内搜索/引用索引”中的**源**部分已落地；注文内目标（脚注正文里
+> 的 label/heading/formula 作为被引用目标）仍未进主索引。完整 marker 槽与作者确认仍
+> 待。
+
+### 实现
+
+- 新增 `eikon-footnote-body-objects` / `eikon-all-document-objects` 辅助，把脚注正文
+  文档里的对象并入主文档的引用/文献对象遍历。`relink-cross-references`、
+  `ensure-cross-reference-labels`、文献显示体重置、标签改名/使用量/引用报告都使用
+  这组遍历；正文里的交叉引用因此能被 relink 到主文档目标。
+- 主引用索引的树遍历在遇到 `footnote-object` 时，递归扫描正文中的**交叉引用源**
+  与**文献引用对象**；站点路径使用主文档里脚注引用点的路径（正文没有独立的主树
+  位置）。`citation-order` 因而按脚注出现位置纳入正文引用。
+- 修复既有 `%register-citation` 只返回 `counter/unresolved/citation-order`、没有把
+  更新后的 `citation-sites` 返回给调用方的问题；现在主文档和正文的 citation-sites
+  都能得到。
+- 文档协议层：eikon 文档新增运行时 `display-host`；脚注正文文档和派生注文区文档
+  都指向主文档，`eikon-cross-reference-index` 遇到带 host 的文档时委托主文档索引。
+  正文/注文区的交叉引用显示、文献显示和导出因此与主文档共用同一份索引；该 host
+  不序列化、不参与文档节点/编号。
+- 限制：正文中的**目标**（带 label 的 heading/公式/图/表）尚未建立主索引条目；
+  主文档或正文对这类目标的引用只能解析主文档已索引的目标。正文内目标与主索引路径
+  的映射留给后续切片/作者确认。
+
+### 验证
+
+- `check-eikon-footnote.lisp` **25/0**：新增一段程序化文档检查：
+  - 主文档 heading（label `target`）为被引用目标，脚注正文内有交叉引用和
+    测试用 citation 对象；
+  - 正文交叉引用进入主索引并被 relink（identity 非空、显示非“未定义”）；
+  - 正文文献引用进入 `citation-order` 和 `citation-sites`；
+  - 正文文档与文末注文区文档的 `eikon-cross-reference-index` 委托主索引；
+  - 正文引用站点路径仍指向主文档脚注位置。
+  citation 测试对象用测试内的小 stub 包 `EIKONAL.EBIB.PAGE`，不依赖可选 ebib 插件。
+- 回归：`make test` 388/0（API surface 32/0）；`make typesetting-test` 6424/0；
+  eikon `book` 77/0、`format` 58/0、`figure` 45/0、`front-matter` 19/0、
+  `cross-reference` 23/0、`include` 49/0；脚注标记/注文区 GUI 8/8、正文编辑 GUI
+  10/10。
+- 既有失败：`check-eikon-mode.lisp` 96/1（公式光标测试，改动前 `c94280e6` 已存在）。
+
+### 仍待（DE1.3）
+
+- 注文正文里的目标（label/heading/formula/figure）进主索引及路径/跳转语义。
+- 完整的 `:footnote-marker` 槽（DE2.6）与样式覆盖；book/include 编号范围；PDF
+  实际编译验收。
+- 主文档“整段正文 object-edit”历史语义、注文区标签/字号/缩进等效果确认。

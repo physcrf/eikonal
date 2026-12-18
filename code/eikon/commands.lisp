@@ -236,7 +236,7 @@ top-level block is swapped with its new :label attribute."
                (target (cross-reference-entry-object entry))
                (identity (eikonal.document:document-object-identity target)))
           (unless new (error "新 label 不能为空。"))
-          (let ((refs (loop for object in (eikonal.document:document-objects
+          (let ((refs (loop for object in (eikon-all-document-objects
                                             document :type 'cross-reference)
                             when (eql (cross-reference-identity object) identity)
                               collect object)))
@@ -306,7 +306,7 @@ top-level block is swapped with its new :label attribute."
                         (eikonal.document:document-object-identity target)))
          (labels '()))
     (when identity
-      (dolist (cross-reference (eikonal.document:document-objects
+      (dolist (cross-reference (eikon-all-document-objects
                           document :type 'cross-reference))
         (when (eql (cross-reference-identity cross-reference) identity)
           (push (or (cross-reference-label cross-reference) "?") labels))))
@@ -341,7 +341,7 @@ top-level block is swapped with its new :label attribute."
          (duplicates (cross-reference-index-duplicates index))
          (unloaded (cross-reference-index-unloaded index))
          (dangling '()))
-    (dolist (object (eikonal.document:document-objects
+    (dolist (object (eikon-all-document-objects
                      document :type 'cross-reference))
       (unless (cross-reference-index-entry object :index index)
         (push (or (cross-reference-label object) "?") dangling)))

@@ -10,7 +10,7 @@
 
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
-| [DE1 generic 文档元素集](DE1-document-elements.md) | in-progress | 2026-12-19 DE1.1/DE1.2 已实现；DE1.3 对象/页面/编号/标记/LaTeX 导出、文末只读注文区与正文 object-edit 已实现，注文内搜索/引用索引待做，DE1.4 未开工；make test 388/0、typesetting 6424/0、eikon footnote 21/0、book 77/0、format 58/0、figure 45/0、front-matter 19/0、cross-reference 23/0；footnote GUI 8/8、footnote-edit GUI 10/10；待作者效果确认 |
+| [DE1 generic 文档元素集](DE1-document-elements.md) | in-progress | 2026-12-19 DE1.1/DE1.2 已实现；DE1.3 对象/页面/编号/标记/LaTeX 导出、文末只读注文区与正文 object-edit 已实现，注文内搜索/引用索引待做，DE1.4 未开工；make test 388/0、typesetting 6424/0、eikon footnote 25/0、book 77/0、format 58/0、figure 45/0、front-matter 19/0、cross-reference 23/0；footnote GUI 8/8、footnote-edit GUI 10/10；待作者效果确认 |
 | [DE2 导言纯函数、展示槽与文档构造](DE2-preamble-display-functions.md) | design | 各展示面用可注册纯函数槽，preamble 覆盖并支持文档局部 helper；受限 lambda 提供基本操作、format 与纯文档构造器；结构上下文用带修订的只读快照；切片 DE2.1–DE2.7，首批 DE2.1–DE2.3 |
 | [DD1 绘图 DSL 数据源、映射与刷新](DD1-drawing-dsl-data-sources.md) | design | 绘图 DSL 显式声明数据源；模板/数据分离，内容哈希进缓存；数据经表达式/for-each 展开成普通形状；仅文件变化时重读并刷新图；切片 DD1.1–DD1.3 |
 | [SE1 自修改与自扩展](SE1-self-modification-extension.md) | design | 聚焦自修改：live image 能力目录、扩展事务、可信验证、重启、可信边界/最小信任根与按能力隔离规划 |
