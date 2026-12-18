@@ -1,0 +1,116 @@
+# DE1.4 扩展元素：主题索引、术语表、定理环境
+
+> 状态：design（设计草案，2026-12-19；未实现，待作者确认范围与协议）。
+> 相关：[DE1 generic 文档元素集](DE1-document-elements.md) §3.6、
+> [扩展协议](../extension-protocol.md)、[DE2 展示槽](DE2-preamble-display-functions.md)。
+
+## 0. 结论
+
+DE1.4 不往 generic 元素集里加索引、术语表或定理环境。三者在各自 provider 中登记
+自己的页面操作符、block/object 类与 kind、展示槽、样式默认、编号/引用策略和导出；
+core 只增加扩展协议所需的通用登记/分派点。未加载它们的文档仍按现有占位/只读规则
+打开，不能把未知元素静默当普通文本。
+
+## 1. 边界
+
+- 页面操作符、block kind 与行内对象 kind 由 extension provider 定义并注册；
+  core 不出现 `eikonal.theorem`、索引或术语表的符号。
+- 现存 generic 元素的含义不变：标题、题注、列表、段落、脚注仍是 generic。
+- 扩展 provider 的新 block/object 在缺 provider 时进入只读占位，保留原页面形式。
+- 生成内容（索引、术语表汇总、定理编号）不写回页面；页面只保存声明与作者内容。
+- 每个扩展元素独立成项目/系统，不要求三个元素一起实现。
+
+## 2. 现有可复用基础设施
+
+- 页面操作符登记：`eikonal.page:define-page-operator`；缺 provider 已有占位机制。
+- block 是开放词汇，页面/form 可以是 provider 自己的类；CLOS 可承担
+  `typeset-node`、`typeset-block-prefix` 等行为分派。
+- 行内对象协议：`inline-object-*` 泛型；对象自身拥有度量、盒、绘制、命中与编辑。
+- 展示槽：`eikonal.display` 注册表、上下文 schema/输出校验和 style/页面函数覆盖。
+- 交叉引用：已支持 `:section/:equation/:table/:code/:figure/:include/:block`；标签、
+  重复检测、未解析提示和 anchor 跳转已有。
+- 导出：LaTeX 已有标题/题注/图/表/代码/文献等专用路径；但当前按 block kind 的
+  `case` 分派，尚不允许 provider 登记新 kind 的专用导出。
+- 样式：`:cross-references` 的 `:format/:caption-format/:scope` 已有；未知 kind 的
+  题注前缀/编号尚无通用接入点。
+
+## 3. 建议新增的 core 协议（均待作者确认）
+
+### 3.1 block 扩展登记
+
+provider 在加载时登记自己的 block kind，至少能查询：
+
+- block 类/kind 与显示 kind（DE2 的 display block-kind 已有展示校验侧）；
+- 引用 kind 与编号规则（格式、scope、独立/共享计数器）；
+- 标题/题注前缀的生成来源（展示槽或 provider 函数）；
+- LaTeX/HTML 导出的 provider 函数（见 3.2）。
+
+最小实现可以是 `register-block-extension` 注册表 + 几个通用查询函数；不需要让
+core 知道某个 provider 的名字。编号必须由 index/style 的同一来源计算，不能在导出
+时再数一遍，以免正文引用和目录不一致。
+
+### 3.2 导出与生成块分派
+
+- 把按 kind `case` 的 LaTeX block 导出改为按扩展登记分派的通用入口，未知 kind
+  仍走现有占位/降级路径；HTML/SVG 若以后需要也要同一边界。
+- 主题索引/术语表需要生成块：provider 登记生成器，core 在
+  `eikon-update-generated-blocks` 的生成阶段调用；只写声明，不写生成正文。
+- 生成的只读块沿用现有行内节点、`generated-block-content` 一类的展示槽和只读标记。
+
+### 3.3 展示槽
+
+扩展可注册自己的槽（例如 `:theorem-title`、`:index-entry`）；上下文由 provider
+的调用点构造，仍走 display runtime 的 schema/输出校验、快照和缓存规则。
+索引/术语表条目排序等结构规则由 provider 拥有，切面前缀/编号可由样式覆盖。
+
+## 4. 定理、引理、证明、定义
+
+- provider 定义 page operator（暂名 `theorem`）和 block kind（暂名 `:theorem`），
+  属性至少包含 variant/title/label；正文是 block children。
+- variant（theorem/lemma/proposition/definition/proof）如何共享或分开计数器、
+  proof 是否计数、QED 符号和标题分隔，是样式/作者选择，不写死在 block 数据里。
+- 编号和标题与交叉引用、TOC 之外的引用共享同一 index；正文 xref 仍走现有
+  `xref` 对象，不引入第二套引用文本。
+- LaTeX 导出由 provider 生成 theorem 环境声明和环境体；需确定是否输出
+  `\newtheorem`、如何处理共享计数器及证明结尾。
+- 先做无索引/术语表的最小定理 provider 作为切片，再决定其他环境。
+
+## 5. 主题索引
+
+- 行内索引项（暂名 `index-entry`）作为 provider 对象，带显示词/排序键/可选 see
+  或 see-also 数据；页面写对象形式，不落地生成索引正文。
+- 生成 `:index` 块按 provider 的排序/分组规则生成；排序键和显示词分开，不能依赖
+  渲染后的文字来排序。
+- 索引项是否支持多文档合并、跨 include、大小写/Unicode 排序和重复项合并，需作者
+  决定；先不做后端搜索/链接，或先只做同页 anchor。
+- LaTeX 侧先决定导出 `\index{...}` 加外部 `\printindex`，还是由 eikonal 自己排索引
+  环境；未决定前不写死格式。
+
+## 6. 术语表
+
+- 两个候选设计：语义块（`glossary`/`glossary-entry`）或行内术语项 + 生成的汇总；
+  二者数据所有权、编号、交叉引用和导出不同，先由作者选一个。
+- 建议把术语、缩写、释义做成有稳定 label 的语义条目；汇总块只写生成声明。若需要
+  “首次出现自动链接”或自动排序，必须明确缓存和编辑后重算边界。
+- 与 DE2 的 generated-block-content 和 list-of-entry 槽共用只读生成/展示规则，
+  不新增第二套只读块协议。
+
+## 7. 建议切片
+
+1. **EX1 core 扩展点**：block 扩展登记、引用编号/标题来源、导出分派、生成块入口；
+   加核心测试，不实现具体元素。
+2. **EX2 定理 provider**：页面读写、编号/标题、引用、排版、LaTeX 导出和缺 provider
+   占位；作为第一个完整样例。
+3. **EX3 主题索引 provider**：行内项、生成索引、排序、页面往返与 LaTeX。
+4. **EX4 术语表 provider**：按作者选定的语义模型实现生成/导出。
+
+在 EX1 的接口和第一个 provider 验收前，不并行写三套互相独立的扩展机制。
+
+## 8. 待作者决定
+
+1. 先做哪个元素（建议先定理），以及是否维持三个独立项目。
+2. 定理/引理/定义/证明的计数器共享规则、QED/证明标题和 LaTeX 形态。
+3. 主题索引的源码语法、排序/合并规则、是否跨 include，以及 LaTeX 索引实现。
+4. 术语表采用语义块还是行内项汇总；是否需要首次出现链接/自动排序。
+5. 扩展包是否作为独立 ASDF 系统自动加载，及缺 provider 的只读提示文案。
+6. block 扩展登记与导出分派的具体 API 名称/契约；本文件只提出最小能力，未冻结。
