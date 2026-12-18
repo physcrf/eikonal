@@ -1874,3 +1874,25 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
   `front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、`include` 49/0、
   `figure` 46/0、`bibliography` 4/0、`eikonal.display` 65/0、`check-eikon-mode`
   既有 96/1。
+
+## 58. 实施记录（2026-12-19）：DE2.3/DE2.6 补记——非数值 text-style size 的绘制回退
+
+### 实现
+
+- 新增 `%cross-reference-style-size` / `%footnote-style-size`：当
+  `medium-text-style` 是裸 raster stream 的 `:normal` 等非文本样式对象、或
+  `text-style-size` 不返回数字时，回退到给定字号（通常 10，光标块回退到行高），
+  避免绘制/光标范围计算把关键字当数字相乘。
+- 应用在 cross-reference 与 footnote 的 run style、inline-object metrics、
+  caret extent 与 draw-inline-object 各路径。
+- 前述 CLIM 绘制测试不再需要显式设置 stream 文字样式；它在裸 raster stream 上
+  直接验证了带样式 crossref/脚注 marker 的绘制回退路径。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 保持 **78/0**（裸 raster stream 绘制通过）。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0、`figure` 46/0、`bibliography` 4/0；`eikonal.display` 65/0；
+  脚注 GUI 8/8、正文编辑 10/10、展示命令 GUI 5/0、引用光标探针 12/0、展示样式
+  frame 样张 4/0；`check-eikon-mode` 既有 96/1。

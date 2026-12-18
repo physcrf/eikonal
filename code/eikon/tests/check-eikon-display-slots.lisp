@@ -1068,13 +1068,10 @@
                 (let* ((metrics (eikonal.editor.base:make-clim-metrics stream)))
                   (eikonal.typesetting:typeset-document
                    document metrics :width 400)
-                  (eikonal.clim:with-drawing-options
-                      (stream :text-style
-                              (eikonal.clim:make-text-style :fix :roman 10))
-                    (eikonal.editor.api:draw-inline-object
-                     reference stream 10 50 10)
-                    (eikonal.editor.api:draw-inline-object
-                     footnote stream 40 50 10))
+                  (eikonal.editor.api:draw-inline-object
+                   reference stream 10 50 10)
+                  (eikonal.editor.api:draw-inline-object
+                   footnote stream 40 50 10)
                   t))))
        nil)
 

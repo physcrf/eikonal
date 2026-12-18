@@ -129,6 +129,10 @@ are rejected just as in MAKE-FOOTNOTE."
       eikonal.typesetting.clim:+script-size-ratio+
       1.0))
 
+(defun %footnote-style-size (style &optional (fallback 10))
+  (let ((size (and style (ignore-errors (eikonal.clim:text-style-size style)))))
+    (if (numberp size) size fallback)))
+
 (defun %footnote-run-style (base attributes &optional (size nil))
   (let* ((base-family (eikonal.clim:text-style-family base))
          (family (if (getf attributes :code) :fix base-family))
@@ -139,9 +143,7 @@ are rejected just as in MAKE-FOOTNOTE."
                  (bold :bold)
                  (italic :italic)
                  (t (eikonal.clim:text-style-face base))))
-         (size (or size
-                   (ignore-errors (eikonal.clim:text-style-size base))
-                   10)))
+         (size (or size (%footnote-style-size base 10))))
     (or (ignore-errors
          (eikonal.clim:make-text-style family face size))
         base)))
@@ -444,7 +446,7 @@ main-document object edit."
 (defmethod api:inline-object-metrics ((object footnote-object) stream)
   (let* ((render (%footnote-marker-render-text object))
          (style (eikonal.clim:medium-text-style stream))
-         (size (or (ignore-errors (eikonal.clim:text-style-size style)) 10))
+         (size (%footnote-style-size style 10))
          (scale *footnote-marker-scale*))
     (values (or (ignore-errors
                  (* scale (eikonal.clim:stream-string-width stream render)))
@@ -494,9 +496,10 @@ main-document object edit."
 (defmethod eikonal.typesetting.clim:inline-object-caret-extent ((object footnote-object)
                                                                 ascent descent &key style)
   "光标块贴住上标数字，而不是整行高。"
-  (let* ((base-size (or (and style
-                             (ignore-errors (eikonal.clim:text-style-size style)))
-                        (max 6 (round ascent))))
+  (let* ((base-size (let ((fallback (max 6 (round ascent))))
+                      (if style
+                          (%footnote-style-size style fallback)
+                          fallback)))
          (small-size (max 6 (round (* base-size *footnote-marker-scale*))))
          (k (/ small-size base-size))
          (rise (* *footnote-marker-rise* base-size)))
@@ -507,7 +510,7 @@ main-document object edit."
   (declare (ignore ascent))
   (let* ((render (%footnote-marker-render-text object))
          (style (eikonal.clim:medium-text-style stream))
-         (size (or (ignore-errors (eikonal.clim:text-style-size style)) 10))
+         (size (%footnote-style-size style 10))
          (small (or (ignore-errors
                      (eikonal.clim:make-text-style
                       (eikonal.clim:text-style-family style)
@@ -518,9 +521,7 @@ main-document object edit."
          (ink (or eikonal.typesetting.clim:*inline-object-ink*
                   eikonal.clim:+black+))
          (draw-y (- y (* *footnote-marker-rise* size)))
-         (style-size (or (ignore-errors
-                          (eikonal.clim:text-style-size small))
-                         10)))
+         (style-size (%footnote-style-size small 10)))
     (if runs
         (eikonal.clim:with-drawing-options (stream :ink ink)
           (let ((cursor x))

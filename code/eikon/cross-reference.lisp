@@ -371,6 +371,10 @@ label is filled in as well, so saving cannot fail on a missing handle.
   (declare (ignore object))
   t)
 
+(defun %cross-reference-style-size (style &optional (fallback 10))
+  (let ((size (and style (ignore-errors (eikonal.clim:text-style-size style)))))
+    (if (numberp size) size fallback)))
+
 (defmethod eikonal.typesetting.clim:inline-object-caret-extent ((object cross-reference)
                                                                 ascent descent &key style)
   "上标角标的光标块贴住角标本身：按绘制时的抬升和缩小后的字号算上下高度。
@@ -379,9 +383,10 @@ label is filled in as well, so saving cannot fail on a missing handle.
 字号缩到 *cross-reference-superscript-scale*；光标块用同一组数，而不是整行高
 （用户 2026-12-16：盖是盖住了，但整行高、贴不住上标）。"
   (if (cross-reference-superscript object)
-      (let* ((base-size (or (and style
-                                 (ignore-errors (eikonal.clim:text-style-size style)))
-                            (max 6 (round ascent))))
+      (let* ((base-size (let ((fallback (max 6 (round ascent))))
+                          (if style
+                              (%cross-reference-style-size style fallback)
+                              fallback)))
              (super-size (max 6 (round (* base-size *cross-reference-superscript-scale*))))
              (k (/ super-size base-size))
              (rise (* *cross-reference-superscript-rise* base-size)))
@@ -438,9 +443,7 @@ label is filled in as well, so saving cannot fail on a missing handle.
                  (bold :bold)
                  (italic :italic)
                  (t (eikonal.clim:text-style-face base))))
-         (size (or size
-                   (ignore-errors (eikonal.clim:text-style-size base))
-                   10)))
+         (size (or size (%cross-reference-style-size base 10))))
     (or (ignore-errors
          (eikonal.clim:make-text-style family face size))
         base)))
@@ -498,7 +501,7 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
   "Fallback metrics outside the typesetter (presentation/describe)."
   (let* ((render (cross-reference-render-text object))
          (style (eikonal.clim:medium-text-style stream))
-         (size (or (ignore-errors (eikonal.clim:text-style-size style)) 10))
+         (size (%cross-reference-style-size style 10))
          (scale (if (cross-reference-superscript object)
                     *cross-reference-superscript-scale*
                     1.0)))
@@ -513,7 +516,7 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
   (let* ((render (cross-reference-render-text object))
          (style (eikonal.clim:medium-text-style stream))
          (super (cross-reference-superscript object))
-         (size (or (ignore-errors (eikonal.clim:text-style-size style)) 10))
+         (size (%cross-reference-style-size style 10))
          (scale (if super *cross-reference-superscript-scale* 1.0))
          (style (if super
                     (or (ignore-errors
@@ -529,9 +532,7 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
          (draw-y (if super
                      (- y (* *cross-reference-superscript-rise* size))
                      y))
-         (style-size (or (ignore-errors
-                          (eikonal.clim:text-style-size style))
-                         10)))
+         (style-size (%cross-reference-style-size style 10)))
     (if runs
         (eikonal.clim:with-drawing-options (stream :ink ink)
           (let ((cursor x))
