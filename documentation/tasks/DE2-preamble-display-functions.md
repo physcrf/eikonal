@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 及交叉引用运行样式（含 script/strikethrough、stream 字体宽度）、函数/helper 编辑命令（含离屏 frame 验收）、展示 helper provider 的 `:requires` 推导、缺 provider 字段页面只读打开及页面/style 标题显示/`:levels` 覆盖导出显式报错已实现（待作者效果确认；删除线/交叉引用视觉待确认）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；reference/text 两面 marker 的 inline 样式均已进入绘制/注文区，LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；列表 marker 与 caption-prefix inline 样式已进入版面，LaTeX 自定义列表标记已支持；公式 label/题注前缀聚合等其他带样式 inline 绘制及脚注/公式自定义 marker 支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；front-matter/metadata label 的 inline 样式已进入版面/标题页；只读快照/显式 revision token 待做，节点上下文值已规范化进缓存键）；DE2.7 citation-label numeric/author-year、bibliography-entry、bibliography-content、LaTeX 文献条目导出、title-page-content 整体标题页生成及 TOC/图表目录/索引的 generated-block-content 整体生成已实现（待作者效果确认与生成槽 schema 确认；author-year provider 需要 eikonal.ebib 的可选第二返回值支持）。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 及交叉引用运行样式（含 script/strikethrough、stream 字体宽度）、函数/helper 编辑命令（含离屏 frame 验收）、展示 helper provider 的 `:requires` 推导、缺 provider 字段页面只读打开及页面/style 标题显示/`:levels` 覆盖导出显式报错已实现（待作者效果确认；删除线/交叉引用视觉待确认）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记导出已实现（待作者效果确认；reference/text 两面 marker 的 inline 样式均已进入绘制/注文区，LaTeX 自定义 marker 使用局部 thefootnote）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；列表 marker 与 caption-prefix inline 样式已进入版面，LaTeX 自定义列表标记已支持；公式 label/题注前缀聚合等其他带样式 inline 绘制及脚注/公式自定义 marker 支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；front-matter/metadata label 的 inline 样式已进入版面/标题页；只读快照/显式 revision token 待做，节点上下文值已规范化进缓存键）；DE2.7 citation-label numeric/author-year、bibliography-entry、bibliography-content、LaTeX 文献条目导出、title-page-content 整体标题页生成及 TOC/图表目录/索引的 generated-block-content 整体生成已实现（待作者效果确认与生成槽 schema 确认；author-year provider 需要 eikonal.ebib 的可选第二返回值支持）。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -439,7 +439,7 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 | DE2.3 标题三槽与编号数据 | P0 | 已实现（待作者效果确认；删除线/交叉引用视觉待确认） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
 | DE2.4 公式/图表/引用/列表槽 | P1 | 已实现（待作者效果确认；列表 marker 与 caption-prefix inline 样式已进入版面，LaTeX 自定义列表标记已支持；公式 label/题注前缀聚合等其他带样式 inline 绘制、LOF/LOT 新槽及脚注/公式自定义 marker 支持待做） | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
 | DE2.5 目录条目与文前标签槽 | P1 | 已实现（待作者效果确认；独立只读快照/revision token 细化、带样式 inline 标签绘制待做） | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
-| DE2.6 脚注 marker 槽 | P1 | 已实现（待作者效果确认；reference/text 两面 marker 的 inline 样式均已进入绘制/注文区，LaTeX 自定义标记支持待做，导出对自定义标记显式报错） | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
+| DE2.6 脚注 marker 槽 | P1 | 已实现（待作者效果确认；reference/text 两面 marker 的 inline 样式均已进入绘制/注文区，LaTeX 自定义 marker 使用局部 thefootnote） | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
 | DE2.7 生成块、标题页、引用/文献显示 | P2 | 已实现（待作者效果确认与生成槽 schema 确认；citation-label numeric/author-year、bibliography-entry、bibliography-content、LaTeX 文献条目导出、title-page-content 与 TOC/图表目录/索引 generated-block-content 整体生成已实现） | 块级生成槽、标题页内容、`citation-label`/`bibliography-entry` 的只读快照上下文与输出；具体 schema 单独立项 | DE2.2、DE2.5；各自子系统 |
 
 首批只做 DE2.1–DE2.3；它们完成后，标题的显示才从“固定字符串拼装”切到“原始计数 →
@@ -1619,3 +1619,29 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 - 公式 label/题注前缀聚合等其他带样式 inline 绘制；LOF/LOT 新槽；脚注/公式
   自定义 marker 的 LaTeX 支持；作者视觉确认。
+
+## 48. 实施记录（2026-12-19）：DE2.6 补记——LaTeX 自定义脚注标记
+
+### 实现
+
+- LaTeX 导出不再对自定义 reference marker 报错：编号仍由 eikonal 派生，marker
+  与编号不同时在局部组内 `\renewcommand{\thefootnote}{<marker>}`，再写
+  `\footnote{<body>}`。组结束后 footnote 计数器已经递增，后续脚注编号保持正确。
+- marker 经 LaTeX 转义并去掉首尾空白；默认数字 marker 仍直接写 `\footnote`。
+- 没有派生编号的脚注仍报错（导出需要编号）。
+
+### 验证
+
+- `check-eikon-footnote.lisp` 保持 **29/0**：原“自定义标记显式报错”改为导出成功，
+  确认 LaTeX 含局部 `{\renewcommand{\thefootnote}{M}` 与 `\footnote{`。
+- 手工 LaTeX 小样验证同组 `\renewcommand{\thefootnote}` + `\footnote` 后，后续脚注
+  仍编号为 2。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0、`figure` 45/0、`bibliography` 4/0；`eikonal.display` 65/0；
+  脚注 GUI 8/8、正文编辑 10/10（一次探针抖动重跑通过）、引用光标探针 12/0；
+  `check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.6）
+
+- 脚注 marker 的视觉作者确认；其他带样式 inline marker/公式 label。

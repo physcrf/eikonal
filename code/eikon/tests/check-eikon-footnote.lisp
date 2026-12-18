@@ -384,24 +384,23 @@
                       document)))
            (format nil "entry=~s ref=~s" body-heading-entry main-heading-ref))))
 
-;;; DE2.6: custom marker cannot be represented by LaTeX's automatic \footnote.
+;;; DE2.6: custom marker is represented by a local \thefootnote redefinition.
 (let ((marker-page (merge-pathnames "footnote-marker-page.eikon" *dir*)))
   (write-file
    marker-page
    (with-output-to-string (out)
      (format out "(preamble :version 1 :requires (\"eikonal.eikon\") :style :generic :functions ((:footnote-marker (lambda (ctx) (if (eql (getf ctx :mode) :reference) \"M\" \"[M]\")))))~%")
      (format out "(document (block :paragraph (list \"See \" (footnote (document \"note\")))))~%")))
-  (let ((marker-document (eikonal.eikon:eikon-document-load marker-page)))
-    (check "LaTeX 导出对自定义脚注标记显式报不支持"
-           (handler-case
-               (progn
-                 (eikonal.eikon:eikon-export-latex
-                  marker-document
-                  (merge-pathnames "latex-marker/" *dir*)
-                  :basename "marker")
-                 nil)
-             (error (condition)
-               (search "自定义脚注标记" (princ-to-string condition)))))))
+  (let* ((marker-document (eikonal.eikon:eikon-document-load marker-page))
+         (files (eikonal.eikon:eikon-export-latex
+                 marker-document
+                 (merge-pathnames "latex-marker/" *dir*)
+                 :basename "marker"))
+         (latex (if files (read-file (first files)) "")))
+    (check "LaTeX 导出自定义脚注标记使用局部 thefootnote"
+           (and files
+                (search "{\\renewcommand{\\thefootnote}{M}" latex)
+                (search "\\footnote{" latex)))))
 
 (format t "~&@@@ 脚注检查：~d 项，失败 ~d 项~%" *checks* *failures*)
 (uiop:quit (if (zerop *failures*) 0 1))

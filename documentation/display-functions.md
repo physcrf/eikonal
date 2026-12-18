@@ -166,8 +166,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   规范成 cached runs，按 run 的 bold/italic/code/script/strikethrough 样式绘制，
   保留原有 superscript 缩放/抬升。`eikon-endnote-area-document` 的注文区已保留
   text 面 inline 节点及其属性。
-- LaTeX 导出默认仍用 `\footnote` 自动编号；有效 reference marker 偏离默认数字时
-  显式报“自定义脚注标记不支持”，不静默导出错误编号。
+- LaTeX 导出默认写 `\footnote`；有效 reference marker 偏离默认数字时在局部组内
+  `\renewcommand{\thefootnote}{<marker>}` 再写 `\footnote`，marker 转义并去首尾
+  空白，后续编号仍正确。没有派生编号的脚注仍报错。
 - 页面 `:functions` 或 style 自带的 `:heading-number`/`:heading-name`/
   `:heading-label` 来源不同于内置 generic/book 时，LaTeX 导出显式报“标题显示不
   支持”；仅继承默认来源时保持自动编号路径。
@@ -315,8 +316,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - 页面与 style 的标题显示覆盖、style `:levels` 覆盖的 LaTeX 导出均已显式报错；
   交叉引用 inline 样式已进入版面，仅余删除线/交叉引用视觉的作者确认。
 - 脚注 reference/text 两面 marker（含注文区）与列表 marker 的 inline 样式已进入
-  绘制，LaTeX 自定义列表标记已用 description 支持；公式 label/图表前缀等的
-  带样式 inline 绘制与脚注/公式自定义 marker 支持仍待做（后两者导出显式报错）。
+  绘制；LaTeX 自定义列表标记（description）与自定义脚注标记（局部 thefootnote）
+  已支持；公式 label/图表前缀等的带样式 inline 绘制与公式自定义 marker 支持仍
+  待做（公式自定义 marker 导出仍显式报错）。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
   object-name/number/caption-prefix；列表 marker 与 caption-prefix 的 inline 样式
   已进入版面，LaTeX 自定义列表标记已支持；公式 label/题注聚合等其余带样式
