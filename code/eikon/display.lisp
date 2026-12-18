@@ -417,6 +417,38 @@
      document slot node
      (eikon-toc-entry-context document node entry))))
 
+(defun eikon-list-of-entry-context (document entry)
+  (let* ((style (ignore-errors (eikon-document-style document)))
+         (kind (or (cross-reference-entry-kind entry) :unknown))
+         (number (or (cross-reference-entry-number entry) ""))
+         (label (or (cross-reference-entry-label entry) ""))
+         (caption (or (cross-reference-entry-caption entry) ""))
+         (reference-label (cross-reference-display-label entry style document))
+         (default-entry (format nil "~a~@[  ~a~]~@[  [~a]~]"
+                                reference-label
+                                (cross-reference-entry-caption entry)
+                                (cross-reference-entry-label entry))))
+    (list :kind kind
+          :number number
+          :label label
+          :caption caption
+          :reference-label reference-label
+          :style (or (eikon-document-style-name document)
+                     (and style (eikon-style-name style))
+                     "")
+          :default-entry default-entry)))
+
+(defun eikon-list-of-entry-value (document entry)
+  (let* ((slot (or (eikonal.display:find-display-slot :list-of-entry)
+                   (error 'eikonal.display:display-slot-error
+                          :message "未知展示槽：:list-of-entry")))
+         (node (or (cross-reference-entry-node entry)
+                   (cross-reference-entry-object entry)
+                   entry)))
+    (%eikon-cached-slot-value
+     document slot node
+     (eikon-list-of-entry-context document entry))))
+
 (defun eikon-heading-number-for-node (document node)
   (eikon-heading-slot-value document node :heading-number))
 
@@ -668,6 +700,29 @@
      :output-type :inline
      :input-revisions '(:list-item :style :function-config)
      :cache-dependencies '(:list-item :style :function-config)))
+  (unless (eikonal.display:find-display-slot :list-of-entry)
+    (eikonal.display:register-display-slot
+     :list-of-entry
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema
+     (list (eikonal.display:make-display-slot-field
+            :name :kind :type :keyword :revision :list-of-entry)
+           (eikonal.display:make-display-slot-field
+            :name :number :type :string :revision :list-of-entry)
+           (eikonal.display:make-display-slot-field
+            :name :label :type :string :revision :list-of-entry)
+           (eikonal.display:make-display-slot-field
+            :name :caption :type :string :revision :list-of-entry)
+           (eikonal.display:make-display-slot-field
+            :name :reference-label :type :string :revision :list-of-entry)
+           (eikonal.display:make-display-slot-field
+            :name :style :type :string :revision :style)
+           (eikonal.display:make-display-slot-field
+            :name :default-entry :type :inline :revision :list-of-entry))
+     :output-type :inline
+     :input-revisions '(:list-of-entry :style :function-config)
+     :cache-dependencies '(:list-of-entry :style :function-config)))
   (unless (eikonal.display:find-display-slot :toc-entry)
     (eikonal.display:register-display-slot
      :toc-entry

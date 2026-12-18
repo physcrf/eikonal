@@ -188,16 +188,19 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
                    (indent (make-string (* 2 (max 0 (1- level)))
                                         :initial-element #\Space))
                    (nodes (%eikon-toc-line-nodes indent entry-value link))
-                   (text (with-output-to-string (out)
-                           (dolist (child nodes)
-                             (write-string
-                              (if (typep child 'eikonal.document:text-run)
-                                  (eikonal.document:node-text child)
-                                  (eikonal.document:node-rendered-text child))
-                              out)))))
+                   (text (%eikon-node-line-text nodes)))
               (push (list :text text :nodes nodes :link link)
                     lines))))))
     (nreverse lines)))
+
+(defun %eikon-node-line-text (nodes)
+  (with-output-to-string (out)
+    (dolist (child nodes)
+      (write-string
+       (if (typep child 'eikonal.document:text-run)
+           (eikonal.document:node-text child)
+           (eikonal.document:node-rendered-text child))
+       out))))
 
 (defun eikon-generated-list-lines (document kind)
   "Entries for :LIST-OF-FIGURES / :LIST-OF-TABLES / :LABEL-INDEX."
@@ -209,11 +212,19 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
                   (t nil))))
     (loop for entry in entries
           when (or (null kinds) (member (cross-reference-entry-kind entry) kinds))
-            collect (format nil "~a~@[  ~a~]~@[  [~a]~]"
-                            (cross-reference-display-label
-                             entry (eikon-document-style document) document)
-                            (cross-reference-entry-caption entry)
-                            (cross-reference-entry-label entry)))))
+            collect (let* ((value
+                             (if (fboundp 'eikon-list-of-entry-value)
+                                 (eikon-list-of-entry-value document entry)
+                                 (format nil "~a~@[  ~a~]~@[  [~a]~]"
+                                         (cross-reference-display-label
+                                          entry
+                                          (eikon-document-style document)
+                                          document)
+                                         (cross-reference-entry-caption entry)
+                                         (cross-reference-entry-label entry))))
+                           (nodes (%eikon-inline-label-nodes value)))
+                      (list :text (%eikon-node-line-text nodes)
+                            :nodes nodes)))))
 
 (defun %eikon-metadata-label-string (document field)
   (when (and (fboundp 'eikon-metadata-label-value)

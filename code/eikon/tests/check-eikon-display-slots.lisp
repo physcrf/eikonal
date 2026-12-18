@@ -297,6 +297,41 @@
            (format nil "~s" (eikonal.eikon:eikon-document-field
                              reopened "functions")))))
 
+(check "list-of-entry 槽页面覆盖进入 LOF/LOT"
+       (let* ((path (write-file
+                     (merge-pathnames "display-list-of-entry.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :list-of-tables '() :attributes '())"
+                              "(block :table (list (block :caption (list \"Cap\")) (block :table-row (list (block :table-cell (list \"H\"))))) :attributes nil)")
+                      :functions
+                      '((:list-of-entry
+                         (lambda (ctx)
+                           (format "E<~a/~a>"
+                                   (getf ctx :kind)
+                                   (getf ctx :caption))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (lot (block-of-kind document :list-of-tables)))
+         (and lot
+              (search "E<TABLE/Cap>" (eikonal.document:node-plain-text lot))))
+       nil)
+
+(check "list-of-entry 槽输出类型被校验"
+       (let* ((path (write-file
+                     (merge-pathnames "display-list-of-entry-bad.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :list-of-tables '() :attributes '())"
+                              "(block :table (list (block :caption (list \"Cap\")) (block :table-row (list (block :table-cell (list \"H\"))))) :attributes nil)")
+                      :functions
+                      '((:list-of-entry (lambda (ctx) 42)))))))
+         (handler-case
+             (progn (eikonal.eikon:eikon-document-load path) nil)
+           (eikonal.display:display-type-error () t)))
+       nil)
+
 (check "toc-entry 槽页面覆盖进入 TOC 并保留链接"
        (let* ((path (write-file
                      (merge-pathnames "display-toc-entry.eikon" *dir*)

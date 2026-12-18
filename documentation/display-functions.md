@@ -220,6 +220,15 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   inline 节点保留样式并合并 `:link`；`:text` 摘要从最终节点展平。
 - 输出校验与 display slot 缓存沿用现有基础。
 
+## 7.8 DE2.5 list-of-entry 槽
+
+- `:list-of-entry`（inline）上下文 `:kind`、`:number`、`:label`、`:caption`、
+  `:reference-label`、`:style`、`:default-entry`；默认 entry 沿用
+  `reference-label  caption  [label]` 生成格式。
+- LOF/LOT/label-index 的生成行改由该槽输出节点；系统继续负责条目顺序/生成块，
+  `:text` 摘要从最终节点得到。页面可覆盖该槽，inline 节点保留样式。
+- 输出校验与 display slot 缓存沿用现有基础；LOF/LOT 当前仍不生成链接。
+
 ## 8. 当前边界
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
@@ -232,8 +241,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   自定义 marker 导出显式报错）。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
   object-name/number/caption-prefix；带样式 inline 绘制与 LOF/LOT 新槽仍待做。
-- DE2.5 已落地 front-matter/metadata label 与 `toc-entry`；`list-of-entry`、
-  标题/目录只读快照与标准缓存键仍待做。
+- DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`；独立
+  只读快照/revision token 与带样式 inline 标签绘制仍待做。
 - 公式 label 与 marker 的带样式 inline 绘制、LaTeX 自定义公式/列表/脚注标记支持
   仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
