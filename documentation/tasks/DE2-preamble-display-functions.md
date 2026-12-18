@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 渲染、函数/helper 编辑命令、展示 helper provider 的 `:requires` 推导及标题显示导出显式报错已实现（待作者效果确认；引用 inline 样式、缺失 provider 只读诊断留作后续切片）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；只读快照/revision token 细化与带样式 inline 标签绘制待做）；DE2.7 citation-label numeric、bibliography-entry 与 LaTeX 文献条目导出已实现（author-year/provider 全量接入、生成块/标题页整体生成槽待做）。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 及交叉引用运行样式、函数/helper 编辑命令、展示 helper provider 的 `:requires` 推导及标题显示导出显式报错已实现（待作者效果确认；缺失 provider 只读诊断留作后续切片）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；只读快照/revision token 细化与带样式 inline 标签绘制待做）；DE2.7 citation-label numeric、bibliography-entry 与 LaTeX 文献条目导出已实现（author-year/provider 全量接入、生成块/标题页整体生成槽待做）。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -436,7 +436,7 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 | :--- | :--- | :--- | :--- | :--- |
 | DE2.1 纯函数运行时与槽框架 | P0 | 已实现（待作者效果确认；页面 `:functions`/`:helpers` 读取与 style 接入归 DE2.3） | 值、基本操作、受限 `format`、预算；系统纯 helper 注册与文档局部 `:helpers`；可注册槽描述（上下文 schema、输出类型、输入修订、契约版本）；不执行任意 Lisp | — |
 | DE2.2 文档值、构造器与输出校验 | P0 | 已实现（待作者效果确认） | 文本/换行/块构造与注册的纯对象构造器；`:string`/`:inline`/`:blocks` 校验；生成值无正文身份 | DE2.1（共用解释器与值协议；合并做也按此边界） |
-| DE2.3 标题三槽与编号数据 | P0 | 已实现（待作者效果确认；引用 inline 样式、缺失 provider 只读诊断留作后续切片） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
+| DE2.3 标题三槽与编号数据 | P0 | 已实现（待作者效果确认；缺失 provider 只读诊断留作后续切片） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
 | DE2.4 公式/图表/引用/列表槽 | P1 | 已实现（待作者效果确认；带样式 inline 绘制、LOF/LOT 新槽与 LaTeX 自定义 marker 支持待做） | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
 | DE2.5 目录条目与文前标签槽 | P1 | 已实现（待作者效果确认；独立只读快照/revision token 细化、带样式 inline 标签绘制待做） | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
 | DE2.6 脚注 marker 槽 | P1 | 已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做，导出对自定义标记显式报错） | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
@@ -1108,3 +1108,32 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 - 交叉引用 inline 样式；缺失 provider 只读诊断；编辑命令真实 frame 验收与作者
   确认；style 级自定义标题显示的导出策略。
+
+## 29. 实施记录（2026-12-19）：DE2.3 补记——交叉引用 inline 样式运行
+
+### 实现
+
+- 新增交叉引用对象运行时槽 `%display-runs` 与
+  `cross-reference-cached-display-runs`：排版时把 `:reference-label` 的 inline
+  节点规范成 `(text attributes width)` runs，保留文字 run 的属性；旧缓存文字仍
+  供可访问文本/命令/呈现使用。
+- `api:draw-inline-object` 在 runs 存在时按 run 绘制：支持 `:bold`/`:italic` 与
+  `:code`（family 切换），其余属性保留但不参与当前绘制；对象级 superscript
+  缩放/抬升仍适用。宽度按 run 宽度预留，宽度度量仍未把粗体/斜体字体的真实 advance
+  单独计入。
+- 没有 runs 或悬空引用时退回原单字符串绘制；`cross-reference-display-text` 行为
+  不变。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **58/0**：页面 `:reference-label` 返回粗体
+  `B` + 常规 `1` 的 inline 节点，排版后对象缓存 runs 的文本为 `B1`、粗体属性保留。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0、`figure` 45/0、`bibliography` 4/0；`eikonal.display` 64/0；
+  脚注 GUI 8/8、正文编辑 10/10；`check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.3）
+
+- 缺失 provider 只读诊断；编辑命令真实 frame 验收与作者确认；style 级标题显示的
+  导出策略；交叉引用 run 的 :script/:strikethrough 绘制与真实字体宽度度量。

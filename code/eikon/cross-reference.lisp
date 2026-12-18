@@ -19,7 +19,9 @@
    (%suffix :initarg :suffix :initform nil :accessor cross-reference-suffix
             :documentation "紧跟标记文字的分隔符（多单位角标之间的逗号），属于标记文字本身。")
    (%display-text :initform nil :accessor cross-reference-cached-display-text
-                  :documentation "最近一次排版解析出的文字；绘制时用，避免每帧查索引。"))
+                  :documentation "最近一次排版解析出的文字；绘制时用，避免每帧查索引。")
+   (%display-runs :initform nil :accessor cross-reference-cached-display-runs
+                  :documentation "最近一次排版解析出的 (text attributes width) runs。"))
   (:documentation "A cross-reference to a document object identity or a citation target."))
 
 (defun make-cross-reference (target &key label path superscript suffix)
@@ -386,6 +388,52 @@ label is filled in as well, so saving cannot fail on a missing handle.
         (values rise (* ascent k) (* descent k)))
       (values 0.0 ascent descent)))
 
+(defun %cross-reference-inline-pieces (value)
+  (labels ((piece (item)
+             (cond
+               ((stringp item) (list (list item nil)))
+               ((typep item 'eikonal.document:node)
+                (case (eikonal.document:node-kind item)
+                  (:text (list (list (eikonal.document:node-text item)
+                                     (eikonal.document:node-attributes item))))
+                  (:line-break (list (list " " nil)))
+                  (t (list (list (eikonal.document:node-rendered-text item)
+                                 nil)))))
+               ((listp item)
+                (loop for sub in item append (piece sub)))
+               (t nil))))
+    (piece value)))
+
+(defun %cross-reference-display-runs (value suffix metrics)
+  (let* ((pieces (append (%cross-reference-inline-pieces value)
+                         (when (and suffix (plusp (length suffix)))
+                           (list (list suffix nil)))))
+         (runs (loop for (text attributes) in pieces
+                     when (and text (plusp (length text)))
+                       collect (list text attributes
+                                     (or (and metrics
+                                              (nth-value
+                                               0
+                                               (eikonal.typesetting:measure-run
+                                                metrics nil text)))
+                                         (length text))))))
+    runs))
+
+(defun %cross-reference-run-style (base attributes)
+  (let* ((base-family (eikonal.clim:text-style-family base))
+         (family (if (getf attributes :code) :fix base-family))
+         (bold (getf attributes :bold))
+         (italic (getf attributes :italic))
+         (face (cond
+                 ((and bold italic) :bold-italic)
+                 (bold :bold)
+                 (italic :italic)
+                 (t (eikonal.clim:text-style-face base))))
+         (size (or (ignore-errors (eikonal.clim:text-style-size base)) 10)))
+    (or (ignore-errors
+         (eikonal.clim:make-text-style family face size))
+        base)))
+
 (defmethod api:inline-object-typeset-box ((object cross-reference)
                                           &key stream width document numbering
                                             metrics)
@@ -401,12 +449,23 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
          (scale (if (cross-reference-superscript object)
                     *cross-reference-superscript-scale*
                     1.0))
+         (inline-value (and document
+                            (typep document 'eikon-document)
+                            (fboundp 'eikon-reference-label-value)
+                            (eikon-reference-label-value document object)))
+         (runs (or (and inline-value
+                        (%cross-reference-display-runs
+                         inline-value (cross-reference-suffix object) metrics))
+                   (%cross-reference-display-runs render nil metrics)))
          (measured (and metrics
                         (nth-value 0 (eikonal.typesetting:measure-run
                                       metrics nil render)))))
-    (setf (cross-reference-cached-display-text object) text)
+    (setf (cross-reference-cached-display-text object) text
+          (cross-reference-cached-display-runs object) runs)
     (eikonal.typesetting:make-hbox
-     :width (max 0.0 (* scale (or measured (length render))))
+     :width (max 0.0 (* scale (if runs
+                                  (reduce #'+ runs :key #'third :initial-value 0.0)
+                                  (or measured (length render)))))
      :height (if metrics
                  (nth-value 1 (eikonal.typesetting:measure-run metrics nil render))
                  10.0)
@@ -434,6 +493,7 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
          (style (eikonal.clim:medium-text-style stream))
          (super (cross-reference-superscript object))
          (size (or (ignore-errors (eikonal.clim:text-style-size style)) 10))
+         (scale (if super *cross-reference-superscript-scale* 1.0))
          (style (if super
                     (or (ignore-errors
                         (eikonal.clim:make-text-style
@@ -441,15 +501,27 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
                          (eikonal.clim:text-style-face style)
                          (max 6 (round (* size *cross-reference-superscript-scale*)))))
                         style)
-                    style)))
-    (eikonal.clim:with-drawing-options
-        (stream :text-style style
-                :ink (or eikonal.typesetting.clim:*inline-object-ink*
-                         eikonal.clim:+black+))
-      (eikonal.clim:draw-text* stream render x
-                               (if super
-                                   (- y (* *cross-reference-superscript-rise* size))
-                                   y)))))
+                    style))
+         (runs (cross-reference-cached-display-runs object))
+         (ink (or eikonal.typesetting.clim:*inline-object-ink*
+                  eikonal.clim:+black+))
+         (draw-y (if super
+                     (- y (* *cross-reference-superscript-rise* size))
+                     y)))
+    (if runs
+        (eikonal.clim:with-drawing-options (stream :ink ink)
+          (let ((cursor x))
+            (dolist (run runs)
+              (destructuring-bind (text attributes width) run
+                (when (plusp (length text))
+                  (eikonal.clim:with-drawing-options
+                      (stream :text-style
+                              (%cross-reference-run-style style attributes))
+                    (eikonal.clim:draw-text* stream text cursor draw-y))
+                  (incf cursor (* width (if super scale 1.0))))))))
+        (eikonal.clim:with-drawing-options
+            (stream :text-style style :ink ink)
+          (eikonal.clim:draw-text* stream render x draw-y)))))
 
 (defmethod api:inline-object-presentation-type ((object cross-reference))
   'cross-reference)

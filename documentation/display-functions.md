@@ -195,6 +195,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - generic 默认返回 `:default-label`；页面可覆盖；输出校验与缓存沿用现有基础。
 - `cross-reference-display-text` 对已解析 entry 优先取该槽并展平；悬空/未加载分支
   不变。LaTeX 内联引用通过同一函数自动获得覆盖。
+- 排版时把 inline 节点规范成 cached runs；绘制按 run 支持 `:bold`/`:italic`/
+  `:code`，宽度按 run 预留。`:script`/`:strikethrough` 与真实字体 advance 仍待做；
+  无 runs/悬空引用退回单字符串绘制。
 - 交叉引用的题注/LOF 标签仍走 `cross-reference-caption-label`，待 object/
   caption-prefix 槽。
 
@@ -261,8 +264,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
   `input-revisions` 列表独立成 revision token，也未接 TOC/引用的只读快照缓存。
-- `:heading-label` 返回带样式 text-run 时，布局和 TOC 已保留样式；交叉引用目前
-  仍展平为文本，需要共享的 inline 引用渲染协议。
+- `:heading-label` 返回带样式 text-run 时，布局和 TOC 已保留样式；交叉引用已通过
+  运行缓存保留 bold/italic/code 绘制，脚本/删除线等属性仍待做。
 - 页面函数/helper 中引用已登记系统 helper/构造器时，写端已按其 owner 推导
   provider 并加入 `:requires`；缺失 provider 的只读打开/诊断、页面操作符的直接
   调用推导仍待做；函数/helper 编辑命令的真实 frame 交互验收待做。

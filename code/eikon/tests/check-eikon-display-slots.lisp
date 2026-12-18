@@ -854,6 +854,35 @@
                      "X1")))
        nil)
 
+(check "交叉引用 reference-label inline 样式进入绘制 runs"
+       (let* ((path (write-file
+                     (merge-pathnames "display-reference-runs.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              (heading "Target" 1 :label "target")
+                              "(block :paragraph (list (xref \"target\")))")
+                      :functions
+                      '((:reference-label
+                         (lambda (ctx)
+                           (list (make-text-run "B" :attributes '(:bold t))
+                                 (make-text-run "1"))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (reference (first (cross-references-of document))))
+         (eikonal.typesetting:typeset-document
+          document (eikonal.typesetting:make-fixed-metrics) :width 400)
+         (let ((runs (and reference
+                          (eikonal.eikon::cross-reference-cached-display-runs
+                           reference))))
+           (and runs
+                (equal (apply #'concatenate 'string (mapcar #'first runs))
+                       "B1")
+                (let ((bold (find "B" runs :key #'first :test #'string=)))
+                  (and bold (eq t (getf (second bold) :bold))))
+                (let ((plain (find "1" runs :key #'first :test #'string=)))
+                  (and plain (null (getf (second plain) :bold)))))))
+       nil)
+
 (check "交叉引用 reference-label 槽输出类型被校验"
        (let* ((path (write-file
                      (merge-pathnames "display-reference-bad.eikon" *dir*)
