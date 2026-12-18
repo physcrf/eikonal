@@ -576,6 +576,17 @@ surface 的 `DOCUMENT-SURFACE-CARET-PREFIX` 里，用 `LAYOUT-PATH-LINE-PREFIX` 
           (line-box-width line) (+ (line-box-width line) width))
     width))
 
+(defun %generated-prefix-text (prefix)
+  "Flatten a generated prefix VALUE (string, node or list of them) for width."
+  (cond
+    ((stringp prefix) prefix)
+    ((typep prefix 'doc:node) (doc:node-plain-text prefix))
+    ((listp prefix)
+     (with-output-to-string (out)
+       (dolist (piece prefix)
+         (write-string (%generated-prefix-text piece) out))))
+    (t (princ-to-string prefix))))
+
 (defun %prefix-block-line-label (line label metrics node-index path
                                        &key text-style context)
   "Prepend a heading label VALUE to LINE.
@@ -638,7 +649,7 @@ decoration boxes with no document position."
          (prefix-width (if prefix
                            (or (nth-value 0 (measure-run
                                              (typeset-context-metrics context)
-                                             nil prefix))
+                                             nil (%generated-prefix-text prefix)))
                                0.0)
                            0.0))
          ;; 列表项的圆点/任务框也占**行内宽度**：它插在内层文字前面。内层可用宽要先
@@ -824,11 +835,11 @@ decoration boxes with no document position."
                    (and text-node
                         (%context-for context text-node 0 0
                                       (length (doc:node-text text-node))))))
-            (%prefix-block-line
+            (%prefix-block-line-label
              first-line prefix (typeset-context-metrics context)
              0 *typeset-path*
-             :style (getf style-plist :text-style)
-             :context style-plist)
+             :text-style (getf style-plist :text-style)
+             :context context)
             (setf width (max width (line-box-width first-line)))))
         (let* ((caption-lines (and ordered (%block-caption-lines node context)))
                (caption-height

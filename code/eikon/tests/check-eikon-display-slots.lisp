@@ -1068,6 +1068,40 @@
               (search "ABS  Summary" (layout-text layout))))
        nil)
 
+(check "front-matter label inline 样式进入版面"
+       (let* ((path (write-file
+                     (merge-pathnames "display-front-matter-style.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :keywords (list \"alpha\"))")
+                      :functions
+                      '((:front-matter-label
+                         (lambda (ctx)
+                           (list (make-text-run
+                                  "KW" :attributes '(:bold t)))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (layout
+                (eikonal.typesetting:typeset-document
+                 document (eikonal.typesetting:make-fixed-metrics)
+                 :width 400
+                 :style-context
+                 (lambda (node start end attributes)
+                   (declare (ignore node start end))
+                   (list* :text-style
+                          (if (getf attributes :bold)
+                              :bold-sentinel
+                              :regular-sentinel)
+                          attributes))))
+              (boxes (layout-text-boxes layout))
+              (bold (find "KW" boxes
+                          :key #'eikonal.typesetting:text-box-string
+                          :test #'string=)))
+         (and bold
+              (eq (eikonal.typesetting:text-box-style bold) :bold-sentinel)
+              (search "KW  alpha" (layout-text layout))))
+       nil)
+
 (check "metadata label 进入标题页"
        (let* ((path (write-file
                      (merge-pathnames "display-metadata-label.eikon" *dir*)

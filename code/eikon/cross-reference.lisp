@@ -633,16 +633,20 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
               (document (eikonal.typesetting:typeset-context-document context))
               (label (or (and document
                               (fboundp 'eikon-front-matter-label-value)
-                              (let ((value (eikon-front-matter-label-value
-                                            document kind)))
-                                (if (fboundp 'eikon-heading-label-string)
-                                    (eikon-heading-label-string value)
-                                    value)))
+                              (eikon-front-matter-label-value document kind))
                          (eikon-front-matter-label kind))))
          (when (and label
-                    (plusp (length label))
+                    (plusp (length (if (stringp label)
+                                       label
+                                       (eikonal.document:node-rendered-text
+                                        (first (if (listp label)
+                                                   label
+                                                   (list label)))))))
                     (plusp (length (eikonal.document:node-rendered-text node))))
-           (concatenate 'string label "  ")))))))
+           (if (stringp label)
+               (concatenate 'string label "  ")
+               (append (if (listp label) label (list label))
+                       (list "  ")))))))))
 
 (defmethod eikonal.typesetting:typeset-block-paragraph-style
     ((node eikonal.document:block) paragraph context)

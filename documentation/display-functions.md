@@ -225,7 +225,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - `:metadata-label`（inline）上下文 `:field`（title/subtitle/author/date/
   edition）、`:style`、`:default-label`（默认空）；标题页生成行在对应字段前插入
   有效标签，默认不改显示。
-- 两个槽都做输出校验并进入 display slot 缓存；inline label 目前展平。
+- 两个槽都做输出校验并进入 display slot 缓存；front-matter 的版面前缀已保留
+  inline 样式，LaTeX 导出与标题页 metadata 消费者仍展平。
 
 ## 7.7 DE2.5 toc-entry 槽
 

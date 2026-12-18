@@ -1266,3 +1266,29 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 - 删除线/交叉引用 run 的视觉作者确认；`:levels` 文字与 LaTeX 自动编号对齐策略；
   编辑命令真实键位/交互体验的作者确认。
+
+## 35. 实施记录（2026-12-19）：DE2.5 补记——front-matter label 的 inline 样式进入版面
+
+### 实现
+
+- `typeset-block-prefix` 的 keywords/abstract 分支不再先把
+  `:front-matter-label` 展平成字符串；inline 节点连同 `"  "` 分隔符返回给排版。
+- 排版引擎的通用生成前缀路径改用 `%prefix-block-line-label`（字符串前缀行为
+  不变），并新增 `%generated-prefix-text` 为前缀预留宽度；因此 front-matter
+  label 的 `:bold`/`:italic`/`:code`/`:script` 属性可进入样式上下文和文本框样式。
+- 标题页/元数据 label 仍走 `eikon-title-page-lines` 的字符串拼装，尚未保留
+  inline 样式；标题页整体生成槽也未定。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **62/0**：front-matter label 返回粗体
+  text-run，版面中前缀文本框样式为 bold-sentinel，展开文字仍含 `KW  alpha`。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0、`figure` 45/0、`bibliography` 4/0；`eikonal.display` 64/0；
+  脚注 GUI 8/8、正文编辑 10/10、展示命令 GUI 5/0；`check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.5）
+
+- metadata label 的 inline 样式进入标题页；独立只读快照/revision token；标题页/
+  生成块整体生成；front-matter label 的进一步视觉作者确认。
