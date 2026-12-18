@@ -619,13 +619,16 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
               (style (and document
                           (ignore-errors (eikon-document-style document))))
               (label (or (and entry document
-                              (fboundp 'eikon-caption-prefix-for-entry)
-                              (eikon-caption-prefix-for-entry document entry))
+                              (eikon-object-slot-value
+                               document entry :caption-prefix))
                          (and entry
                               (cross-reference-caption-label entry style)))))
          (when label
            (if (plusp (length (eikonal.document:node-rendered-text node)))
-               (concatenate 'string label "  ")
+               (if (stringp label)
+                   (concatenate 'string label "  ")
+                   (append (if (listp label) label (list label))
+                           (list "  ")))
                label))))
       ((member (eikonal.document:node-block-kind node) '(:keywords :abstract)
                :test #'eq)

@@ -216,8 +216,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - 默认 name/number 从 style `:cross-references` 的 `:format`/`:caption-format`
   推导；`:caption-prefix` 先解析 object-name/number，再按 caption-format 或
   `name number` 组合。页面可覆盖三个槽，输出校验与缓存沿用现有基础。
-- 布局的 caption 子块、table/code `:caption` 属性、旧 figure 题注和 LaTeX
-  caption 文本/题注块都走有效 caption-prefix；inline 结果目前展平。
+- 新版 caption 子块的版面前缀直接取原始 inline caption-prefix 并保留样式；
+  table/code 旧 `:caption` 属性、旧 figure 题注、图片题注与 LaTeX caption
+  文本/题注块仍用展平字符串。
 - LOF/LOT 条目仍用 reference label，新条目槽留待 DE2.5。
 
 ## 7.6 DE2.5 front-matter 与 metadata label 槽
@@ -316,8 +317,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   绘制；公式 label/图表前缀等的带样式 inline 绘制与 LaTeX 自定义 marker 支持
   待做（当前自定义 marker 导出显式报错）。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
-  object-name/number/caption-prefix；列表 marker 的 inline 样式已进入版面，其余
-  带样式 inline 绘制、LOF/LOT 新槽与 LaTeX 自定义 marker 仍待做。
+  object-name/number/caption-prefix；列表 marker 与 caption-prefix 的 inline 样式
+  已进入版面，公式 label/题注聚合等其余带样式 inline 绘制、LOF/LOT 新槽与 LaTeX
+  自定义 marker 仍待做。
 - DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`，
   front-matter/metadata label 的 inline 样式已进入版面/标题页；独立只读快照/
   revision token 仍待做。
