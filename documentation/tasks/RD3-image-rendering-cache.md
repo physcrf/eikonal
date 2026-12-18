@@ -1,6 +1,7 @@
 # RD3 图片对象绘制与显示缓存
 
-> 状态：`design`（2026-12-18 立案；RD3.0 前置修正已在工作树，优化切片未开工）。
+> 状态：`in-progress`（2026-12-18；RD3.0 前置修正与 RD3.1 显示尺寸缓存已落地，
+> RD3.2 渲染后端快速路径是下一片也是主收益）。
 > 来源：作者 2026-12-18 报 Figure 4 在 eikonal 中被缩小且偏左；诊断发现图片
 > 缩放没有生效。修正后图片能按目标尺寸显示，但 main_v2 上 Figure 4 的强制整页
 > 历史重建约 546ms。范围：图片对象显示尺寸缓存、渲染后端的图片 pattern 快速
@@ -141,3 +142,26 @@ RD3 里复制页复用代码。与 RD2 负责人约定共享文件和验收时�
   `.scratch/user-fig4.png`、`.scratch/probe-user-fig4-timing.out`、
   `.scratch/probe-image-time.out`、`.scratch/probe-image-prescale.out`。
   RD3.1–RD3.4 优化切片未开工；RD2.3 页复用仍由 RD2 负责人推进。
+- 2026-12-18：RD3.1 显示尺寸 pattern 缓存落地
+  [image.lisp](../../code/eikon/image/image.lisp)。
+  - 图片对象新增 `%DISPLAY-PATTERN` / `%DISPLAY-PATTERN-KEY` 单槽缓存；
+    `%IMAGE-DISPLAY-PATTERN` 的键含源 pattern 对象（解码代际）、目标宽高、
+    PDF 页号与 DPI。只缓存静态图片；有 `%ANIMATION` 的对象返回 NIL，不把固定
+    帧钉死在显示缓存；安装动画时也清掉这两个槽。目标尺寸等于原生尺寸时不生成副本。
+  - `%SCALED-IMAGE-PATTERN` 按渲染器 transformed-pattern 的像素映射
+    `floor(x*sw/dw+0.5)` 生成最近邻 ARGB 副本，右/下边界夹到最后一个源像素，
+    避免旧路径越界取样；不是 image-pattern 的目标或超过每对象 64MB 预算时，
+    继续走原来的 transformed-pattern 兜底。`REFRESH-IMAGE-OBJECT` 清两槽，
+    源文件、页号、DPI、对象内容变化都重新生成。
+  - 快速路径只在命中缓存时直接 `DRAW-PATTERN*` 原生目标尺寸 pattern；
+    重复重放不再缩放，第二次绘制复用同一个 pattern 对象。
+  - 新探针 [check-image-display-cache.lisp](../../dev/probes/check-image-display-cache.lisp)：
+    10 项全过（首次生成、尺寸/像素/alpha 保留、二次复用、重复重放不增长、
+    目标尺寸变化重算、源 pattern 换新重算、refresh 清空、动画跳过）。
+  - 回归：`check-image` 42/42、`check-image-cache` 16/16、
+    `check-image-render` 6/6、`check-image-apng` 51/51、
+    `check-image-provider` 42/42、`check-image-async` 7/7。
+  - 量级（`probe-image-prescale-now.out`，325x238 → 954x658）：缩放宽高约
+    **7ms**，缓存后的原生 pattern 绘制约 **371ms**。因此 RD3.1 的收益是避免
+    每次重放重复缩放与重复分配，约 7ms 的缩放不是主成本；RD3.2 渲染后端
+    图片快速路径仍是数百 ms 的主要来源，下一片继续做。

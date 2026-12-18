@@ -29,6 +29,12 @@
    ;; 仍是相对路径。
    (%resolved :initform nil :accessor %resolved)
    (%pattern :initform nil :accessor %pattern)
+   ;; RD3.1: the display-size pixel copy.  One entry per image object,
+   ;; keyed by the source pattern (its identity is the generation), target
+   ;; size and page/DPI.  REFRESH-IMAGE-OBJECT clears it; animated objects
+   ;; never enter this cache.
+   (%display-pattern :initform nil :accessor %display-pattern)
+   (%display-pattern-key :initform nil :accessor %display-pattern-key)
    ;; Last candidate that existed; avoids re-statting every candidate on refresh.
    (%candidate-path :initform nil :accessor %candidate-path)
    (%pattern-tried-p :initform nil :accessor %pattern-tried-p)
@@ -469,6 +475,8 @@ SVG/PDF/DSL 不是 PNG，直接 NIL；避免把源码字符串当路径去打开
 
 (defun %install-image-animation (object animation)
   (setf (%animation object) animation
+        (%display-pattern object) nil
+        (%display-pattern-key object) nil
         (%pattern object)
         (and animation
              (plusp (image-animation-frame-count animation))
@@ -907,6 +915,8 @@ the call, so the pattern must already hold the decoded pixels (it does).
 Useful after the file appears, changes, or a bitmap reader is loaded.
 "
   (setf (%pattern object) nil
+        (%display-pattern object) nil
+        (%display-pattern-key object) nil
         (%pattern-tried-p object) nil
         (%candidate-path object) nil
         (%animation object) nil
@@ -958,6 +968,74 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
         (let ((scale (/ target natural-width)))
           (values target (max 1 (round (* natural-height scale)))))
         (values natural-width natural-height))))
+
+(defparameter +image-display-pattern-byte-limit+ (* 64 1024 1024)
+  "Target-size display patterns larger than this are not cached.
+
+The display copy lives in the image object itself, so the bound is per
+object; that makes page replay reuse it instead of allocating another copy on
+every paint while keeping any one object from pinning an unbounded bitmap.")
+
+(defun %scaled-image-pattern (pattern width height)
+  "A nearest-neighbour copy of PATTERN at WIDTH x HEIGHT, or NIL.
+
+The current MEDIUM-DRAW-PATTERN* path draws a transformed-pattern by mapping
+each destination pixel through the inverse transform and rounding with
+FLOOR[...+0.5].  Use the same mapping here, clamping at the last source pixel
+so the target edge does not read past the array.  Return NIL for any pattern
+that is not a plain ARGB image-pattern, or when the target exceeds the byte
+budget; the caller then keeps the old transformed-pattern fallback."
+  (when (and (typep pattern 'eikonal.clim.extensions:image-pattern)
+             (integerp width) (integerp height)
+             (plusp width) (plusp height)
+             (<= (* width height 4) +image-display-pattern-byte-limit+))
+    (let* ((source (eikonal.clim.extensions:pattern-array pattern))
+           (source-height (array-dimension source 0))
+           (source-width (array-dimension source 1)))
+      (when (and (plusp source-width) (plusp source-height))
+        (let ((destination (make-array (list height width)
+                                       :element-type (array-element-type source)))
+              (xmap (make-array width :element-type 'fixnum))
+              (ymap (make-array height :element-type 'fixnum)))
+          (dotimes (x width)
+            (setf (aref xmap x)
+                  (min (1- source-width)
+                       (floor (+ (* 2 x source-width) width)
+                              (* 2 width)))))
+          (dotimes (y height)
+            (setf (aref ymap y)
+                  (min (1- source-height)
+                       (floor (+ (* 2 y source-height) height)
+                              (* 2 height)))))
+          (dotimes (y height)
+            (let ((sy (aref ymap y)))
+              (dotimes (x width)
+                (setf (aref destination y x)
+                      (aref source sy (aref xmap x))))))
+          (make-instance (class-of pattern) :array destination))))))
+
+(defun %image-display-pattern (object pattern width height)
+  "Return OBJECT's cached display-size PATTERN for WIDTH x HEIGHT, or NIL.
+
+The key includes the source pattern itself (a new decode is a new generation),
+the target size and the PDF page/DPI.  Animated objects return NIL: a fixed
+frame must not become the per-object display cache."
+  (when (and (null (%animation object))
+             (integerp width) (integerp height)
+             (plusp width) (plusp height)
+             (not (and (= width (eikonal.clim:pattern-width pattern))
+                       (= height (eikonal.clim:pattern-height pattern)))))
+    (let* ((key (list pattern width height
+                      (image-object-page object)
+                      (image-object-dpi object)))
+           (cached (and (equal key (%display-pattern-key object))
+                        (%display-pattern object))))
+      (or cached
+          (let ((scaled (%scaled-image-pattern pattern width height)))
+            (when scaled
+              (setf (%display-pattern object) scaled
+                    (%display-pattern-key object) key)
+              scaled))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 行内对象协议
@@ -1098,17 +1176,25 @@ PDF 图 660ms、DSL 图 585ms），而且整页录制阶段会提前碰到屏外
           (if (and (= width (eikonal.clim:pattern-width pattern))
                    (= height (eikonal.clim:pattern-height pattern)))
               (eikonal.clim:draw-pattern* stream pattern x (- y ascent))
-              ;; MEDIUM-DRAW-PATTERN* 的变换坐标实现会先变换 x/y、再把 medium
-              ;; 恢复成 identity；pattern 自身不会随 :TRANSFORMATION 缩放，结果
-              ;; 图片总以原生像素尺寸画在目标框左上角。必须把 pattern 包成
-              ;; transformed-pattern，再在目标位置、identity 变换下画。
-              (let* ((scale-x (/ width (eikonal.clim:pattern-width pattern)))
-                     (scale-y (/ height (eikonal.clim:pattern-height pattern)))
-                     (scaled (eikonal.clim:transform-region
-                              (eikonal.clim:make-scaling-transformation*
-                               scale-x scale-y 0 0)
-                              pattern)))
-                (eikonal.clim:draw-pattern* stream scaled x (- y ascent)))))
+              ;; RD3.1: reuse a nearest-neighbour copy at the display size.
+              ;; The old transformed-pattern path re-samples the whole source
+              ;; bitmap on every paint; the cached copy is drawn natively.
+              ;; Patterns that cannot be copied (non-image or huge) keep the
+              ;; transformed-pattern fallback.
+              (let ((display (%image-display-pattern object pattern width height)))
+                (if display
+                    (eikonal.clim:draw-pattern* stream display x (- y ascent))
+                    ;; MEDIUM-DRAW-PATTERN* 的变换坐标实现会先变换 x/y、再把 medium
+                    ;; 恢复成 identity；pattern 自身不会随 :TRANSFORMATION 缩放，结果
+                    ;; 图片总以原生像素尺寸画在目标框左上角。必须把 pattern 包成
+                    ;; transformed-pattern，再在目标位置、identity 变换下画。
+                    (let* ((scale-x (/ width (eikonal.clim:pattern-width pattern)))
+                           (scale-y (/ height (eikonal.clim:pattern-height pattern)))
+                           (scaled (eikonal.clim:transform-region
+                                    (eikonal.clim:make-scaling-transformation*
+                                     scale-x scale-y 0 0)
+                                    pattern)))
+                      (eikonal.clim:draw-pattern* stream scaled x (- y ascent)))))))
         (progn
           (multiple-value-bind (width height)
               (let ((natural (multiple-value-list
