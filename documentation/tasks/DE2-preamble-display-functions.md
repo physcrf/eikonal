@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 渲染、函数/helper 编辑命令已实现（待作者效果确认；引用 inline 样式、provider 诊断与导出标题显示留作后续切片）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；只读快照/revision token 细化与带样式 inline 标签绘制待做）；DE2.7 citation-label numeric、bibliography-entry 与 LaTeX 文献条目导出已实现（author-year/provider 全量接入、生成块/标题页整体生成槽待做）。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 渲染、函数/helper 编辑命令、展示 helper provider 的 `:requires` 推导已实现（待作者效果确认；引用 inline 样式、缺失 provider 只读诊断与导出标题显示留作后续切片）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；只读快照/revision token 细化与带样式 inline 标签绘制待做）；DE2.7 citation-label numeric、bibliography-entry 与 LaTeX 文献条目导出已实现（author-year/provider 全量接入、生成块/标题页整体生成槽待做）。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -436,7 +436,7 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 | :--- | :--- | :--- | :--- | :--- |
 | DE2.1 纯函数运行时与槽框架 | P0 | 已实现（待作者效果确认；页面 `:functions`/`:helpers` 读取与 style 接入归 DE2.3） | 值、基本操作、受限 `format`、预算；系统纯 helper 注册与文档局部 `:helpers`；可注册槽描述（上下文 schema、输出类型、输入修订、契约版本）；不执行任意 Lisp | — |
 | DE2.2 文档值、构造器与输出校验 | P0 | 已实现（待作者效果确认） | 文本/换行/块构造与注册的纯对象构造器；`:string`/`:inline`/`:blocks` 校验；生成值无正文身份 | DE2.1（共用解释器与值协议；合并做也按此边界） |
-| DE2.3 标题三槽与编号数据 | P0 | 已实现（待作者效果确认；引用 inline 样式、provider 诊断与导出标题显示留作后续切片） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
+| DE2.3 标题三槽与编号数据 | P0 | 已实现（待作者效果确认；引用 inline 样式、缺失 provider 只读诊断与导出标题显示留作后续切片） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
 | DE2.4 公式/图表/引用/列表槽 | P1 | 已实现（待作者效果确认；带样式 inline 绘制、LOF/LOT 新槽与 LaTeX 自定义 marker 支持待做） | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
 | DE2.5 目录条目与文前标签槽 | P1 | 已实现（待作者效果确认；独立只读快照/revision token 细化、带样式 inline 标签绘制待做） | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
 | DE2.6 脚注 marker 槽 | P1 | 已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做，导出对自定义标记显式报错） | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
@@ -1053,3 +1053,33 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 - provider/`:requires` 诊断、交叉引用 inline 样式、导出标题显示；编辑命令的真实
   交互 frame 验收与作者效果确认。
+
+## 27. 实施记录（2026-12-19）：DE2.3 补记——展示 helper 的 provider requires 推导
+
+### 实现
+
+- 新增 `eikon-display-required-providers`：扫描当前页 `:functions`/`:helpers`
+  的源码形式，对函数调用位置（含 `#'`/`function` 形式）查已登记的系统 display
+  helper/对象构造器，按 helper 的 `:owner` 转成 provider 名（`:core`、
+  `:eikonal.display` 排除；其他 owner 写成小写字符串）。
+- 写端 `%writer-requires` 将展示函数/helper 的 provider 并入 `:requires`，与正文
+  元素/定义/导言命令的推导排序去重；未知/不在 requires 的 provider 只读诊断仍未
+  实现。
+- 该扫描只把已登记系统 helper/构造器当 provider 来源，不直接执行函数体；页面
+  操作符若被函数直接调用，未纳入本次推导。
+- 与现有 setter 的行为兼容：编辑函数/helper 后保存会保留其 provider 需求。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **56/0**：临时注册 owner 为
+  `:test-provider` 的展示 helper，页面函数引用后 `eikon-display-required-providers`
+  返回 `test-provider`，保存文件写入该 provider。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0、`figure` 45/0、`bibliography` 4/0；`eikonal.display` 64/0；
+  脚注 GUI 8/8、正文编辑 10/10；`check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.3）
+
+- 缺失 provider 的只读打开/诊断、页面操作符在展示函数中的 provider 推导、引用
+  inline 样式、导出标题显示；编辑命令真实 frame 验收与作者效果确认。

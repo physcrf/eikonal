@@ -1026,6 +1026,81 @@
         (append remaining (list (list symbol source)))
         remaining)))
 
+(defun %eikon-display-owner-provider (owner)
+  (cond
+    ((null owner) nil)
+    ((eq owner :core) nil)
+    ((eq owner :eikonal.display) nil)
+    ((stringp owner) owner)
+    ((packagep owner) (string-downcase (package-name owner)))
+    ((symbolp owner) (string-downcase (symbol-name owner)))
+    (t (string-downcase (string owner)))))
+
+(defun %eikon-add-display-provider (name providers)
+  (let* ((helper (eikonal.display:find-display-helper name))
+         (provider (and helper
+                        (%eikon-display-owner-provider
+                         (eikonal.display:display-helper-owner helper)))))
+    (if (and provider (plusp (length provider)))
+        (adjoin provider providers :test #'string-equal)
+        providers)))
+
+(defun %eikon-walk-display-form (form providers)
+  (labels ((walk (value)
+             (cond
+               ((consp value)
+                (let ((operator (first value)))
+                  (cond
+                    ((and (symbolp operator) (string-equal (symbol-name operator)
+                                                            "quote"))
+                     nil)
+                    ((and (symbolp operator)
+                          (member (string-downcase (symbol-name operator))
+                                  '("lambda") :test #'string=))
+                     (dolist (body (cddr value)) (walk body)))
+                    ((and (symbolp operator)
+                          (member (string-downcase (symbol-name operator))
+                                  '("let" "let*") :test #'string=))
+                     (dolist (binding (second value))
+                       (when (consp binding) (walk (second binding))))
+                     (dolist (body (cddr value)) (walk body)))
+                    ((and (symbolp operator)
+                          (string-equal (symbol-name operator) "cond"))
+                     (dolist (clause (rest value))
+                       (dolist (part clause) (walk part))))
+                    ((and (symbolp operator)
+                          (string-equal (symbol-name operator) "function"))
+                     (let ((target (second value)))
+                       (cond
+                         ((symbolp target)
+                          (setf providers
+                                (%eikon-add-display-provider
+                                 target providers)))
+                         (t (walk target)))))
+                    (t
+                     (when (symbolp operator)
+                       (setf providers
+                             (%eikon-add-display-provider
+                              operator providers)))
+                     (dolist (argument (rest value)) (walk argument))))))
+               ((vectorp value)
+                (map nil #'walk value)))))
+    (walk form))
+  providers)
+
+(defun eikon-display-required-providers (document)
+  "Providers required by the page's display :functions/:helpers source forms."
+  (let ((providers '()))
+    (dolist (entry (eikon-document-display-functions document))
+      (when (second entry)
+        (setf providers
+              (%eikon-walk-display-form (second entry) providers))))
+    (dolist (entry (eikon-document-display-helpers document))
+      (when (second entry)
+        (setf providers
+              (%eikon-walk-display-form (second entry) providers))))
+    (sort (remove-duplicates providers :test #'string-equal) #'string-lessp)))
+
 (defun eikon-document-set-display-functions (document functions)
   "Replace DOCUMENT's page :functions field, validating and invalidating caches."
   (let ((old (eikon-document-field document "functions")))

@@ -195,8 +195,8 @@ import 头。"
                       (eikonal.page:page-command-body command))))
     (error () nil)))
 
-(defun %writer-requires (elements definitions commands)
-  "写端导言的 requires：正文元素 + 定义值 + 导言命令体里登记过的 provider。"
+(defun %writer-requires (elements definitions commands &optional display-providers)
+  "写端导言的 requires：正文元素 + 定义值 + 导言命令体 + 展示函数/helper。"
   (let* ((providers
            (append
             (eikonal.page:collect-page-providers
@@ -204,7 +204,8 @@ import 头。"
                      (mapcar (lambda (entry)
                                (%writer-element-value (cdr entry)))
                              definitions)))
-            (%writer-command-requires commands)))
+            (%writer-command-requires commands)
+            display-providers))
          (unique (remove-duplicates providers :test #'string-equal)))
     (sort unique #'string-lessp)))
 
@@ -301,7 +302,10 @@ PF1.4 起写端产新格式：requires 从元素推导，正文在页面命名�
                     (eikon-page-elements-for-save document)))
          (definitions (eikon-document-definitions document))
          (commands (%document-page-commands document))
-         (requires (%writer-requires elements definitions commands))
+         (requires (%writer-requires
+                   elements definitions commands
+                   (when (fboundp 'eikon-display-required-providers)
+                     (eikon-display-required-providers document))))
          (print-package (eikonal.page:make-page-namespace requires))
          (style-name (eikon-document-style-name document))
          (title (or (eikon-document-field document "title")

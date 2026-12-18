@@ -18,7 +18,7 @@
    #:display-eval #:display-call #:display-call-form #:display-format
    #:display-pure-value-p
    ;; System pure helpers
-   #:display-helper #:display-helper-name
+   #:display-helper #:display-helper-name #:display-helper-owner
    #:register-display-helper #:find-display-helper
    #:unregister-display-helper
    ;; Pure object constructor registry

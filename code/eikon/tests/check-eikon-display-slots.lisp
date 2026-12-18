@@ -1213,6 +1213,35 @@
                             'eikonal.editor.api:global-table))))))
        nil)
 
+(check "展示函数/provider helper 进入 requires 推导"
+       (let ((name 'provider-helper))
+         (unwind-protect
+              (progn
+                (eikonal.display:register-display-helper
+                 name (lambda (value) value) :owner :test-provider)
+                (let* ((path (write-file
+                              (merge-pathnames "display-provider-requires.eikon"
+                                               *dir*)
+                              (page-source
+                               :generic
+                               :forms (list (heading "One" 1))
+                               :functions
+                               '((:heading-label
+                                  (lambda (ctx)
+                                    (provider-helper
+                                     (getf ctx :number))))))))
+                       (saved (merge-pathnames
+                               "display-provider-requires-saved.eikon" *dir*))
+                       (document (eikonal.eikon:eikon-document-load path))
+                       (providers
+                         (eikonal.eikon:eikon-display-required-providers
+                          document)))
+                  (eikonal.eikon:eikon-document-save document saved)
+                  (and (member "test-provider" providers :test #'string-equal)
+                       (search "test-provider" (read-file saved)))))
+           (eikonal.display:unregister-display-helper name)))
+       nil)
+
 (check "显示函数表单读取器拒绝尾随内容"
        (let ((original (symbol-function 'eikonal.eikon::eikon-read-line)))
          (unwind-protect
