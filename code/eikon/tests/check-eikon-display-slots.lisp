@@ -1321,6 +1321,21 @@
                 "C1"))
        nil)
 
+(check "citation-label 作者年槽页面覆盖返回非数字正文"
+       (let* ((object (make-instance 'probe-citation))
+              (document
+                (eikonal.eikon:make-eikon-document
+                 :nodes (list (eikonal.document:make-inline-object object))
+                 :fields (list (cons "functions"
+                                     '((:citation-label
+                                        (lambda (ctx) "CUSTOM AY")))))
+                 :style (eikonal.eikon:find-eikon-style "generic")
+                 :style-name "generic")))
+         (multiple-value-bind (body numeric)
+             (eikonal.eikon:eikon-citation-display-body object document)
+           (and (equal body "CUSTOM AY") (null numeric))))
+       nil)
+
 (check "citation-label 槽输出类型被校验"
        (multiple-value-bind (document object) (citation-document
                                                '((:citation-label

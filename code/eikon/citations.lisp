@@ -44,32 +44,57 @@ back to the key."
 (defun eikon-citation-numeric-p (document)
   (eq (getf (eikon-citation-style document) :style) :numeric))
 
+(defun eikon-citation-label-customized-p (document)
+  "True when the page or a non-default style provides :citation-label."
+  (let* ((style (ignore-errors (eikon-document-style document)))
+         (generic (find-eikon-style "generic")))
+    (or (%eikon-display-function-source document :citation-label)
+        (let ((source (and style
+                           (%eikon-style-slot-source style :citation-label)))
+              (default (and generic
+                            (%eikon-style-slot-source generic :citation-label))))
+          (and source (not (equal source default)))))))
+
 (defun eikon-citation-display-body (object document)
   "XR1 X4 provider: numeric body for OBJECT in DOCUMENT, or NIL (author-year).
 
 Returns \`[1, 3]\` by first-citation order, reusing the same index numbers as the
-bibliography block and cross-references.  Missing keys keep \`[key?]\`."
-  (when (and document object (eikon-citation-numeric-p document))
-    (let* ((index (eikon-cross-reference-index document))
-           (keys (eikon-citation-keys-of-object object))
-           (default
-             (let ((parts
-                     (loop for key in keys
-                           for number = (document-citation-number index key)
-                           collect (if number
-                                       number
-                                       (format nil "~a?" key)))))
-               (when parts
-                 (format nil "[~{~a~^, ~}]" parts)))))
-      (if (fboundp 'eikon-citation-label-value)
+bibliography block and cross-references.  Missing keys keep \`[key?]\`.
+
+For a non-numeric style, a customized :citation-label returns the body as a
+second-value NIL (so ebib keeps the author-year prefix/parentheses path); an
+uncustomized style returns NIL and lets ebib fall back to its own author-year
+labels."
+  (when (and document object)
+    (if (eikon-citation-numeric-p document)
+        (let* ((index (eikon-cross-reference-index document))
+               (keys (eikon-citation-keys-of-object object))
+               (default
+                 (let ((parts
+                         (loop for key in keys
+                               for number = (document-citation-number index key)
+                               collect (if number
+                                           number
+                                           (format nil "~a?" key)))))
+                   (when parts
+                     (format nil "[~{~a~^, ~}]" parts)))))
+          (if (fboundp 'eikon-citation-label-value)
+              (let* ((value (eikon-citation-label-value document object))
+                     (text (if (fboundp 'eikon-heading-label-string)
+                               (eikon-heading-label-string value)
+                               value)))
+                (if (and text (plusp (length text)))
+                    text
+                    default))
+              default))
+        (when (and (fboundp 'eikon-citation-label-value)
+                   (eikon-citation-label-customized-p document))
           (let* ((value (eikon-citation-label-value document object))
                  (text (if (fboundp 'eikon-heading-label-string)
                            (eikon-heading-label-string value)
                            value)))
-            (if (and text (plusp (length text)))
-                text
-                default))
-          default))))
+            (when (and text (plusp (length text)))
+              (values text nil)))))))
 
 (defun eikon-install-citation-provider ()
   "Install EIKON-CITATION-DISPLAY-BODY into ebib.page when that plugin is loaded."
