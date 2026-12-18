@@ -1,6 +1,6 @@
 # DE1.4 扩展元素：主题索引、术语表、定理环境
 
-> 状态：in-progress（设计草案 + EX1 前六片 + EX2 定理 provider + EX3 主题索引 provider 样例，2026-12-19；其余协议与具体 provider 待作者确认）。
+> 状态：in-progress（设计草案 + EX1 前六片 + EX2 定理、EX3 主题索引、EX4 术语表 provider 样例，2026-12-19；其余协议与具体 provider 待作者确认）。
 > 相关：[DE1 generic 文档元素集](DE1-document-elements.md) §3.6、
 > [扩展协议](../extension-protocol.md)、[DE2 展示槽](DE2-preamble-display-functions.md)。
 
@@ -252,3 +252,23 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
   GUI 探针通过（既有 `check-eikon-mode` 96/1）。
 - 仍待作者确认：索引源码语法、排序/大小写/合并规则、跨 include、页码/锚点、是否
   走外部 LaTeX index、术语表模型；当前样例不含页码链接，术语表 provider 未做。
+
+## 16. 实施记录（2026-12-19）：EX4 术语表 provider 样例
+
+- 新增独立系统 `eikonal.glossary`（`code/eikon/eikonal.glossary.asd`，源码
+  `code/eikon/glossary/`）：采用“语义块/定义列表”候选模型，而不是行内项汇总。
+  - 页面操作符 `glossary`（包含条目 children）与 `glossary-entry`（`term` 参数 +
+    释义 children）；block kind `:glossary` / `:glossary-entry`，条目保存 `:term`
+    属性。
+  - provider 的 `typeset-block-prefix :around` 在条目第一段前加 term；页面形式
+    writer 输出 `(glossary (list (glossary-entry ...)))`，让 requires 包含
+    `eikonal.glossary`。
+  - LaTeX block exporter：`:glossary` 输出 `description` 环境，`:glossary-entry`
+    输出 `\item[term]` 与释义。
+- 验证：新增 `code/eikon/tests/check-eikon-glossary.lisp` **6/0**：页面操作符
+  构造语义块/条目、term 属性、版面 term 与释义、保存 provider 形式/requires、
+  重新载入保留 term、LaTeX description 与条目。另既有 theorem 7/0、thematic-index
+  6/0、make test 388/0、typesetting 6424/0、各 eikon 检查、export/latex tests
+  15/0、GUI 探针通过（既有 `check-eikon-mode` 96/1）。
+- 仍待作者确认：术语表采用语义块还是行内术语汇总、term/释义排序与首次出现链接、
+  跨 include 与 LaTeX 形态；当前样例不排序、不自动链接。
