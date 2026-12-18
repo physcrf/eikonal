@@ -291,6 +291,38 @@
            (and linked
                 (eikonal.eikon:eikon-anchor-entry
                  document (subseq link 1))
+                (eikonal.eikon:eikon-anchor-target-p link))))
+  (check "list-of-tables 条目带跨目标锚点链接"
+         (let* ((children (eikonal.document:node-children lot))
+                (linked (find-if (lambda (node)
+                                   (and (typep node
+                                               'eikonal.document:text-run)
+                                        (getf (eikonal.document:node-attributes
+                                               node)
+                                              :link)))
+                                 (coerce children 'list)))
+                (link (and linked
+                           (getf (eikonal.document:node-attributes linked)
+                                 :link))))
+           (and linked
+                (eikonal.eikon:eikon-anchor-entry
+                 document (subseq link 1))
+                (eikonal.eikon:eikon-anchor-target-p link))))
+  (check "label-index 条目带跨目标锚点链接"
+         (let* ((children (eikonal.document:node-children label-index))
+                (linked (find-if (lambda (node)
+                                   (and (typep node
+                                               'eikonal.document:text-run)
+                                        (getf (eikonal.document:node-attributes
+                                               node)
+                                              :link)))
+                                 (coerce children 'list)))
+                (link (and linked
+                           (getf (eikonal.document:node-attributes linked)
+                                 :link))))
+           (and linked
+                (eikonal.eikon:eikon-anchor-entry
+                 document (subseq link 1))
                 (eikonal.eikon:eikon-anchor-target-p link)))))
 
 ;;; ---------------------------------------------------------------------------

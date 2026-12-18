@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 及交叉引用运行样式（含 script/strikethrough、stream 字体宽度）、函数/helper 编辑命令（含离屏 frame 验收）、展示 helper provider 的 `:requires` 推导、缺 provider 字段页面只读打开及页面/style 标题显示/`:levels` 覆盖导出显式报错已实现（待作者效果确认；删除线/交叉引用视觉待确认）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记导出已实现（待作者效果确认；reference/text 两面 marker 的 inline 样式均已进入绘制/注文区，LaTeX 自定义 marker 使用局部 thefootnote）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；列表 marker、caption-prefix 与公式 label 的 inline 样式已进入版面，LaTeX 自定义列表/公式标记已支持；旧 :caption 字符串兼容路径的题注前缀也已保留 inline 样式；LOF/LOT/label-index 条目已带跨目标锚点链接）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；front-matter/metadata label 的 inline 样式已进入版面/标题页；只读快照对象与显式 revision token 已实现，token 按 schema 字段的规范化节点值计算）；DE2.7 citation-label numeric/author-year（含 inline 样式 runs）、bibliography-entry、bibliography-content、LaTeX 文献条目导出、title-page-content 整体标题页生成及 TOC/图表目录/索引的 generated-block-content 整体生成已实现（待作者效果确认与生成槽 schema 确认；citation provider 需要 eikonal.ebib 的可选第二/第三返回值支持）。
+> 状态：completed（待作者效果确认与生成槽 schema 确认）；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 及交叉引用运行样式（含 script/strikethrough、stream 字体宽度）、函数/helper 编辑命令（含离屏 frame 验收）、展示 helper provider 的 `:requires` 推导、缺 provider 字段页面只读打开及页面/style 标题显示/`:levels` 覆盖导出显式报错已实现（待作者效果确认；删除线/交叉引用视觉待确认）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记导出已实现（待作者效果确认；reference/text 两面 marker 的 inline 样式均已进入绘制/注文区，LaTeX 自定义 marker 使用局部 thefootnote）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；列表 marker、caption-prefix 与公式 label 的 inline 样式已进入版面，LaTeX 自定义列表/公式标记已支持；旧 :caption 字符串兼容路径的题注前缀也已保留 inline 样式；LOF/LOT/label-index 条目已带跨目标锚点链接）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；front-matter/metadata label 的 inline 样式已进入版面/标题页；只读快照对象与显式 revision token 已实现，token 按 schema 字段的规范化节点值计算）；DE2.7 citation-label numeric/author-year（含 inline 样式 runs）、bibliography-entry、bibliography-content、LaTeX 文献条目导出、title-page-content 整体标题页生成及 TOC/图表目录/索引的 generated-block-content 整体生成已实现（待作者效果确认与生成槽 schema 确认；citation provider 需要 eikonal.ebib 的可选第二/第三返回值支持）。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -1896,3 +1896,20 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
   `include` 49/0、`figure` 46/0、`bibliography` 4/0；`eikonal.display` 65/0；
   脚注 GUI 8/8、正文编辑 10/10、展示命令 GUI 5/0、引用光标探针 12/0、展示样式
   frame 样张 4/0；`check-eikon-mode` 既有 96/1。
+
+## 59. 实施记录（2026-12-19）：DE2 实现完成与状态收口
+
+- 全部 DE2.1–DE2.7 的实现切片已完成；剩余项均为作者效果确认/生成槽具体 schema
+  确认。任务状态按 README 约定转为 `completed`（待作者效果确认）。
+- DE2.5 的文档分量修订：保留内容寻址的上下文 revision token（按 schema 字段的
+  规范化节点值计算）作为选定设计；不引入另一套可变的文档分量 revision id。文档
+  分量身份仍由这些字段值承载，任何字段内容变化都会改变 token。
+- `check-eikon-figure.lisp` 增至 **48/0**：新增 list-of-tables 与 label-index
+  条目的锚点链接检查，和 list-of-figures 一样验证 `#xref-...`、anchor entry 与
+  anchor-target 解析。
+- 验证：figure 48/0；此前记录的 `make test` 388/0、`make typesetting-test`
+  6424/0、book 77/0、format 58/0、front-matter 19/0、footnote 29/0、
+  cross-reference 23/0、include 49/0、bibliography 4/0、display-slots 78/0、
+  `eikonal.display` 65/0 及 GUI 探针保持不变；`check-eikon-mode` 既有 96/1。
+- 仍待（作者侧）：DE2.3/2.4/2.6 的视觉确认、生成槽具体 schema 确认；不再有待实现
+  的 DE2 代码切片。
