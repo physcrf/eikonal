@@ -18,6 +18,41 @@
   (asdf:load-system "eikonal.math")
   (asdf:load-system "eikonal.export/latex"))
 
+;;; Test-only citation object and ebib-page contract stubs.
+(defclass probe-citation () ())
+(defmethod eikonal.document:document-object-kind ((object probe-citation))
+  (declare (ignore object))
+  :citation)
+
+(unless (find-package "EIKONAL.EBIB.PAGE")
+  (defpackage #:eikonal.ebib.page
+    (:use #:cl)
+    (:export #:citation-keys #:citation-entry-label)))
+(let ((package (find-package "EIKONAL.EBIB.PAGE")))
+  (let ((keys (find-symbol "CITATION-KEYS" package))
+        (label (find-symbol "CITATION-ENTRY-LABEL" package)))
+    (unless (fboundp keys)
+      (setf (symbol-function keys)
+            (lambda (object)
+              (declare (ignore object))
+              '("probe-key"))))
+    (unless (fboundp label)
+      (setf (symbol-function label)
+            (lambda (key &optional database)
+              (declare (ignore database))
+              (format nil "Label(~a)" key))))))
+
+(defun citation-document (&optional functions)
+  (let ((object (make-instance 'probe-citation)))
+    (values
+     (eikonal.eikon:make-eikon-document
+      :nodes (list (eikonal.document:make-inline-object object))
+      :fields (when functions
+                (list (cons "functions" functions)))
+      :style (eikonal.eikon:find-eikon-style "numeric")
+      :style-name "numeric")
+     object)))
+
 (defparameter *dir* (merge-pathnames "eikonal-display-slots-test/"
                                      (uiop:temporary-directory)))
 (when (uiop:directory-exists-p *dir*)
@@ -963,6 +998,39 @@
               (search "A: Ada" text)
               (search "2026" text)
               (not (search "A: 2026" text))))
+       nil)
+
+(check "citation-label 默认 numeric 槽"
+       (multiple-value-bind (document object) (citation-document)
+         (and (equal (eikonal.eikon:eikon-citation-display-body
+                      object document)
+                     "[1]")
+              (equal (eikonal.eikon:eikon-citation-label-value
+                      document object)
+                     "[1]")))
+       nil)
+
+(check "citation-label 槽页面覆盖 numeric 引用显示"
+       (multiple-value-bind (document object) (citation-document
+                                               '((:citation-label
+                                                  (lambda (ctx)
+                                                    (format "C~a"
+                                                            (first
+                                                             (getf ctx :numbers))))))) 
+         (equal (eikonal.eikon:eikon-citation-display-body
+                 object document)
+                "C1"))
+       nil)
+
+(check "citation-label 槽输出类型被校验"
+       (multiple-value-bind (document object) (citation-document
+                                               '((:citation-label
+                                                  (lambda (ctx) 42))))
+         (handler-case
+             (progn
+               (eikonal.eikon:eikon-citation-display-body object document)
+               nil)
+           (eikonal.display:display-type-error () t)))
        nil)
 
 (check "脚注 marker 默认槽（reference/text 两面）"

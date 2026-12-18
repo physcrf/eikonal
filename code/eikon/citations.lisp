@@ -52,14 +52,24 @@ bibliography block and cross-references.  Missing keys keep \`[key?]\`."
   (when (and document object (eikon-citation-numeric-p document))
     (let* ((index (eikon-cross-reference-index document))
            (keys (eikon-citation-keys-of-object object))
-           (parts
-             (loop for key in keys
-                   for number = (document-citation-number index key)
-                   collect (if number
-                               number
-                               (format nil "~a?" key)))))
-      (when parts
-        (format nil "[~{~a~^, ~}]" parts)))))
+           (default
+             (let ((parts
+                     (loop for key in keys
+                           for number = (document-citation-number index key)
+                           collect (if number
+                                       number
+                                       (format nil "~a?" key)))))
+               (when parts
+                 (format nil "[~{~a~^, ~}]" parts)))))
+      (if (fboundp 'eikon-citation-label-value)
+          (let* ((value (eikon-citation-label-value document object))
+                 (text (if (fboundp 'eikon-heading-label-string)
+                           (eikon-heading-label-string value)
+                           value)))
+            (if (and text (plusp (length text)))
+                text
+                default))
+          default))))
 
 (defun eikon-install-citation-provider ()
   "Install EIKON-CITATION-DISPLAY-BODY into ebib.page when that plugin is loaded."

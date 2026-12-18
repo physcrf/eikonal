@@ -387,6 +387,48 @@
      document slot field
      (eikon-metadata-label-context document field))))
 
+(defun %eikon-citation-numeric-body (keys index)
+  (let ((parts (loop for key in keys
+                     for number = (document-citation-number index key)
+                     collect (if number
+                                 number
+                                 (format nil "~a?" key)))))
+    (when parts
+      (format nil "[~{~a~^, ~}]" parts))))
+
+(defun eikon-citation-label-context (document object)
+  (let* ((index (eikon-cross-reference-index document))
+         (keys (or (eikon-citation-keys-of-object object) '()))
+         (numbers (loop for key in keys
+                        collect (document-citation-number index key)))
+         (database (and (typep document 'eikon-document)
+                        (eikon-document-bibliography-database document)))
+         (labels (loop for key in keys
+                       collect (eikon-citation-label key database)))
+         (missing (loop for key in keys
+                        for label in labels
+                        unless label collect key))
+         (style (ignore-errors (eikon-document-style document)))
+         (numeric (eikon-citation-numeric-p document)))
+    (list :keys keys
+          :numbers numbers
+          :labels labels
+          :missing missing
+          :style (or (eikon-document-style-name document)
+                     (and style (eikon-style-name style))
+                     "")
+          :default-label (if numeric
+                             (or (%eikon-citation-numeric-body keys index) "")
+                             ""))))
+
+(defun eikon-citation-label-value (document object)
+  (let ((slot (or (eikonal.display:find-display-slot :citation-label)
+                  (error 'eikonal.display:display-slot-error
+                         :message "未知展示槽：:citation-label"))))
+    (%eikon-cached-slot-value
+     document slot object
+     (eikon-citation-label-context document object))))
+
 (defun eikon-toc-entry-context (document node entry)
   (let* ((number (eikon-heading-number-for-node document node))
          (name (eikon-heading-name-for-node document node))
@@ -700,6 +742,27 @@
      :output-type :inline
      :input-revisions '(:list-item :style :function-config)
      :cache-dependencies '(:list-item :style :function-config)))
+  (unless (eikonal.display:find-display-slot :citation-label)
+    (eikonal.display:register-display-slot
+     :citation-label
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema
+     (list (eikonal.display:make-display-slot-field
+            :name :keys :type :list :revision :citation)
+           (eikonal.display:make-display-slot-field
+            :name :numbers :type :list :revision :citation)
+           (eikonal.display:make-display-slot-field
+            :name :labels :type :list :revision :citation)
+           (eikonal.display:make-display-slot-field
+            :name :missing :type :list :revision :citation)
+           (eikonal.display:make-display-slot-field
+            :name :style :type :string :revision :style)
+           (eikonal.display:make-display-slot-field
+            :name :default-label :type :string :revision :citation))
+     :output-type :inline
+     :input-revisions '(:citation :style :function-config)
+     :cache-dependencies '(:citation :style :function-config)))
   (unless (eikonal.display:find-display-slot :list-of-entry)
     (eikonal.display:register-display-slot
      :list-of-entry

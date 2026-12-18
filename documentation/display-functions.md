@@ -229,6 +229,15 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   `:text` 摘要从最终节点得到。页面可覆盖该槽，inline 节点保留样式。
 - 输出校验与 display slot 缓存沿用现有基础；LOF/LOT 当前仍不生成链接。
 
+## 7.9 DE2.7 citation-label 槽（numeric 首片）
+
+- `:citation-label`（inline）上下文 `:keys`、`:numbers`、`:labels`、`:missing`、
+  `:style`、`:default-label`；numeric style 默认 label 保持 `[1, 3]`/`[key?]`。
+- `eikon-citation-display-body` 在 numeric style 下先解析该槽并展平；空结果回退
+  原 numeric body；非 numeric style 仍返回 NIL，交给 ebib 的 author-year 路径。
+- 页面可覆盖；输出校验与 display slot 缓存沿用现有基础。作者年 citation-label
+  全量接入与 `:bibliography-entry` 仍待做。
+
 ## 8. 当前边界
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
@@ -243,6 +252,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   object-name/number/caption-prefix；带样式 inline 绘制与 LOF/LOT 新槽仍待做。
 - DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`；独立
   只读快照/revision token 与带样式 inline 标签绘制仍待做。
+- DE2.7 已落地 numeric `citation-label` 首片；author-year 接入、
+  `bibliography-entry`、生成块/标题页整体生成槽仍待做。
 - 公式 label 与 marker 的带样式 inline 绘制、LaTeX 自定义公式/列表/脚注标记支持
   仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
