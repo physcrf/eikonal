@@ -1,7 +1,7 @@
 # DE1 generic 文档元素集
 
 > 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。
-> 进度：DE1.1a 表头语义已实现（2026-12-19）；DE1.1b 题注统一/迁移与 DE1.2–DE1.4 未开工。
+> 进度：DE1.1a 表头语义与 DE1.1b 题注统一/迁移已实现（2026-12-19）；DE1.1 待作者效果确认；DE1.2–DE1.4 未开工。
 > 范围：只考虑 `generic` style。`book` / `thesis` / `numeric` 以后从这份元素集
 > 继承，不在这里定义章、节称呼或学术专属编号。
 > 本文是要素设计，不是当前能力清单；已有行为以源码与
@@ -189,7 +189,7 @@ LaTeX 导出都使用该语义，详见 §7。
 
 | 切片 | 优先级 | 状态 | 出口 | 依赖 |
 | :--- | :--- | :--- | :--- | :--- |
-| DE1.1 题注统一与表头语义 | P0 | 进行中（2026-12-19 表头语义完成；题注统一/迁移待做） | 图/表/代码共用可编辑 `:caption` 块；表有 `:header-rows`；旧属性/`figure-caption` 读出迁移；视图、TOC、引用、导出同源 | — |
+| DE1.1 题注统一与表头语义 | P0 | 已实现（待作者效果确认） | 图/表/代码共用可编辑 `:caption` 块；表有 `:header-rows`；旧属性/`figure-caption` 读出迁移；视图、TOC、引用、导出同源 | — |
 | DE1.2 文前补齐 | P0 | 未开工 | `:subtitle` 字段、`:keywords` 内容块、标题页与标题带显示；不把词写成导言字符串 | — |
 | DE1.3 脚注 | P1 | 未开工 | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
 | DE1.4 扩展元素 | P2 | 未开工 | 主题索引 / 术语表 / 定理环境按扩展 provider 单独立项，不并入 generic | DE1.1–DE1.3；DE2.1 的槽与构造器基础 |
@@ -206,10 +206,10 @@ LaTeX 导出都使用该语义，详见 §7。
 分栏/分页做成文档块、把摘要或关键词写成导言字符串、在文档里保存自动编号。
 
 
-## 7. 实施记录（2026-12-19）：DE1.1a 表头语义
+## 7. 实施记录（2026-12-19）：DE1.1 表头语义与题注统一
 
-DE1.1 先拆出可独立验证的表头语义 DE1.1a；题注统一/迁移记为 DE1.1b，尚未开工。
-DE1.1 的完整出口仍以 §6 为准，下面只记录已落地的表头部分。
+DE1.1 先拆出可独立验证的表头语义 DE1.1a；题注统一/迁移记为 DE1.1b。两部分现已
+实现，DE1.1 待作者效果确认；DE1.2–DE1.4 尚未开工。DE1.1 的出口以 §6 为准。
 
 ### 实现
 
@@ -252,12 +252,44 @@ DE1.1 的完整出口仍以 §6 为准，下面只记录已落地的表头部分
   - `check-eikon-book.lisp`：74/0；
   - `check-eikon-format.lisp`：58/0。
 
-### 仍待（DE1.1 完整出口）
+### DE1.1b 题注统一（2026-12-19）
 
-- DE1.1b 题注统一：图/表/代码共用可编辑 `:caption` 子块（图当前是
-  `:figure-caption` 块）；旧表/代码 `:caption` 字符串属性和图的旧表示在读出时
-  迁移；写回只写规范块形式。
-- 题注进入视图、TOC、交叉引用和 LaTeX/PDF 导出的同源检查；题注块/前缀与 DE2.4
-  的共享协议冻结。
-- 表头语义的离屏 GUI frame 证据（本轮只覆盖纯层/导出与文档操作）；DE1.1 整体的
-  GUI 验收和作者效果确认。
+- 统一表示：题注块规范 kind 为 `:CAPTION`；旧 `:FIGURE-CAPTION` 块、旧
+  `(figure ... :caption)` 的 figure-object、表/代码旧 `:caption` 字符串属性都在
+  读入时迁移成 `:CAPTION` 子块并去掉旧属性。图/表/代码 owner 保留 `:label`，
+  题注块没有 label/编号/属性；规范孩子顺序为图题注末尾、表/代码题注开头（当前
+  题注位置约定）。
+- 保存：图块不再折回旧 `(figure … :caption "…")`；写盘前在临时副本上迁移旧
+  figure/caption 表示（包括程序化构造、未经页面读入的内存表示），因此只写规范
+  块形式；页面形式往返一致。requires 从规范元素推导（例如纯图块页面不再因旧
+  figure operator 需要 `eikonal.eikon`）。
+- 排版：题注块是普通可编辑 block child。figure 和 code block 走通用块布局，
+  table block 显式把题注块排在网格上方；表格行/单元格路径改用真实孩子下标，题注
+  占位不会让路径错一格；题注前缀由所属块的编号/样式生成，图/表/代码共用。
+  当前显示位置：图在下方、表在网格上方、代码在代码卡片内（语言条下方）；尚无独立
+  style 位置属性。
+- 索引/引用/TOC：`cross-reference-node-caption` 与表/代码编号识别题注子块；
+  list-of-figures/tables、label-index、xref、figure-resolved-caption 使用同一题注。
+  表/代码只有带题注块时才占编号；图仍始终占图号。
+- 导出：LaTeX figure/table 共用题注块 helper；表题注带表号；代码 verbatim 排除
+  题注块，题注仍写为 `%%` 注释（沿用既有代码导出方式）。代码视图显示完整题注；
+  LaTeX 导出端目前不生成可见的代码 caption 环境。
+- 富内容/编辑：题注块可含行内公式；`document-replace` 修改题注文字后索引题注
+  更新，`document-undo` 恢复；表/代码题注文本路径可寻址。
+- 验证：
+  - `check-eikon-figure.lisp` 45/0：旧表示迁移、规范写回、编号/引用、富内容、
+    编辑/撤销、程序化旧块保存规范化；
+  - `check-eikon-book.lisp` 77/0：表/代码题注导出，代码 verbatim 不含题注；
+  - `check-eikon-format.lisp` 58/0、`check-eikon-cross-reference.lisp` 23/0；
+  - `make test` 388/0（API surface 32/0）；`make typesetting-test` 6424/0；
+  - `dev/probes/check-eikon-captions-gui.lisp` 6/6，离屏 frame 截图
+    `.scratch/de1-captions-gui.ppm`（PNG 另存 `.scratch/de1-captions-gui.png`）：
+    图题注、表题注 + 两行表头（表头灰色带）、代码题注（Lisp 语言条下的代码卡片）
+    都正常绘制，无缺字。
+
+### 仍待
+
+- DE1.1 作者效果确认：当前题注位置（图下、表上、代码卡内）与代码题注的 LaTeX
+  注释导出方式需确认；若要求 style 可配置题注位置或 PDF 中可见的代码 caption
+  环境，再补相应设计/实现。
+- DE1.2–DE1.4 未开工。

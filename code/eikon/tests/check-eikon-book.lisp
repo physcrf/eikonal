@@ -643,6 +643,30 @@
     (check "表格导出缺省 :header-rows=1 仍写表头横线"
            (and default (= 1 (count-substring "\\hline" default))))))
 
+;;; DE1.1b：表/代码题注共用的 :CAPTION 块进入导出；代码 verbatim 不含题注。
+(let* ((page-path (write-file
+                   (merge-pathnames "caption-blocks.eikon" *dir*)
+                   (page-text
+                    '(:style :generic)
+                    "(block :table (list (block :caption (list \"Cap\")) (block :table-row (list (block :table-cell (list \"A\"))))) :attributes (list :label \"tab/cap\"))"
+                    "(block :code (list (block :caption (list \"CodeCap\")) \"line1\") :attributes (list :label \"code/cap\"))")))
+       (document (eikonal.eikon:eikon-document-load page-path))
+       (dir (merge-pathnames "caption-blocks/" *dir*))
+       (paths (eikonal.eikon:eikon-export-latex document dir :basename "caption-blocks"))
+       (text (and paths (read-file (first paths)))))
+  (check "表题注从 :CAPTION 块导出并带表号"
+         (and text (search "\\caption*{表 1  Cap}" text))
+         (and text (format nil "~s" (subseq text 0 (min 400 (length text))))))
+  (check "代码题注从 :CAPTION 块导出（注释）"
+         (and text (search "%% CodeCap" text)))
+  (check "代码 verbatim 不含题注块文字"
+         (let* ((start (and text (search "\\begin{verbatim}" text)))
+                (end (and start (search "\\end{verbatim}" text :start2 start))))
+           (and start end (< start end)
+                (let ((body (subseq text start end)))
+                  (and (search "line1" body)
+                       (not (search "CodeCap" body))))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 4. 命令登记
 ;;; ---------------------------------------------------------------------------

@@ -311,12 +311,6 @@ STACK 是加载栈（绝对路径字符串），同一路径已在栈里 → `:c
            (api:make-block-page
             kind '()
             :attributes (%strip-include-runtime-attributes attributes)))
-          ((eq kind :figure)
-           (or (figure-block-page-object kind element)
-               (api:make-block-page
-                kind
-                (%eikon-save-elements children)
-                :attributes attributes)))
           (t
            (api:make-block-page
             kind
@@ -331,8 +325,8 @@ STACK 是加载栈（绝对路径字符串），同一路径已在栈里 → `:c
 (defun eikon-save-elements (elements)
   "写盘前的页面元素：include/生成块只留声明，children 不落盘，运行时属性剥掉。
 
-嵌套块也递归：图块里的题注是纯文字时折回 figure-object，保留旧页面的
-`(figure … :caption "…")` 写法；有行内对象/样式时留着块形式。"
+图的题注现在也写规范块形式（`:CAPTION` 子块），不再折回旧 `(figure … :caption
+"…")`；旧页面读入时由 EIKON-FIGURE-OBJECTS-AS-BLOCKS 迁移。"
   (%eikon-save-elements elements))
 
 ;;; ---------------------------------------------------------------------------

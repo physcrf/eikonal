@@ -30,6 +30,9 @@
     (write-string text out))
   path)
 
+(defun read-file (path)
+  (uiop:read-file-string path :external-format :utf-8))
+
 (defun page-text (style &rest forms)
   (with-output-to-string (out)
     (format out "(preamble :version 1 :requires (\"eikonal.math\" \"eikonal.eikon\") :style :~(~a~))~%"
@@ -305,5 +308,230 @@
                 "FIG. 1.  Spacetime network")
          (format nil "~s" (eikonal.eikon:figure-resolved-caption
                            figure :document document))))
+
+;;; ---------------------------------------------------------------------------
+;;; 4. 题注统一（DE1.1b）：旧表示迁移、规范写回、富内容
+;;; ---------------------------------------------------------------------------
+
+(defun caption-blocks (document)
+  (loop for i below (eikonal.document:document-node-count document)
+        for node = (eikonal.document:document-node-at document i)
+        when (and (typep node 'eikonal.document:block)
+                  (member (eikonal.document:node-block-kind node)
+                          '(:figure :table :code) :test #'eq))
+          append (loop for child in (eikonal.document:node-children node)
+                       when (and (typep child 'eikonal.document:block)
+                                 (eq (eikonal.document:node-block-kind child)
+                                     :caption))
+                         collect child)))
+
+(defparameter *canonical-path*
+  (merge-pathnames "figures-canonical.eikon" *dir*))
+
+(let* ((document (eikonal.eikon:eikon-document-load *path*))
+       (saved-text
+         (progn
+           (eikonal.eikon:eikon-document-save document *canonical-path*)
+           (read-file *canonical-path*)))
+       (reloaded (eikonal.eikon:eikon-document-load *canonical-path*))
+       (index (eikonal.eikon:eikon-cross-reference-index reloaded))
+       (figure-entry
+         (eikonal.eikon:cross-reference-entry-by-label index "fig/bands"))
+       (table-entry
+         (eikonal.eikon:cross-reference-entry-by-label index "tab/p"))
+       (code-entry
+         (eikonal.eikon:cross-reference-entry-by-label index "code/e")))
+  (check "规范保存写 :CAPTION 块，不写旧 :figure-caption"
+         (and (search "(block :caption" saved-text)
+              (not (search ":figure-caption" saved-text))
+              (not (search "(figure " saved-text))))
+  (check "规范保存不写 :caption 字符串属性"
+         (not (search ":caption \"" saved-text)))
+  (check "规范保存保留 old owner labels"
+         (and (equal (eikonal.eikon:cross-reference-entry-number table-entry)
+                     "表 1")
+              (equal (eikonal.eikon:cross-reference-entry-number code-entry)
+                     "代码 1")))
+  (check "表/代码条目题注只取题注块文字"
+         (and (equal (eikonal.eikon:cross-reference-entry-caption table-entry)
+                     "Parameters")
+              (equal (eikonal.eikon:cross-reference-entry-caption code-entry)
+                     "Example"))
+         (format nil "table=~s code=~s"
+                 (eikonal.eikon:cross-reference-entry-caption table-entry)
+                 (eikonal.eikon:cross-reference-entry-caption code-entry)))
+  (check "读回后题注块都是规范 :CAPTION"
+         (let ((captions (caption-blocks reloaded)))
+           (and (= 3 (length captions))
+                (every (lambda (caption)
+                         (null (eikonal.document:node-attributes caption)))
+                       captions))))
+  (check "读回后表/代码题注在开头、图题注在末尾"
+         (let ((blocks
+                 (loop for i below (eikonal.document:document-node-count reloaded)
+                       for node = (eikonal.document:document-node-at reloaded i)
+                       when (and (typep node 'eikonal.document:block)
+                                 (member (eikonal.document:node-block-kind node)
+                                         '(:figure :table :code) :test #'eq))
+                         collect node)))
+           (every
+            (lambda (block)
+              (let* ((kind (eikonal.document:node-block-kind block))
+                     (children (eikonal.document:node-children block))
+                     (caption (eikonal.document::block-caption-node block))
+                     (index (position caption children :test #'eq)))
+                (cond
+                  ((eq kind :figure) (= index (1- (length children))))
+                  (t (zerop index)))))
+            blocks)))
+  (check "表/代码题注文字也可寻址"
+         (let ((positions '()))
+           (loop for i below (eikonal.document:document-node-count reloaded)
+                 for node = (eikonal.document:document-node-at reloaded i)
+                 when (and (typep node 'eikonal.document:block)
+                           (member (eikonal.document:node-block-kind node)
+                                   '(:table :code) :test #'eq))
+                   do (let* ((children (eikonal.document:node-children node))
+                             (caption (eikonal.document::block-caption-node node))
+                             (caption-index (position caption children :test #'eq))
+                             (text (find-if
+                                    (lambda (child)
+                                      (eq (eikonal.document:node-kind child)
+                                          :text))
+                                    (eikonal.document:node-children caption))))
+                        (when (and caption-index text)
+                          (push (eikonal.document:make-document-position-path
+                                 (vector i caption-index 0) 0)
+                                positions))))
+           (and positions
+                (every (lambda (position)
+                         (eikonal.document:document-position-valid-p
+                          reloaded position))
+                       positions))))
+  (check "图题注编号读回仍由父块派生"
+         (equal (eikonal.eikon:figure-resolved-caption
+                 (eikonal.eikon:cross-reference-entry-object figure-entry)
+                 :document reloaded)
+                "图 1  Bands"))
+  (check "规范保存后页面形式往返一致"
+         (equal (eikonal.eikon:eikon-document-form document)
+                (eikonal.eikon:eikon-document-form reloaded))))
+
+;;; 题注块可以包含行内公式等富内容（page 形式直接构造）。
+(defparameter *rich-path*
+  (write-file
+   (merge-pathnames "figures-rich-caption.eikon" *dir*)
+   (page-text
+    "generic"
+    (heading "Rich" 1)
+    (format nil
+            "(block :table (list (block :caption (list \"Cap \" (eikonal.math:math (eikonal.math:seq #\\x #\\= 1)))) (block :table-row (list (block :table-cell (list \"H\"))))) :attributes (list :label \"tab/rich\"))"))))
+
+(let* ((document (eikonal.eikon:eikon-document-load *rich-path*))
+       (block (eikonal.document:document-node-at document 1))
+       (caption (eikonal.document::block-caption-node block))
+       (inline (find-if (lambda (child)
+                          (eq (eikonal.document:node-kind child) :inline-object))
+                        (eikonal.document:node-children caption)))
+       (entry (eikonal.eikon:cross-reference-entry-by-label
+               (eikonal.eikon:eikon-cross-reference-index document)
+               "tab/rich")))
+  (check "表题注块可带行内公式"
+         (and (typep caption 'eikonal.document:block)
+              (eq (eikonal.document:node-block-kind caption) :caption)
+              inline
+              (typep (eikonal.document:node-object inline)
+                     'eikonal.math:formula)))
+  (check "富题注 owner 标签仍在表块"
+         (and entry
+              (equal (eikonal.document:node-attributes block)
+                     '(:label "tab/rich"))))
+  (check "富题注索引文字含作者文本"
+         (and entry
+              (search "Cap"
+                      (or (eikonal.eikon:cross-reference-entry-caption entry)
+                          ""))))
+  (let* ((saved (merge-pathnames "figures-rich-caption-canonical.eikon" *dir*))
+         (text (progn
+                 (eikonal.eikon:eikon-document-save document saved)
+                 (read-file saved)))
+         (reloaded (eikonal.eikon:eikon-document-load saved))
+         (reloaded-block (eikonal.document:document-node-at reloaded 1))
+         (reloaded-caption
+           (eikonal.document::block-caption-node reloaded-block))
+         (reloaded-inline
+           (find-if (lambda (child)
+                      (eq (eikonal.document:node-kind child) :inline-object))
+                    (eikonal.document:node-children reloaded-caption))))
+    (check "富题注规范保存保留公式"
+           (and (search "(block :caption" text)
+                (search "(math " text)
+                (not (search ":caption \"" text))))
+    (check "富题注读回仍有行内公式"
+           (and reloaded-inline
+                (typep (eikonal.document:node-object reloaded-inline)
+                       'eikonal.math:formula)))))
+
+;;; 题注是普通块内容：编辑/撤销走文档事务，索引题注随之更新。
+(let* ((document (eikonal.eikon:eikon-document-load *rich-path*))
+       (start (eikonal.document:make-document-position-path #(1 0 0) 0))
+       (end (eikonal.document:make-document-position-path
+             #(1 0 0) (length "Cap "))))
+  (check "题注文字位置有效"
+         (and (eikonal.document:document-position-valid-p document start)
+              (eikonal.document:document-position-valid-p document end)))
+  (eikonal.document:document-replace
+   document
+   (eikonal.document:make-document-range start end)
+   (list (eikonal.document:make-text-run "New ")))
+  (let* ((block (eikonal.document:document-node-at document 1))
+         (entry (eikonal.eikon:cross-reference-entry-by-label
+                 (eikonal.eikon:eikon-cross-reference-index document)
+                 "tab/rich")))
+    (check "题注编辑后索引题注更新"
+           (and entry
+                (search "New "
+                        (or (eikonal.eikon:cross-reference-entry-caption entry)
+                            ""))
+                (equal (eikonal.eikon:cross-reference-entry-number entry)
+                       "表 1")))
+    (check "题注编辑没有改变 owner 标签"
+           (equal (eikonal.document:node-attributes block)
+                  '(:label "tab/rich"))))
+  (check "题注编辑可撤销"
+         (and (eikonal.document:document-undo document)
+              (let ((block (eikonal.document:document-node-at document 1)))
+                (search "Cap "
+                        (or (eikonal.document::block-caption-text block) ""))))))
+
+;;; 程序化构造的旧内存表示：保存时也在写端规范化。
+(let* ((cell (eikonal.document:make-block
+              :table-cell
+              (list (eikonal.document:make-text-run "A"))))
+       (row (eikonal.document:make-block :table-row (list cell)))
+       (table (eikonal.document:make-block
+               :table (list row)
+               :attributes '(:caption "ProgCap" :label "tab/prog")))
+       (document (eikonal.eikon:make-eikon-document
+                  :nodes (list table)
+                  :style (eikonal.eikon:find-eikon-style "generic")
+                  :style-name "generic"))
+       (path (merge-pathnames "programmatic-legacy-caption.eikon" *dir*))
+       (text (progn
+               (eikonal.eikon:eikon-document-save document path)
+               (read-file path)))
+       (loaded (eikonal.eikon:eikon-document-load path))
+       (loaded-table (eikonal.document:document-node-at loaded 0)))
+  (check "程序化旧 :caption 属性保存时规范成 :CAPTION 块"
+         (and (search "(block :caption" text)
+              (not (search ":caption \"" text))))
+  (check "程序化旧题注读回后 owner/块都规范"
+         (let ((caption (eikonal.document::block-caption-node loaded-table)))
+           (and caption
+                (eq (eikonal.document:node-block-kind caption) :caption)
+                (equal (eikonal.document:node-attributes loaded-table)
+                       '(:label "tab/prog"))
+                (equal (eikonal.document::block-caption-text loaded-table)
+                       "ProgCap")))))
 
 (report-audit :label "figure/题注检查")

@@ -42,6 +42,21 @@
        (if (getf attributes :header) 1 0))
       (t 1))))
 
+(defun caption-block-p (node)
+  "NODE 是不是可编辑题注块（规范 :CAPTION；兼容旧 :FIGURE-CAPTION）。"
+  (and (typep node 'block)
+       (member (node-block-kind node) '(:caption :figure-caption) :test #'eq)))
+
+(defun block-caption-node (block)
+  "BLOCK 的子题注块（:CAPTION / 旧 :FIGURE-CAPTION），没有给 NIL。"
+  (and (typep block 'block)
+       (find-if #'caption-block-p (node-children block))))
+
+(defun block-caption-text (block)
+  "BLOCK 的题注文字（不含生成前缀），没有题注块给 NIL。"
+  (let ((caption (block-caption-node block)))
+    (and caption (node-rendered-text caption))))
+
 (defun table-row-cells (row)
   "ROW 的 :TABLE-CELL 子块（保持顺序）。"
   (remove-if-not #'table-cell-block-p (node-children row)))

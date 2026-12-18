@@ -221,6 +221,30 @@
                        (table-row-boxes table))
                '(t t nil)))))
 
+(test table-caption-child-paths-use-real-child-indices
+  "题注块放在表格孩子开头时，题注/行/单元格路径都使用真实孩子下标。"
+  (let* ((caption (eikonal.document:make-block
+                   :caption
+                   (list (eikonal.document:make-text-run "Cap"))))
+         (cell (eikonal.document:make-block
+                :table-cell
+                (list (eikonal.document:make-text-run "H"))))
+         (row (eikonal.document:make-block :table-row (list cell)))
+         (table (eikonal.document:make-block
+                 :table (list caption row)
+                 :attributes '(:header-rows 0)))
+         (layout (table-layout table 200))
+         (box (table-box layout))
+         (caption-box (find-table-block-box box :caption))
+         (row-box (find-table-block-box box :table-row))
+         (cell-box (find-table-block-box box :table-cell)))
+    (is (not (null caption-box)))
+    (is (not (null row-box)))
+    (is (not (null cell-box)))
+    (is (equalp #(0 0) (block-box-path caption-box)))
+    (is (equalp #(0 1) (block-box-path row-box)))
+    (is (equalp #(0 1 0) (block-box-path cell-box)))))
+
 (test table-grid-centered-under-wide-caption
   "题注比网格宽时，网格在表块内水平居中。"
   (let* ((cell (eikonal.document:make-block

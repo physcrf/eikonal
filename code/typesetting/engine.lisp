@@ -212,7 +212,9 @@ automatically.")
                  (doc:node-children row)))
 
 (defvar *table-row-index* 0
-  "排版表格单元格时的行下标（动态绑定，只给路径用）。")
+  "排版表格单元格时的逻辑行下标（表头/列宽用，不直接当路径下标）。")
+(defvar *table-row-child-index* 0
+  "排版表格单元格时该行在表块 :CHILDREN 里的真实下标（路径用）。")
 (defvar *table-column-index* 0
   "排版表格单元格时的列下标（动态绑定，只给路径用）。")
 (defvar *table-header-rows* 1
@@ -233,7 +235,7 @@ automatically.")
   (let* ((metrics (typeset-context-metrics context))
          (*typeset-table-header-p* (< *table-row-index* *table-header-rows*))
          (base-path (child-path (child-path *typeset-path*
-                                            *table-row-index*)
+                                            *table-row-child-index*)
                                 *table-column-index*))
          (lines (typeset-paragraph
                  (doc:node-children cell)
@@ -248,14 +250,21 @@ automatically.")
                  :position-document nil)))
     (reduce #'max lines :key #'line-box-width :initial-value 0.0)))
 
-(defun %table-columns (rows context)
-  "每列的内容宽：所有行里该列最宽单元格的自然宽（含公式等行内对象）。"
+(defun %table-columns (rows context &optional row-child-indices)
+  "每列的内容宽：所有行里该列最宽单元格的自然宽（含公式等行内对象）。
+
+ROW-CHILD-INDICES 是每行在表块孩子里的真实下标；不给时按行序。"
   (let ((widths (make-array 0 :adjustable t :fill-pointer 0)))
     (loop for row in rows
           for row-index from 0
+          for row-child-index = (if row-child-indices
+                                    (aref row-child-indices row-index)
+                                    row-index)
           do (loop for cell in (%row-cells row)
                    for column from 0
                    for width = (let ((*table-row-index* row-index)
+                                     (*table-row-child-index*
+                                       row-child-index)
                                      (*table-column-index* column))
                                  (%cell-natural-width cell context))
                    do (if (< column (length widths))
@@ -275,7 +284,7 @@ automatically.")
          (*typeset-table-header-p* (< *table-row-index* *table-header-rows*))
          (inner (max 1.0 (- width (* 2 +table-cell-padding-x+))))
          (base-path (child-path (child-path *typeset-path*
-                                            *table-row-index*)
+                                            *table-row-child-index*)
                                 *table-column-index*))
          (lines (or (typeset-paragraph
                      (doc:node-children cell)
@@ -347,13 +356,15 @@ automatically.")
              nil))))))
 
 (defun %block-caption-lines (node context)
-  "The caption lines for NODE, or NIL.  Shared by normal blocks and tables.
+  "The legacy string-caption lines for NODE, or NIL.  Shared by normal blocks and tables.
 
-题注是生成的文本（`:caption` 属性），按可用宽折行。以前整段题注放进一个
-text-box：长题注排成一行、宽达几千像素，既不折行也被版面右侧裁掉，还把
+题注现在是可编辑的 `:CAPTION` 子块；这一个是旧的 `:caption` 字符串属性的兼容
+渲染路径，只在块没有 `:CAPTION` 子块时使用。长题注按可用宽折行；以前整段题注
+放进一个 text-box：长题注排成一行、宽达几千像素，既不折行也被版面右侧裁掉，还把
 整个 table block 撑到页面外（用户 2026-12-17 的报告）。每个盒的 NODE-INDEX
 仍是 -1，表示它不落在任何文档位置上。"
-  (let ((caption (typeset-block-caption node context)))
+  (let ((caption (and (null (eikonal.document::block-caption-node node))
+                      (typeset-block-caption node context))))
     (when caption
       (let* ((metrics (typeset-context-metrics context))
              (text (doc:make-text-run caption))
@@ -374,10 +385,18 @@ text-box：长题注排成一行、宽达几千像素，既不折行也被版面
 
 每个盒带 `PATH`（`#(表 行 单元格 …)`），命中/光标可以按路径回到 document。"
   (let* ((rows (%table-rows node))
+         (children (coerce (doc:node-children node) 'list))
+         (row-child-indices
+           (coerce (loop for row in rows
+                         collect (or (position row children :test #'eq) 0))
+                   'vector))
+         (caption-node (eikonal.document::block-caption-node node))
+         (caption-index (and caption-node
+                             (position caption-node children :test #'eq)))
          (table-aligns (getf (doc:node-attributes node) :aligns))
          (header-rows (eikonal.document::table-header-rows node))
          (*table-header-rows* header-rows)
-         (columns (%table-columns rows context))
+         (columns (%table-columns rows context row-child-indices))
          (column-count (length columns))
          ;; 列**盒**宽 = 内容宽 + 两侧内边距；`COLUMNS` 仍报内容宽（调用方按内容量）。
          (natural-widths (map '(vector real)
@@ -413,6 +432,7 @@ text-box：长题注排成一行、宽达几千像素，既不折行也被版面
              (setf total-width x))
     (loop for row in rows
           for row-index from 0
+          for row-child-index = (aref row-child-indices row-index)
           do (let* ((cells (%row-cells row))
                     (cell-boxes '())
                     (cell-height 0.0))
@@ -422,6 +442,7 @@ text-box：长题注排成一行、宽达几千像素，既不折行也被版面
                                      (aref column-box-widths column)
                                      0.0)
                      for lines = (let ((*table-row-index* row-index)
+                                       (*table-row-child-index* row-child-index)
                                        (*table-column-index* column))
                                    (%cell-line-boxes
                                     cell context width
@@ -449,7 +470,7 @@ text-box：长题注排成一行、宽达几千像素，既不折行也被版面
                                          :y 0.0
                                          :block-kind :table-cell
                                          :path (child-path (child-path *typeset-path*
-                                                                       row-index)
+                                                                       row-child-index)
                                                            column))))
                           (push cell-box cell-boxes)
                           (setf cell-height (max cell-height height))))
@@ -466,11 +487,20 @@ text-box：长题注排成一行、宽达几千像素，既不折行也被版面
                                :y y
                                :block-kind :table-row
                                :table-header-p (< row-index header-rows)
-                               :path (child-path *typeset-path* row-index))))
+                               :path (child-path *typeset-path* row-child-index))))
                  (push row-box row-boxes)
                  (incf y cell-height))))
     (let* ((rows (nreverse row-boxes))
-           (caption-lines (%block-caption-lines node context))
+           (caption-box
+             (when caption-node
+               (let ((*typeset-path* (child-path *typeset-path* caption-index))
+                     (*typeset-parent-block* node))
+                 (%block-child-paragraph caption-node context caption-index))))
+           (caption-lines
+             (if caption-box
+                 (list caption-box)
+                 (unless caption-node
+                   (%block-caption-lines node context))))
            (caption-height
              (reduce #'+ caption-lines :key #'line-box-height
                         :initial-value 0.0))

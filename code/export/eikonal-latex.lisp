@@ -426,6 +426,14 @@ to the target's anchor."
                (eq (eikonal.document:node-block-kind node) kind)))
         (coerce (eikonal.document:document-nodes document) 'list)))
 
+(defun eikon-latex-code-content (node)
+  "Code block body without its editable :CAPTION child."
+  (apply #'concatenate 'string
+         (loop for child in (eikonal.document:node-children node)
+               unless (and (typep child 'eikonal.document:block)
+                           (eikonal.document::caption-block-p child))
+                 collect (eikonal.document:node-rendered-text child))))
+
 (defun eikon-latex-blocks (nodes book-p &key (skip-first-heading nil))
   "渲染节点列表；SKIP-FIRST-HEADING 用于外置章（章标题已写 \\chapter）。"
   (with-output-to-string (out)
@@ -480,7 +488,7 @@ to the target's anchor."
           ((typep object 'figure-object) (return (figure-image object)))
           ((typep object 'eikonal.image:image-object) (return object)))))))
 
-(defun eikon-latex-figure-caption (entry caption-block)
+(defun eikon-latex-caption-block (entry caption-block)
   "Generated caption label + the caption block's inline LaTeX content."
   (let* ((style (and *eikon-export-document*
                      (ignore-errors
@@ -538,7 +546,7 @@ level-1 heading and may return true to suppress it (external chapter title)."
          (when (and entry (cross-reference-entry-caption entry))
            (format out "%% ~a~%" (cross-reference-entry-caption entry)))
          (format out "\\begin{verbatim}~%~a~%\\end{verbatim}~%~%"
-                 (eikonal.document:node-rendered-text node))))
+                 (eikon-latex-code-content node))))
       (:list-item
        (format out "\\begin{itemize}\\item ~a\\end{itemize}~%"
                (eikon-latex-blocks
@@ -546,7 +554,7 @@ level-1 heading and may return true to suppress it (external chapter title)."
       (:figure
        (let* ((entry (eikon-export-entry-for-node node))
               (image (eikon-latex-figure-image node))
-              (caption (eikon-latex-figure-caption
+              (caption (eikon-latex-caption-block
                         entry (figure-block-caption-node node)))
               (label (eikon-export-target-label entry)))
          (if image
@@ -640,10 +648,10 @@ between columns, :all also boxes the table."
                              (member :between-rows kinds)))
          (entry (eikon-export-entry-for-node node)))
     (format out "\\begin{table}[htbp]~%\\centering~%")
-    (let ((caption (getf (eikonal.document:node-attributes node) :caption)))
+    (let ((caption (eikon-latex-caption-block
+                    entry (eikonal.document::block-caption-node node))))
       (when caption
-        (format out "\\caption*{~a}~%"
-                (eikon-latex-caption-text entry caption))))
+        (format out "\\caption*{~a}~%" caption)))
     (when (eikon-export-target-label entry)
       (format out "\\label{~a}~%" (eikon-export-target-label entry)))
     (format out "\\begin{tabular}{~a}~%" spec)

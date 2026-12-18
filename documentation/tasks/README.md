@@ -10,7 +10,7 @@
 
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
-| [DE1 generic 文档元素集](DE1-document-elements.md) | in-progress | 2026-12-19 DE1.1a 表头语义（:header-rows、旧 :header 兼容、文档表格操作、排版样式/CLIM/SVG、LaTeX 导出）已实现；document 507/0、typesetting 6418/0、eikon book 74/0、eikon format 58/0、make test 388/0；DE1.1b 题注统一/迁移与 DE1.2–DE1.4 未开工，表头 GUI 证据待做 |
+| [DE1 generic 文档元素集](DE1-document-elements.md) | in-progress | 2026-12-19 DE1.1 已实现（待作者效果确认）：表头语义 `:header-rows` + 题注统一（`:caption` 块、旧 `:figure-caption`/字符串属性迁移、规范写回、索引/TOC/引用/导出同源）；typesetting 6424/0、make test 388/0、eikon figure 45/0、book 77/0、format 58/0、cross-ref 23/0、离屏 GUI 6/6；DE1.2–DE1.4 未开工 |
 | [DE2 导言纯函数、展示槽与文档构造](DE2-preamble-display-functions.md) | design | 各展示面用可注册纯函数槽，preamble 覆盖并支持文档局部 helper；受限 lambda 提供基本操作、format 与纯文档构造器；结构上下文用带修订的只读快照；切片 DE2.1–DE2.7，首批 DE2.1–DE2.3 |
 | [DD1 绘图 DSL 数据源、映射与刷新](DD1-drawing-dsl-data-sources.md) | design | 绘图 DSL 显式声明数据源；模板/数据分离，内容哈希进缓存；数据经表达式/for-each 展开成普通形状；仅文件变化时重读并刷新图；切片 DD1.1–DD1.3 |
 | [SE1 自修改与自扩展](SE1-self-modification-extension.md) | design | 聚焦自修改：live image 能力目录、扩展事务、可信验证、重启、可信边界/最小信任根与按能力隔离规划 |

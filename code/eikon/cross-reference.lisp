@@ -448,23 +448,23 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
                     (if (eq kind :table) "表" "代码"))
                 caption)))))
 
-(defun %figure-caption-label (entry document)
-  "图条目的题注前缀（FIG. 1. / 图 1 / …）。"
-  (and entry
-       (cross-reference-caption-label
-        entry (and document (ignore-errors (eikon-document-style document))))))
-
 (defmethod eikonal.typesetting:typeset-block-prefix
     ((node eikonal.document:block) context)
-  "图片题注块的生成前缀：题注块自己只存文字，前缀由父 figure block 的图号派生。"
+  "题注块的生成前缀：题注块只存内容，前缀由所属块的编号/样式派生。
+
+图/表/代码的 `:CAPTION` 子块共用这一条；前缀格式由 style 的 :CROSS-REFERENCES
+和文档顺序决定，不写进题注块。"
   (let ((parent eikonal.typesetting:*typeset-parent-block*))
-    (when (and (figure-caption-block-p node)
-               (figure-block-p parent)
-               (eq (figure-block-caption-node parent) node))
+    (when (and (eikonal.document::caption-block-p node)
+               parent
+               (eq (eikonal.document::block-caption-node parent) node))
       (let* ((document (eikonal.typesetting:typeset-context-document context))
              (index (and document (eikon-cross-reference-index document)))
              (entry (and index (cross-reference-entry-by-node index parent)))
-             (label (%figure-caption-label entry document)))
+             (style (and document
+                         (ignore-errors (eikon-document-style document))))
+             (label (and entry
+                         (cross-reference-caption-label entry style))))
         (when label
           (if (plusp (length (eikonal.document:node-rendered-text node)))
               (concatenate 'string label "  ")

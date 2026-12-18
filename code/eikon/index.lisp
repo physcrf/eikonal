@@ -74,7 +74,8 @@ label.  Labels are serialization handles, not runtime truth."
       ;; 图块的孩子里还有图片和题注块；题注条目只能取题注，不能把图片的 alt/渲染文字
       ;; 也拼进 list-of-figures。
       (figure-block-caption-text node)
-      (or (getf (eikonal.document:node-attributes node) :caption)
+      (or (eikonal.document::block-caption-text node)
+          (getf (eikonal.document:node-attributes node) :caption)
           (ignore-errors (eikonal.document:node-rendered-text node)))))
 
 (defun %cross-reference-style-token (style)
@@ -184,7 +185,8 @@ the block has a :CAPTION (XR1 §3.3) and the style declares :CROSS-REFERENCES."
   (case kind
     (:section (gethash node (eikonal.typesetting:document-numbering-headings numbering)))
     ((:table :code)
-     (when (getf (eikonal.document:node-attributes node) :caption)
+     (when (or (eikonal.document::block-caption-node node)
+               (getf (eikonal.document:node-attributes node) :caption))
        (cross-reference-next-number kind)))
     (:figure
      ;; 图和旧 figure-object 一样始终占一个图号；没有题注的图也要有号。

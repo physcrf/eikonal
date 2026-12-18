@@ -270,12 +270,27 @@ PF1 定义名读时 intern 在页面命名空间，写端原用 `~(~a~)'，会�
                    (write-char char stream))
           (write-char #\| stream)))))
 
+(defun eikon-page-elements-for-save (document)
+  "写盘用的页面元素：先把内存里的旧 figure/caption 表示在临时副本上迁移。
+
+这样即使文档是程序化构造的、还没经过页面读入迁移，保存时也只写规范
+figure block / `:CAPTION` 块；annotations 按同一顶层下标带过去。"
+  (let* ((nodes (eikonal.document:document-nodes document))
+         (migrated (eikon-figure-objects-as-blocks nodes)))
+    (if (eq migrated nodes)
+        (base:document-page-elements document)
+        (base:document-page-elements
+         (eikonal.document:make-simple-document
+          :nodes migrated
+          :annotations (eikonal.document:document-annotations document))))))
+
 (defun write-eikon-document-to-stream (document stream)
   "把 DOCUMENT 写成一个 v1 `.eikon` 页面：`(preamble …)` + `(document …)`。
 
 PF1.4 起写端产新格式：requires 从元素推导，正文在页面命名空间里打印（登记过的
 操作符写短名）；旧 `;;;` 头不再写出。style/title 写进导言。"
-  (let* ((elements (eikon-save-elements (base:document-page-elements document)))
+  (let* ((elements (eikon-save-elements
+                    (eikon-page-elements-for-save document)))
          (definitions (eikon-document-definitions document))
          (commands (%document-page-commands document))
          (requires (%writer-requires elements definitions commands))

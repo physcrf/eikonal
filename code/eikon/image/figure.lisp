@@ -64,46 +64,6 @@ IMG1：figure 不再只认路径/字节，PDF/SVG/DSL 的 image-object 都能进
                           (figure-label object)
                           (figure-caption object)))
 
-(defun %figure-block-page-caption (caption-block)
-  "把题注块页面元素的纯文字孩子拼成字符串；有样式/行内对象就返回 NIL。"
-  (let ((pieces '()))
-    (dolist (child (getf (rest caption-block) :children))
-      (cond
-        ((stringp child) (push child pieces))
-        ((eq child :line) (push (string #\Newline) pieces))
-        (t (return-from %figure-block-page-caption nil))))
-    (apply #'concatenate 'string (nreverse pieces))))
-
-(defun %figure-block-page-label-only-p (attributes)
-  "图片块的属性只有 :LABEL（或没有）；别的属性不能折回旧 figure-object。"
-  (loop for (key value) on attributes by #'cddr
-        always (and (eq key :label)
-                    (or (null value) (stringp value)))))
-
-(defmethod figure-block-page-object ((kind (eql :figure)) element)
-  "纯文字题注的 figure block 页面元素 → 旧式 figure-object；不适合就给 NIL。
-
-写端借此保留旧页面的 `(figure … :caption "…")` 写法。题注里有样式、行内对象、
-换行以外的块等不能塞进字符串的内容时，返回 NIL，写端继续写块形式。"
-  (when (and (eikonal.page:block-page-element-p element)
-             (eq (getf (rest element) :kind) :figure))
-    (let ((children (getf (rest element) :children))
-          (attributes (getf (rest element) :attributes)))
-      (when (and (= (length children) 2)
-                 (%figure-block-page-label-only-p attributes))
-        (let ((image (first children))
-              (caption-block (second children))
-              (label (getf attributes :label)))
-          (when (and (typep image 'eikonal.image:image-object)
-                     (eikonal.page:block-page-element-p caption-block)
-                     (eq (getf (rest caption-block) :kind) :figure-caption)
-                     (null (getf (rest caption-block) :attributes)))
-            (let ((caption (%figure-block-page-caption caption-block)))
-              (when caption
-                (make-instance 'figure-object
-                               :image image
-                               :caption caption
-                               :label (cross-reference-normalize-label label))))))))))
 
 (defmethod print-object ((object figure-object) stream)
   (print-unreadable-object (object stream :type t)
