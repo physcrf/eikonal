@@ -1041,6 +1041,43 @@
                        (eq t (getf (second script) :strikethrough)))))))
        nil)
 
+(check "带样式交叉引用与脚注标记在 CLIM stream 上绘制"
+       (let* ((path (write-file
+                     (merge-pathnames "display-inline-objects-draw.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              (heading "Target" 1 :label "target")
+                              "(block :paragraph (list \"See \" (xref \"target\") \" and \" (footnote (document \"note\")) \".\"))")
+                      :functions
+                      '((:reference-label
+                         (lambda (ctx)
+                           (list (make-text-run "R" :attributes '(:bold t))
+                                 (make-text-run "1"))))
+                        (:footnote-marker
+                         (lambda (ctx)
+                           (if (eql (getf ctx :mode) :reference)
+                               (list (make-text-run "M" :attributes '(:bold t)))
+                               (list (make-text-run "[M]" :attributes '(:bold t))))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (reference (first (cross-references-of document)))
+              (footnote (first (footnotes-of document))))
+         (and reference footnote
+              (eikonal.clim.raster-image:with-output-to-rgba-pattern
+                  (stream :width 400 :height 200)
+                (let* ((metrics (eikonal.editor.base:make-clim-metrics stream)))
+                  (eikonal.typesetting:typeset-document
+                   document metrics :width 400)
+                  (eikonal.clim:with-drawing-options
+                      (stream :text-style
+                              (eikonal.clim:make-text-style :fix :roman 10))
+                    (eikonal.editor.api:draw-inline-object
+                     reference stream 10 50 10)
+                    (eikonal.editor.api:draw-inline-object
+                     footnote stream 40 50 10))
+                  t))))
+       nil)
+
 (check "交叉引用 reference-label 槽输出类型被校验"
        (let* ((path (write-file
                      (merge-pathnames "display-reference-bad.eikon" *dir*)

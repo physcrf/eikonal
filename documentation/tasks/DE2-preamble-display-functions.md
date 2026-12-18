@@ -1836,3 +1836,22 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 ### 仍待（DE2.5）
 
 - 文档分量独立 revision id 的进一步设计；作者效果确认。
+
+## 56. 实施记录（2026-12-19）：DE2.3/DE2.6 补记——带样式 inline 对象 CLIM 绘制测试
+
+### 实现
+
+- 新增测试：页面同时覆盖 `:reference-label` 与 `:footnote-marker`，在
+  CLIM raster stream 上排版后直接调用 `draw-inline-object`，覆盖带样式
+  cross-reference 与脚注 reference marker 的真实绘制路径（此前单测只检查
+  cached runs）。测试在 stream 上显式设置文字样式，避免裸 raster stream 的
+  medium style 不是文本样式。
+- 不改变产品代码。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **78/0**：带粗体样式 runs 的 crossref 与
+  footnote marker 在 CLIM stream 上绘制不报错。
+- 全量代码回归沿用上一条记录：`make test` 388/0、`make typesetting-test`
+  6424/0、eikon 各检查通过、`eikonal.display` 65/0；既有
+  `check-eikon-mode` 96/1 不变。
