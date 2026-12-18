@@ -1168,6 +1168,30 @@
               (eql 1 (getf (eikonal.document:node-attributes title) :heading-level))))
        nil)
 
+(check "title-page-content 槽覆盖整体标题页"
+       (let* ((path (write-file
+                     (merge-pathnames "display-title-page-content.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :fields '(:title "Book Title" :author "Ada")
+                      :forms (list "(block :title-page '() :attributes '())")
+                      :functions
+                      '((:title-page-content
+                         (lambda (ctx)
+                           (list (make-text-run "CUSTOM ")
+                                 (make-text-run (getf ctx :title))
+                                 (make-line-break)
+                                 (make-text-run "by ")
+                                 (make-text-run (getf ctx :author)))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (title-page (block-of-kind document :title-page))
+              (text (and title-page
+                         (eikonal.document:node-plain-text title-page))))
+         (and title-page
+              (search "CUSTOM Book Title" text)
+              (search "by Ada" text)))
+       nil)
+
 (check "bibliography-entry 默认槽生成块内容"
        (let* ((document (bibliography-document))
               (bibliography (block-of-kind document :bibliography)))

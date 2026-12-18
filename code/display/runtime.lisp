@@ -1410,6 +1410,11 @@ satisfy at least one registered constructor's TEST."
                             (if (string= (%name-string value) "super")
                                 :super :sub))
                       pairs))
+               ((string= name "heading-level")
+                (unless (and (integerp value) (plusp value))
+                  (%error 'display-type-error
+                          (format nil "heading-level 需要正整数：~s" value)))
+                (push (list :heading-level value) pairs))
                (t
                 (%error 'display-type-error
                         (format nil "不支持的文字属性：~s" key)))))

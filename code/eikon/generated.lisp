@@ -243,20 +243,24 @@ HEADING-LEVEL (1/2) is added to title/subtitle line runs, matching the old
                                        (eikonal.document:node-text node)))))
                         (%eikon-inline-label-nodes label)))
            (content-node
-             (api:make-text-run
-              (format nil "~a" content)
-              :attributes (when heading-level
-                            (list :heading-level heading-level))))
+             (api:make-text-run (format nil "~a" content)))
            (nodes (append label-nodes (list content-node))))
       (when heading-level
         (setf nodes
               (mapcar (lambda (node)
                         (if (typep node 'eikonal.document:text-run)
-                            (api:make-text-run
-                             (eikonal.document:node-text node)
-                             :attributes
-                             (list* :heading-level heading-level
-                                    (eikonal.document:node-attributes node)))
+                            (let ((attributes
+                                    (loop for (key value)
+                                            on (eikonal.document:node-attributes
+                                                node)
+                                            by #'cddr
+                                          unless (eq key :heading-level)
+                                            append (list key value))))
+                              (api:make-text-run
+                               (eikonal.document:node-text node)
+                               :attributes
+                               (list* :heading-level heading-level
+                                      attributes)))
                             node))
                       nodes)))
       (list :nodes nodes))))
@@ -342,6 +346,42 @@ title → subtitle → author → date → edition 顺序派生；每行返回 `
         (when (plusp (length subtitle))
           subtitle)))))
 
+(defun eikon-title-page-content-context (document)
+  (labels ((string-field (field)
+             (let ((value (eikon-document-field document field)))
+               (if value (format nil "~a" value) "")))
+           (label-field (field)
+             (or (%eikon-metadata-label-value document field) "")))
+    (list :title (string-field "eikonal-title")
+          :subtitle (string-field "eikonal-subtitle")
+          :author (string-field "eikonal-author")
+          :date (string-field "eikonal-date")
+          :edition (string-field "eikonal-edition")
+          :title-label (label-field :title)
+          :subtitle-label (label-field :subtitle)
+          :author-label (label-field :author)
+          :date-label (label-field :date)
+          :edition-label (label-field :edition)
+          :style (or (eikon-document-style-name document)
+                     (let ((style (eikon-document-style document)))
+                       (and style (eikon-style-name style)))
+                     "")
+          :default-nodes
+          (%generated-lines->children (eikon-title-page-lines document)))))
+
+(defun eikon-title-page-content-value (document block)
+  "Resolve :title-page-content for BLOCK; fall back to generated lines if no source."
+  (let* ((slot (or (eikonal.display:find-display-slot :title-page-content)
+                   (error 'eikonal.display:display-slot-error
+                          :message "未知展示槽：:title-page-content")))
+         (style (eikon-document-style document)))
+    (if (or (%eikon-display-function-source document :title-page-content)
+            (%eikon-style-slot-source style :title-page-content))
+        (%eikon-cached-slot-value
+         document slot block
+         (eikon-title-page-content-context document))
+        (%generated-lines->children (eikon-title-page-lines document)))))
+
 (defun eikon-generated-block-children (document block)
   "按当前 style 算 BLOCK 的 children；不是生成块给 NIL。"
   (let ((style (eikon-document-style document)))
@@ -351,7 +391,7 @@ title → subtitle → author → date → edition 顺序派生；每行返回 `
        (%generated-lines->children
         (if style (eikon-toc-lines document style) '())))
       (:title-page
-       (%generated-lines->children (eikon-title-page-lines document)))
+       (eikon-title-page-content-value document block))
       ((:list-of-figures :list-of-tables :label-index)
        (%generated-lines->children
         (eikon-generated-list-lines document

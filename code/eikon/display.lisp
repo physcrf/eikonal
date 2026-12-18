@@ -888,6 +888,39 @@
      :output-type :inline
      :input-revisions '(:metadata :style :function-config)
      :cache-dependencies '(:metadata :style :function-config)))
+  (unless (eikonal.display:find-display-slot :title-page-content)
+    (eikonal.display:register-display-slot
+     :title-page-content
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema
+     (list (eikonal.display:make-display-slot-field
+            :name :title :type :string :revision :metadata)
+           (eikonal.display:make-display-slot-field
+            :name :subtitle :type :string :revision :metadata)
+           (eikonal.display:make-display-slot-field
+            :name :author :type :string :revision :metadata)
+           (eikonal.display:make-display-slot-field
+            :name :date :type :string :revision :metadata)
+           (eikonal.display:make-display-slot-field
+            :name :edition :type :string :revision :metadata)
+           (eikonal.display:make-display-slot-field
+            :name :title-label :type :inline :revision :metadata)
+           (eikonal.display:make-display-slot-field
+            :name :subtitle-label :type :inline :revision :metadata)
+           (eikonal.display:make-display-slot-field
+            :name :author-label :type :inline :revision :metadata)
+           (eikonal.display:make-display-slot-field
+            :name :date-label :type :inline :revision :metadata)
+           (eikonal.display:make-display-slot-field
+            :name :edition-label :type :inline :revision :metadata)
+           (eikonal.display:make-display-slot-field
+            :name :style :type :string :revision :style)
+           (eikonal.display:make-display-slot-field
+            :name :default-nodes :type :inline :revision :metadata))
+     :output-type :inline
+     :input-revisions '(:metadata :style :function-config)
+     :cache-dependencies '(:metadata :style :function-config)))
   (dolist (spec '((:object-name :string)
                   (:object-number :string)
                   (:caption-prefix :inline)))

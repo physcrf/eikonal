@@ -265,26 +265,38 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - LaTeX 文献导出在有效条目偏离默认时渲染该槽的展示块；默认/无覆盖保持原
   `ibitem` 标题输出。author-year citation-label、生成块/标题页整体生成槽仍待做。
 
+## 7.11 DE2.7 title-page-content 槽（整体标题页生成）
+
+- `:title-page-content`（`:inline`）上下文 `:title`、`:subtitle`、`:author`、
+  `:date`、`:edition`、对应的 `:title-label`/`:subtitle-label`/`:author-label`/
+  `:date-label`/`:edition-label`（inline）、`:style`、`:default-nodes`；generic
+  默认返回 `:default-nodes`。
+- 页面或 style 覆盖时以 title-page 块为缓存节点解析；没有来源时回退旧生成行。
+  输出节点可通过文字属性 `:heading-level`（正整数）表达标题/副标题行。
+- TOC/图表目录/索引等其余生成块的整体生成槽仍未定义。
+
 ## 8. 当前边界
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
   `input-revisions` 列表独立成 revision token，也未接 TOC/引用的只读快照缓存。
 - `:heading-label` 返回带样式 text-run 时，布局和 TOC 已保留样式；交叉引用已通过
-  运行缓存保留 bold/italic/code 绘制，脚本/删除线等属性仍待做。
+  运行缓存保留 bold/italic/code/script/strikethrough 绘制，视觉仍待作者确认。
 - 页面函数/helper 中引用已登记系统 helper/构造器时，写端已按其 owner 推导
   provider 并加入 `:requires`；导言字段含缺失 provider 占位符时页面只读打开并
   诊断，加载时跳过生成块求值。页面操作符直接调用的推导仍待做；函数/helper 编辑
-  命令的真实 frame 交互验收待做。
-- 页面标题显示覆盖的 LaTeX 导出已改为显式报错；style 级标题显示与交叉引用
-  inline 样式仍待做。
+  命令的离屏 editor frame 验收已做，真实键位/体验待作者确认。
+- 页面与 style 的标题显示覆盖的 LaTeX 导出已显式报错；交叉引用 inline 样式已
+  进入版面，`:levels` 文字与 LaTeX 自动编号的对齐仍待作者确认。
 - 脚注/列表 marker 的带样式 inline 绘制与 LaTeX 自定义 marker 支持待做（当前
   自定义 marker 导出显式报错）。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
   object-name/number/caption-prefix；带样式 inline 绘制与 LOF/LOT 新槽仍待做。
-- DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`；独立
-  只读快照/revision token 与带样式 inline 标签绘制仍待做。
-- DE2.7 已落地 numeric `citation-label`、`bibliography-entry` 与 LaTeX 文献条目
-  导出；author-year 接入与生成块/标题页整体生成槽仍待做。
+- DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`，
+  front-matter/metadata label 的 inline 样式已进入版面/标题页；独立只读快照/
+  revision token 仍待做。
+- DE2.7 已落地 numeric `citation-label`、`bibliography-entry`、LaTeX 文献条目
+  导出与 `title-page-content` 整体标题页生成；author-year 接入与其余生成块整体
+  生成槽仍待做。
 - 公式 label 与 marker 的带样式 inline 绘制、LaTeX 自定义公式/列表/脚注标记支持
   仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
