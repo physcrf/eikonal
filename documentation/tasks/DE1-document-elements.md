@@ -1,7 +1,7 @@
 # DE1 generic 文档元素集
 
 > 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。
-> 进度：DE1.1a 表头语义与 DE1.1b 题注统一/迁移已实现（2026-12-19）；DE1.1 待作者效果确认；DE1.2–DE1.4 未开工。
+> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现（2026-12-19）；待作者效果确认；DE1.3–DE1.4 未开工。
 > 范围：只考虑 `generic` style。`book` / `thesis` / `numeric` 以后从这份元素集
 > 继承，不在这里定义章、节称呼或学术专属编号。
 > 本文是要素设计，不是当前能力清单；已有行为以源码与
@@ -190,7 +190,7 @@ LaTeX 导出都使用该语义，详见 §7。
 | 切片 | 优先级 | 状态 | 出口 | 依赖 |
 | :--- | :--- | :--- | :--- | :--- |
 | DE1.1 题注统一与表头语义 | P0 | 已实现（待作者效果确认） | 图/表/代码共用可编辑 `:caption` 块；表有 `:header-rows`；旧属性/`figure-caption` 读出迁移；视图、TOC、引用、导出同源 | — |
-| DE1.2 文前补齐 | P0 | 未开工 | `:subtitle` 字段、`:keywords` 内容块、标题页与标题带显示；不把词写成导言字符串 | — |
+| DE1.2 文前补齐 | P0 | 已实现（待作者效果确认） | `:subtitle` 字段、`:keywords` 内容块、标题页与标题带显示；不把词写成导言字符串 | — |
 | DE1.3 脚注 | P1 | 未开工 | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
 | DE1.4 扩展元素 | P2 | 未开工 | 主题索引 / 术语表 / 定理环境按扩展 provider 单独立项，不并入 generic | DE1.1–DE1.3；DE2.1 的槽与构造器基础 |
 
@@ -287,9 +287,56 @@ DE1.1 先拆出可独立验证的表头语义 DE1.1a；题注统一/迁移记为
     图题注、表题注 + 两行表头（表头灰色带）、代码题注（Lisp 语言条下的代码卡片）
     都正常绘制，无缺字。
 
-### 仍待
+### 仍待（DE1.1）
 
-- DE1.1 作者效果确认：当前题注位置（图下、表上、代码卡内）与代码题注的 LaTeX
-  注释导出方式需确认；若要求 style 可配置题注位置或 PDF 中可见的代码 caption
+- 作者效果确认：当前题注位置（图下、表上、代码卡内）与代码题注的 LaTeX 注释
+  导出方式需确认；若要求 style 可配置题注位置或 PDF 中可见的代码 caption
   环境，再补相应设计/实现。
-- DE1.2–DE1.4 未开工。
+
+
+## 8. 实施记录（2026-12-19）：DE1.2 文前补齐
+
+### 实现
+
+- 副标题字段：核心登记 `eikonal-subtitle`（页面 preamble `:subtitle`），book style 的
+  `:title-page :fields` 也加入 `:subtitle`。标题页生成器固定按
+  title → subtitle → author → date → edition 派生，缺字段不编造；标题/副标题生成
+  文本分别带 `:heading-level 1/2` 并去掉 `title:`/`subtitle:` 标记；标题页块仍只保存
+  声明，字段仍以页头为唯一来源。
+- 标题带投影：文档协议新增 `document-display-subtitle`，eikonal 文档从
+  `eikonal-subtitle` 派生；标题带在 `document-display-title` 可见时把副标题按版心宽
+  折行追加到标题行后（标题带缓存键包含副标题）。当前标题带副标题与标题共用同一
+  heading 样式；标题页副标题用 heading-level 2。
+- 关键词内容块：`:keywords` 是普通作者内容块，与 `:abstract` 同级；作者文本不包含
+  生成前缀。`typeset-block-prefix` 对 `:keywords` 生成 `关键词  ` 前缀，导出和视图
+  共用 `eikon-front-matter-label` 的默认标签（当前值是 DE2.5
+  metadata-label/front-matter-label 展示槽落地前的占位）。
+- 构造/编辑：新增 `eikon-insert-keywords` 用户命令并从 eikonal 包导出；关键词块
+  走普通块事务，可编辑/撤销，提供文本可寻址路径。
+- 导出：LaTeX 导出把 `:keywords` 写成带同一标签的段首粗体前缀和作者内容；
+  副标题目前只在标题页/标题带视图显示，LaTeX `\title` 尚未写入副标题，需要作者
+  确认是否要改导出标题块。
+- 保存：subtitle 页头字段、关键词块和生成块声明往返；标题页生成 children、关键词
+  前缀都不落盘。
+
+### 验证
+
+- 新增 `code/eikon/tests/check-eikon-front-matter.lisp`：字段登记、副标题读入、
+  标题页字段顺序/标题层级、关键词块与前缀、保存/读回、标题带投影、关键词编辑
+  撤销、LaTeX 关键词导出；**19/0**。
+- 既有回归：`check-eikon-book.lisp` 77/0、`check-eikon-format.lisp` 58/0、
+  `check-eikon-figure.lisp` 45/0；`make test` 388/0（API surface 32/0）；
+  `make typesetting-test` 6424/0。
+- 标题带既有探针：`check-title-band.lisp` 13/0、
+  `check-title-caption-wrap.lisp` 8/0。
+- 新增离屏 GUI 探针 `dev/probes/check-de1-front-matter-gui.lisp` **5/5**：标题带
+  显示 title + subtitle 两行，关键词块显示作者内容，截图无缺字；截图：
+  `.scratch/de1-front-matter-gui.ppm`（PNG 另存
+  `.scratch/de1-front-matter-gui.png`）。
+
+### 仍待（DE1.2）
+
+- 作者效果确认：标题带副标题是否要独立字号/样式、关键词默认标签是否用中文
+  “关键词”（DE2.5 展示槽落地前）、LaTeX `\title` 是否要带副标题、标题页
+  `:title-page :fields` 是否要真正驱动生成字段。当前按上面的固定行为实现。
+- DE1.3–DE1.4 未开工。

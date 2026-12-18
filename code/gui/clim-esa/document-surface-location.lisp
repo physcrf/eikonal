@@ -149,19 +149,23 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
 (defun document-surface-title-band (pane)
   "PANE 顶部只读文档标题带的 (values TITLE STYLE ASCENT DESCENT HEIGHT LINES STEP)。
 
-  标题来自文档协议的 `DOCUMENT-DISPLAY-TITLE`（eikonal 文档读页头 `:title`）；它是
-  投影层派生量，不产生文档节点、不参与编辑。LINES 是按版心宽折好的 ((行 . 宽) ...)，
-  HEIGHT = 各行加上标题字形的 ascent+descent 再加半个 `BODY-PADDING` 作为与正文的
-  间距。缓存键含文档、标题、字体样式键、折行宽和这个间距 token，所以换主题/换字体/
-  改标题/窗格变宽都会重新量。"
+  标题来自文档协议的 `DOCUMENT-DISPLAY-TITLE`（eikonal 文档读页头 `:title`），
+  副标题来自 `DOCUMENT-DISPLAY-SUBTITLE`（`DOCUMENT-DISPLAY-TITLE` 为 NIL 时标题带
+  整条不画）；它们都是投影层派生量，不产生文档节点、不参与编辑。LINES 是按版心宽
+  折好的 ((行 . 宽) ...)，标题行在前、副标题行在后；HEIGHT = 各行加上标题字形的
+  ascent+descent 再加半个 `BODY-PADDING` 作为与正文的间距。缓存键含文档、标题、
+  副标题、字体样式键、折行宽和这个间距 token，所以换主题/换字体/改标题/改副标题/
+  窗格变宽都会重新量。"
   (let* ((session (and pane (document-surface-session pane)))
          (document (and session (base:session-document session))))
     (when document
       (let ((title (with-noted-errors ()
-                     (eikonal.document:document-display-title document))))
+                     (eikonal.document:document-display-title document)))
+            (subtitle (with-noted-errors ()
+                        (eikonal.document:document-display-subtitle document))))
         (when (and (stringp title) (plusp (length title)))
           (let* ((wrap (with-noted-errors () (document-surface-wrap-width pane)))
-                 (key (list document title
+                 (key (list document title subtitle
                             (with-noted-errors ()
                               (document-surface-style-key pane session))
                             (ui-body-padding) wrap)))
@@ -184,7 +188,11 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
                     (let ((fallback (max 1.0 (* 2 (ui-body-padding)))))
                       (setf ascent (round (* 0.75 fallback))
                             descent (round (* 0.25 fallback)))))
-                  (let* ((lines (document-surface-title-lines pane style title wrap))
+                  (let* ((lines (append
+                                 (document-surface-title-lines
+                                  pane style title wrap)
+                                 (document-surface-title-lines
+                                  pane style subtitle wrap)))
                          (line-count (max 1 (length lines)))
                          (step (max 1 (round (* 1.2 (+ ascent descent)))))
                          (gap (max 0 (round (* 0.5 (ui-body-padding)))))

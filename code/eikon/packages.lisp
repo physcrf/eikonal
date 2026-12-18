@@ -211,6 +211,7 @@
    #:eikon-insert-list
    #:eikon-insert-quote
    #:eikon-insert-abstract
+   #:eikon-insert-keywords
    #:eikon-insert-code
    #:eikon-insert-table
    #:eikon-toggle-read-only))

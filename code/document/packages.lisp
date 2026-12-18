@@ -110,6 +110,7 @@
    #:document-serialize
    #:document-pathname
    #:document-display-title
+   #:document-display-subtitle
    #:document-node-at
    #:document-nodes
    #:document-character-count

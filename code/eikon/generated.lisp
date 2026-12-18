@@ -27,11 +27,24 @@
                              (string= "title:" text :end2 6))
                         (api:make-text-run
                          (subseq text 6) :attributes '(:heading-level 1)))
+                       ((and (>= (length text) 9)
+                             (string= "subtitle:" text :end2 9))
+                        (api:make-text-run
+                         (subseq text 9) :attributes '(:heading-level 2)))
                        (t (api:make-text-run text)))
                      children))
              (when (< index (1- (length lines)))
                (push (api:make-line-break) children)))
     (nreverse children)))
+
+(defun eikon-front-matter-label (kind)
+  "Default label for generic front-matter block KIND.
+
+DE2.5 的 metadata-label / front-matter-label 展示槽落地后，这里应改为读取 style
+展示槽；当前只提供核心 generic 的默认前缀，供视图和导出共用。"
+  (case kind
+    (:keywords "关键词")
+    (t nil)))
 
 (defun %style-label-string-format (label)
   "Copy LABEL with its ~d/~D directives rewritten as ~a.
@@ -165,10 +178,19 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
 (defun eikon-title-page-lines (document)
   "标题页：只读页头字段；缺的字段不编造。
 
-标题页块只是声明，不再保存一份独立的 title/author 等元数据。"
+标题页块只是声明，不再保存一份独立的 title/author 等元数据。核心固定按
+title → subtitle → author → date → edition 顺序派生；标题/副标题带标记，交给
+`%GENERATED-LINES->CHILDREN` 去掉标记并套用标题层级，其余字段直接成行。"
   (remove nil
           (list (let ((title (eikon-document-field document "eikonal-title")))
-                  (and title (format nil "title:~a" title)))
+                  (and (stringp title)
+                       (plusp (length title))
+                       (format nil "title:~a" title)))
+                (let ((subtitle (eikon-document-field document
+                                                       "eikonal-subtitle")))
+                  (and (stringp subtitle)
+                       (plusp (length subtitle))
+                       (format nil "subtitle:~a" subtitle)))
                 (eikon-document-field document "eikonal-author")
                 (eikon-document-field document "eikonal-date")
                 (eikon-document-field document "eikonal-edition"))))
@@ -205,6 +227,18 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
         (when (and (plusp (length title))
                    (not (%eikon-title-band-suppressed-p document title)))
           title)))))
+
+(defmethod eikonal.document:document-display-subtitle ((document eikon-document))
+  "The preamble `:subtitle` as a read-only subtitle, or NIL.
+
+  The title band only draws a band when DOCUMENT-DISPLAY-TITLE is non-NIL; this
+  value accompanies the title projection.  The generated :title-page block uses
+  the same field through EIKON-TITLE-PAGE-LINES."
+  (let ((subtitle (eikon-document-field document "eikonal-subtitle")))
+    (when (stringp subtitle)
+      (let ((subtitle (string-trim '(#\Space #\Tab #\Newline) subtitle)))
+        (when (plusp (length subtitle))
+          subtitle)))))
 
 (defun eikon-generated-block-children (document block)
   "按当前 style 算 BLOCK 的 children；不是生成块给 NIL。"

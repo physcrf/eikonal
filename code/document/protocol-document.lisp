@@ -33,6 +33,16 @@ the read half without being a DOCUMENT."))
     (declare (ignore document))
     nil))
 
+(defgeneric document-display-subtitle (document)
+  (:documentation
+   "A read-only subtitle shown with the document display title, or NIL.
+
+   Like DOCUMENT-DISPLAY-TITLE this is a projection hint; it creates no nodes and
+   is not part of the document's content tree.")
+  (:method ((document t))
+    (declare (ignore document))
+    nil))
+
 (defgeneric document-parse (source mode)
   (:documentation "Parse SOURCE according to MODE, answering a document.")
   (:method ((source string) (mode t))

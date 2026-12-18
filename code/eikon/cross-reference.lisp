@@ -455,20 +455,26 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
 图/表/代码的 `:CAPTION` 子块共用这一条；前缀格式由 style 的 :CROSS-REFERENCES
 和文档顺序决定，不写进题注块。"
   (let ((parent eikonal.typesetting:*typeset-parent-block*))
-    (when (and (eikonal.document::caption-block-p node)
-               parent
-               (eq (eikonal.document::block-caption-node parent) node))
-      (let* ((document (eikonal.typesetting:typeset-context-document context))
-             (index (and document (eikon-cross-reference-index document)))
-             (entry (and index (cross-reference-entry-by-node index parent)))
-             (style (and document
-                         (ignore-errors (eikon-document-style document))))
-             (label (and entry
-                         (cross-reference-caption-label entry style))))
-        (when label
-          (if (plusp (length (eikonal.document:node-rendered-text node)))
-              (concatenate 'string label "  ")
-              label))))))
+    (cond
+      ((and (eikonal.document::caption-block-p node)
+            parent
+            (eq (eikonal.document::block-caption-node parent) node))
+       (let* ((document (eikonal.typesetting:typeset-context-document context))
+              (index (and document (eikon-cross-reference-index document)))
+              (entry (and index (cross-reference-entry-by-node index parent)))
+              (style (and document
+                          (ignore-errors (eikon-document-style document))))
+              (label (and entry
+                          (cross-reference-caption-label entry style))))
+         (when label
+           (if (plusp (length (eikonal.document:node-rendered-text node)))
+               (concatenate 'string label "  ")
+               label))))
+      ((eq (eikonal.document:node-block-kind node) :keywords)
+       (let ((label (eikon-front-matter-label :keywords)))
+         (when (and label
+                    (plusp (length (eikonal.document:node-rendered-text node))))
+           (concatenate 'string label "  ")))))))
 
 (defmethod eikonal.typesetting:typeset-block-paragraph-style
     ((node eikonal.document:block) paragraph context)

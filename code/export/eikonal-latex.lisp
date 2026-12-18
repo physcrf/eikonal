@@ -531,6 +531,12 @@ level-1 heading and may return true to suppress it (external chapter title)."
                          (eikon-latex-level-command level book-p)
                          (eikon-latex-escape (eikonal.document:node-rendered-text node))
                          label))))))
+      (:keywords
+       (let ((label (eikonal.eikon::eikon-front-matter-label :keywords)))
+         (format out "\\noindent~@[\\textbf{~a}~]~a~%~%"
+                 label
+                 (eikon-latex-inline-nodes
+                  (coerce (eikonal.document:node-children node) 'list)))))
       (:paragraph
        (write-string
         (eikon-latex-blocks (coerce (eikonal.document:node-children node) 'list)

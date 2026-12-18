@@ -24,7 +24,7 @@
                    (:equation :format "式 (~d)" :scope :document))
     :citation '(:style :author-year :sort :alphabetical)
     :toc '(:depth 2)
-    :title-page '(:fields (:title :author :date :edition))
+    :title-page '(:fields (:title :subtitle :author :date :edition))
     :includes '(:levels (1) :relative-to :document)
     :exports '((:latex :class "book" :include t)
                (:html :tag "book"))

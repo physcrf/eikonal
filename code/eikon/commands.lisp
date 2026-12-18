@@ -850,6 +850,18 @@ HX1.4：hyperlink 与 cross-reference 走同一个 OPEN-LINK follow 协议，
     (error (condition)
       (mini:display-message "没有插入摘要：~a" condition))))
 
+(api:define-user-command (eikon-insert-keywords
+                          :name "Insert a keywords block"
+                          :command-table api:global-table) ()
+  "插入关键词内容块（:keywords）。关键词是正文内容，不是页头字段。"
+  (handler-case
+      (let ((text (eikon-read-line "Keywords" "")))
+        (when (zerop (length text)) (error "关键词是空的。"))
+        (eikon-insert-block :keywords text)
+        (mini:display-message "已插入关键词"))
+    (error (condition)
+      (mini:display-message "没有插入关键词：~a" condition))))
+
 (api:define-user-command (eikon-insert-table
                           :name "Insert a table block"
                           :command-table api:global-table) ()

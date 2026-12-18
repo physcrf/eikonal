@@ -42,6 +42,7 @@
                 ("eikonal-style" . "style 名（BK1）")
                 ("eikonal-style-version" . "页面期望的 style 包版本（BK1）")
                 ("eikonal-title" . "标题页/书信息：标题")
+                ("eikonal-subtitle" . "标题页/书信息：副标题")
                 ("eikonal-author" . "标题页/书信息：作者")
                 ("eikonal-date" . "标题页/书信息：日期")
                 ("eikonal-edition" . "标题页/书信息：版次")))
