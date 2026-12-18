@@ -704,6 +704,11 @@ text stayed).
                       box
                       :x (eikonal.typesetting.clim:typeset-painter-x painter)
                       :y (eikonal.typesetting.clim:typeset-painter-y painter)
+                      ;; Capture the surface's current ink: CLIM's GS-INK-MIXIN
+                      ;; replays the record under the record's ink, and the old
+                      ;; +black+ default made block text darker than prose on
+                      ;; themes whose text foreground is not pure black.
+                      :ink (eikonal.clim:medium-ink pane)
                       :unique-id path
                       :cache-value cache
                       :painter
@@ -727,12 +732,9 @@ text stayed).
         ;; 都重建输出历史；UPDATING-OUTPUT 的 cache-test 认为块没变就会跳过显示体，
         ;; 于是整块（标题、卡片、表格）在新一帧里没有像素（2026-12-10 用户报「章节
         ;; 名不可见」）。CACHE 仍随记录保存，将来有真正的保留式 pane 再用。
-        (eikonal.clim:replay-output-record record pane)
-        ;; 块记录也建 CLIM presentation，供 translator 接管。
-        (multiple-value-bind (x1 y1 x2 y2)
-            (eikonal.clim:bounding-rectangle* record)
-          (eikonal.editor.base:present-node-segment
-           pane path :block x1 y1 x2 y2)))
+        ;; 块 presentation 由 PAINT-BOX 的 NOTE-TYPESET-BLOCK-PRESENTATION 记；
+        ;; 这里再记一条会让每个块多出一个透明 outline record。
+        (eikonal.clim:replay-output-record record pane))
       (eikonal.typesetting:paint-box painter box))))
 
 (defun document-surface-paint-overlay (pane layout draw-y scroll pane-height)

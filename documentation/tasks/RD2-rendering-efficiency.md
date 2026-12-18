@@ -1,6 +1,6 @@
 # RD2 渲染效率：块记录与整页重录
 
-> 状态：`in-progress`（2026-12-17，RD2.0 已落地，其余待修）。
+> 状态：`in-progress`（2026-12-18；RD2.0–RD2.2 已落地，RD2.3 页复用与块记录跨页缓存待修）。
 > 来源：作者 2026-12-17 要求检查 eikonal 的渲染效率。审计发现块级
 > `TYPESET-BLOCK-RECORD` 在整页录制/回放时把块内容画了两遍；修掉后发现同一条
 > 路径上还有 ink、重复 presentation 与页复用/块记录缓存三个问题，登记在本页。
@@ -134,3 +134,29 @@ replay 块记录之后又调用了一次 `present-node-segment` 记录整块。�
   `main_v2` 整页重录约从 460/500 ms 回到 300 ms 的块记录 off 基线。RD2.1–RD2.3
   待修。主 checkout 的 `engine.lisp` 进行中，完整复核待其恢复。
 - 2026-12-18（作者决策）：RD2 按本页验收口径推进，不另设数值 p95 目标；RD2 由本任务负责人继续处理（没有其他会话负责）。
+- 2026-12-18：RD2.1/RD2.2 已在主 checkout 落地。
+  - RD2.1 块记录 ink：[block-record.lisp](../../code/typesetting/clim/block-record.lisp)
+    的 `MAKE-TYPESET-BLOCK-RECORD`/`ADD-TYPESET-BLOCK-RECORD` 接受 `:ink`
+    （默认仍为 `+black+`）；[document-surface-paint.lisp](../../code/gui/clim-esa/document-surface-paint.lisp)
+    创建块记录时传 `(eikonal.clim:medium-ink pane)`，CLIM 的 GS-INK-MIXIN replay
+    不再把整块文字改成纯黑。显式文字 ink 仍由 text-run/decoration 自己覆盖。
+  - RD2.2 块 presentation：删掉 `PAINT-DOCUMENT-ITEM` 在 replay 后显式调用
+    `PRESENT-NODE-SEGMENT` 的那条；块 presentation 只由 `PAINT-BOX` 的
+    `NOTE-TYPESET-BLOCK-PRESENTATION` 记录。多块页不再出现 generic `:block`
+    的重复记录。
+  - 新探针 [check-block-record-ink-presentation.lisp](../../dev/probes/check-block-record-ink-presentation.lisp)：
+    - 64×64 raster 流：块记录保存传入红色 ink，replay 时 medium ink 为红而非黑色
+      （`record ink`/`replay ink` 两条通过）。
+    - 离屏 editor frame 打开含 heading + fenced code 的 Markdown 并强制重画：
+      2 个 `TYPESET-BLOCK-RECORD` 对应 2 条 presentation（`:heading` 与
+      `:code-block`），generic `:block` 为 0；8/8 通过，命令
+      `SDL_VIDEODRIVER=offscreen EIKONAL_AUTOSAVE=0 sbcl --non-interactive --load dev/probes/check-block-record-ink-presentation.lisp`。
+  - 回归：`check-typeset-block-record` 11/11、`check-block-record-display` 5/5
+    （需把 `EIKONAL_STATE_DIR` 指到可写目录）；`make test` 388 项失败 0。
+  - 说明：`check-block-click-translator` 的 caret 移动断言在 RD2 改动前的 HEAD
+    上也失败（用 stash 对照），不是这次改动引入；`check-sdl-click-translator`
+    显示块/文本 translator 各执行、右键 `describe-block` 执行，但同一 caret
+    断言仍未过，留作既有 GUI 问题单独核对。`check-block-record-pane` 的
+    history 计数断言假设空 history，而测试 pane 打开文档后已有内容
+    （after-add=2、after-delete=1）；该失败与 RD2.1/RD2.2 的记录字段无关。
+    RD2.3 的页复用/块记录跨页缓存尚未开工。

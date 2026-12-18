@@ -57,23 +57,31 @@ painter.  No children: block-level records are leaves in this first slice.")
         (setf (clim:rectangle-edges* record)
               (values x y (+ x width) (+ y height depth)))))))
 
-(defun make-typeset-block-record (layout &key (x 0) (y 0) painter unique-id cache-value)
+(defun make-typeset-block-record (layout &key (x 0) (y 0) painter unique-id cache-value
+                                              (ink eikonal.clim:+black+))
   "Create a TYPESET-BLOCK-RECORD for LAYOUT at (X, Y).
 
 PAINTER, when supplied, is called as (PAINTER STREAM LAYOUT X Y); otherwise the
 shared block painter is used.  UNIQUE-ID/CACHE-VALUE are carried for the future
 UPDATING-OUTPUT incremental redisplay; the record is a leaf (no children).
+
+INK is the drawing context's ink captured when the record is created.  CLIM's
+GS-INK-MIXIN around method replays the record under this ink; leaving it at the
+old +black+ default made uncoloured block text (headings, tables, code) darker
+than the surrounding prose whenever the document surface used a theme ink.
 "
   (make-instance 'typeset-block-record
                  :layout layout
                  :x-position x
                  :y-position y
+                 :ink ink
                  :painter painter
                  :unique-id unique-id
                  :cache-value cache-value
                  :paint-block-frames eikonal.typesetting:*paint-block-frames*))
 
-(defun add-typeset-block-record (stream layout &key (x 0) (y 0) painter unique-id cache-value)
+(defun add-typeset-block-record (stream layout &key (x 0) (y 0) painter unique-id cache-value
+                                                  (ink eikonal.clim:+black+))
   "Create a block record for LAYOUT and add it to STREAM's output history.
 
 Returns the record.  STREAM must be an output-recording stream; otherwise the
@@ -81,7 +89,8 @@ record is created but not added (caller can replay it itself).
 "
   (let ((record (make-typeset-block-record layout :x x :y y :painter painter
                                            :unique-id unique-id
-                                           :cache-value cache-value)))
+                                           :cache-value cache-value
+                                           :ink ink)))
     (when (eikonal.clim:output-recording-stream-p stream)
       (eikonal.clim:add-output-record record
                                       (eikonal.clim:stream-output-history stream)))
