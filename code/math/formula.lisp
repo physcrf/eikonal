@@ -67,6 +67,11 @@ means the caller did not choose one.")
    (%mnsymbol-p :initarg :mnsymbol-p :initform nil :reader formula-mnsymbol-p
                 :documentation "True when this formula was created in the
 optional MnSymbol mode; its box fonts carry the MnSymbol outlines.")
+   (%mnsymbol-design-size :initarg :mnsymbol-design-size :initform 10
+                          :accessor formula-mnsymbol-design-size
+                          :documentation "MnSymbol base optical design (5-10pt)
+for this box; 10 is the original 10/7/5 design.  A stream-following formula
+retargets this lazily to the stream's effective text size.")
    (%cell-index :initform nil :accessor formula-cell-index-cache
                 :documentation "Lazily built cell path -> (node . x) hash for the
 current box, including composite cells synthesized from descendants; cleared by
@@ -658,7 +663,7 @@ only the fallback for callers that have no stream, such as PRINT-OBJECT.")
       tex:text-style))
 
 (defun make-formula-from-box (box &key scale source ink style identity label number
-                                  mnsymbol-p)
+                                  mnsymbol-p (mnsymbol-design-size 10))
   "A formula that draws BOX (a TeX box from the typesetting engine) at SCALE
 pixels per scaled point, in INK when one is given.  Without SCALE the formula
 follows the text size of the stream it is drawn on.  STYLE records the math
@@ -667,27 +672,40 @@ style the box was typeset with (NIL means the caller did not choose one)."
                           :label label :number number
                           :style (formula-style-keyword style)
                           :mnsymbol-p mnsymbol-p
+                          :mnsymbol-design-size mnsymbol-design-size
                           ;; An explicit NIL must not defeat the slot's initform:
                           ;; every formula needs an id, and a caller that wants
                           ;; to copy one passes the id it wants.
                           :identity (or identity (next-formula-identity))))
 
-(defun retypeset-formula (formula expression)
+(defun retypeset-formula (formula expression &key mnsymbol-design-size)
   "Re-run the math typesetter on EXPRESSION and install the new box.
 
 Only a Lisp math tree (what MAKE-MATH-FORMULA takes) is supported; a formula read
 from TeXmacs markup keeps its original source, which this function does not parse.
-The object identity is preserved, so a buffer item keeps its place.
-"
+The object identity is preserved, so a buffer item keeps its place.  When
+MNSYMBOL-DESIGN-SIZE is given for an MnSymbol formula, the box is typeset with the
+optical design sizes for that base design; otherwise the formula's current base
+design is kept."
   (let* ((node (coerce-formula-node expression))
          (mnsymbol-p (formula-mnsymbol-p formula))
+         (design-size (if mnsymbol-p
+                          (or mnsymbol-design-size
+                              (formula-mnsymbol-design-size formula)
+                              10)
+                          10))
          (box (let ((*math-mnsymbol-p* mnsymbol-p))
                 (math-formula-box node
                                   :style (formula-style-tex (formula-style formula))
                                   :fonts (formula-fonts
                                           (formula-scale formula)
-                                          mnsymbol-p)))))
+                                          mnsymbol-p
+                                          (if mnsymbol-p
+                                              (mnsymbol-optical-sizes-for-base
+                                               design-size)
+                                              '(10 7 5)))))))
     (setf (formula-box formula) box
+          (formula-mnsymbol-design-size formula) design-size
           (formula-node formula) node
           (formula-expression-view formula) nil
           (formula-cell-index-cache formula) nil
@@ -711,12 +729,45 @@ Streams that do not answer for their text style get the default."
         (/ (* size *math-x-height-scale*) 655360)
         +default-formula-scale+)))
 
+(defun formula-optical-design-size-for-stream (stream)
+  "The base optical design size (5-10pt) for STREAM's effective text size."
+  (let ((size (ignore-errors
+                (eikonal.clim:text-style-size
+                 (eikonal.clim:medium-text-style stream)))))
+    (when (numberp size)
+      (max 5 (min 10 (round size))))))
+
+(defun formula-ensure-optical-design (formula stream)
+  "Retarget a stream-following MnSymbol formula to STREAM's optical design.
+
+The available MnSymbol data covers 5-10pt.  Formulas with an explicit SCALE or
+CM formulas keep their existing boxes."
+  (when (and stream
+             (formula-mnsymbol-p formula)
+             (null (formula-scale formula)))
+    (let ((desired (formula-optical-design-size-for-stream stream)))
+      (when (and desired
+                 (/= desired (formula-mnsymbol-design-size formula)))
+        (handler-case
+            (retypeset-formula formula (formula-node formula)
+                               :mnsymbol-design-size desired)
+          (error () nil))))))
+
 (defun formula-effective-scale (formula &optional stream)
   "The scale to measure and draw FORMULA with: the one its caller gave it when
-there is one, otherwise STREAM's text size, otherwise +DEFAULT-FORMULA-SCALE+."
-  (or (formula-scale formula)
-      (and stream (formula-scale-for-stream stream))
-      +default-formula-scale+))
+there is one, otherwise STREAM's text size, otherwise +DEFAULT-FORMULA-SCALE+.
+
+An MnSymbol box built with a smaller optical design is scaled by 10/design so
+that its physical size still follows the stream; the design only changes the
+glyph shapes and metrics."
+  (formula-ensure-optical-design formula stream)
+  (let* ((base (or (formula-scale formula)
+                   (and stream (formula-scale-for-stream stream))
+                   +default-formula-scale+))
+         (design (if (formula-mnsymbol-p formula)
+                     (formula-mnsymbol-design-size formula)
+                     10)))
+    (* base (/ 10 (if (and design (plusp design)) design 10)))))
 
 (defun make-formula (math-tree &key scale
                                     (environment nil)
@@ -742,8 +793,8 @@ the current *MATH-MNSYMBOL-P* value."
   "The formula's box as (values width ascent descent) in pixels.  Pass STREAM
 when the formula follows the stream's text size, so that the numbers are the
 ones the layout will use."
-  (let* ((box (formula-box formula))
-         (scale (formula-effective-scale formula stream)))
+  (let* ((scale (formula-effective-scale formula stream))
+         (box (formula-box formula)))
     (values (* scale (tex:n-width box))
             (* scale (tex:n-height box))
             (* scale (tex:n-depth box)))))

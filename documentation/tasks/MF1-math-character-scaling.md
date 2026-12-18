@@ -5,8 +5,9 @@
 > simple/fallback、§11 第二片 big-op、§12 alphabet、§13 composite、§14 fence/radical、
 > §15 mode 公式属性/页面往返、§16 离屏 GUI 验收已实现：全部 110 个已用字形均有模式
 > 映射，`.eikon` 页面可持久化 mode 公式，离屏 editor frame 样张 6/6；mode probe
-> 280/280、page probe 7/7、eikon format 58/0、make test 388/0、typesetting 6412/0、
-> math 678/0。剩余 9/8/6 光学设计与最终 PDF/源码语料验收；per-formula `:mnsymbol-p`
+> 280/280、page probe 7/7、eikon format 58/0、make test 388/0、typesetting 6424/0、
+> math 678/0。9/8/6 光学设计已按 effective stream text size 实现并重排
+> （optical probe 11/11）；剩余最终 PDF/源码语料验收；per-formula `:mnsymbol-p`
 > 入口已实现，文档级 preamble/UI 切换与作者确认仍待）。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
@@ -642,3 +643,37 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   和绘制链。
 - 仍待：9/8/6 光学设计与最终 PDF/源码语料对照；文档级 preamble/UI 切换和作者效果
   确认。
+
+## 17. 实施记录（2026-12-19）：9/8/6 光学设计按 effective stream text size 重排
+
+### 实现
+
+- `mnsymbol-optical-sizes-for-base`：把 stream 的有效字号四舍五入并钳到
+  5–10pt 作为 base 设计；script/scriptscript 按 0.7/0.5 比例同样钳制到
+  可用范围；默认 10pt 得到既有 (10 7 5)，9pt 得 (9 6 5)，8pt 得 (8 6 5)，
+  6pt 得 (6 5 5)。
+- `install-mnsymbol-font-glyph` / `build-mnsymbol-fonts` 接受 size code 0/1/2
+  的光学设计列表；`mnsymbol-fonts` 增加非默认设计的变体缓存（key 为
+  (unscaled-p optical-sizes)）；`formula-fonts` 接受设计列表。
+- formula 增加 `%mnsymbol-design-size`（默认 10）；stream-following 的
+  MnSymbol 公式在 `formula-effective-scale`（由 `formula-size`、`formula-sub-boxes`、
+  `draw-inline-object` 及版面路径调用）按 stream 的 effective text size 惰性重排
+  到对应设计（`retypeset-formula` 保留对象身份并清 cell cache）。CM 公式、显式
+  SCALE 公式和对象身份不变。
+- `formula-effective-scale` 对非 10 设计乘 10/design 的补偿，保持物理尺寸仍按
+  stream 字号，只改光学字形与度量。
+- 对非 Lisp 公式源（不能 Retypeset）的公式，惰性重排失败时保留原盒，不使页面
+  打不开。
+
+### 验证
+
+- 新增 [check-math-mnsymbol-optical.lisp](../../dev/probes/check-math-mnsymbol-optical.lisp)
+  **11/11**：设计映射、变体字体缓存、9pt/8pt/6pt 流触发重排、同一公式切回
+  10pt、CM 公式保持默认设计、9/8/6 设计下含上下标/分数/围栏/根号/alphabet/复合的
+  公式可绘制。
+- 既有 MF1 证据：mode probe **280/280**、page probe **7/7**、离屏 GUI样张
+  **6/6**；math `asdf:test-system` **678/0**；eikon `make test` **388/0**、
+  `make typesetting-test` **6424/0**、format 58/0、book 77/0、display-slots 78/0；
+  footnote/body-edit/display-command/citation-caret/display-visual 离屏探针通过。
+- 仍待：main_v1.pdf 并排/源命令 corpus 验收；文档级 preamble/UI 切换与作者效果
+  确认（本文 §8.3 的入口决策仍待作者）；`\mathcal` 等公共模式决策仍待确认。
