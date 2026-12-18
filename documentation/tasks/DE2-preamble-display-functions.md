@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 及交叉引用运行样式（含 script/strikethrough）、函数/helper 编辑命令、展示 helper provider 的 `:requires` 推导、缺 provider 字段页面只读打开及标题显示导出显式报错已实现（待作者效果确认；编辑命令真实 frame 验收、真实字体宽度与 style 级标题显示导出策略留作后续）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；只读快照/revision token 细化与带样式 inline 标签绘制待做）；DE2.7 citation-label numeric、bibliography-entry 与 LaTeX 文献条目导出已实现（author-year/provider 全量接入、生成块/标题页整体生成槽待做）。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 及交叉引用运行样式（含 script/strikethrough、stream 字体宽度）、函数/helper 编辑命令、展示 helper provider 的 `:requires` 推导、缺 provider 字段页面只读打开及标题显示导出显式报错已实现（待作者效果确认；编辑命令真实 frame 验收与 style 级标题显示导出策略留作后续）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；只读快照/revision token 细化与带样式 inline 标签绘制待做）；DE2.7 citation-label numeric、bibliography-entry 与 LaTeX 文献条目导出已实现（author-year/provider 全量接入、生成块/标题页整体生成槽待做）。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -1191,3 +1191,29 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 - 真实字体 advance 宽度、删除线视觉与作者确认；编辑命令真实 frame 验收；
   style 级标题显示导出策略。
+
+## 32. 实施记录（2026-12-19）：DE2.3 补记——交叉引用 runs 使用 stream 字体宽度
+
+### 实现
+
+- `inline-object-typeset-box` 在有 `stream` 时取 medium text style 作为基准，
+  按 run 的 `:bold`/`:italic`/`:code` 构造实际文本样式并用 `measure-run` 量宽；
+  无 stream/固定度量时回退原 nil-style 量宽。
+- 对象级 superscript 缩放与 run 的 `:script` 比例仍作为后续比例因子叠加到宽度；
+  高度/深度仍按整段 render 计算。
+- GUI 下的粗体/斜体/code run 宽度开始反映真实字体 advance；固定度量测试保持兼容。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **60/0**：在离屏 CLIM raster stream +
+  metrics 下排版，粗体 `B` 与常规 `1` 的 run 宽度分别等于对应字体样式的
+  `measure-run` 结果。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0、`figure` 45/0、`bibliography` 4/0；`eikonal.display` 64/0；
+  脚注 GUI 8/8、正文编辑 10/10；`check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.3）
+
+- 编辑命令真实 frame 验收与作者确认；style 级标题显示导出策略；删除线视觉与
+  交叉引用 run 的视觉验收。

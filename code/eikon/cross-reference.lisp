@@ -404,19 +404,23 @@ label is filled in as well, so saving cannot fail on a missing handle.
                (t nil))))
     (piece value)))
 
-(defun %cross-reference-display-runs (value suffix metrics)
+(defun %cross-reference-display-runs (value suffix metrics &optional base-style)
   (let* ((pieces (append (%cross-reference-inline-pieces value)
                          (when (and suffix (plusp (length suffix)))
                            (list (list suffix nil)))))
          (runs (loop for (text attributes) in pieces
                      when (and text (plusp (length text)))
-                       collect (list text attributes
-                                     (or (and metrics
-                                              (nth-value
-                                               0
-                                               (eikonal.typesetting:measure-run
-                                                metrics nil text)))
-                                         (length text))))))
+                       collect (let ((style (and base-style
+                                                 (ignore-errors
+                                                   (%cross-reference-run-style
+                                                    base-style attributes)))))
+                                 (list text attributes
+                                       (or (and metrics
+                                                (nth-value
+                                                 0
+                                                 (eikonal.typesetting:measure-run
+                                                  metrics style text)))
+                                           (length text)))))))
     runs))
 
 (defun %cross-reference-script-ratio (attributes)
@@ -448,8 +452,11 @@ label is filled in as well, so saving cannot fail on a missing handle.
 
 DOCUMENT is the typeset context's document; NUMBERING is accepted for future
 style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
-  (declare (ignore stream width numbering))
-  (let* ((text (cross-reference-display-text object :document document))
+  (declare (ignore width numbering))
+  (let* ((base-style (and stream
+                          (ignore-errors
+                            (eikonal.clim:medium-text-style stream))))
+         (text (cross-reference-display-text object :document document))
          (render (if (cross-reference-suffix object)
                      (concatenate 'string text (cross-reference-suffix object))
                      text))
@@ -462,8 +469,9 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
                             (eikon-reference-label-value document object)))
          (runs (or (and inline-value
                         (%cross-reference-display-runs
-                         inline-value (cross-reference-suffix object) metrics))
-                   (%cross-reference-display-runs render nil metrics)))
+                         inline-value (cross-reference-suffix object)
+                         metrics base-style))
+                   (%cross-reference-display-runs render nil metrics base-style)))
          (measured (and metrics
                         (nth-value 0 (eikonal.typesetting:measure-run
                                       metrics nil render)))))

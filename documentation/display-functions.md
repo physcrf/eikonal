@@ -197,8 +197,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   不变。LaTeX 内联引用通过同一函数自动获得覆盖。
 - 排版时把 inline 节点规范成 cached runs；绘制按 run 支持 `:bold`/`:italic`/
   `:code`、`:script :super/:sub`（缩放/基线并按比例预留宽度）与
-  `:strikethrough`（近似删除线）。真实粗体/斜体字体 advance 仍未计入；无 runs/
-  悬空引用退回单字符串绘制。
+  `:strikethrough`（近似删除线）。有 stream 时 run 宽度按对应文本样式用
+  `measure-run` 量取，无 stream/固定度量回退 nil-style；无 runs/悬空引用退回
+  单字符串绘制。
 - 交叉引用的题注/LOF 标签仍走 `cross-reference-caption-label`，待 object/
   caption-prefix 槽。
 

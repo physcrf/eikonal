@@ -863,6 +863,48 @@
                             :attributes '(:script :super
                                           :strikethrough t)))))))
 
+(defparameter *reference-width-functions*
+  '((:reference-label
+     (lambda (ctx)
+       (list (make-text-run "B" :attributes '(:bold t))
+             (make-text-run "1"))))))
+
+(check "交叉引用 run 宽度使用真实字体度量"
+       (let* ((path (write-file
+                     (merge-pathnames "display-reference-width.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              (heading "Target" 1 :label "target")
+                              "(block :paragraph (list (xref \"target\")))")
+                      :functions *reference-width-functions*)))
+              (document (eikonal.eikon:eikon-document-load path))
+              (reference (first (cross-references-of document))))
+         (eikonal.clim.raster-image:with-output-to-rgba-pattern
+             (stream :width 400 :height 200)
+           (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+                  (base (eikonal.clim:medium-text-style stream))
+                  (size (eikonal.clim:text-style-size base))
+                  (bold-style (eikonal.clim:make-text-style
+                               (eikonal.clim:text-style-family base)
+                               :bold size)))
+             (eikonal.typesetting:typeset-document
+              document metrics :width 400)
+             (let* ((runs (eikonal.eikon::cross-reference-cached-display-runs
+                           reference))
+                    (bold (find "B" runs :key #'first :test #'string=))
+                    (plain (find "1" runs :key #'first :test #'string=))
+                    (expected-bold
+                      (nth-value 0 (eikonal.typesetting:measure-run
+                                    metrics bold-style "B")))
+                    (expected-plain
+                      (nth-value 0 (eikonal.typesetting:measure-run
+                                    metrics base "1"))))
+               (and bold plain
+                    (= (third bold) expected-bold)
+                    (= (third plain) expected-plain))))))
+       nil)
+
 (check "交叉引用 reference-label inline 样式进入绘制 runs"
        (let* ((path (write-file
                      (merge-pathnames "display-reference-runs.eikon" *dir*)
