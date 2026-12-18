@@ -2,10 +2,11 @@
 
 > 状态：`in-progress`（2026-12-19；作者决策：CM 保持默认，MnSymbol 作为可选模式；
 > §2.2 的 special 绑定根因已修；§7 清点、§8 接入设计、§9 数据层、§10 第一片
-> simple/fallback、§11 第二片 big-op、§12 alphabet、§13 composite、§14 fence/radical
-> 已实现：全部 110 个已用 MnSymbol 字形都有模式映射；280/280 probe、make test
-> 388/0、typesetting 6412/0、math 678/0。剩余 9/8/6 光学设计与最终 PDF/源码/GUI
-> 验收；§8 公共入口与决策待作者确认（`\mathcal`、composite 已按建议接入，确认仍待））。
+> simple/fallback、§11 第二片 big-op、§12 alphabet、§13 composite、§14 fence/radical、
+> §15 mode 公式属性/页面往返已实现：全部 110 个已用字形均有模式映射，`.eikon` 页面可
+> 持久化 mode 公式；mode probe 280/280、page probe 7/7、eikon format 58/0、make test
+> 388/0、typesetting 6412/0、math 678/0。剩余 9/8/6 光学设计与最终 PDF/源码/GUI 验收；
+> per-formula `:mnsymbol-p` 入口已实现，文档级 preamble/UI 切换与作者确认仍待）。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -595,3 +596,26 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   （36 个链变体/拼片 + leftfootline + uni23A7/uni23A9/uni23AA）。剩余 MF1 工作：
   9/8/6 光学设计、最终 PDF/源码/GUI 验收；§8 的公共入口/`\mathcal`/复合决策仍需
   作者确认。
+
+
+## 15. 模式公式属性与页面往返（2026-12-19）
+
+- `eikonal.math:math`、`make-math-formula`、`make-formula` 现在都接受
+  `:mnsymbol-p`；默认值是调用时的 `*math-mnsymbol-p*`。因此：
+  - 程序化创建仍可绑定内部 special（默认 NIL）；
+  - `.eikon` 页面可以显式写 `(math ... :mnsymbol-p t)`，这是 per-formula 的公共
+    入口，也是在页面里使用可选模式的方式。
+- `make-load-form` 不再用 `(let ((*math-mnsymbol-p* ...)) (math ...))` 包装：
+  - 页面白名单只允许登记操作符，`let`/special 绑定会被当成未登记操作符，整条公式
+    会变成占位；页面往返测试发现并修复了这个回归。
+  - mode 公式在 `math` 形式里写 `:mnsymbol-p t`；CM 公式的页面形式保持原样（不写
+    该关键字），所以默认 CM 页面仍与旧读法、旧写法和既有页面形式兼容。
+- 页面往返验证：[check-math-mnsymbol-page.lisp](../../dev/probes/check-math-mnsymbol-page.lisp)
+  **7/7**：mode 公式写出 `:mnsymbol-p t`、页面只有 mode 公式写该关键字、CM 公式读回
+  仍 CM、mode 公式读回仍 MnSymbol 且 `+` 仍映射、页面形式往返一致。
+- 既有页面格式回归：`code/eikon/tests/check-eikon-format.lisp` **58/0**（原有 58 项
+  全部通过）。同时重跑 `make test` 388/0、`make typesetting-test` 6412/0、
+  `asdf:test-system "eikonal.math"` 678/0、mode probe 280/280。
+- 兼容性说明：mode 公式页面形式带 `:mnsymbol-p t`；不认识这个关键字的旧 reader 会把
+  该公式调用变成占位（保留原 form），不会静默按错模式排版。文档级 preamble 开关或
+  GUI 模式切换仍可作为后续公共入口设计；作者对整体模式和入口的确认仍待。

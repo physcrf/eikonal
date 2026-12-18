@@ -578,17 +578,18 @@ CM-FONTS-UNSCALED-DIGITS."
     box))
 
 (defun make-math-formula (expression &key scale ink (style :display) identity
-                                    label number)
+                                    label number (mnsymbol-p *math-mnsymbol-p*))
   "The formula object for EXPRESSION, a Lisp expression (see the top of this
 file).  STYLE is :DISPLAY (the default) or :INLINE; inline formulas use TeX's
 text style, so limits sit beside the operator and the formula is smaller.
-Without SCALE the formula follows the text size of the stream it lands on."
+Without SCALE the formula follows the text size of the stream it lands on.
+MNSYMBOL-P explicitly selects the optional MnSymbol mode; its default is the
+current *MATH-MNSYMBOL-P* value."
   (let* ((node (coerce-formula-node expression))
          (tex-style (ecase style
                       (:display tex:display-style)
                       (:inline tex:text-style)
                       ((:text) tex:text-style)))
-         (mnsymbol-p *math-mnsymbol-p*)
          ;; Stream-scaled formulas use the digit family calibrated to body digit
          ;; height; a caller-given SCALE keeps the original CM digit metrics.
          ;; The optional MnSymbol mode copies the same vector and installs its
@@ -603,12 +604,16 @@ Without SCALE the formula follows the text size of the stream it lands on."
                              :style (formula-style-keyword tex-style)
                              :identity identity))))
 
-(defun math (expression &key scale ink (style :display) identity label number)
+(defun math (expression &key scale ink (style :display) identity label number
+                           (mnsymbol-p *math-mnsymbol-p*))
   "`.eikon` 里的公式构造器：`(math (seq #\\x #\\= 1))`。
 
-`MAKE-MATH-FORMULA` 仍是 Lisp 构造器；页面与 `MAKE-LOAD-FORM` 写的是短名 `math`。"
+`MAKE-MATH-FORMULA` 仍是 Lisp 构造器；页面与 `MAKE-LOAD-FORM` 写的是短名 `math`。
+`:MNSYMBOL-P T` 显式选择可选 MnSymbol 模式；页面写回 mode 公式时会保留这个关键字，
+CM 公式的页面形式保持原样。"
   (make-math-formula expression :scale scale :ink ink :style style
-                     :identity identity :label label :number number))
+                     :identity identity :label label :number number
+                     :mnsymbol-p mnsymbol-p))
 
 ;;; ---------------------------------------------------------------------------
 ;;; A document is objects too
@@ -634,9 +639,8 @@ they move over a character."
 ;;; formula.  Reading one back typesets it again, so a formula in a file stays a
 ;;; formula on any machine and at any text size.  The scale and the ink are
 ;;; carried along when they were given; an ink writes itself (CLIM has its own
-;;; MAKE-LOAD-FORM for colours, which keeps a named colour's name).  The
-;;; optional MnSymbol mode is rebound around MATH so the read-back formula keeps
-;;; its mode.
+;;; MAKE-LOAD-FORM for colours, which keeps a named colour's name).  A mode
+;;; formula adds :MNSYMBOL-P T to the MATH form so page/read-back keeps its mode.
 
 (defmethod make-load-form ((object formula) &optional environment)
   (declare (ignore environment))
@@ -647,13 +651,14 @@ they move over a character."
     (unless (formula-tree-p node)
       (error "这条公式的 source 是 ~s，不是可序列化的数学节点；不能写进页面。"
              (type-of node)))
-    `(let ((*math-mnsymbol-p* ,(formula-mnsymbol-p object)))
-       (math ,(node->form node)
-             :scale ,(formula-scale object)
-             :ink ,(api:document-value-form (formula-ink object))
-             :label ,(formula-label object)
-             :number ,(formula-number object)
-             :style ,(or (formula-style object) :display)))))
+    `(math ,(node->form node)
+           :scale ,(formula-scale object)
+           :ink ,(api:document-value-form (formula-ink object))
+           :label ,(formula-label object)
+           :number ,(formula-number object)
+           :style ,(or (formula-style object) :display)
+           ,@(when (formula-mnsymbol-p object)
+               (list :mnsymbol-p t)))))
 
 
 ;;; 这个系统直接加载时也把自己的清单登记上；EIKONAL.PACKAGE.RUNTIME 里那份声明让它

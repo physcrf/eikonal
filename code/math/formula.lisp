@@ -719,13 +719,14 @@ there is one, otherwise STREAM's text size, otherwise +DEFAULT-FORMULA-SCALE+."
       +default-formula-scale+))
 
 (defun make-formula (math-tree &key scale
-                                    (environment nil))
+                                    (environment nil)
+                                    (mnsymbol-p *math-mnsymbol-p*))
   "A formula for MATH-TREE (see the TYPESETTING constructors such as
 TREE-CHAR / MAKE-SUPERSCRIPT-TREE / MAKE-FRACTION-TREE), drawn at SCALE pixels
 per scaled point - or, without SCALE, at the text size of the stream it is drawn
-on."
-  (let* ((mnsymbol-p *math-mnsymbol-p*)
-         (environment
+on.  MNSYMBOL-P explicitly selects the optional MnSymbol mode; its default is
+the current *MATH-MNSYMBOL-P* value."
+  (let* ((environment
            (or environment
                (tex:make-env
                 :fonts (formula-fonts scale mnsymbol-p)))))
