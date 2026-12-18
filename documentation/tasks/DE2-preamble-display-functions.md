@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 及交叉引用运行样式（含 script/strikethrough、stream 字体宽度）、函数/helper 编辑命令（含离屏 frame 验收）、展示 helper provider 的 `:requires` 推导、缺 provider 字段页面只读打开及页面/style 标题显示/`:levels` 覆盖导出显式报错已实现（待作者效果确认；删除线/交叉引用视觉待确认）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；列表 marker inline 样式已进入版面；其余带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；front-matter/metadata label 的 inline 样式已进入版面/标题页；只读快照/显式 revision token 待做，节点上下文值已规范化进缓存键）；DE2.7 citation-label numeric/author-year、bibliography-entry、bibliography-content、LaTeX 文献条目导出、title-page-content 整体标题页生成及 TOC/图表目录/索引的 generated-block-content 整体生成已实现（待作者效果确认与生成槽 schema 确认；author-year provider 需要 eikonal.ebib 的可选第二返回值支持）。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 及交叉引用运行样式（含 script/strikethrough、stream 字体宽度）、函数/helper 编辑命令（含离屏 frame 验收）、展示 helper provider 的 `:requires` 推导、缺 provider 字段页面只读打开及页面/style 标题显示/`:levels` 覆盖导出显式报错已实现（待作者效果确认；删除线/交叉引用视觉待确认）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；reference marker 的 inline 样式已进入绘制，text 面/注文区样式与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；列表 marker inline 样式已进入版面；其余带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；front-matter/metadata label 的 inline 样式已进入版面/标题页；只读快照/显式 revision token 待做，节点上下文值已规范化进缓存键）；DE2.7 citation-label numeric/author-year、bibliography-entry、bibliography-content、LaTeX 文献条目导出、title-page-content 整体标题页生成及 TOC/图表目录/索引的 generated-block-content 整体生成已实现（待作者效果确认与生成槽 schema 确认；author-year provider 需要 eikonal.ebib 的可选第二返回值支持）。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -439,7 +439,7 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 | DE2.3 标题三槽与编号数据 | P0 | 已实现（待作者效果确认；删除线/交叉引用视觉待确认） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
 | DE2.4 公式/图表/引用/列表槽 | P1 | 已实现（待作者效果确认；列表 marker inline 样式已进入版面；其余带样式 inline 绘制、LOF/LOT 新槽与 LaTeX 自定义 marker 支持待做） | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
 | DE2.5 目录条目与文前标签槽 | P1 | 已实现（待作者效果确认；独立只读快照/revision token 细化、带样式 inline 标签绘制待做） | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
-| DE2.6 脚注 marker 槽 | P1 | 已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做，导出对自定义标记显式报错） | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
+| DE2.6 脚注 marker 槽 | P1 | 已实现（待作者效果确认；reference marker 的 inline 样式已进入绘制，text 面/注文区样式与 LaTeX 自定义标记支持待做，导出对自定义标记显式报错） | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
 | DE2.7 生成块、标题页、引用/文献显示 | P2 | 已实现（待作者效果确认与生成槽 schema 确认；citation-label numeric/author-year、bibliography-entry、bibliography-content、LaTeX 文献条目导出、title-page-content 与 TOC/图表目录/索引 generated-block-content 整体生成已实现） | 块级生成槽、标题页内容、`citation-label`/`bibliography-entry` 的只读快照上下文与输出；具体 schema 单独立项 | DE2.2、DE2.5；各自子系统 |
 
 首批只做 DE2.1–DE2.3；它们完成后，标题的显示才从“固定字符串拼装”切到“原始计数 →
@@ -1514,3 +1514,32 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 - 公式 label、脚注 marker、图表/代码 object 前缀等的带样式 inline 绘制；
   LaTeX 自定义 marker；LOF/LOT 新槽与作者视觉确认。
+
+## 44. 实施记录（2026-12-19）：DE2.6 补记——脚注 reference marker 的 inline 样式进入绘制
+
+### 实现
+
+- footnote 对象新增 reference marker 的 cached runs；排版时把
+  `footnote-reference-marker` 的 inline 值规范成 `(text attributes width)`，保留
+  bold/italic/script/strikethrough 等属性。
+- `inline-object-typeset-box` 在有 stream 时按 run 解析字体样式并量宽；对象级的
+  上标缩放/抬升仍适用于整个 marker。
+- `draw-inline-object` 在 runs 存在时按 run 绘制（支持 script/strikethrough）；
+  text 面/注文区仍走 `%footnote-inline-string` 展平路径，未改。
+- 编号刷新会清空 cached runs。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **71/0**：页面 `:footnote-marker` 的
+  reference 面返回粗体 text-run，排版后 footnote cached runs 文本为 `M` 且保留
+  `:bold`。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0、`figure` 45/0、`bibliography` 4/0；`eikonal.display` 65/0；
+  脚注 GUI 8/8、正文编辑 10/10、展示命令 GUI 5/0、引用光标探针 12/0；
+  `check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.6）
+
+- text 面/注文区 marker 的 inline 样式；LaTeX 自定义脚注标记；公式 label 等其他
+  带样式 inline marker；作者视觉确认。

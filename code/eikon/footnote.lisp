@@ -26,7 +26,9 @@
    (%reference-marker :initform nil :accessor footnote-reference-marker
                       :documentation "运行时 :footnote-marker（reference 模式）。")
    (%text-marker :initform nil :accessor footnote-text-marker
-                 :documentation "运行时 :footnote-marker（text 模式）。"))
+                 :documentation "运行时 :footnote-marker（text 模式）。")
+   (%display-runs :initform nil :accessor footnote-cached-display-runs
+                  :documentation "最近一次排版解析出的 reference marker runs。"))
   (:documentation
    "A footnote reference with its own content document.  The number is derived
 from document order and is never serialized."))
@@ -106,6 +108,61 @@ are rejected just as in MAKE-FOOTNOTE."
         (%footnote-inline-string marker)
         (format nil "[~a]" (%footnote-marker-render-text object)))))
 
+(defun %footnote-inline-pieces (value)
+  (labels ((piece (item)
+             (cond
+               ((stringp item) (list (list item nil)))
+               ((typep item 'eikonal.document:node)
+                (case (eikonal.document:node-kind item)
+                  (:text (list (list (eikonal.document:node-text item)
+                                     (eikonal.document:node-attributes item))))
+                  (:line-break (list (list " " nil)))
+                  (t (list (list (eikonal.document:node-rendered-text item)
+                                 nil)))))
+               ((listp item)
+                (loop for sub in item append (piece sub)))
+               (t nil))))
+    (piece value)))
+
+(defun %footnote-script-ratio (attributes)
+  (if (member (getf attributes :script) '(:super :sub))
+      eikonal.typesetting.clim:+script-size-ratio+
+      1.0))
+
+(defun %footnote-run-style (base attributes &optional (size nil))
+  (let* ((base-family (eikonal.clim:text-style-family base))
+         (family (if (getf attributes :code) :fix base-family))
+         (bold (getf attributes :bold))
+         (italic (getf attributes :italic))
+         (face (cond
+                 ((and bold italic) :bold-italic)
+                 (bold :bold)
+                 (italic :italic)
+                 (t (eikonal.clim:text-style-face base))))
+         (size (or size
+                   (ignore-errors (eikonal.clim:text-style-size base))
+                   10)))
+    (or (ignore-errors
+         (eikonal.clim:make-text-style family face size))
+        base)))
+
+(defun %footnote-display-runs (value metrics &optional base-style)
+  (let ((runs
+          (loop for (text attributes) in (%footnote-inline-pieces value)
+                when (and text (plusp (length text)))
+                  collect (let ((style (and base-style
+                                            (ignore-errors
+                                              (%footnote-run-style
+                                               base-style attributes)))))
+                            (list text attributes
+                                  (or (and metrics
+                                           (nth-value
+                                            0
+                                            (eikonal.typesetting:measure-run
+                                             metrics style text)))
+                                      (length text)))))))
+    runs))
+
 (defun eikon-update-footnotes (document)
   "Assign runtime footnote numbers in document order; return the objects.
 
@@ -124,7 +181,8 @@ these values."
         (setf (footnote-reference-marker object)
               (eikon-footnote-marker-value document object :reference)
               (footnote-text-marker object)
-              (eikon-footnote-marker-value document object :text)))
+              (eikon-footnote-marker-value document object :text)
+              (footnote-cached-display-runs object) nil))
       (let ((body (footnote-body object)))
         (when (typep body 'eikon-document)
           ;; 注文正文不单独存 style；它跟随主文档，编辑/排注文区时同一套版式。
@@ -384,14 +442,30 @@ main-document object edit."
 (defmethod api:inline-object-typeset-box ((object footnote-object)
                                           &key stream width document numbering
                                             metrics)
-  (declare (ignore stream width document numbering))
-  (let* ((render (%footnote-marker-render-text object))
+  (declare (ignore width document numbering))
+  (let* ((base-style (and stream
+                          (ignore-errors
+                            (eikonal.clim:medium-text-style stream))))
+         (render (%footnote-marker-render-text object))
+         (marker (footnote-reference-marker object))
          (scale *footnote-marker-scale*)
+         (runs (or (and marker
+                        (%footnote-display-runs marker metrics base-style))
+                   (%footnote-display-runs render metrics base-style)))
          (measured (and metrics
                         (nth-value 0 (eikonal.typesetting:measure-run
                                       metrics nil render)))))
+    (setf (footnote-cached-display-runs object) runs)
     (eikonal.typesetting:make-hbox
-     :width (max 0.0 (* scale (or measured (length render))))
+     :width (max 0.0 (* scale (if runs
+                                  (reduce #'+
+                                          runs
+                                          :key (lambda (run)
+                                                 (* (third run)
+                                                    (%footnote-script-ratio
+                                                     (second run))))
+                                          :initial-value 0.0)
+                                  (or measured (length render)))))
      :height (if metrics
                  (nth-value 1 (eikonal.typesetting:measure-run metrics nil render))
                  10.0)
@@ -416,7 +490,7 @@ main-document object edit."
     (values rise (* ascent k) (* descent k))))
 
 (defmethod api:draw-inline-object ((object footnote-object) stream x y ascent)
-  "Draw the footnote marker as a superscript number at the reference point."
+  "Draw the footnote marker as a superscript at the reference point."
   (declare (ignore ascent))
   (let* ((render (%footnote-marker-render-text object))
          (style (eikonal.clim:medium-text-style stream))
@@ -426,13 +500,49 @@ main-document object edit."
                       (eikonal.clim:text-style-family style)
                       (eikonal.clim:text-style-face style)
                       (max 6 (round (* size *footnote-marker-scale*)))))
-                    style)))
-    (eikonal.clim:with-drawing-options
-        (stream :text-style small
-                :ink (or eikonal.typesetting.clim:*inline-object-ink*
-                         eikonal.clim:+black+))
-      (eikonal.clim:draw-text* stream render x
-                               (- y (* *footnote-marker-rise* size))))))
+                    style))
+         (runs (footnote-cached-display-runs object))
+         (ink (or eikonal.typesetting.clim:*inline-object-ink*
+                  eikonal.clim:+black+))
+         (draw-y (- y (* *footnote-marker-rise* size)))
+         (style-size (or (ignore-errors
+                          (eikonal.clim:text-style-size small))
+                         10)))
+    (if runs
+        (eikonal.clim:with-drawing-options (stream :ink ink)
+          (let ((cursor x))
+            (dolist (run runs)
+              (destructuring-bind (text attributes width) run
+                (when (plusp (length text))
+                  (let* ((script (getf attributes :script))
+                         (run-size (if (member script '(:super :sub))
+                                       (max 6 (round
+                                               (* style-size
+                                                  eikonal.typesetting.clim:+script-size-ratio+)))
+                                       style-size))
+                         (run-y (cond
+                                  ((eq script :super)
+                                   (- draw-y (* eikonal.typesetting.clim:+script-super-rise+
+                                               style-size)))
+                                  ((eq script :sub)
+                                   (+ draw-y (* eikonal.typesetting.clim:+script-sub-rise+
+                                               style-size)))
+                                  (t draw-y)))
+                         (advance (* width *footnote-marker-scale*
+                                     (%footnote-script-ratio attributes))))
+                    (eikonal.clim:with-drawing-options
+                        (stream :text-style
+                                (%footnote-run-style small attributes run-size))
+                      (eikonal.clim:draw-text* stream text cursor run-y)
+                      (when (getf attributes :strikethrough)
+                        (let ((strike-y (- run-y (* style-size 0.3))))
+                          (eikonal.clim:draw-line*
+                           stream cursor strike-y
+                           (+ cursor advance) strike-y))))
+                    (incf cursor advance))))))
+        (eikonal.clim:with-drawing-options
+            (stream :text-style small :ink ink)
+          (eikonal.clim:draw-text* stream render x draw-y))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 页面序列化

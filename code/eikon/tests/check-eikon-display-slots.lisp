@@ -1401,6 +1401,34 @@
                        (eikonal.document:document-object-display-text footnote))))
        nil)
 
+(check "脚注 marker inline 样式进入绘制 runs"
+       (let* ((path (write-file
+                     (merge-pathnames "display-footnote-marker-style.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :paragraph (list \"See \" (footnote (document \"note\"))))")
+                      :functions
+                      '((:footnote-marker
+                         (lambda (ctx)
+                           (if (eql (getf ctx :mode) :reference)
+                               (list (make-text-run
+                                      "M" :attributes '(:bold t)))
+                               "[M]")))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (footnote (first (footnotes-of document))))
+         (eikonal.document:document-prepare-display document)
+         (eikonal.typesetting:typeset-document
+          document (eikonal.typesetting:make-fixed-metrics) :width 400)
+         (let ((runs (and footnote
+                          (eikonal.eikon::footnote-cached-display-runs
+                           footnote))))
+           (and runs
+                (equal (apply #'concatenate 'string (mapcar #'first runs))
+                       "M")
+                (eq t (getf (second (first runs)) :bold)))))
+       nil)
+
 (check "脚注 marker 槽由页面函数覆盖并随改函数刷新"
        (let* ((path (write-file
                      (merge-pathnames "display-footnote-override.eikon" *dir*)
