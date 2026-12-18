@@ -174,6 +174,9 @@
    #:register-eikon-block-exporter
    #:unregister-eikon-block-exporter
    #:find-eikon-block-exporter
+   #:register-eikon-inline-object-exporter
+   #:unregister-eikon-inline-object-exporter
+   #:find-eikon-inline-object-exporter
    ;; DE1.4/EX1: provider-owned generated blocks.
    #:register-eikon-generated-block
    #:unregister-eikon-generated-block

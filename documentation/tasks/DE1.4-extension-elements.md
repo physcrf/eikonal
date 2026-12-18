@@ -1,6 +1,6 @@
 # DE1.4 扩展元素：主题索引、术语表、定理环境
 
-> 状态：in-progress（设计草案 + EX1 前五片 + EX2 定理 provider 样例，2026-12-19；其余协议与具体 provider 待作者确认）。
+> 状态：in-progress（设计草案 + EX1 前六片 + EX2 定理 provider + EX3 主题索引 provider 样例，2026-12-19；其余协议与具体 provider 待作者确认）。
 > 相关：[DE1 generic 文档元素集](DE1-document-elements.md) §3.6、
 > [扩展协议](../extension-protocol.md)、[DE2 展示槽](DE2-preamble-display-functions.md)。
 
@@ -228,3 +228,27 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
 - 仍待作者确认：定理/引理/定义计数是否共享、proof/QED 形态、页面语法与
   `definition-block` 命名、LaTeX 是否改用 theorem 环境、索引/术语表 provider
   的模型。
+
+## 15. 实施记录（2026-12-19）：EX1 第六片 + EX3 主题索引 provider 样例
+
+- EX1 新增 inline object 导出器注册表（`register/unregister/find-eikon-inline-object-exporter`，
+  键 `(backend . object-kind)`）；LaTeX inline 导出在未知对象上先查该表，再退回
+  `%% [object ...]`。这使得 provider 可以让自己的不可见 inline 标记在 LaTeX 中不产生
+  占位注释。
+- 新增独立系统 `eikonal.thematic-index`（`code/eikon/eikonal.thematic-index.asd`，
+  源码 `code/eikon/thematic-index/`），仍是 opt-in provider：
+  - `index-term` page operator 造不可见的 `index-entry` inline 对象（`:index-entry`，
+    空 metrics/draw、空纯文本投影）；`thematic-index` page operator 造
+    `:thematic-index` 生成块。
+  - 生成器扫描文档中的 index-entry，按 sort-key/term 去重排序，生成段落 children；
+    注册为 generated block 并让保存只写声明。
+  - 页面形式 writer 输出 `(thematic-index)`，inline 对象的 make-load-form 输出
+    `(index-term ...)`，requires 包含 `eikonal.thematic-index`；LaTeX block exporter
+    输出 itemize，inline exporter 对 `:index-entry` 返回空串。
+- 验证：新增 `code/eikon/tests/check-eikon-thematic-index.lisp` **6/0**：三个标记
+  对象、排序去重 `("Alpha" "Beta")`、空纯文本投影、保存 provider 形式/requires、
+  重新载入再生成、LaTeX 列表且无 index-entry 占位；另 `check-eikon-theorem` 7/0、
+  make test 388/0、typesetting 6424/0、eikon 各检查、export/latex tests 15/0、
+  GUI 探针通过（既有 `check-eikon-mode` 96/1）。
+- 仍待作者确认：索引源码语法、排序/大小写/合并规则、跨 include、页码/锚点、是否
+  走外部 LaTeX index、术语表模型；当前样例不含页码链接，术语表 provider 未做。

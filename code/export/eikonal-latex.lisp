@@ -352,8 +352,12 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
                               (eikon-latex-escape
                                (or (eikonal.image:image-object-alt object)
                                    "[image]"))))))))
-         (t (format nil "%% [object ~a]"
-                    (eikonal.document:document-object-kind object))))))
+         (t
+          (let* ((kind (eikonal.document:document-object-kind object))
+                 (exporter (find-eikon-inline-object-exporter :latex kind)))
+            (if exporter
+                (funcall exporter object)
+                (format nil "%% [object ~a]" kind)))))))
     (t "")))
 
 (defun eikon-latex-squash-whitespace (text)

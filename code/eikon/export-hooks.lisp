@@ -9,6 +9,9 @@
 (defvar *eikon-block-exporters* (make-hash-table :test #'equal)
   "Map (backend . block-kind) to a provider-registered export function.")
 
+(defvar *eikon-inline-object-exporters* (make-hash-table :test #'equal)
+  "Map (backend . object-kind) to a provider-registered inline export function.")
+
 (defun %eikon-block-export-key (backend kind)
   (flet ((tag (value)
            (if (keywordp value)
@@ -46,3 +49,26 @@ symbols; they are normalized to keywords."
   "The registered exporter function for BACKEND/KIND, or NIL."
   (gethash (%eikon-block-export-key backend kind)
            *eikon-block-exporters*))
+
+
+(defun register-eikon-inline-object-exporter (backend kind function)
+  "Register FUNCTION as the exporter for inline object KIND in BACKEND.
+
+The LaTeX backend calls FUNCTION with the object and expects a string (or NIL
+for no output).  Backend/KIND are normalized like block exporters."
+  (let ((callable (%eikon-block-export-callable function)))
+    (setf (gethash (%eikon-block-export-key backend kind)
+                   *eikon-inline-object-exporters*)
+          callable)
+    callable))
+
+(defun unregister-eikon-inline-object-exporter (backend kind)
+  "Remove BACKEND/KIND's inline exporter; return true when one existed."
+  (let ((key (%eikon-block-export-key backend kind)))
+    (prog1 (not (null (gethash key *eikon-inline-object-exporters*)))
+      (remhash key *eikon-inline-object-exporters*))))
+
+(defun find-eikon-inline-object-exporter (backend kind)
+  "The registered inline exporter for BACKEND/KIND, or NIL."
+  (gethash (%eikon-block-export-key backend kind)
+           *eikon-inline-object-exporters*))
