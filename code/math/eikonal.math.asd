@@ -65,6 +65,7 @@
                (:file "cm-metrics")
                (:file "metrics")
                (:file "mnsymbol-slot-map")
+               (:file "mnsymbol-mode")
                (:file "noads")
                ;; MC1a：公式语义节点 + 构造器 + 旧 list 视图（先于 FORMULA）。
                (:file "nodes")

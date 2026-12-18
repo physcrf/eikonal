@@ -1,0 +1,412 @@
+;;; check-math-mnsymbol-mode.lisp -- optional MnSymbol mode: simple slice.
+;;;
+;;;   sbcl --non-interactive --load dev/probes/check-math-mnsymbol-mode.lisp
+;;;
+;;; Verifies the data/font/outline integration for the first slice.  Default
+;;; CM formulas must remain unchanged; a mode formula must use its own font
+;;; copies with MnSymbol TFM metrics and outlines.  The big-op/fence/radical/
+;;; composite/alphabet slices are not installed yet.
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.math" :silent t))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail)
+  ok)
+
+(defun box-chars (formula)
+  (let ((result '()))
+    (labels ((walk (node)
+               (let ((type (eikonal.math.typesetting:n-type node)))
+                 (cond
+                   ((member type '(:char :wide-char))
+                    (let* ((font (eikonal.math.typesetting:n-font node)))
+                      (push (list font
+                                  (eikonal.math.typesetting::math-font-name font)
+                                  (eikonal.math.typesetting::math-font-family font)
+                                  (eikonal.math.typesetting:n-character node))
+                            result)))
+                   ((member type '(:hlist :vlist))
+                    (let ((child (eikonal.math.typesetting:n-list node)))
+                      (loop while child
+                            do (walk child)
+                               (setf child
+                                     (eikonal.math.typesetting:n-link
+                                      child)))))))))
+      (walk (eikonal.math::formula-box formula)))
+    (nreverse result)))
+
+(defun find-char (chars name family code)
+  (find-if (lambda (entry)
+             (and (equal (second entry) name)
+                  (= (third entry) family)
+                  (= (fourth entry) code)))
+           chars))
+
+(defun mf-width (font code)
+  (eikonal.math.typesetting::math-font-char-width font code))
+(defun mf-height (font code)
+  (eikonal.math.typesetting::math-font-char-height font code))
+(defun mf-depth (font code)
+  (eikonal.math.typesetting::math-font-char-depth font code))
+(defun mf-italic (font code)
+  (eikonal.math.typesetting::math-font-char-italic font code))
+(defun mf-metrics (font code)
+  (list (mf-width font code) (mf-height font code)
+        (mf-depth font code) (mf-italic font code)))
+(defun font-optical-size (font)
+  (case (eikonal.math.typesetting::math-font-design-size font)
+    (458752 7)
+    (327680 5)
+    (t 10)))
+
+(defun expected-path (font mn-family slot glyph)
+  (eikonal.math.typesetting::mnsymbol-path-name
+   (font-optical-size font) mn-family slot glyph))
+
+(defun mode-formula (source &key scale)
+  (let ((eikonal.math::*math-mnsymbol-p* t))
+    (if scale
+        (eikonal.math:make-math-formula
+         (eikonal.math:latex-string->node source) :scale scale)
+        (eikonal.math:make-math-formula
+         (eikonal.math:latex-string->node source)))))
+
+(defun cm-formula (source)
+  (let ((eikonal.math::*math-mnsymbol-p* nil))
+    (eikonal.math:make-math-formula
+     (eikonal.math:latex-string->node source))))
+
+(defun node-font (formula name family code)
+  (let ((entry (find-char (box-chars formula) name family code)))
+    (and entry (first entry))))
+
+(defun check-mapped-node (label formula name family code mn-family slot glyph)
+  (let* ((entry (find-char (box-chars formula) name family code))
+         (font (and entry (first entry)))
+         (size (and font (font-optical-size font)))
+         (path (and font (expected-path font mn-family slot glyph)))
+         (overrides (and font
+                         (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                          font))))
+    (check (format nil "~a：找到 ~a ~a ~a 节点" label name family code)
+           (not (null entry)))
+    (when font
+      (check (format nil "~a：~a ~a ~a 的 TFM 度量已换成 MnSymbol ~a/#~a"
+                     label name family code mn-family slot)
+             (equal (mf-metrics font code)
+                    (eikonal.math::mnsymbol-glyph-metrics mn-family size slot)))
+      (check (format nil "~a：~a ~a ~a 的绘制轮廓指向 ~a" label name family code path)
+             (and (equal (gethash code overrides) path)
+                  (not (null (eikonal.math.typesetting::math-glyph-path path))))))))
+
+(let* ((cm (eikonal.math::cm-fonts))
+       (cm-cmr (aref cm 0))
+       (cm-plus (mf-metrics cm-cmr 43))
+       (cm-equal (mf-metrics cm-cmr 61))
+       (cm-plus-overrides
+         (eikonal.math.typesetting::math-font-mnsymbol-outlines cm-cmr))
+       (cm-formula (cm-formula "a+b=c"))
+       (cm-plus-node (node-font cm-formula "cmr" 0 43))
+       (cm-equal-node (node-font cm-formula "cmr" 0 61))
+       (mode-formula (mode-formula "a+b=c"))
+       (mode-plus-node (node-font mode-formula "cmr" 0 43))
+       (mode-equal-node (node-font mode-formula "cmr" 0 61))
+       (mode (eikonal.math::mnsymbol-fonts)))
+  (check "默认 *math-mnsymbol-p* 为 NIL" (null eikonal.math::*math-mnsymbol-p*))
+  (check "默认 CM 公式仍是 CM 模式"
+         (not (eikonal.math::formula-mnsymbol-p cm-formula)))
+  (check "CM 公式 + 使用 CM cmr 字体（不是模式副本）"
+         (and cm-plus-node (eq cm-plus-node cm-cmr)))
+  (check "CM 公式 + 的度量未被模式改动"
+         (and cm-plus-node (equal (mf-metrics cm-plus-node 43) cm-plus)))
+  (check "CM 公式 + 的轮廓映射仍为空"
+         (and cm-plus-node (null (gethash 43 cm-plus-overrides))))
+  (check "模式公式标记为 MnSymbol 模式"
+         (eikonal.math::formula-mnsymbol-p mode-formula))
+  (check "模式公式使用独立的 cmr 字体副本"
+         (and mode-plus-node (not (eq mode-plus-node cm-cmr))))
+  (check "模式公式 + 节点使用 MnSymbol 字体"
+         (and mode-plus-node
+              (not (eq mode-plus-node cm-cmr))
+              (eikonal.math::formula-mnsymbol-p mode-formula)))
+  (check "模式公式 + 度量是 MnSymbolC plus 10pt"
+         (and mode-plus-node
+              (equal (mf-metrics mode-plus-node 43)
+                     (eikonal.math::mnsymbol-glyph-metrics "MnSymbolC" 10 20))))
+  (check "模式公式 + 轮廓为 mn10-C-20-plus"
+         (and mode-plus-node
+              (equal (gethash 43
+                              (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               mode-plus-node))
+                     "mn10-C-20-plus")))
+  (check "模式公式 = 度量是 MnSymbolD equal 10pt"
+         (and mode-equal-node
+              (equal (mf-metrics mode-equal-node 61)
+                     (eikonal.math::mnsymbol-glyph-metrics "MnSymbolD" 10 0))))
+  (check "模式公式 = 轮廓为 mn10-D-0-equal"
+         (and mode-equal-node
+              (equal (gethash 61
+                              (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               mode-equal-node))
+                     "mn10-D-0-equal")))
+  (check "CM 向量本身未被改写：字体对象、度量、轮廓、文档"
+         (and (eq (aref (eikonal.math::cm-fonts) 0) cm-cmr)
+              (equal (mf-metrics cm-cmr 43) cm-plus)
+              (equal (mf-metrics cm-cmr 61) cm-equal)
+              (null (gethash 43 cm-plus-overrides))
+              (null (gethash 43 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                 cm-cmr)))))
+  (check "模式向量 10/7/5 的 cmr 均安装 + 映射"
+         (and (equal (gethash 43 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 0)))
+                     "mn10-C-20-plus")
+              (equal (gethash 43 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 4)))
+                     "mn7-C-20-plus")
+              (equal (gethash 43 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 8)))
+                     "mn5-C-20-plus")))
+  (check "模式向量保留 CM 数字与 cmex 字体"
+         (and (eq (aref mode 12) (aref cm 12))
+              (eq (aref mode 13) (aref cm 13))
+              (eq (aref mode 14) (aref cm 14))
+              (eq (aref mode 3) (aref cm 3))
+              (eq (aref mode 7) (aref cm 7))
+              (eq (aref mode 11) (aref cm 11))))
+  (check "模式向量脚本字体的 ten-point 指向模式 text 字体"
+         (and (eq (eikonal.math.typesetting::math-font-ten-point (aref mode 4))
+                  (aref mode 0))
+              (eq (eikonal.math.typesetting::math-font-ten-point (aref mode 8))
+                  (aref mode 0))))
+  (multiple-value-bind (entry px py)
+      (eikonal.math::outline-geometry mode-plus-node 43 1.0d0)
+    (declare (ignore px py))
+    (check "CLIM outline-geometry 选中 MnSymbol + 轮廓"
+           (and entry (equal (first entry) "mn10-C-20-plus")))
+    (check "MnSymbol 轮廓按自然原点绘制"
+           (eikonal.math.typesetting::cm-outline-natural-origin-p
+            mode-plus-node 43 "mn10-C-20-plus")))
+  (let ((out (make-string-output-stream))
+        (ctx (eikonal.math.typesetting::make-svg-ctx
+              :out nil :scale 1/65536)))
+    (setf (eikonal.math.typesetting::svg-out ctx) out)
+    (eikonal.math.typesetting::svg-draw-char
+     ctx 0 0 mode-plus-node 43
+     (mf-width mode-plus-node 43) (mf-height mode-plus-node 43)
+     (mf-depth mode-plus-node 43))
+    (let ((svg (get-output-stream-string out)))
+      (check "SVG 使用 MnSymbol + 轮廓"
+             (search "data-glyph=\"mn10-C-20-plus\"" svg))
+      (let ((out2 (make-string-output-stream))
+            (ctx2 (eikonal.math.typesetting::make-svg-ctx
+                   :out nil :scale 1/65536)))
+        (setf (eikonal.math.typesetting::svg-out ctx2) out2)
+        (let ((unmapped (node-font mode-formula "cmmi" 1 97)))
+          (eikonal.math.typesetting::svg-draw-char
+           ctx2 0 0 unmapped 97
+           (mf-width unmapped 97) (mf-height unmapped 97)
+           (mf-depth unmapped 97))
+          (check "未映射的 cmmi a 仍走 CM 轮廓"
+                 (search "data-glyph=\"cm-cmmi-a\"" (get-output-stream-string out2))))))))
+
+(let* ((prime-formula (mode-formula "x'"))
+       (prime-entry (find-char (box-chars prime-formula) "cmsy" 2 48))
+       (prime-font (and prime-entry (first prime-entry)))
+       (prime-size (and prime-font (font-optical-size prime-font)))
+       (prime-path (and prime-font
+                        (eikonal.math.typesetting::mnsymbol-path-name
+                         prime-size "MnSymbolC" 156 "minute"))))
+  (check "模式公式 x' 找到 cmsy 48 prime 节点" (not (null prime-entry)))
+  (when prime-font
+    (check "prime 映射到 MnSymbolC minute"
+           (equal (gethash 48 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               prime-font))
+                  prime-path))
+    (check "prime 度量是 MnSymbolC minute 对应光学设计"
+           (equal (mf-metrics prime-font 48)
+                  (eikonal.math::mnsymbol-glyph-metrics
+                   "MnSymbolC" prime-size 156)))
+    (multiple-value-bind (entry px py)
+        (eikonal.math::outline-geometry prime-font 48 1.0d0)
+      (declare (ignore px py))
+      (check "prime 的 CLIM 轮廓选中 MnSymbol minute"
+             (and entry (equal (first entry) prime-path))))
+    (let ((out (make-string-output-stream))
+          (ctx (eikonal.math.typesetting::make-svg-ctx
+                :out nil :scale 1/65536)))
+      (setf (eikonal.math.typesetting::svg-out ctx) out)
+      (eikonal.math.typesetting::svg-draw-char
+       ctx 0 0 prime-font 48
+       (mf-width prime-font 48) (mf-height prime-font 48)
+       (mf-depth prime-font 48))
+      (check "prime 的 SVG 轮廓是 MnSymbol minute"
+             (search (format nil "data-glyph=\"~a\"" prime-path)
+                     (get-output-stream-string out))))))
+
+(let* ((fallback-formula (mode-formula "a \\lesssim b"))
+       (fallback-entry (find-char (box-chars fallback-formula) "cmr" 0 8818))
+       (fallback-font (and fallback-entry (first fallback-entry))))
+  (check "模式公式 \\lesssim 找到 cmr 8818 fallback 节点"
+         (not (null fallback-entry)))
+  (when fallback-font
+    (check "\\lesssim 映射到 MnSymbolC uni2272"
+           (equal (gethash 8818 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                 fallback-font))
+                  "mn10-C-223-uni2272"))
+    (check "\\lesssim 度量是 MnSymbolC uni2272 10pt"
+           (equal (mf-metrics fallback-font 8818)
+                  (eikonal.math::mnsymbol-glyph-metrics "MnSymbolC" 10 223)))))
+
+(let* ((long-formula (mode-formula "A \\Longleftrightarrow B"))
+       (left (find-char (box-chars long-formula) "cmsy" 2 40))
+       (right (find-char (box-chars long-formula) "cmsy" 2 41)))
+  (check "\\Longleftrightarrow 的两个 cmsy 组件节点都存在"
+         (and left right))
+  (when left
+    (check "cmsy 40 映射到 arrowdblleft"
+           (equal (gethash 40 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               (first left)))
+                  "mn10-A-10-arrowdblleft")))
+  (when right
+    (check "cmsy 41 映射到 arrowdblright"
+           (equal (gethash 41 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               (first right)))
+                  "mn10-A-8-arrowdblright"))))
+
+(let* ((digit-formula (mode-formula "1+2"))
+       (digit-entry (find-if (lambda (entry) (= (third entry) 4))
+                             (box-chars digit-formula))))
+  (check "模式公式的数字仍使用 CM 数字 family"
+         (and digit-entry
+              (eq (first digit-entry) (aref (eikonal.math::cm-fonts) 12))))
+  (check "模式公式数字节点的轮廓映射为空"
+         (and digit-entry
+              (null (gethash (fourth digit-entry)
+                             (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                              (first digit-entry)))))))
+
+(let* ((scaled-formula (mode-formula "1+2" :scale 1.0d0))
+       (digit-entry (find-if (lambda (entry) (= (third entry) 4))
+                             (box-chars scaled-formula)))
+       (plus-entry (find-char (box-chars scaled-formula) "cmr" 0 43)))
+  (check "显式 SCALE 模式公式仍是 MnSymbol 模式"
+         (eikonal.math::formula-mnsymbol-p scaled-formula))
+  (check "显式 SCALE 模式公式使用未缩放的数字字体"
+         (and digit-entry
+              (eq (first digit-entry)
+                  (aref (eikonal.math::cm-fonts-unscaled-digits) 12))))
+  (check "显式 SCALE 模式公式 + 仍安装 MnSymbol 映射"
+         (and plus-entry
+              (equal (gethash 43 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (first plus-entry)))
+                     "mn10-C-20-plus"))))
+
+(let* ((formula (mode-formula "a+b"))
+       (sibling (eikonal.math::formula-from-sibling
+                 formula (eikonal.math:latex-string->node "c+d")))
+       (sibling-plus (node-font sibling "cmr" 0 43)))
+  (check "formula-from-sibling 保留 MnSymbol 模式"
+         (eikonal.math::formula-mnsymbol-p sibling))
+  (check "formula-from-sibling 的新 + 仍是 MnSymbol"
+         (and sibling-plus
+              (equal (gethash 43
+                              (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               sibling-plus))
+                     "mn10-C-20-plus")))
+  (eikonal.math:retypeset-formula
+   formula (eikonal.math:latex-string->node "e+f"))
+  (let ((plus (node-font formula "cmr" 0 43)))
+    (check "retypeset-formula 保留 MnSymbol 模式"
+           (eikonal.math::formula-mnsymbol-p formula))
+    (check "retypeset-formula 的新 + 仍是 MnSymbol"
+           (and plus
+                (equal (gethash 43
+                                (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                 plus))
+                       "mn10-C-20-plus"))))
+  (let ((numbered (eikonal.math::formula-with-number formula "1")))
+    (check "formula-with-number 保留 MnSymbol 模式"
+           (eikonal.math::formula-mnsymbol-p numbered)))
+  (let* ((form (make-load-form formula))
+         (loaded (handler-case (eval form)
+                   (error (condition)
+                     (format t "~&@@@ load-form 失败：~a~%" condition)
+                     nil)))
+         (loaded-plus (and loaded (node-font loaded "cmr" 0 43))))
+    (check "make-load-form 读回后仍是 MnSymbol 模式"
+           (and loaded (eikonal.math::formula-mnsymbol-p loaded)))
+    (check "make-load-form 读回后 + 仍是 MnSymbol"
+           (and loaded-plus
+                (equal (gethash 43
+                                (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                 loaded-plus))
+                       "mn10-C-20-plus")))))
+
+(let* ((times-formula (mode-formula "a \\times b"))
+       (times-entry (find-char (box-chars times-formula) "cmsy" 2 2))
+       (times-font (and times-entry (first times-entry))))
+  (check "模式公式 \\times 找到 cmsy 2 节点" (not (null times-entry)))
+  (when times-font
+    (check "\\times 映射到 MnSymbolC multiply"
+           (equal (gethash 2 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                              times-font))
+                  "mn10-C-21-multiply"))
+    (check "\\times 度量是 MnSymbolC multiply 10pt"
+           (equal (mf-metrics times-font 2)
+                  (eikonal.math::mnsymbol-glyph-metrics "MnSymbolC" 10 21)))))
+
+(let* ((less-formula (mode-formula "a < b"))
+       (less-entry (find-char (box-chars less-formula) "cmmi" 1 60))
+       (less-font (and less-entry (first less-entry))))
+  (check "模式公式 < 找到 cmmi 60 节点" (not (null less-entry)))
+  (when less-font
+    (check "< 映射到 MnSymbolD less"
+           (equal (gethash 60 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               less-font))
+                  "mn10-D-64-less"))
+    (check "< 度量是 MnSymbolD less 10pt"
+           (equal (mf-metrics less-font 60)
+                  (eikonal.math::mnsymbol-glyph-metrics "MnSymbolD" 10 64)))))
+
+(let* ((mode (eikonal.math::mnsymbol-fonts))
+       (unit (/ (float (eikonal.math.typesetting::math-font-size
+                        (aref mode 0))
+                       1d0)
+                1000.0d0)))
+  (dolist (name '("mn10-C-20-plus" "mn10-C-103-uni2205"
+                  "mn10-C-88-circle" "mn10-C-56-union"
+                  "mn10-C-170-infinity" "mn10-C-97-circlemultiply"))
+    (let ((ok (handler-case
+                  (not (null
+                        (eikonal.math::outline-design-polygons
+                         (eikonal.math::outline-design-for
+                          name unit unit))))
+                (error (condition)
+                  (format t "~&@@@ outline-design 错误 ~a: ~a~%" name condition)
+                  nil))))
+      (check (format nil "MnSymbol 轮廓 ~a 能解析并构建多边形" name) ok))))
+
+(let ((svg (eikonal.math.typesetting::render-to-svg
+            (eikonal.math::formula-box
+             (mode-formula "a+b=c")))))
+  (check "完整模式公式 SVG 含 MnSymbol + 轮廓"
+         (search "data-glyph=\"mn10-C-20-plus\"" svg))
+  (check "完整模式公式 SVG 含 MnSymbol = 轮廓"
+         (search "data-glyph=\"mn10-D-0-equal\"" svg))
+  (check "完整模式公式 SVG 的未映射字母仍为 CM"
+         (search "data-glyph=\"cm-cmmi-a\"" svg)))
+
+(let ((svg (eikonal.math.typesetting::render-to-svg
+            (eikonal.math::formula-box
+             (mode-formula "1+2")))))
+  (check "完整模式公式 SVG 的数字仍为 CM"
+         (search "data-glyph=\"cm-cmr-one\"" svg)))
+
+(format t "~&@@@ ~d/~d checks passed~%" (- *checks* *failures*) *checks*)
+(finish-output)
+(uiop:quit (if (zerop *failures*) 0 1))

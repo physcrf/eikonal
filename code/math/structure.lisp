@@ -956,10 +956,11 @@ per-view clipboard is empty.
 "
   (handler-case
       (api:clipboard-push-inline-object
-       (make-math-formula value
-                          :scale (formula-scale formula)
-                          :ink (formula-ink formula)
-                          :style (or (formula-style formula) :display)))
+       (let ((*math-mnsymbol-p* (formula-mnsymbol-p formula)))
+         (make-math-formula value
+                            :scale (formula-scale formula)
+                            :ink (formula-ink formula)
+                            :style (or (formula-style formula) :display))))
     (error () nil)))
 
 (defun formula-editor-copy (state)
@@ -2714,10 +2715,11 @@ generic only supplies the current view's state."
              (formula-selection-paths state))
     (let ((value (formula-selection-clipboard-value
                   (formula-selection-values state))))
-      (make-math-formula value
-                         :scale (formula-scale object)
-                         :ink (formula-ink object)
-                         :style (or (formula-style object) :display)))))
+      (let ((*math-mnsymbol-p* (formula-mnsymbol-p object)))
+        (make-math-formula value
+                           :scale (formula-scale object)
+                           :ink (formula-ink object)
+                           :style (or (formula-style object) :display))))))
 
 (defun formula-selection-copy-value (state object)
   "STRING for a character range, a fresh formula for a cell range, or NIL.

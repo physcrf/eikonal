@@ -229,13 +229,14 @@ scan then refreshes it, and the next keystroke is O(1) again."
 The replacement copies FORMULA's logical identity: it is the same formula, only
 its expression (and box) changed.  An edit state in another view therefore keeps
 following it across the commit instead of going stale."
-  (make-math-formula expression
-                     :scale (formula-scale formula)
-                     :ink (formula-ink formula)
-                     :label (formula-label formula)
-                     :number (formula-number formula)
-                     :style (or (formula-style formula) :display)
-                     :identity (formula-identity formula)))
+  (let ((*math-mnsymbol-p* (formula-mnsymbol-p formula)))
+    (make-math-formula expression
+                       :scale (formula-scale formula)
+                       :ink (formula-ink formula)
+                       :label (formula-label formula)
+                       :number (formula-number formula)
+                       :style (or (formula-style formula) :display)
+                       :identity (formula-identity formula))))
 
 (defun formula-replace-in-document (formula expression &key session)
   "把 FORMULA 的文档节点换成 EXPRESSION 排版出的新对象，返回新对象。

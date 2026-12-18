@@ -411,6 +411,12 @@ Latin Modern Math fallback outline (summation.v1 etc.) is fitted to the box."
        (not (search "cm-cmex-" name))
        (or (search "cm-" name) (search "cal-" name))))
 
+(defun mnsymbol-outline-name-p (name)
+  "True when NAME is an optional MnSymbol-mode outline path."
+  (and (stringp name)
+       (>= (length name) 2)
+       (string= name "mn" :end1 2 :end2 2)))
+
 (defun cm-outline-natural-origin-p (font code name)
   "True when the outline NAME is drawn at its natural origin on the baseline.
 
@@ -425,7 +431,8 @@ their box is the delimiter/radical box, not the glyph's baseline extents.
 SVG-DRAW-GLYPH-PATH and FORMULA-DRAW's OUTLINE-GEOMETRY map the ink into that
 box; drawing them at the baseline would hang them far below it."
   (and (stringp name)
-       (or (cm-metric-outline-name-p name)
+       (or (mnsymbol-outline-name-p name)
+           (cm-metric-outline-name-p name)
            (and (search "cm-cmex-" name)
                 (typep font 'math-font)
                 (<= 70 code 103)))))
@@ -433,12 +440,17 @@ box; drawing them at the baseline would hang them far below it."
 (defvar *ams-glyph-paths* nil
   "MSAM/MSBM outline entries, loaded after this file (AMS-GLYPH-PATHS.LISP).")
 
+(defvar *mnsymbol-glyph-path-table* nil
+  "MnSymbol outline entries keyed by path name (MNSYMBOL-DATA.LISP).")
+
 (defun math-glyph-path (name)
-  "The outline entry called NAME from the CM or AMS glyph-path tables."
+  "The outline entry called NAME from the CM, AMS, or MnSymbol tables."
   (and name
        (or (assoc name *math-glyph-paths* :test #'string=)
            (and *ams-glyph-paths*
-                (assoc name *ams-glyph-paths* :test #'string=)))))
+                (assoc name *ams-glyph-paths* :test #'string=))
+           (and *mnsymbol-glyph-path-table*
+                (gethash name *mnsymbol-glyph-path-table*)))))
 
 (defun svg-draw-glyph-path (ctx x y font code w h d)
   "Draw the glyph CM-CODE as an outline at the TeX box origin.
@@ -446,7 +458,9 @@ box; drawing them at the baseline would hang them far below it."
 A CM-metric outline keeps its natural origin at the baseline; a Latin Modern
 Math fallback outline has its ink box mapped onto the CM char box (x .. x+w,
 -d .. +h) instead."
-  (let ((entry (math-glyph-path (cm-glyph-name font code))))
+  (let* ((mnsymbol (and (typep font 'math-font)
+                        (gethash code (math-font-mnsymbol-outlines font))))
+         (entry (math-glyph-path (or mnsymbol (cm-glyph-name font code)))))
     (when entry
       (destructuring-bind (name adv (gx0 gy0 gx1 gy1) . dstr) entry
         (declare (ignore adv w))

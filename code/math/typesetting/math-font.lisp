@@ -19,6 +19,11 @@
    (smaller-variants :reader math-font-smaller-variants :initform (make-hash-table :test 'eql))
    (extensible-parts :reader math-font-extensible-parts :initform (make-hash-table :test 'eql))
    (skew-chars       :reader math-font-skew-chars       :initform (make-hash-table :test 'eql))
+   ;; Optional MnSymbol mode: code -> MnSymbol outline path name.  The TFM
+   ;; metrics for that code live in CHARS; this table only redirects the
+   ;; outline/svg renderers.  The default CM fonts keep it empty.
+   (mnsymbol-outlines :reader math-font-mnsymbol-outlines
+                      :initform (make-hash-table :test 'eql))
    ;; The same family at text (10pt) size. CM's script sizes are separate
    ;; optical designs; the renderer needs the 10pt metrics to compensate for
    ;; Latin Modern Math shipping a single design.
@@ -121,7 +126,11 @@ Family 与 size code 先做范围检查：越界的 size code 以前会直接 ar
       (maphash (lambda (code skew)
                  (setf (gethash code (math-font-skew-chars copy))
                        (scaled skew)))
-               (math-font-skew-chars font)))
+               (math-font-skew-chars font))
+      (maphash (lambda (code name)
+                 (setf (gethash code (math-font-mnsymbol-outlines copy))
+                       name))
+               (math-font-mnsymbol-outlines font)))
     (setf (math-font-ten-point copy) ten-point)
     copy))
 

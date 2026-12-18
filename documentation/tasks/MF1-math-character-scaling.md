@@ -1,11 +1,11 @@
 # MF1 数学公式字符的分类缩放规则（对照 main_v1.pdf）
 
 > 状态：`in-progress`（2026-12-19；作者决策：CM 保持默认，MnSymbol 作为可选模式；
-> §2.2 的 special 绑定根因已修；§7 清点、§8 接入设计、§9 数据层落地：660 条
-> MnSymbol outline path/度量（5–10 六种设计）、110 个已用字形的 CM slot map
-> 全覆盖（0 解析错误/0 槽冲突），simple map 36 项待接入模式字体向量与绘制；
-> CM 默认不变。§8 三项建议（全局 special 入口、`\mathcal` 纳入、复合模式内
-> 专门处理）待作者确认）。
+> §2.2 的 special 绑定根因已修；§7 清点、§8 接入设计、§9 数据层、§10 第一片
+> simple/fallback 模式已实现：内部 special 捕获、独立模式字体向量、TFM 度量/轮廓/
+> SVG 接入、公式编辑与序列化保留；59/59 probe、make test 388/0、typesetting
+> 6412/0、math 678/0。big-op/fence/radical/composite/alphabet 切片待做；§8 的
+> 公共入口/`\mathcal`/复合决策待作者确认）。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -430,6 +430,43 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   - 加载验证：`eikonal.math` 系统加载后 simple=36、bigop=6、fence=11、radical=1、
     alphabet=12、paths=660；未改变任何默认 CM 行为。
 
-- 下一步（§8.4 第一片）：模式变量 + formula 捕获 + MnSymbol 字体向量 +
-  simple map 的 TFM 度量/轮廓接入 + CLIM/SVG 探针。之后依次接 big-op、fence/
-  radical 链、composite 与 `\mathcal`。
+- 下一步：§10 已实现第一片；后续依次接 big-op、fence/radical 链、composite 与
+  `\mathcal`。
+
+
+## 10. 第一片实现：simple/fallback 模式（2026-12-19）
+
+- 模式入口：`eikonal.math::*math-mnsymbol-p*`（默认 NIL）。按 §8 建议先做成**内部**
+  special：创建公式时捕获，存入 `formula` 的 `%mnsymbol-p` 槽；默认 CM 不变。公共
+  入口（导出 / 页面属性 / 文档 preamble）仍按 §8 待作者确认；当前探针用 `let` 绑定
+  内部 special 启用。
+- 模式字体向量：[mnsymbol-mode.lisp](../../code/math/mnsymbol-mode.lisp) 按需复制当前
+  CM 向量，只把 family 0/1/2（cmr/cmmi/cmsy）的 10/7/5 三个槽换成模式副本；cmex、
+  数字 family 4 与 CM 共用。CM 字体对象/度量/轮廓不会被修改。对
+  `*mnsymbol-simple-slot-map*` 的 36 项在三种光学设计上安装 MnSymbol TFM 度量和
+  `code -> mn<size>-<family>-<slot>-<glyph>` 轮廓映射。显式 SCALE 与流缩放分别镜像
+  两只 CM 数字向量。
+- 绘制：`math-font` 新增 `MNSYMBOL-OUTLINES`（`copy-math-font` 复制）；
+  `outline-geometry`（CLIM）和 `svg-draw-glyph-path` 在 CM/AMS 前查该表；
+  `math-glyph-path` 加入 MnSymbol 表；`cm-outline-natural-origin-p` 识别 `mn...`
+  轮廓，按自然原点/大小绘制，不套 CM/LM 的 fit。多 contour 路径由现有 outline 设计
+  解析。
+- 公式保留：`formula` 新增 `%mnsymbol-p`；`make-formula-from-box` 接受 `:mnsymbol-p`；
+  `retypeset-formula` 按公式模式选字体；`formula-from-sibling`、剪贴板/结构选择复制
+  （`formula-push-clipboard-object`、`formula-selection-copy-object`）、
+  `presentation.lisp` 的编辑提交、`formula-with-number`/`formula-resolve-references`
+  都绑定源公式的模式；`make-load-form` 用 `(let ((*math-mnsymbol-p* ...)) (math ...))`
+  读回模式。
+- 探针 [check-math-mnsymbol-mode.lisp](../../dev/probes/check-math-mnsymbol-mode.lisp)
+  **59/59**：默认 CM 不变；模式 `+`/`=`/`\times`/`<`/`\lesssim`/`x'`/
+  `\Longleftrightarrow` 的字体、TFM 度量与轮廓；CM 向量/字体对象未被改写；模式
+  10/7/5 映射；数字/cmex 共用；ten-point；CLIM outline 选择与自然原点；单字与完整
+  公式 SVG（MnSymbol 字形 + 未映射字母/数字仍 CM）；多 contour 轮廓解析；显式 SCALE；
+  公式复制/retypeset/numbering/load-form 保留模式。
+- 回归：`make test` 388/0；`make typesetting-test` 6412/0；
+  `asdf:test-system "eikonal.math"` 678/0。
+- 本片边界：big-op 6、fence-base 11、radical-base 1、alphabet 12 和 composite 4
+  还没有接入模式字体向量，对应字形仍走 CM。`\Longleftrightarrow` 已由 simple 的
+  cmsy40/41 组件覆盖；`\longmapsto` 仍需 composite slice。`\neq`/`\cdots`/`\mapsto`/
+  `\iint` 的单个 MnSymbol 字形需要模式内替换；当前这些公式只替换到共享 CM 槽的组件
+  （例如 `\cdots` 会变成三个 MnSymbol dotmath，而不是单个 uni22EF）。

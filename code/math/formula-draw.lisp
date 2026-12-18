@@ -889,7 +889,11 @@ tall.  Only the vertical scale is stretched to the box height: CM's grown
 designs (radicals, fences, n-ary operators) are exactly as tall as the box
 while LM Math's shapes are often shorter, which left the radical bar detached
 and matrix parentheses too small."
-  (let* ((name (cmex-outline-name font code))
+  (let* ((mnsymbol
+           (gethash code
+                    (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                     font)))
+         (name (or mnsymbol (cmex-outline-name font code)))
          (entry (and name (eikonal.math.typesetting::math-glyph-path name))))
     (when entry
       (let* ((ink-box (third entry))                     ; (x0 y0 x1 y1)

@@ -30,12 +30,13 @@
 
 (defun formula-with-number (formula number)
   "按 FORMULA 的排版属性造一个带 NUMBER 的新公式对象（不复制 identity）。"
-  (make-math-formula (formula-node formula)
-                     :scale (formula-scale formula)
-                     :ink (formula-ink formula)
-                     :label (formula-label formula)
-                     :number number
-                     :style (or (formula-style formula) :display)))
+  (let ((*math-mnsymbol-p* (formula-mnsymbol-p formula)))
+    (make-math-formula (formula-node formula)
+                       :scale (formula-scale formula)
+                       :ink (formula-ink formula)
+                       :label (formula-label formula)
+                       :number number
+                       :style (or (formula-style formula) :display))))
 
 (defun formula-resolve-references (formula label->number)
   "把 FORMULA 里的 math-reference 换成编号文本；返回新 FORMULA 对象。"
@@ -50,12 +51,13 @@
                           subnode)))))
     (if (node-equal node resolved)
         formula
-        (make-math-formula resolved
-                           :scale (formula-scale formula)
-                           :ink (formula-ink formula)
-                           :label (formula-label formula)
-                           :number (formula-number formula)
-                           :style (or (formula-style formula) :display)))))
+        (let ((*math-mnsymbol-p* (formula-mnsymbol-p formula)))
+          (make-math-formula resolved
+                             :scale (formula-scale formula)
+                             :ink (formula-ink formula)
+                             :label (formula-label formula)
+                             :number (formula-number formula)
+                             :style (or (formula-style formula) :display))))))
 
 (defun number-formulas (formulas)
   "按顺序编号 FORMULAS（display 公式 1..n），返回 (values NEW-FORMULAS LABELS)。

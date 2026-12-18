@@ -175,12 +175,13 @@ document 事务并标 owner，undo 能一步回到旧对象；不直接碰
     (let* ((range (eikonal.document:make-document-range
                    (eikonal.document:make-document-position index 0)
                    (eikonal.document:make-document-position (1+ index) 0)))
-           (new-formula (make-math-formula
-                         new-expression
-                         :scale (formula-scale formula)
-                         :ink (formula-ink formula)
-                         :style (formula-style formula)
-                         :identity (formula-identity formula))))
+           (new-formula (let ((*math-mnsymbol-p* (formula-mnsymbol-p formula)))
+                          (make-math-formula
+                           new-expression
+                           :scale (formula-scale formula)
+                           :ink (formula-ink formula)
+                           :style (formula-style formula)
+                           :identity (formula-identity formula)))))
       (api:session-edit
        session :insert-object
        :range range

@@ -64,6 +64,9 @@ setting a display can honour.")
    (%style :initarg :style :initform nil :accessor formula-style
            :documentation "TeX math style at creation (display/text/...); NIL
 means the caller did not choose one.")
+   (%mnsymbol-p :initarg :mnsymbol-p :initform nil :reader formula-mnsymbol-p
+                :documentation "True when this formula was created in the
+optional MnSymbol mode; its box fonts carry the MnSymbol outlines.")
    (%cell-index :initform nil :accessor formula-cell-index-cache
                 :documentation "Lazily built cell path -> (node . x) hash for the
 current box, including composite cells synthesized from descendants; cleared by
@@ -654,7 +657,8 @@ only the fallback for callers that have no stream, such as PRINT-OBJECT.")
       tex:display-style
       tex:text-style))
 
-(defun make-formula-from-box (box &key scale source ink style identity label number)
+(defun make-formula-from-box (box &key scale source ink style identity label number
+                                  mnsymbol-p)
   "A formula that draws BOX (a TeX box from the typesetting engine) at SCALE
 pixels per scaled point, in INK when one is given.  Without SCALE the formula
 follows the text size of the stream it is drawn on.  STYLE records the math
@@ -662,6 +666,7 @@ style the box was typeset with (NIL means the caller did not choose one)."
   (make-instance 'formula :box box :scale scale :source source :ink ink
                           :label label :number number
                           :style (formula-style-keyword style)
+                          :mnsymbol-p mnsymbol-p
                           ;; An explicit NIL must not defeat the slot's initform:
                           ;; every formula needs an id, and a caller that wants
                           ;; to copy one passes the id it wants.
@@ -677,9 +682,9 @@ The object identity is preserved, so a buffer item keeps its place.
   (let* ((node (coerce-formula-node expression))
          (box (math-formula-box node
                                 :style (formula-style-tex (formula-style formula))
-                                :fonts (if (formula-scale formula)
-                                           (cm-fonts-unscaled-digits)
-                                           (cm-fonts)))))
+                                :fonts (formula-fonts
+                                        (formula-scale formula)
+                                        (formula-mnsymbol-p formula)))))
     (setf (formula-box formula) box
           (formula-node formula) node
           (formula-expression-view formula) nil
@@ -717,15 +722,15 @@ there is one, otherwise STREAM's text size, otherwise +DEFAULT-FORMULA-SCALE+."
 TREE-CHAR / MAKE-SUPERSCRIPT-TREE / MAKE-FRACTION-TREE), drawn at SCALE pixels
 per scaled point - or, without SCALE, at the text size of the stream it is drawn
 on."
-  (let ((environment
-          (or environment
-              (tex:make-env
-               :fonts (if scale
-                          (cm-fonts-unscaled-digits)
-                          (cm-fonts))))))
+  (let* ((mnsymbol-p *math-mnsymbol-p*)
+         (environment
+           (or environment
+               (tex:make-env
+                :fonts (formula-fonts scale mnsymbol-p)))))
     (make-formula-from-box (tex:typeset-math-tree math-tree environment)
                            :scale scale
                            :source math-tree
+                           :mnsymbol-p mnsymbol-p
                            :style (formula-style-keyword
                                    (tex:env-math-style environment)))))
 

@@ -588,13 +588,17 @@ Without SCALE the formula follows the text size of the stream it lands on."
                       (:display tex:display-style)
                       (:inline tex:text-style)
                       ((:text) tex:text-style)))
+         (mnsymbol-p *math-mnsymbol-p*)
          ;; Stream-scaled formulas use the digit family calibrated to body digit
          ;; height; a caller-given SCALE keeps the original CM digit metrics.
-         (fonts (if scale (cm-fonts-unscaled-digits) (cm-fonts))))
+         ;; The optional MnSymbol mode copies the same vector and installs its
+         ;; own TFM metrics/outlines.
+         (fonts (formula-fonts scale mnsymbol-p)))
     (make-formula-from-box (math-formula-box node :style tex-style :fonts fonts)
                            :scale scale :source node :ink ink
                            :label (formula-normalize-label label)
                            :number (formula-normalize-number number)
+                           :mnsymbol-p mnsymbol-p
                            :style (formula-style-keyword tex-style)
                            :identity identity)))
 
@@ -629,7 +633,9 @@ they move over a character."
 ;;; formula.  Reading one back typesets it again, so a formula in a file stays a
 ;;; formula on any machine and at any text size.  The scale and the ink are
 ;;; carried along when they were given; an ink writes itself (CLIM has its own
-;;; MAKE-LOAD-FORM for colours, which keeps a named colour's name).
+;;; MAKE-LOAD-FORM for colours, which keeps a named colour's name).  The
+;;; optional MnSymbol mode is rebound around MATH so the read-back formula keeps
+;;; its mode.
 
 (defmethod make-load-form ((object formula) &optional environment)
   (declare (ignore environment))
@@ -640,12 +646,13 @@ they move over a character."
     (unless (formula-tree-p node)
       (error "这条公式的 source 是 ~s，不是可序列化的数学节点；不能写进页面。"
              (type-of node)))
-    `(math ,(node->form node)
-           :scale ,(formula-scale object)
-           :ink ,(api:document-value-form (formula-ink object))
-           :label ,(formula-label object)
-           :number ,(formula-number object)
-           :style ,(or (formula-style object) :display))))
+    `(let ((*math-mnsymbol-p* ,(formula-mnsymbol-p object)))
+       (math ,(node->form node)
+             :scale ,(formula-scale object)
+             :ink ,(api:document-value-form (formula-ink object))
+             :label ,(formula-label object)
+             :number ,(formula-number object)
+             :style ,(or (formula-style object) :display)))))
 
 
 ;;; 这个系统直接加载时也把自己的清单登记上；EIKONAL.PACKAGE.RUNTIME 里那份声明让它
