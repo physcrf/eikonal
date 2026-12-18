@@ -366,6 +366,11 @@ LaTeX 会把文献表拆成多个段落（EX4.4）。"
                            started t)
                      (write-char character out)))))))
 
+(defun %eikon-latex-blocks-text (blocks)
+  (with-output-to-string (out)
+    (dolist (block blocks)
+      (write-string (eikonal.document:node-rendered-text block) out))))
+
 (defun eikon-latex-bibliography (out)
   "Write the :bibliography projection from the same index as the citations.
 
@@ -379,22 +384,34 @@ LaTeX 会把文献表拆成多个段落（EX4.4）。"
                    (cross-reference-index-citation-order
                     *eikon-export-index*))))
     (when keys
-      (let ((database (and *eikon-export-document*
-                           (typep *eikon-export-document* 'eikon-document)
-                           (eikon-document-bibliography-database
-                            *eikon-export-document*))))
+      (let* ((document *eikon-export-document*)
+             (database (and document
+                            (typep document 'eikon-document)
+                            (eikon-document-bibliography-database document)))
+             (numeric (and document (eikon-citation-numeric-p document))))
         (format out "\\begin{thebibliography}{99}~%")
         (dolist (key keys)
           (let* ((record (document-citation-record *eikon-export-index* key))
                  (label (getf record :label))
                  (number (getf record :number))
-                 (title (eikon-citation-title key database)))
+                 (title (eikon-citation-title key database))
+                 (effective (and document
+                                 (fboundp 'eikon-bibliography-entry-value)
+                                 (eikon-bibliography-entry-value
+                                  document key record database numeric)))
+                 (effective-text (and effective
+                                      (%eikon-latex-blocks-text effective)))
+                 (default (%eikon-bibliography-line
+                           key record database numeric)))
             (format out "\\bibitem[~a]{~a}\\hypertarget{bib:~a}{}~a~%"
                     (if number (format nil "[~a]" number) (or label key))
                     (eikon-latex-escape key)
                     (eikon-latex-escape key)
-                    (eikon-latex-escape
-                     (eikon-latex-squash-whitespace (or title key))))))
+                    (if (and effective
+                             (not (string= effective-text default)))
+                        (eikon-latex-blocks effective nil)
+                        (eikon-latex-escape
+                         (eikon-latex-squash-whitespace (or title key)))))))
         (format out "\\end{thebibliography}~%~%")))))
 
 (defun eikon-latex-cross-reference-list (out kind node book-p)

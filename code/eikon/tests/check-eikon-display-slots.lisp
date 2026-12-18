@@ -1042,6 +1042,25 @@
                       (eikonal.document:node-plain-text bibliography))))
        nil)
 
+(check "LaTeX 导出使用自定义 bibliography-entry"
+       (let* ((document
+                (bibliography-document
+                 '((:bibliography-entry
+                    (lambda (ctx)
+                      (list (make-block
+                             :paragraph
+                             (list (make-text-run
+                                    (format "BIB<~a>"
+                                            (getf ctx :key)))))))))))
+              (files (eikonal.eikon:eikon-export-latex
+                      document
+                      (merge-pathnames "latex-bib-entry/" *dir*)
+                      :basename "bib-entry"))
+              (latex (if files (read-file (first files)) "")))
+         (and files
+              (search "BIB<probe-key>" latex)))
+       nil)
+
 (check "bibliography-entry 槽输出类型被校验"
        (handler-case
            (progn
