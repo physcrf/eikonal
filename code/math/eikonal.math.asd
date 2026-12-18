@@ -47,6 +47,7 @@
                              (:file "mlist")
                              (:file "glyph-paths")
                              (:file "ams-glyph-paths")
+                             (:file "mnsymbol-data")
                              (:file "cm-font-glyph-names")
                              (:file "render")
                              (:file "math-tree")
@@ -63,6 +64,7 @@
                (:file "unicode")
                (:file "cm-metrics")
                (:file "metrics")
+               (:file "mnsymbol-slot-map")
                (:file "noads")
                ;; MC1a：公式语义节点 + 构造器 + 旧 list 视图（先于 FORMULA）。
                (:file "nodes")

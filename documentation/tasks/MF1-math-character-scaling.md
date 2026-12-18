@@ -1,11 +1,11 @@
 # MF1 数学公式字符的分类缩放规则（对照 main_v1.pdf）
 
 > 状态：`in-progress`（2026-12-19；作者决策：CM 保持默认，MnSymbol 作为可选模式；
-> §2.2 的 special 绑定根因已修；§7 已清点 main_v1.pdf：110 个字形、5–10 六种光学
-> 尺寸、MnSymbolA/C/D/E/F/S，36 个大变体/伸缩拼片经 TFM NEXTLARGER/VARCHAR 链
-> 标到基础命令；§8 给出接入设计草案：建议全局 special 入口（默认 NIL、公式捕获）
-> + CM 字体槽替换，`\mathcal` 建议纳入，复合字形（`\neq`/`\cdots`/`\mapsto`/
-> `\longmapsto`/`\iint`）建议在模式内专门处理；实现待做，这三项建议待作者确认）。
+> §2.2 的 special 绑定根因已修；§7 清点、§8 接入设计、§9 数据层落地：660 条
+> MnSymbol outline path/度量（5–10 六种设计）、110 个已用字形的 CM slot map
+> 全覆盖（0 解析错误/0 槽冲突），simple map 36 项待接入模式字体向量与绘制；
+> CM 默认不变。§8 三项建议（全局 special 入口、`\mathcal` 纳入、复合模式内
+> 专门处理）待作者确认）。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -377,3 +377,59 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
 5. 9/8/6 光学尺寸、main_v1.pdf 并排/源命令 corpus 回归、GUI 证据。
 
 默认 CM 路径、既有 MF2 基线以及 §2.2 的流公式运算符缩放不能回退。
+
+
+## 9. 数据层落地（2026-12-19）
+
+- 生成 [mnsymbol-data.lisp](../../code/math/typesetting/mnsymbol-data.lisp)：
+  对 110 个已用字形在 5/6/7/8/9/10 六种光学设计下生成 **660 条 outline path** 和
+  **660 行 TFM 度量**（scaled points，保留负 depth）。
+  - `*mnsymbol-glyph-paths*` / `*mnsymbol-glyph-path-table*`：path name 为
+    `mn<SIZE>-<FAMILY-LETTER>-<SLOT>-<GLYPH>`，SVG path 数据用 fontTools 从
+    TeX Live 的 merged MnSymbol OTF 提取；advance/bbox 仅作轮廓参考，布局用 TFM。
+  - `*mnsymbol-metrics*` / `*mnsymbol-metrics-table*`：按 `(family-letter . size)`
+    分组的 `(slot width height depth italic)`，来自 split MnSymbolA..S TFM。
+  - 与 MF1-mnsymbol-usage.json 中每个已用状态的 TFM/OTF 记录逐项核对：
+    **0 不一致**。已加入 `eikonal.math.asd` 的 typesetting 模块（在
+    ams-glyph-paths 之后、render 之前）；加载后 paths=660、metrics 组=36。
+  - 生成工具：[generate-mnsymbol-glyphs.py](../../dev/tools/generate-mnsymbol-glyphs.py)。
+
+- 生成 [mnsymbol-slot-map.lisp](../../code/math/mnsymbol-slot-map.lisp) 与
+  [MF1-mnsymbol-cm-map.json](MF1-mnsymbol-cm-map.json)：用 main_v1.tex 的源命令，
+  经 eikonal LaTeX parser 得到真实 box char node（不是仅按符号名猜），再按
+  MnSymbol family 和 eikonal CM slot 分类。工具：
+  [mnsymbol-command-list.py](../../dev/tools/mnsymbol-command-list.py)、
+  [mnsymbol-parse-commands.lisp](../../dev/tools/mnsymbol-parse-commands.lisp)、
+  [mnsymbol-cm-map.py](../../dev/tools/mnsymbol-cm-map.py)（共同使用
+  [mnsymbol_manual.py](../../dev/tools/mnsymbol_manual.py) 里的 manual source
+  spellings）。
+  - 分类计数：**simple 36、big-op 6、fence-base 11、radical-base 1、alphabet 12、
+    composite 4、no-source-command 40**；合计 **110**，正好覆盖 §7 的全部已用字形。
+    **0 parse errors、0 misaligned、0 slot conflicts**。
+  - simple 36 覆盖 MnSymbolA/C/D 的单槽运算符/关系符/箭头/普通符号，包括 ASCII
+    `+ - = < > * :`、`\pm \mp \times \cdot`、`\approx \simeq \sim \asymp`、
+    `\equiv`、`\le \ge`、`\in`、`\propto`、`\infty`、`\triangle`、
+    `\emptyset`/`\varnothing`、`\otimes`/`\circ`/`\cup`、`\to`/`\uparrow`/
+    `\downarrow`/`\leftrightarrow`/`\Leftarrow`/`\Rightarrow`、fallback
+    `\lesssim`/`\gtrsim`/`\gtrless`；还包括 prime（源用 apostrophe，eikonal 槽
+    cmsy 48）和 arrowdblleft/right（`\Longleftrightarrow` 的两个组件）。
+  - big-op 6 = sum/product/integral 的 text/display 两套（cmex 80/88、81/89、82/90）。
+  - fence-base 11 = paren/bracket/brace/angle/single-bar/double-bar/slash 的 CM 小槽；
+    radical-base 1 = cmsy 112 → MnSymbolE radical；alphabet 12 = 本页实际用到的
+    script 字母（cmr Unicode script 槽）。
+  - composite 4 = `\neq`、`\cdots`、`\mapsto`、`\iint`。`\cdots` 通过 manual 的
+    `\cdots` 加入；`\neq`/`\ne` 都解析为 cmr61+cmsy54；`\mapsto` 为 cmsy55+33；
+    `\iint` 为两次 integral。这些仍需要模式内专门的 noad/big-op 替换。
+  - no-source-command 40 = 36 个 TFM 链上的大变形/拼片 + `leftfootline` +
+    `uni23A7`/`uni23A9`/`uni23AA`（后三个虽各有 lgroup/rmoustache/bracevert
+    直命令，但 main_v1.tex 不用这些命令，PDF 里它们作为 brace/bracevert 链上的
+    拼片出现）。`\Longleftrightarrow` 已由 simple 的 cmsy40/41 覆盖；
+    `\longmapsto` 的 cmsy55+0+33 复合仍未覆盖，归入 composite slice。
+  - 说明：`\mathcal` 的 12 个字母在本页用的是 cmr family 0 的 script Unicode 码
+    （如 A=119964、K=119974），不是简单的 cmsy 槽；alphabet map 单独记录。
+  - 加载验证：`eikonal.math` 系统加载后 simple=36、bigop=6、fence=11、radical=1、
+    alphabet=12、paths=660；未改变任何默认 CM 行为。
+
+- 下一步（§8.4 第一片）：模式变量 + formula 捕获 + MnSymbol 字体向量 +
+  simple map 的 TFM 度量/轮廓接入 + CLIM/SVG 探针。之后依次接 big-op、fence/
+  radical 链、composite 与 `\mathcal`。

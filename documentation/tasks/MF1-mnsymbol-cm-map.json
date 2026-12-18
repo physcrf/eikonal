@@ -1,0 +1,1133 @@
+{
+  "metadata": {
+    "inventory": "documentation/tasks/MF1-mnsymbol-usage.json",
+    "source": "/home/crf/Projects/gtempo/paper13/draft/main_v1.tex",
+    "method": "source command list -> eikonal LaTeX parser -> real TeX box char nodes; classify by MnSymbol family and eikonal CM slot",
+    "manual-source-commands": {
+      "MnSymbolC:5:uni22EF": [
+        "\\cdots"
+      ],
+      "MnSymbolE:152:braceleft": [
+        "\\{"
+      ],
+      "MnSymbolE:157:braceright": [
+        "\\}"
+      ],
+      "MnSymbolE:89:parallel.alt1": [
+        "\\|"
+      ],
+      "MnSymbolE:186:radical": [
+        "\\sqrt{}"
+      ],
+      "MnSymbolC:156:minute": [
+        "\\prime"
+      ],
+      "MnSymbolA:8:arrowdblright": [
+        "\\Rightarrow"
+      ],
+      "MnSymbolA:10:arrowdblleft": [
+        "\\Leftarrow"
+      ]
+    },
+    "counts": {
+      "simple": 36,
+      "big-op": 6,
+      "fence-base": 11,
+      "radical-base": 1,
+      "alphabet": 12,
+      "composite": 4,
+      "no-source-command": 40,
+      "other": 0,
+      "unparsed": 0
+    },
+    "composite-glyphs": 4,
+    "no-source-glyphs": 40,
+    "parse-rows": 156,
+    "parse-errors": [],
+    "misaligned": [],
+    "slot-conflicts": []
+  },
+  "simple": [
+    {
+      "cm-family": 0,
+      "cm-code": 43,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 20,
+      "glyph": "plus",
+      "commands": [
+        "+"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 58,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 2,
+      "glyph": "ratio",
+      "commands": [
+        ":"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 61,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 0,
+      "glyph": "equal",
+      "commands": [
+        "="
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 8818,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 223,
+      "glyph": "uni2272",
+      "commands": [
+        "\\lesssim"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 8819,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 224,
+      "glyph": "uni2273",
+      "commands": [
+        "\\gtrsim"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 8823,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 73,
+      "glyph": "uni2277",
+      "commands": [
+        "\\gtrless"
+      ]
+    },
+    {
+      "cm-family": 1,
+      "cm-code": 60,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 64,
+      "glyph": "less",
+      "commands": [
+        "<"
+      ]
+    },
+    {
+      "cm-family": 1,
+      "cm-code": 62,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 65,
+      "glyph": "greater",
+      "commands": [
+        ">"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 0,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 16,
+      "glyph": "minus",
+      "commands": [
+        "-"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 1,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 0,
+      "glyph": "dotmath",
+      "commands": [
+        "\\cdot"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 2,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 21,
+      "glyph": "multiply",
+      "commands": [
+        "\\times"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 3,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 135,
+      "glyph": "asteriskmath",
+      "commands": [
+        "*"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 6,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 22,
+      "glyph": "plusminus",
+      "commands": [
+        "\\pm"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 7,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 23,
+      "glyph": "minusplus",
+      "commands": [
+        "\\mp"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 10,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 97,
+      "glyph": "circlemultiply",
+      "commands": [
+        "\\otimes"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 14,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 88,
+      "glyph": "circle",
+      "commands": [
+        "\\circ"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 16,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 30,
+      "glyph": "uni224D",
+      "commands": [
+        "\\asymp"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 17,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 1,
+      "glyph": "equivalence",
+      "commands": [
+        "\\equiv"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 20,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 66,
+      "glyph": "lessequal",
+      "commands": [
+        "\\le"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 21,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 67,
+      "glyph": "greaterequal",
+      "commands": [
+        "\\ge"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 24,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 2,
+      "glyph": "similar",
+      "commands": [
+        "\\sim"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 25,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 4,
+      "glyph": "approxequal",
+      "commands": [
+        "\\approx"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 33,
+      "mn-family": "MnSymbolA",
+      "mn-slot": 0,
+      "glyph": "arrowright",
+      "commands": [
+        "\\to"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 34,
+      "mn-family": "MnSymbolA",
+      "mn-slot": 1,
+      "glyph": "arrowup",
+      "commands": [
+        "\\uparrow"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 35,
+      "mn-family": "MnSymbolA",
+      "mn-slot": 3,
+      "glyph": "arrowdown",
+      "commands": [
+        "\\downarrow"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 36,
+      "mn-family": "MnSymbolA",
+      "mn-slot": 16,
+      "glyph": "arrowboth",
+      "commands": [
+        "\\leftrightarrow"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 39,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 8,
+      "glyph": "uni2243",
+      "commands": [
+        "\\simeq"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 40,
+      "mn-family": "MnSymbolA",
+      "mn-slot": 10,
+      "glyph": "arrowdblleft",
+      "commands": [
+        "\\Leftarrow"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 41,
+      "mn-family": "MnSymbolA",
+      "mn-slot": 8,
+      "glyph": "arrowdblright",
+      "commands": [
+        "\\Rightarrow"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 47,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 140,
+      "glyph": "proportional",
+      "commands": [
+        "\\propto"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 48,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 156,
+      "glyph": "minute",
+      "commands": [
+        "\\prime"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 49,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 170,
+      "glyph": "infinity",
+      "commands": [
+        "\\infty"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 50,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 62,
+      "glyph": "element",
+      "commands": [
+        "\\in"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 52,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 81,
+      "glyph": "whiteuppointingtriangle",
+      "commands": [
+        "\\triangle"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 59,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 103,
+      "glyph": "uni2205",
+      "commands": [
+        "\\emptyset",
+        "\\varnothing"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 91,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 56,
+      "glyph": "union",
+      "commands": [
+        "\\cup"
+      ]
+    }
+  ],
+  "fallback": [
+    {
+      "cm-family": 0,
+      "cm-code": 43,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 20,
+      "glyph": "plus",
+      "commands": [
+        "+"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 58,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 2,
+      "glyph": "ratio",
+      "commands": [
+        ":"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 61,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 0,
+      "glyph": "equal",
+      "commands": [
+        "="
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 8818,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 223,
+      "glyph": "uni2272",
+      "commands": [
+        "\\lesssim"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 8819,
+      "mn-family": "MnSymbolC",
+      "mn-slot": 224,
+      "glyph": "uni2273",
+      "commands": [
+        "\\gtrsim"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 8823,
+      "mn-family": "MnSymbolD",
+      "mn-slot": 73,
+      "glyph": "uni2277",
+      "commands": [
+        "\\gtrless"
+      ]
+    }
+  ],
+  "big-op": [
+    {
+      "cm-family": 3,
+      "cm-code": 80,
+      "mn-family": "MnSymbolF",
+      "mn-slot": 80,
+      "glyph": "summation",
+      "style": "text",
+      "commands": [
+        "\\sum"
+      ]
+    },
+    {
+      "cm-family": 3,
+      "cm-code": 81,
+      "mn-family": "MnSymbolF",
+      "mn-slot": 76,
+      "glyph": "product",
+      "style": "text",
+      "commands": [
+        "\\prod"
+      ]
+    },
+    {
+      "cm-family": 3,
+      "cm-code": 82,
+      "mn-family": "MnSymbolF",
+      "mn-slot": 82,
+      "glyph": "integral",
+      "style": "text",
+      "commands": [
+        "\\int"
+      ]
+    },
+    {
+      "cm-family": 3,
+      "cm-code": 88,
+      "mn-family": "MnSymbolF",
+      "mn-slot": 81,
+      "glyph": "summation.disp",
+      "style": "display",
+      "commands": [
+        "\\sum"
+      ]
+    },
+    {
+      "cm-family": 3,
+      "cm-code": 89,
+      "mn-family": "MnSymbolF",
+      "mn-slot": 77,
+      "glyph": "product.disp",
+      "style": "display",
+      "commands": [
+        "\\prod"
+      ]
+    },
+    {
+      "cm-family": 3,
+      "cm-code": 90,
+      "mn-family": "MnSymbolF",
+      "mn-slot": 83,
+      "glyph": "integral.disp",
+      "style": "display",
+      "commands": [
+        "\\int"
+      ]
+    }
+  ],
+  "fence-base": [
+    {
+      "cm-family": 0,
+      "cm-code": 40,
+      "mn-family": "MnSymbolE",
+      "mn-slot": 136,
+      "glyph": "parenleft",
+      "commands": [
+        "("
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 41,
+      "mn-family": "MnSymbolE",
+      "mn-slot": 141,
+      "glyph": "parenright",
+      "commands": [
+        ")"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 91,
+      "mn-family": "MnSymbolE",
+      "mn-slot": 0,
+      "glyph": "bracketleft",
+      "commands": [
+        "["
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 93,
+      "mn-family": "MnSymbolE",
+      "mn-slot": 5,
+      "glyph": "bracketright",
+      "commands": [
+        "]"
+      ]
+    },
+    {
+      "cm-family": 1,
+      "cm-code": 61,
+      "mn-family": "MnSymbolE",
+      "mn-slot": 126,
+      "glyph": "slash.left",
+      "commands": [
+        "/"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 102,
+      "mn-family": "MnSymbolE",
+      "mn-slot": 152,
+      "glyph": "braceleft",
+      "commands": [
+        "\\{"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 103,
+      "mn-family": "MnSymbolE",
+      "mn-slot": 157,
+      "glyph": "braceright",
+      "commands": [
+        "\\}"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 104,
+      "mn-family": "MnSymbolE",
+      "mn-slot": 96,
+      "glyph": "uni27E8",
+      "commands": [
+        "\\langle"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 105,
+      "mn-family": "MnSymbolE",
+      "mn-slot": 101,
+      "glyph": "uni27E9",
+      "commands": [
+        "\\rangle"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 106,
+      "mn-family": "MnSymbolE",
+      "mn-slot": 83,
+      "glyph": "divides.alt0",
+      "commands": [
+        "|"
+      ]
+    },
+    {
+      "cm-family": 2,
+      "cm-code": 107,
+      "mn-family": "MnSymbolE",
+      "mn-slot": 89,
+      "glyph": "parallel.alt1",
+      "commands": [
+        "\\|"
+      ]
+    }
+  ],
+  "radical-base": [
+    {
+      "cm-family": 2,
+      "cm-code": 112,
+      "mn-family": "MnSymbolE",
+      "mn-slot": 186,
+      "glyph": "radical",
+      "commands": [
+        "\\sqrt{}"
+      ]
+    }
+  ],
+  "alphabet": [
+    {
+      "cm-family": 0,
+      "cm-code": 8464,
+      "mn-family": "MnSymbolS",
+      "mn-slot": 73,
+      "glyph": "I",
+      "commands": [
+        "\\mathcal{I}"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 8466,
+      "mn-family": "MnSymbolS",
+      "mn-slot": 76,
+      "glyph": "L",
+      "commands": [
+        "\\mathcal{L}"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 8492,
+      "mn-family": "MnSymbolS",
+      "mn-slot": 66,
+      "glyph": "B",
+      "commands": [
+        "\\mathcal{B}"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 8499,
+      "mn-family": "MnSymbolS",
+      "mn-slot": 77,
+      "glyph": "M",
+      "commands": [
+        "\\mathcal{M}"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 119964,
+      "mn-family": "MnSymbolS",
+      "mn-slot": 65,
+      "glyph": "A",
+      "commands": [
+        "\\mathcal{A}"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 119966,
+      "mn-family": "MnSymbolS",
+      "mn-slot": 67,
+      "glyph": "C",
+      "commands": [
+        "\\mathcal{C}"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 119967,
+      "mn-family": "MnSymbolS",
+      "mn-slot": 68,
+      "glyph": "D",
+      "commands": [
+        "\\mathcal{D}"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 119973,
+      "mn-family": "MnSymbolS",
+      "mn-slot": 74,
+      "glyph": "J",
+      "commands": [
+        "\\mathcal{J}"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 119974,
+      "mn-family": "MnSymbolS",
+      "mn-slot": 75,
+      "glyph": "K",
+      "commands": [
+        "\\mathcal{K}"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 119980,
+      "mn-family": "MnSymbolS",
+      "mn-slot": 81,
+      "glyph": "Q",
+      "commands": [
+        "\\mathcal{Q}"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 119983,
+      "mn-family": "MnSymbolS",
+      "mn-slot": 84,
+      "glyph": "T",
+      "commands": [
+        "\\mathcal{T}"
+      ]
+    },
+    {
+      "cm-family": 0,
+      "cm-code": 119989,
+      "mn-family": "MnSymbolS",
+      "mn-slot": 90,
+      "glyph": "Z",
+      "commands": [
+        "\\mathcal{Z}"
+      ]
+    }
+  ],
+  "composite": [
+    {
+      "family": "MnSymbolA",
+      "slot": 40,
+      "glyph": "uni21A6",
+      "commands": [
+        "\\mapsto"
+      ],
+      "variants": [
+        {
+          "command": "\\mapsto",
+          "display": [
+            "cmsy 2 55",
+            "cmsy 2 33"
+          ],
+          "inline": [
+            "cmsy 2 55",
+            "cmsy 2 33"
+          ]
+        }
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 5,
+      "glyph": "uni22EF",
+      "commands": [
+        "\\cdots"
+      ],
+      "variants": [
+        {
+          "command": "\\cdots",
+          "display": [
+            "cmsy 2 1",
+            "cmsy 2 1",
+            "cmsy 2 1"
+          ],
+          "inline": [
+            "cmsy 2 1",
+            "cmsy 2 1",
+            "cmsy 2 1"
+          ]
+        }
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 120,
+      "glyph": "notequal",
+      "commands": [
+        "\\ne",
+        "\\neq"
+      ],
+      "variants": [
+        {
+          "command": "\\ne",
+          "display": [
+            "cmr 0 61",
+            "cmsy 2 54"
+          ],
+          "inline": [
+            "cmr 0 61",
+            "cmsy 2 54"
+          ]
+        },
+        {
+          "command": "\\neq",
+          "display": [
+            "cmr 0 61",
+            "cmsy 2 54"
+          ],
+          "inline": [
+            "cmr 0 61",
+            "cmsy 2 54"
+          ]
+        }
+      ]
+    },
+    {
+      "family": "MnSymbolF",
+      "slot": 84,
+      "glyph": "uni222C",
+      "commands": [
+        "\\iint"
+      ],
+      "variants": [
+        {
+          "command": "\\iint",
+          "display": [
+            "cmex 3 90",
+            "cmex 3 90"
+          ],
+          "inline": [
+            "cmex 3 82",
+            "cmex 3 82"
+          ]
+        }
+      ]
+    }
+  ],
+  "no-source-command": [
+    {
+      "family": "MnSymbolA",
+      "slot": 122,
+      "glyph": "leftfootline",
+      "key": "MnSymbolA:122:leftfootline"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 1,
+      "glyph": "bracketleft.alt1",
+      "key": "MnSymbolE:1:bracketleft.alt1"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 2,
+      "glyph": "bracketleft.alt2",
+      "key": "MnSymbolE:2:bracketleft.alt2"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 3,
+      "glyph": "bracketleft.alt3",
+      "key": "MnSymbolE:3:bracketleft.alt3"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 6,
+      "glyph": "bracketright.alt",
+      "key": "MnSymbolE:6:bracketright.alt"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 7,
+      "glyph": "bracketright.alt2",
+      "key": "MnSymbolE:7:bracketright.alt2"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 8,
+      "glyph": "bracketright.alt3",
+      "key": "MnSymbolE:8:bracketright.alt3"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 60,
+      "glyph": "uni23A1",
+      "key": "MnSymbolE:60:uni23A1"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 61,
+      "glyph": "uni23A4",
+      "key": "MnSymbolE:61:uni23A4"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 62,
+      "glyph": "uni23A3",
+      "key": "MnSymbolE:62:uni23A3"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 63,
+      "glyph": "uni23A6",
+      "key": "MnSymbolE:63:uni23A6"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 64,
+      "glyph": "uni23A2",
+      "key": "MnSymbolE:64:uni23A2"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 65,
+      "glyph": "uni23A5",
+      "key": "MnSymbolE:65:uni23A5"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 84,
+      "glyph": "divides.alt1",
+      "key": "MnSymbolE:84:divides.alt1"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 97,
+      "glyph": "uni27E8.alt",
+      "key": "MnSymbolE:97:uni27E8.alt"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 98,
+      "glyph": "uni27E8.alt2",
+      "key": "MnSymbolE:98:uni27E8.alt2"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 102,
+      "glyph": "uni27E9.alt1",
+      "key": "MnSymbolE:102:uni27E9.alt1"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 103,
+      "glyph": "uni27E9.alt2",
+      "key": "MnSymbolE:103:uni27E9.alt2"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 137,
+      "glyph": "parenleft.alt1",
+      "key": "MnSymbolE:137:parenleft.alt1"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 138,
+      "glyph": "parenleft.alt2",
+      "key": "MnSymbolE:138:parenleft.alt2"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 139,
+      "glyph": "parenleft.alt3",
+      "key": "MnSymbolE:139:parenleft.alt3"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 140,
+      "glyph": "parenleft.alt4",
+      "key": "MnSymbolE:140:parenleft.alt4"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 142,
+      "glyph": "parenright.alt1",
+      "key": "MnSymbolE:142:parenright.alt1"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 143,
+      "glyph": "parenright.alt2",
+      "key": "MnSymbolE:143:parenright.alt2"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 144,
+      "glyph": "parenright.alt3",
+      "key": "MnSymbolE:144:parenright.alt3"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 145,
+      "glyph": "parenright.alt4",
+      "key": "MnSymbolE:145:parenright.alt4"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 146,
+      "glyph": "uni239B",
+      "key": "MnSymbolE:146:uni239B"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 147,
+      "glyph": "uni239E",
+      "key": "MnSymbolE:147:uni239E"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 148,
+      "glyph": "uni239D",
+      "key": "MnSymbolE:148:uni239D"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 149,
+      "glyph": "uni23A0",
+      "key": "MnSymbolE:149:uni23A0"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 150,
+      "glyph": "uni239C",
+      "key": "MnSymbolE:150:uni239C"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 151,
+      "glyph": "uni239F",
+      "key": "MnSymbolE:151:uni239F"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 154,
+      "glyph": "braceleft.alt2",
+      "key": "MnSymbolE:154:braceleft.alt2"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 159,
+      "glyph": "braceright.alt2",
+      "key": "MnSymbolE:159:braceright.alt2"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 162,
+      "glyph": "uni23A7",
+      "key": "MnSymbolE:162:uni23A7"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 164,
+      "glyph": "uni23A9",
+      "key": "MnSymbolE:164:uni23A9"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 166,
+      "glyph": "uni23A8",
+      "key": "MnSymbolE:166:uni23A8"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 168,
+      "glyph": "uni23AA",
+      "key": "MnSymbolE:168:uni23AA"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 187,
+      "glyph": "radical.alt1",
+      "key": "MnSymbolE:187:radical.alt1"
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 188,
+      "glyph": "radical.alt2",
+      "key": "MnSymbolE:188:radical.alt2"
+    }
+  ],
+  "other": [],
+  "unparsed": []
+}
