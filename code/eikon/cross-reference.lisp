@@ -237,6 +237,18 @@ inside a loaded include still need to be materialized, so walk the path."
            document top
            (rebuild (eikonal.document:document-node-at-path document (vector top)) 0))))))
 
+(defun cross-reference-entry-body-target-p (entry document)
+  "True when ENTRY's node is not at its main-document path.
+
+Footnote-body targets reuse the footnote reference's main-document path; their
+node lives in the body document.  Callers that replace/rename by main path must
+not do so for these entries."
+  (let ((path (cross-reference-entry-path entry))
+        (node (cross-reference-entry-node entry)))
+    (and document path node
+         (not (eq (eikonal.document:document-node-at-path document path)
+                  node)))))
+
 (defun cross-reference-materialize-target-label (document entry)
   "Return (values LABEL TARGET MATERIALIZED-P) for a cross-reference target.
 
@@ -264,11 +276,15 @@ caller does not write a handle that cannot resolve."
                    materialized t))
             ((and node (typep node 'eikonal.document:block)
                   (cross-reference-entry-path entry))
-             (setf new-target (%block-with-label node auto))
-             (%replace-node-at-path document
-                                    (cross-reference-entry-path entry)
-                                    new-target)
-               (setf materialized t)))
+             (if (cross-reference-entry-body-target-p entry document)
+                 (error "正文内块目标的 label 物化暂不支持：~a"
+                        (or (cross-reference-entry-label entry) "?"))
+                 (progn
+                   (setf new-target (%block-with-label node auto))
+                   (%replace-node-at-path document
+                                          (cross-reference-entry-path entry)
+                                          new-target)
+                   (setf materialized t)))))
             (when materialized
               (cross-reference-index-clear-cache document))
             (if materialized

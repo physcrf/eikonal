@@ -259,6 +259,8 @@ top-level block is swapped with its new :label attribute."
                     (dolist (object refs) (setf (cross-reference-label object) new))))
                  (base:tree-document-mark-modified document)))
               (t
+               (when (cross-reference-entry-body-target-p entry document)
+                 (error "正文内块目标的 label 改名暂不支持：~a" old))
                (let* ((old-ref-labels (mapcar #'cross-reference-label refs))
                       (old-ref-identities (mapcar #'cross-reference-identity refs))
                       (new-node

@@ -237,6 +237,9 @@
 (let* ((body
          (eikonal.eikon:make-eikon-document
           :nodes (list
+                  (eikonal.document:make-block
+                   :heading (list (eikonal.document:make-text-run "Note heading"))
+                   :attributes '(:heading-level 1 :label "body-heading"))
                   (eikonal.document:make-inline-object
                    (eikonal.eikon:make-cross-reference "target"))
                   (eikonal.document:make-text-run " citation ")
@@ -258,7 +261,11 @@
                    :paragraph (list (eikonal.document:make-text-run "Eq ")
                                     (eikonal.document:make-inline-object
                                      (eikonal.eikon:make-cross-reference
-                                      "body-eq")))))
+                                      "body-eq"))
+                                    (eikonal.document:make-text-run " Heading ")
+                                    (eikonal.document:make-inline-object
+                                     (eikonal.eikon:make-cross-reference
+                                      "body-heading")))))
           :style (eikonal.eikon:find-eikon-style "generic")
           :style-name "generic")))
   (eikonal.document:document-prepare-display document)
@@ -273,6 +280,15 @@
                                body :type 'eikonal.math:formula)))
          (body-entry (eikonal.eikon:cross-reference-entry-by-label
                       index "body-eq"))
+         (body-heading (first (remove-if-not
+                               (lambda (node)
+                                 (and (typep node 'eikonal.document:block)
+                                      (equal (getf (eikonal.document:node-attributes node)
+                                                   :label)
+                                             "body-heading")))
+                               (eikonal.document:document-nodes body))))
+         (body-heading-entry (eikonal.eikon:cross-reference-entry-by-label
+                              index "body-heading"))
          (main-eq-ref (first (remove-if-not
                               (lambda (object)
                                 (and (typep object 'eikonal.eikon:cross-reference)
@@ -280,6 +296,13 @@
                                               "body-eq")))
                               (eikonal.document:document-objects
                                document :type 'eikonal.eikon:cross-reference))))
+         (main-heading-ref (first (remove-if-not
+                                   (lambda (object)
+                                     (and (typep object 'eikonal.eikon:cross-reference)
+                                          (string= (eikonal.eikon:cross-reference-label object)
+                                                   "body-heading")))
+                                   (eikonal.document:document-objects
+                                    document :type 'eikonal.eikon:cross-reference))))
          (citation-order (eikonal.eikon:cross-reference-index-citation-order index))
          (citation-sites (eikonal.eikon:cross-reference-index-citation-sites index))
          (crossref-sites (eikonal.eikon:cross-reference-index-cross-reference-sites index))
@@ -339,7 +362,27 @@
                    main-eq-ref
                    (and main-eq-ref
                         (eikonal.eikon:cross-reference-index-entry
-                         main-eq-ref :index index))))))
+                         main-eq-ref :index index))))
+    (check "注文内块级目标进入主索引并解析"
+           (and body-heading-entry
+                (eq (eikonal.eikon:cross-reference-entry-kind body-heading-entry)
+                    :section)
+                (eq (eikonal.eikon:cross-reference-entry-node body-heading-entry)
+                    body-heading)
+                (equalp (eikonal.eikon:cross-reference-entry-path body-heading-entry)
+                        fn-path)
+                main-heading-ref
+                (eq (eikonal.eikon:cross-reference-identity main-heading-ref)
+                    (eikonal.document:document-object-identity body-heading))
+                (not (search "未定义"
+                             (eikonal.eikon:cross-reference-display-text
+                              main-heading-ref :document document)))
+                (eikonal.eikon::cross-reference-entry-body-target-p
+                 body-heading-entry document)
+                (not (eikonal.eikon::cross-reference-entry-body-target-p
+                      (eikonal.eikon:cross-reference-entry-by-label index "target")
+                      document)))
+           (format nil "entry=~s ref=~s" body-heading-entry main-heading-ref))))
 
 (format t "~&@@@ 脚注检查：~d 项，失败 ~d 项~%" *checks* *failures*)
 (uiop:quit (if (zerop *failures*) 0 1))

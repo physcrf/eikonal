@@ -345,6 +345,14 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
                                      entry entries by-identity by-label by-node
                                      duplicates)))))))
                         (when (eq (eikonal.document:node-kind node) :block)
+                          (when (cross-reference-object-label node)
+                            (let ((entry (%cross-reference-entry-for-node
+                                          node site-path numbering)))
+                              (when entry
+                                (multiple-value-setq (entries duplicates)
+                                  (%register-cross-reference-entry
+                                   entry entries by-identity by-label by-node
+                                   duplicates)))))
                           (walk-body
                            (eikonal.document:node-children node)
                            site-path numbering))))
