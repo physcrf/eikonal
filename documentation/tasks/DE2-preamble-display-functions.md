@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：design；最后设计：2026-12-18。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -427,14 +427,14 @@ style 提供同名槽的默认实现（继承父 style），导言按槽覆盖�
   编号的标题命令 + 手写 TOC/锚点，要么明确报暂不支持；不支持生成的节点类型时也要
   报错，不能静默丢掉函数产出的内容。
 
-## 9. 切片与验收（未开工）
+## 9. 切片与验收（DE2.1 已开窗）
 
-以下全部未开工；本页是设计稿。默认一次推进一个切片，完成后把改动/验证/遗留写回本页。
+DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推进一个切片，完成后把改动/验证/遗留写回本页。
 跨 DE1/DE2 的共享协议先约定，再并行。
 
 | 切片 | 优先级 | 状态 | 出口 | 依赖 |
 | :--- | :--- | :--- | :--- | :--- |
-| DE2.1 纯函数运行时与槽框架 | P0 | 未开工 | 值、基本操作、受限 `format`、预算；系统纯 helper 注册与文档局部 `:helpers`；可注册槽描述（上下文 schema、输出类型、输入修订、契约版本）；不执行任意 Lisp | — |
+| DE2.1 纯函数运行时与槽框架 | P0 | 已实现（待作者效果确认；页面 `:functions`/`:helpers` 读取与 style 接入归 DE2.3） | 值、基本操作、受限 `format`、预算；系统纯 helper 注册与文档局部 `:helpers`；可注册槽描述（上下文 schema、输出类型、输入修订、契约版本）；不执行任意 Lisp | — |
 | DE2.2 文档值、构造器与输出校验 | P0 | 未开工 | 文本/换行/块构造与注册的纯对象构造器；`:string`/`:inline`/`:blocks` 校验；生成值无正文身份 | DE2.1（共用解释器与值协议；合并做也按此边界） |
 | DE2.3 标题三槽与编号数据 | P0 | 未开工 | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
 | DE2.4 公式/图表/引用/列表槽 | P1 | 未开工 | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
@@ -475,3 +475,53 @@ style 提供同名槽的默认实现（继承父 style），导言按槽覆盖�
     依赖它的槽，其他槽命中缓存；函数拿不到未声明的 document 状态。
 11. style 切换时默认槽按继承生效，文档覆盖按槽名保留；`generic` 不是实现里的
     硬编码分支。 
+
+## 10. 实施记录（2026-12-19）：DE2.1 纯函数运行时与槽框架
+
+> 新增独立系统 `eikonal.display`（`code/display/`）；不依赖 eikonal 文档系统，也不改
+> 现有 style/排版消费者。设计见 §3–§5；使用者文档见
+> [display-functions.md](../../documentation/display-functions.md)。
+
+### 实现
+
+- `eikonal.display` 导出 `display-eval`、`display-call`、`display-format`、
+  `make-display-environment`、系统 helper 注册表与槽描述注册表。
+- 值：数字、字符串、字符、符号/关键字、`t`/`nil`、正规无环列表和纯函数值。函数值
+  不能作为 `format` 参数；`display-pure-value-p` 定义纯数据值边界。
+- 特殊形式：`lambda`、`let`/`let*`、`if`、`cond`、`case`、`and`/`or`、`progn`、
+  `quote`、`function`。lambda 支持必选、`&optional`（含默认式/ supplied-p）和 `&rest`；
+  `&key`/`&aux`/解构按不支持错误处理。
+- 内建：控制/类型/比较/算术、字符串（含仅 `'string` 的 `concatenate`）、列表和高阶
+  操作（`mapcar`/`remove-if`/`find-if`/`every`/`some`/`reduce`）、`getf`、`funcall`、
+  `apply`、`format`。未知 Lisp 函数（`eval`/`setf`/`car`/`random` 等）明确报未知函数。
+- 文档局部 helper：`make-display-environment :helpers` 接受 `(name lambda-form)` 定义；
+  helper 可互调/递归且只在环境内可见，不能覆盖内建、特殊形式、`t`/`nil`/`otherwise` 或
+  系统 helper。系统 helper 由 `register-display-helper` 登记受信 Lisp 函数。
+- 预算：`display-budget` 有步数、递归深度、字符串长度、节点上限字段；每次
+  `display-eval`/`display-call` 使用全新执行状态。步数/深度/字符串超限报
+  `display-budget-exceeded`；节点预算待 DE2.2 构造器出现后消费。
+- 受限 `format`：白名单 `~A ~D ~B ~O ~X ~F ~@R ~% ~~`；`A/D/B/O/X/F` 只允许至多一个
+  非负整数宽度参数，`~@R` 才允许 `@`；逗号/字符参数、`v`/`#`、`/.../`、`?`、`{`、
+  `:`、destination 均拒绝。每次调用（含动态控制串）重新校验；参数必须是纯数据。
+- 槽描述注册表：`descriptor` 字段 name/owner/contract-version/context-schema
+  （`display-slot-field` 列表）/output-type/default/input-revisions/cache-dependencies；
+  同名、非法输出类型、非法版本/字段/schema 列表均在登记时报错；`find`/`list`/
+  `unregister` 可用。DE2.1 只保存默认实现，不求值，也不接入 style/消费者。
+
+### 验证
+
+- 新增 `code/display/tests/check-display.lisp`，**47/0**：算术/控制/闭包/可选与
+  rest 参数、列表与字符串操作、高阶操作、局部 helper 递归与作用域、系统 helper
+  注册/调用/冲突/注销、format 白名单与拒绝、步数/深度/字符串预算与每次重置、未知
+  Lisp 函数拒绝、纯值谓词、槽注册/字段 schema/冲突/非法类型/版本/注销。
+- 现有系统未改动；`make test` 388/0、`make typesetting-test` 6424/0（新系统不进入
+  运行链路）。证据见提交与测试日志。
+
+### 仍待
+
+- DE2.1 的页面入口：`preamble :functions` / `:helpers` 的读取、源码保存、requires
+  推导与函数变更版本（计划与 DE2.3 一起接入；运行时/环境 API 已就绪）。
+- style 默认槽继承、槽 consumer 调用、上下文 schema 校验/只读快照、缓存键与修订
+  刷新；这些属于 DE2.3/DE2.5。
+- DE2.2 文档值、构造器、`:string`/`:inline`/`:blocks` 输出校验与节点预算消费。
+- 作者效果确认。
