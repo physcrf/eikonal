@@ -1,7 +1,7 @@
 # RD3 图片对象绘制与显示缓存
 
-> 状态：`in-progress`（2026-12-18；RD3.0 前置修正与 RD3.1 显示尺寸缓存已落地，
-> RD3.2 渲染后端快速路径是下一片也是主收益）。
+> 状态：`in-progress`（2026-12-18；RD3.0 前置修正、RD3.1 显示尺寸缓存、
+> RD3.2 渲染后端图片快速路径已落地；RD3.3 PDF 显示 DPI 与 RD3.4 页复用衔接待做）。
 > 来源：作者 2026-12-18 报 Figure 4 在 eikonal 中被缩小且偏左；诊断发现图片
 > 缩放没有生效。修正后图片能按目标尺寸显示，但 main_v2 上 Figure 4 的强制整页
 > 历史重建约 546ms。范围：图片对象显示尺寸缓存、渲染后端的图片 pattern 快速
@@ -164,4 +164,33 @@ RD3 里复制页复用代码。与 RD2 负责人约定共享文件和验收时�
   - 量级（`probe-image-prescale-now.out`，325x238 → 954x658）：缩放宽高约
     **7ms**，缓存后的原生 pattern 绘制约 **371ms**。因此 RD3.1 的收益是避免
     每次重放重复缩放与重复分配，约 7ms 的缩放不是主成本；RD3.2 渲染后端
-    图片快速路径仍是数百 ms 的主要来源，下一片继续做。
+    图片快速路径仍是数百 ms 的主要来源。
+- 2026-12-18：RD3.2 渲染后端图片快速路径落地。配套改动在
+  `eikonal.clim` commit `03f085b`（`extensions/render/backend/medium.lisp`、
+  `extensions/render/image.lisp`）。
+  - 给 `EIKONAL.CLIM.INTERNALS::MEDIUM-DRAW-PATTERN*` 加
+    `RENDER-MEDIUM-MIXIN` 的 primary method：plain `IMAGE-PATTERN`、identity
+    sheet transformation 时直接处理；不透明区域用 `COPY-IMAGE`，半透明区域用
+    `BLEND-IMAGE`，矩形裁剪按整数像素切，非矩形裁剪/非 identity 变换回退到
+    `CALL-NEXT-METHOD` 通用路径。绘制后通知 mirror dirty region。
+  - 修复 `BLEND-IMAGE` 在不同源/目标数组且 `sx=sy=dx=dy=0` 时落入 `(t nil)`
+    静默不画的 bug；不同数组现在直接走前向合成。
+  - 新探针 [check-image-render-fast-path.lisp](../../dev/probes/check-image-render-fast-path.lisp)：
+    8 项全过。它用同一 ARGB 数组的 plain `%RGBA-PATTERN` 作为通用逐像素参考，
+    对比 native `IMAGE-PATTERN` 快速路径：不透明/半透明、透明/深色背景、小数
+    坐标、矩形裁剪、负坐标裁剪、非矩形裁剪回退，像素完全一致。
+  - 量级：954x658 不透明 pattern 快速路径约 **2ms**，通用逐像素路径约
+    **275ms**（warm，含新建 canvas；实测脚本输出在
+    `.scratch/rd3-image-render-fast-path.out`）。eikonal 的 Figure 4 内联图片
+    重复绘制：首绘约 **37ms**（含 RD3.1 显示缓存缩放），后续约 **1–2ms**；
+    单次探针含 canvas 创建约 145ms（改前约 647ms）。
+  - 回归：`check-image` 42/42、`check-image-cache` 16/16、
+    `check-image-render` 6/6、`check-image-apng` 51/51、
+    `check-image-provider` 42/42、`check-image-async` 7/7；
+    [check-image-display-cache.lisp](../../dev/probes/check-image-display-cache.lisp)
+    10/10。
+  - 注意：当前快速路径要求 sheet native/device transformation 均为 identity，
+    有缩放（HiDPI）或旋转的 sheet 仍走通用路径，行为正确但无此加速；标准矩形
+    裁剪外的复杂裁剪也回退。旧的 `probe-user-fig4-timing.sh` 在当前 main_v2
+    上拿不到强制整页重建（输出 `:PATTERN NIL`、covers-before T，刷新 1ms），
+    因此页级强制重录的最终数字还需在 RD2.3/页复用验收时用新的场景复测。
