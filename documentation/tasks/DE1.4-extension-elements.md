@@ -1,6 +1,6 @@
 # DE1.4 扩展元素：主题索引、术语表、定理环境
 
-> 状态：design（设计草案，2026-12-19；未实现，待作者确认范围与协议）。
+> 状态：in-progress（设计草案 + EX1 首片，2026-12-19；其余协议与具体 provider 待作者确认）。
 > 相关：[DE1 generic 文档元素集](DE1-document-elements.md) §3.6、
 > [扩展协议](../extension-protocol.md)、[DE2 展示槽](DE2-preamble-display-functions.md)。
 
@@ -114,3 +114,21 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
 4. 术语表采用语义块还是行内项汇总；是否需要首次出现链接/自动排序。
 5. 扩展包是否作为独立 ASDF 系统自动加载，及缺 provider 的只读提示文案。
 6. block 扩展登记与导出分派的具体 API 名称/契约；本文件只提出最小能力，未冻结。
+
+## 9. 实施记录（2026-12-19）：EX1 首片——自定义 block kind 的引用/编号
+
+- `%cross-reference-block-kind`：未知 block kind 在 style 的 `:cross-references`
+  中有 spec 时保留自身 kind（`:theorem` 等），否则仍归 `:block`；
+  `%cross-reference-block-number` 的通用分支用同一 style spec 分配计数器。
+  标题/引用显示与 `:caption-format` 继续走现有 style 路径。
+- `cross-reference-display-label` 的未知 kind 默认值改为先取 number、再取 label。
+- 这样 provider 可以定义自己的 block kind 并用 style 的 cross-references 声明其
+  `:format`/`:caption-format`/`:scope`，无需修改 generic 元素含义或给 core 增加
+  provider 名称。
+- 验证：`check-eikon-cross-reference.lisp` 增至 **26/0**。测试注册临时 style
+  `theorem-kind-test`，页面含两个 `:theorem` block（label `thm/a`、`thm/b`），
+  检查索引 kind、`Theorem 1/2` 编号、xref 显示 `Theorem 1` 与题注前缀
+  `Theorem 1.`；其余 `make test` 388/0、typesetting 6424/0、eikon 各检查与 GUI
+  探针通过（既有 `check-eikon-mode` 96/1）。
+- 尚未实现：block 扩展登记/导出分派/生成块入口、定理/索引/术语表 provider、
+  作者对计数器与导出形态的决定。

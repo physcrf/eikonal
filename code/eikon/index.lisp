@@ -175,7 +175,7 @@ chapters; a blanket CLRHASH restarted them every chapter."
       (:code :code)
       (:figure :figure)
       (:include :include)
-      (t :block))))
+      (t (if (cross-reference-spec kind) kind :block)))))
 
 (defun %cross-reference-block-number (node numbering kind)
   "The derived number for a block, if it has one.
@@ -191,7 +191,8 @@ the block has a :CAPTION (XR1 §3.3) and the style declares :CROSS-REFERENCES."
     (:figure
      ;; 图和旧 figure-object 一样始终占一个图号；没有题注的图也要有号。
      (cross-reference-next-number kind))
-    (t nil)))
+    (t (when (cross-reference-spec kind)
+         (cross-reference-next-number kind)))))
 
 (defun %cross-reference-entry-for-node (node path numbering)
   "Build the entry for NODE at PATH, or NIL when it is not a target."

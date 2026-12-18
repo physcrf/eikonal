@@ -146,7 +146,7 @@ DOCUMENT, when given, resolves the section label through the display
          (label)
          (t "文献")))
       (:include (or label "章"))
-      (t (or label "引用")))))
+      (t (or number label "引用")))))
 
 (defun cross-reference-caption-label (entry &optional style)
   "题注前缀：style 该项有 :CAPTION-FORMAT 时按它格式化编号（numeric 的
