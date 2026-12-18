@@ -170,6 +170,10 @@
    #:eikon-document-set-style
    #:eikon-latex-escape
    #:eikon-latex-blocks
+   ;; DE1.4/EX1: provider-owned block exporters.
+   #:register-eikon-block-exporter
+   #:unregister-eikon-block-exporter
+   #:find-eikon-block-exporter
    #:eikon-export-latex
    #:eikon-export-pdf
    #:eikon-citation-keys-of-object

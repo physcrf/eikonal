@@ -98,6 +98,50 @@
                   (eikonal.eikon::eikon-latex-inline-text
                    (eikonal.document:make-text-run
                     "i" :attributes '(:script :sub)))))
+  ;; DE1.4/EX1: provider-owned block export hook.
+  (let* ((page (write-page
+                "custom-block.eikon"
+                (with-output-to-string (out)
+                  (format out "(preamble :version 1 :requires ())~%")
+                  (format out "(document~%")
+                  (format out "  (block :theorem (list ~s) :attributes '())~%"
+                          "Statement")
+                  (format out ")~%"))))
+         (document (eikonal.eikon:eikon-document-load page)))
+    (eikonal.eikon:register-eikon-block-exporter
+     :latex :theorem
+     (lambda (out node book-p)
+       (format out "\\begin{customtheorem}~%")
+       (write-string
+        (eikonal.eikon:eikon-latex-blocks
+         (coerce (eikonal.document:node-children node) 'list)
+         book-p)
+        out)
+       (format out "~%\\end{customtheorem}~%")))
+    (unwind-protect
+         (let ((text (progn
+                       (exp:export-document document *directory*
+                                            :format :latex
+                                            :basename "customblock")
+                       (read-text (merge-pathnames "customblock.tex"
+                                                   *directory*)))))
+           (check "自定义 block kind 调用登记的 LaTeX 导出器"
+                  (and (search "\\begin{customtheorem}" text)
+                       (search "Statement" text)
+                       (search "\\end{customtheorem}" text))))
+      (eikonal.eikon:unregister-eikon-block-exporter :latex :theorem))
+    (check "注销导出器后没有残留登记"
+           (null (eikonal.eikon:find-eikon-block-exporter
+                  :latex :theorem)))
+    (let ((text (progn
+                  (exp:export-document document *directory*
+                                       :format :latex
+                                       :basename "customblock-fallback")
+                  (read-text (merge-pathnames "customblock-fallback.tex"
+                                              *directory*)))))
+      (check "未登记的自定义 block kind 仍走占位导出"
+             (search "%% [block THEOREM]" text))))
+
   (format t "~&@@@ 检查 ~d 项，失败 ~d 项~%" *checks* *failures*)
   (when (zerop *failures*)
     (format t "~&@@@ LATEX-EXPORT-OK~%"))

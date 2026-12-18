@@ -675,9 +675,13 @@ level-1 heading and may return true to suppress it (external chapter title)."
       (:title-page nil)
       (:include nil)
       (t
-       (format out "%% [block ~a]~%~a~%~%" kind
-               (eikon-latex-blocks
-                (coerce (eikonal.document:node-children node) 'list) book-p))))))
+       (let ((exporter (find-eikon-block-exporter :latex kind)))
+         (if exporter
+             (funcall exporter out node book-p)
+             (format out "%% [block ~a]~%~a~%~%" kind
+                     (eikon-latex-blocks
+                      (coerce (eikonal.document:node-children node) 'list)
+                      book-p))))))))
 
 (defun eikon-latex-table-rule-kinds (rules)
   "Expand a :TABLE block's :RULES value into individual rule kinds."

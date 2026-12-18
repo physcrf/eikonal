@@ -1,6 +1,6 @@
 # DE1.4 扩展元素：主题索引、术语表、定理环境
 
-> 状态：in-progress（设计草案 + EX1 首片，2026-12-19；其余协议与具体 provider 待作者确认）。
+> 状态：in-progress（设计草案 + EX1 前两片，2026-12-19；其余协议与具体 provider 待作者确认）。
 > 相关：[DE1 generic 文档元素集](DE1-document-elements.md) §3.6、
 > [扩展协议](../extension-protocol.md)、[DE2 展示槽](DE2-preamble-display-functions.md)。
 
@@ -132,3 +132,21 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
   探针通过（既有 `check-eikon-mode` 96/1）。
 - 尚未实现：block 扩展登记/导出分派/生成块入口、定理/索引/术语表 provider、
   作者对计数器与导出形态的决定。
+
+## 10. 实施记录（2026-12-19）：EX1 第二片——block 导出的 provider 分派
+
+- `code/eikon/export-hooks.lisp` 增加按 `(backend . block-kind)` 登记的导出器
+  注册表：`register-eikon-block-exporter`、`unregister-eikon-block-exporter`、
+  `find-eikon-block-exporter`；LaTeX 导出器函数签名为 `(out node book-p)`，可用
+  `eikon-latex-blocks` 递归其子节点。
+- `eikon-latex-block` 的未知 kind 分支先查 `:latex` 导出器；有则调用，无则保留
+  原有 `%% [block ...]` 占位输出。generic 及其它内置 kind 的分派不变。
+- 注册表在 `eikonal.eikon` 中定义并导出；provider 只需依赖 `eikonal.eikon`，
+  不要求 core 知道 provider 名称。
+- 验证：`code/export/latex-tests/latex.lisp` **15/0**。新增三项检查：临时登记
+  `:latex :theorem` 导出器，确认自定义 block 输出 `\begin{customtheorem}`/正文/
+  `\end{customtheorem}`；注销后登记消失；未登记时仍输出
+  `%% [block THEOREM]` 占位。eikon `make test` 388/0、typesetting 6424/0、各
+  eikon 检查与 GUI 探针通过（既有 `check-eikon-mode` 96/1）。
+- 尚待：生成块生成器分派、具体定理/索引/术语表 provider、作者对导出形态及扩展
+  登记 API 的确认。
