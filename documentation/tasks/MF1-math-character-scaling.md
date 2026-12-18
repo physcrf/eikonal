@@ -7,8 +7,9 @@
 > 映射，`.eikon` 页面可持久化 mode 公式，离屏 editor frame 样张 6/6；mode probe
 > 280/280、page probe 7/7、eikon format 58/0、make test 388/0、typesetting 6424/0、
 > math 678/0。9/8/6 光学设计已按 effective stream text size 实现并重排
-> （optical probe 11/11）；剩余最终 PDF/源码语料验收；per-formula `:mnsymbol-p`
-> 入口已实现，文档级 preamble/UI 切换与作者确认仍待）。
+> （optical probe 11/11）；§18 的 PDF 清单/源命令 corpus 数据层校验通过；剩余
+> main_v1.pdf 页面并排视觉验收；per-formula `:mnsymbol-p` 入口已实现，文档级
+> preamble/UI 切换与作者确认仍待）。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -675,5 +676,24 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   **6/6**；math `asdf:test-system` **678/0**；eikon `make test` **388/0**、
   `make typesetting-test` **6424/0**、format 58/0、book 77/0、display-slots 78/0；
   footnote/body-edit/display-command/citation-caret/display-visual 离屏探针通过。
-- 仍待：main_v1.pdf 并排/源命令 corpus 验收；文档级 preamble/UI 切换与作者效果
-  确认（本文 §8.3 的入口决策仍待作者）；`\mathcal` 等公共模式决策仍待确认。
+- 仍待：main_v1.pdf 并排视觉验收（PDF 清单与源命令 corpus 的数据层回归已由 §18
+  的校验器覆盖）；文档级 preamble/UI 切换与作者效果确认（本文 §8.3 的入口决策仍待
+  作者）；`\mathcal` 等公共模式决策仍待确认。
+
+## 18. PDF 清单/源命令 corpus 数据层校验（2026-12-19）
+
+- 新增 `dev/tools/check-mnsymbol-inventory.py`：读取
+  `documentation/tasks/MF1-mnsymbol-usage.json` 的 main_v1.pdf MnSymbol 清单、
+  `code/math/typesetting/mnsymbol-data.lisp` 的 TFM/轮廓数据与
+  `code/math/mnsymbol-slot-map.lisp`、`code/math/mnsymbol-mode.lisp` 的源命令映射。
+- PDF 清单核对：110 个 glyph、196 个 glyph/光学设计条目，TFM 度量
+  **196/196**、OTF advance/bbox 轮廓 **196/196** 与生成数据一致；PDF inventory
+  自带 verification ok、unmapped used glyphs 0。
+- 源命令 corpus：`simple 36/36`、`fallback 6/6`、`big-op 6/6`、
+  `fence-base 11/11`、`radical-base 1/1`、`alphabet 12/12`、`composite 4/4`
+  均在 eikonal 的 MnSymbol 槽表中存在。
+- 输出：
+  `@@@ MNSYMBOL-INVENTORY-DATA-OK`；命令：
+  `python3 dev/tools/check-mnsymbol-inventory.py`。
+- 这覆盖 main_v1.pdf 清单与 main_v1.tex 源命令语料的**数据层**回归；实际 PDF
+  页面并排视觉（作者最终效果确认）仍待。
