@@ -156,7 +156,7 @@
                      (eikonal.display:display-slot-default slot)))
          (value (if source
                     (eikonal.display:display-call-form
-                     source (list context)
+                     source (list (eikon-display-context-snapshot context))
                      :environment (%eikon-display-environment document))
                     (getf context
                           (case (string-downcase (string slot-name))
@@ -196,6 +196,20 @@ with the same text/attributes reuse a display-slot cache entry."
      (mapcar #'%eikon-display-value-key value))
     (t value)))
 
+(defun eikon-display-context-revision-token (slot context)
+  "Canonical revision token for SLOT's context schema field values."
+  (loop for field in (eikonal.display:display-slot-context-schema slot)
+        for name = (eikonal.display:display-slot-field-name field)
+        collect (cons name (%eikon-display-value-key (getf context name)))))
+
+(defun eikon-display-context-snapshot (context)
+  "Return a fresh snapshot copy of CONTEXT for a display-function call.
+
+The pure display language has no mutation primitives; the copy keeps the
+engine's cached context structure isolated from any Lisp helper that might
+touch the plist."
+  (copy-tree context))
+
 (defun %eikon-slot-cache-key (document slot node context)
   (let ((style (eikon-document-style document))
         (slot-name (eikonal.display:display-slot-name slot)))
@@ -206,11 +220,7 @@ with the same text/attributes reuse a display-slot cache entry."
           (%eikon-style-slot-source style slot-name)
           (eikon-document-display-functions document)
           (eikon-document-display-helpers document)
-          (loop for field in (eikonal.display:display-slot-context-schema slot)
-                for field-name = (eikonal.display:display-slot-field-name field)
-                collect (cons field-name
-                              (%eikon-display-value-key
-                               (getf context field-name)))))))
+          (eikon-display-context-revision-token slot context))))
 
 (defun %eikon-cached-slot-value (document slot node context)
   (let* ((cache (eikon-document-display-slot-cache document))

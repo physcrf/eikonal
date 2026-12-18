@@ -123,6 +123,8 @@
    #:eikon-toc-entry-value #:eikon-list-of-entry-value
    #:eikon-citation-label-value #:eikon-bibliography-entry-value
    #:eikon-display-required-providers
+   #:eikon-display-context-revision-token
+   #:eikon-display-context-snapshot
    #:eikon-validate-display-configuration
    #:eikon-document-set-display-functions
    #:eikon-document-set-display-helpers

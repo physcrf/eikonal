@@ -1345,6 +1345,33 @@
                      "CUSTOM BIB")))
        nil)
 
+(check "上下文快照与 revision token"
+       (let* ((slot (eikonal.display:find-display-slot :title-page-content))
+              (context-a (list :title "T"
+                               :default-nodes
+                               (list (eikonal.document:make-text-run "X"))))
+              (context-b (list :title "T"
+                               :default-nodes
+                               (list (eikonal.document:make-text-run "X"))))
+              (context-c (list :title "T"
+                               :default-nodes
+                               (list (eikonal.document:make-text-run "Y"))))
+              (snapshot (eikonal.eikon:eikon-display-context-snapshot
+                         context-a)))
+         (and (equal (eikonal.eikon:eikon-display-context-revision-token
+                      slot context-a)
+                     (eikonal.eikon:eikon-display-context-revision-token
+                      slot context-b))
+              (not (equal
+                    (eikonal.eikon:eikon-display-context-revision-token
+                     slot context-a)
+                    (eikonal.eikon:eikon-display-context-revision-token
+                     slot context-c)))
+              (not (eq snapshot context-a))
+              (not (eq (getf snapshot :default-nodes)
+                       (getf context-a :default-nodes)))))
+       nil)
+
 (check "bibliography-entry 默认槽生成块内容"
        (let* ((document (bibliography-document))
               (bibliography (block-of-kind document :bibliography)))
