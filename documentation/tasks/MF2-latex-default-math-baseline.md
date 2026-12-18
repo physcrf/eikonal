@@ -2,9 +2,9 @@
 
 > 状态：`in-progress`（2026-12-18；作者决策已定：CM 默认、MF1 可选 MnSymbol、
 > 数字标定保留、`\text` 跟随宿主、只做 10pt、inline 公式级、AMS/`\mathbb` 真轮廓；
-> AMS/`\mathbb` 的 MSAM/MSBM 真轮廓与 SVG 导出已落地；display IoU median 0.578，
-> inline 全量 2678 已有最新报告（IoU median 0.7709）；剩余 MF2.2 的 `\text` 宿主、
-> MF2.3 cases、MF2.5 GUI/最终验收）。
+> AMS/`\mathbb` 的 MSAM/MSBM 真轮廓与 SVG 导出已落地；MF2.3 cases 的 30pt 花括号
+> 度量已修；display IoU median 0.578（高/深 max 1.000），inline 全量 2678 已有
+> 最新报告（IoU median 0.7709）；剩余 MF2.2 的 `\text` 宿主、MF2.5 GUI/最终验收）。
 > 来源：作者 2026-12-17 要求用 `/home/crf/Projects/gtempo/paper13/draft/main_v1.tex`
 > 中的数学公式作基准，调整 eikonal 渲染出的数学公式；并明确基准使用 LaTeX 的默认
 > 字体，不使用 main_v1.tex 里的数学字体。
@@ -1177,10 +1177,32 @@ ight)` 是 design
   - `eikonal.export/tests`：76 项中 2 项纯文本 golden 像素差失败
     （mean=24.82、outliers=0.039；SVG/依赖检查通过）。失败项与数学/导出改动无关，
     留待单独核对 golden 文本基线。
-- 遗留：`\text` 跟随宿主的实现仍未做；MF2.3 的 `cases` 最终对齐与 MF2.5 的 GUI
-  证据/最终验收仍未完成。AMS 的少量 TeXmacs 同码点别名（如 `\hbar`/`\hslash`、
+- 遗留：`\text` 跟随宿主的实现仍未做；MF2.5 的 GUI 证据/最终验收仍未完成。
+  AMS 的少量 TeXmacs 同码点别名（如 `\hbar`/`\hslash`、
   `\nmid`/`\nshortmid`、`\nparallel`/`\nshortparallel`）目前共用一个 AMS 目标，
   生成器按常用命令优先；需要保留逐个字形差异时应另设名字级目标表。
+
+### 2026-12-18：MF2.3 `cases` 的 30pt 花括号度量修正
+
+- 根因在 [mock-font.lisp](../../code/math/typesetting/mock-font.lisp)：
+  `MAKE-CMEX-FONT` 把 cmex10 的 code 40/41 注册成可打印预览别名
+  （`'('`/`')'` 的 `\big` 度量）。真实 cmex10 里 40/41 是
+  `braceleftBigg`/`bracerightBigg`（30pt）；`INSTALL-CM-METRICS` 又不覆盖
+  text 槽已有条目，所以 `\left\{` 在 `cases` 上永远拿不到 30pt 花括号，
+  只能落到可扩展拼接（36pt），造成 `cases` H/D 高出约 8–11%。
+- 删掉这两条别名（8721 的显示求和别名保留），让 40/41 由生成的 cmex10
+  真实 TFM 度量填入。简单
+  `\begin{cases}a&b\\c&d\end{cases}` 现在与基准完全一致：
+  W/H/D = 29.74635/17.50014/12.50015。
+- display 重导重比 142 条：0 失败；`eq-0005` H/D
+  1.096/1.119→0.983/0.979，`eq-0069` H/D 1.080/1.098→0.966/0.958，
+  `eq-0069` IoU 0.222→0.250。全量 display 的盒高/盒深 max 从
+  1.096/1.119 收敛到 **1.000/1.000**，中位数仍为 1.000/1.000，盒宽
+  中位 0.997，IoU 中位 0.578。
+- inline 2678 条的盒度量与 `.scratch/mf2-inline-report-ams.json` 逐条比对
+  无变化（说明该修正只命中需要 30pt 花括号的公式）；inline 报告继续有效。
+- 验证：typesetting 678/678、`check-math-big-delimiters` 4/4、
+  `check-array-grid` 29/29、`make test` 388 项失败 0。
 
 ## 6. 未决 / 注意
 

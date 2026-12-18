@@ -15,7 +15,7 @@
 | [DD1 绘图 DSL 数据源、映射与刷新](DD1-drawing-dsl-data-sources.md) | design | 绘图 DSL 显式声明数据源；模板/数据分离，内容哈希进缓存；数据经表达式/for-each 展开成普通形状；仅文件变化时重读并刷新图；切片 DD1.1–DD1.3 |
 | [SE1 自修改与自扩展](SE1-self-modification-extension.md) | design | 聚焦自修改：live image 能力目录、扩展事务、可信验证、重启、可信边界/最小信任根与按能力隔离规划 |
 | [MF1 数学字符分类缩放规则](MF1-math-character-scaling.md) | in-progress | 对照 main_v1.pdf：字母/数字线性 0.7/0.5，+ − ± ∓ 为 MnSymbol 光学设计 0.764/0.618 且 text 只有数字的 481/666；流公式 special 绑定根因已修；**作者 2026-12-18 决定：CM 默认，MnSymbol 全部字形（+ − ± ∓、=、关系符、括号等）作为可选模式，比例与形状/advance 都做**，待实现 |
-| [MF2 main_v1.tex 公式的 LaTeX 默认字体基准](MF2-latex-default-math-baseline.md) | in-progress | MF2.1/MF2.4 已覆盖全部导入；display 142 与 inline 2678 均 0 失败、0 clipping；CM cmr/cmmi/cmsy/cmex/cmmib/cmbx 与 MSAM/MSBM 真轮廓已接，`\lesssim`/`\gtrsim`/`\mathbb` 不再走 FreeSerif；SVG 导出已修复多轮廓公式字形丢失；display IoU median 0.578，inline IoU median 0.7709；剩余 MF2.2 `\text` 宿主、MF2.3 cases、MF2.5 GUI/最终验收 |
+| [MF2 main_v1.tex 公式的 LaTeX 默认字体基准](MF2-latex-default-math-baseline.md) | in-progress | MF2.1/MF2.4 已覆盖全部导入；display 142 与 inline 2678 均 0 失败、0 clipping；CM cmr/cmmi/cmsy/cmex/cmmib/cmbx 与 MSAM/MSBM 真轮廓已接，`\lesssim`/`\gtrsim`/`\mathbb` 不再走 FreeSerif；SVG 导出与 cases 30pt 花括号度量已修；display H/D max 1.000、IoU median 0.578，inline IoU median 0.7709；剩余 MF2.2 `\text` 宿主、MF2.5 GUI/最终验收 |
 | [RD2 渲染效率：块记录与整页重录](RD2-rendering-efficiency.md) | in-progress | RD2.0 块记录单次绘制、RD2.1 记录 ink、RD2.2 单条块 presentation 已落地；RD2.3 页复用/块记录跨页缓存待修 |
 | [RD3 图片对象绘制与显示缓存](RD3-image-rendering-cache.md) | design | RD3.0 图片缩放错位已在工作树修好；954×660 全尺寸图片使强制整页历史重建约 546ms，显示尺寸 pattern 缓存、渲染后端图片快速路径、必要时 PDF 显示 DPI、与 RD2.3 页复用衔接待做 |
 

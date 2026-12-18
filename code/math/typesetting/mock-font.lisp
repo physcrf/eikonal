@@ -399,10 +399,13 @@
     (math-font-set-larger-variant font 85 93)
     (math-font-set-larger-variant font 86 94)
     (math-font-set-larger-variant font 87 95)
-    ;; 可打印预览别名：40/41='('/')'（0/1 的度量，code 0/1 是控制字符）、
-    ;; 8721='∑'（display ∑ 88 的度量）。
-    (math-font-set-char font 40 300375 26213 760226 0)
-    (math-font-set-char font 41 300375 26213 760226 0)
+    ;; 40/41 are NOT printable aliases: in cmex10 they are
+    ;; braceleftBigg/bracerightBigg (30pt).  The old preview alias gave
+    ;; them the \big( metrics, so \left\{ on a cases array could never
+    ;; reach the 30pt variant and fell through to the extensible brace
+    ;; (36pt, MF2 cases H/D ~1.09).  Leave them absent here so
+    ;; INSTALL-CM-METRICS installs the real cmex10 metrics.
+    ;; 8721='∑' is still a printable display-style alias.
     (math-font-set-char font 8721 946633 65536 983048 0)
     ;; 括号变体链（真实 cmex10）：0→16→18（左括号）、1→17→19（右括号）。
     ;; \left( 的 delcode 是 small=fam0'(' / large=fam3 char 0，目标高不够时
