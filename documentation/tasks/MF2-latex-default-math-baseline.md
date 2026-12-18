@@ -1,11 +1,10 @@
 # MF2 main_v1.tex 数学公式的 LaTeX 默认字体基准
 
-> 状态：`in-progress`（2026-12-18；作者决策已定：CM 默认、MF1 可选 MnSymbol、
-> 数字标定保留、`\text` 跟随宿主、只做 10pt、inline 公式级、AMS/`\mathbb` 真轮廓；
-> AMS/`\mathbb` 的 MSAM/MSBM 真轮廓与 SVG 导出已落地；MF2.3 cases 的 30pt 花括号
-> 度量已修；display IoU median 0.578（高/深 max 1.000），inline 全量 2678 已有
-> 最新报告（IoU median 0.7709）；`\text` 已跟随宿主正文字体（CM 基准导出仍可
-> 显式关闭）；剩余 MF2.5 GUI/最终验收）。
+> 状态：`completed`（待效果确认）（2026-12-19；作者决策已定：CM 默认、MF1 可选
+> MnSymbol、数字标定保留、`\text` 跟随宿主、只做 10pt、inline 公式级、AMS/`\mathbb`
+> 真轮廓；最终全量重导/重比与离屏 frame 样张已收口：display 142/142、inline
+> 2678/2678，0 失败、0 clipping，display IoU median 0.578、inline IoU median
+> 0.7707。已知近似与非数学 golden 遗留见 §5/§6）。
 > 来源：作者 2026-12-17 要求用 `/home/crf/Projects/gtempo/paper13/draft/main_v1.tex`
 > 中的数学公式作基准，调整 eikonal 渲染出的数学公式；并明确基准使用 LaTeX 的默认
 > 字体，不使用 main_v1.tex 里的数学字体。
@@ -129,8 +128,7 @@ LaTeX 行为；**不把 main_v1.tex 原本的 MnSymbol 数学字体当作目标*
 
 ## 3. 工作切片
 
-MF2.1/MF2.2/MF2.3/MF2.4 的主要实现已落地；MF2.5 的第一轮 display/inline 数值
-对比已跑，最终 GUI/验收记录仍待收口。
+MF2.1–MF2.5 的实现与验收记录已落地（MF2.5 最终一轮 2026-12-19，待作者效果确认）。
 默认一次只推进一个切片，结果写回 §5。
 
 | 切片 | 优先级 | 出口 |
@@ -1168,7 +1166,8 @@ ight)` 是 design
     0.256→0.663、`inl-2178` 0.355→0.910、`eq-0072` 0.241→0.257。
   - 最新报告：display 在 `dev/tools/math-baseline/output/report.json`；
     inline 在 `.scratch/mf2-inline-report-ams.json`；2820 条合并报告在
-    `.scratch/mf2-all-report-ams.json`（均 0 失败）。
+    `.scratch/mf2-all-report-ams.json`（均 0 失败；2026-12-19 全量重导后已刷新，
+    inline IoU median 更新为 0.7707，见本节末尾验收条目）。
 - 验证命令与结果：
   - `make test`：核心检查 388 项，失败 0（TEST-OK）。
   - `eikonal.math/typesetting-tests`：678/678；新增 AMS 正文/7pt 光学设计用例。
@@ -1242,6 +1241,41 @@ ight)` 是 design
 - 近似：布局宽度/间距仍按 CM 的 TFM 度量，宿主字形只是在原盒内居中；个别字符的
   间隙不会与纯宿主排版逐字相同。显式 `:scale` 的公式按该 scale 推导 host 字号；
   正常界面公式（scale 来自 stream）与宿主正文字号一致。
+
+### 2026-12-19：MF2.5 最终验收（全量重导/重比 + 离屏 frame 样张）
+
+- 按作者“改 `\text` 宿主策略后需重开窗并重跑全量对比”的要求，重跑完整链路：
+  - 重导全部 2821 个 SVG（2820 条公式 + `ref-x`）：
+    `MATH-BASELINE-EXPORT ok=2821 failed=0`，日志无缺字警告。
+  - `compare.py` 全量重比 2820 条：`MATH-BASELINE-COMPARE compared=2820 failed=0`；
+    display 142/142、inline 2678/2678，均 0 clipping。
+  - 重导后 2667 个 inline SVG 的字节发生变化（旧 inline SVG 集合并非全部与当前
+    导出逐字节一致）；其中 1556 条 inline 的 IoU 有数值变化（最大差 0.278），
+    盒度量不变。最新 display IoU median **0.578**，与上一版逐项一致；最新 inline
+    IoU median **0.7707**（旧 0.7709）、min 0.1540、max 0.9802。最新报告已刷新：
+    `dev/tools/math-baseline/output/report.json`、
+    `.scratch/mf2-inline-report-ams.json`、`.scratch/mf2-all-report-ams.json`。
+  - 5 个含 `\text` 的 display 公式（`eq-0069/0070/0071/0105/0123`）在 CM 基准导出下
+    重导的 SVG 与改前逐字节一致，确认 host 开关没有改变基准渲染。
+- GUI 证据：
+  - 新增 [check-math-render-gui.lisp](../../dev/probes/check-math-render-gui.lisp)：
+    4/4。离屏真实 editor frame 打开页方言样张，4 个公式依次为
+    `\mathbb{R}\lesssim 1`、分式、粗体希腊 `\bm{\xi}=V\bm{\Psi}`、`\text{Hi 2026!}`；
+    `missing=0`，截图 `.scratch/mf2-render-gui.ppm`（查看副本
+    `.scratch/mf2-render-gui.png`）。人工看图确认 MSAM/MSBM 字形、分式、粗体希腊、
+    宿主文本和公式编号均正常，无缺字框/裁切。
+  - 上一小节的 [check-math-text-host-gui.lisp](../../dev/probes/check-math-text-host-gui.lisp)
+    4/4（host on/off 像素差 621）继续作为 `\text` 宿主切换的局部证据。
+- 回归：`eikonal.math/typesetting-tests` 678/678、`make test` 388/0；
+  `code/math` 的 objects/array-grid/presentation/delimiter-weight 与
+  `check-math-big-delimiters`/`check-math-svg-export` 全过；
+  `eikonal.export/tests` 仍是原 76 项中的 2 项纯文本 golden 失败
+  （mean=24.82、outliers=0.039，非数学），无新增。
+- 已知限制/口径：`\text` 布局盒仍用 CM 度量，宿主字形在盒内居中；CM 基准导出显式
+  绑定 `eikonal.math::*text-host-font-p*` 为 NIL；`eq-0063` 的 `\negmedspace`
+  近似与 AMS 同码点别名留在 §6。
+- 结论：MF2.1–MF2.5 的实现、数值/视觉对比、GUI 样张与回归记录已收口；任务状态置为
+  `completed`（待作者效果确认）。
 
 ## 6. 未决 / 注意
 
