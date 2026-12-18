@@ -49,6 +49,18 @@
               (prompt-has "Verify what you produce" base)
               (prompt-has "Output style: concise" base)
               (not (prompt-has "Put the complete" base))))
+  (check "图上的数由脚本从所选数据算出并跟随数据/图注同步"
+         (and (prompt-has "Derive numbers in the script" base)
+              (prompt-has "floor = error at the largest bond cap" base)
+              (prompt-has "never hard-code" base)))
+  (check "核对文档实际包含的 PDF 与旧构建"
+         (and (prompt-has "Check the artifact the document actually includes" base)
+              (prompt-has "regenerate and sync every included copy" base)
+              (prompt-has "built paper page" base)))
+  (check "沿斜率线的标注旋转与清障"
+         (and (prompt-has "rotate a label along the slope or guide line" base)
+              (prompt-has "instead of shrinking text" base)
+              (prompt-has "single-series panel" base)))
   (check "标准模式追加读源码/渲染检查/落回当前页工作流"
          (and (prompt-has "scientific illustrator" standard)
               (prompt-has "lisp-eval or bash" standard)
