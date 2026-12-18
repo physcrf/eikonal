@@ -118,6 +118,7 @@
    #:eikon-list-marker-value #:eikon-list-marker-default
    #:eikon-equation-slot-value
    #:eikon-reference-label-value
+   #:eikon-object-slot-value #:eikon-caption-prefix-for-entry
    #:eikon-validate-display-configuration
    #:eikon-document-set-display-functions
    #:eikon-document-set-display-helpers

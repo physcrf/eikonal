@@ -202,7 +202,11 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
   (let* ((style (and *eikon-export-document*
                      (ignore-errors
                        (eikon-document-style *eikon-export-document*))))
-         (number (and entry (cross-reference-caption-label entry style)))
+         (number (or (and entry *eikon-export-document*
+                          (fboundp 'eikon-caption-prefix-for-entry)
+                          (eikon-caption-prefix-for-entry
+                           *eikon-export-document* entry))
+                     (and entry (cross-reference-caption-label entry style))))
          (caption (and caption (plusp (length caption)) caption)))
     (cond
       ((and number caption) (format nil "~a  ~a" number caption))
@@ -522,7 +526,11 @@ to the target's anchor."
   (let* ((style (and *eikon-export-document*
                      (ignore-errors
                        (eikon-document-style *eikon-export-document*))))
-         (label (and entry (cross-reference-caption-label entry style)))
+         (label (or (and entry *eikon-export-document*
+                         (fboundp 'eikon-caption-prefix-for-entry)
+                         (eikon-caption-prefix-for-entry
+                          *eikon-export-document* entry))
+                    (and entry (cross-reference-caption-label entry style))))
          (caption (and caption-block
                        (eikon-latex-inline-nodes
                         (coerce (eikonal.document:node-children caption-block)

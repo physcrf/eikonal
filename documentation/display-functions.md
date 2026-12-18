@@ -190,6 +190,18 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - 交叉引用的题注/LOF 标签仍走 `cross-reference-caption-label`，待 object/
   caption-prefix 槽。
 
+## 7.5 DE2.4 图表/代码 object 与 caption-prefix 槽
+
+- `:object-name`（string）、`:object-number`（string）、`:caption-prefix`（inline）
+  上下文含 `:kind`、`:number`、`:name`、`:label`、`:caption`、`:style`、
+  `:default-name`、`:default-number`、`:default-prefix`。
+- 默认 name/number 从 style `:cross-references` 的 `:format`/`:caption-format`
+  推导；`:caption-prefix` 先解析 object-name/number，再按 caption-format 或
+  `name number` 组合。页面可覆盖三个槽，输出校验与缓存沿用现有基础。
+- 布局的 caption 子块、table/code `:caption` 属性、旧 figure 题注和 LaTeX
+  caption 文本/题注块都走有效 caption-prefix；inline 结果目前展平。
+- LOF/LOT 条目仍用 reference label，新条目槽留待 DE2.5。
+
 ## 8. 当前边界
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
@@ -200,8 +212,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   编辑命令仍待做。
 - 脚注/列表 marker 的带样式 inline 绘制与 LaTeX 自定义 marker 支持待做（当前
   自定义 marker 导出显式报错）。
-- DE2.4 已落地列表 marker、公式编号/label 与交叉引用 reference-label；图表/代码
-  object-name/number 与 caption-prefix 槽仍待做。
+- DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
+  object-name/number/caption-prefix；带样式 inline 绘制与 LOF/LOT 新槽仍待做。
 - 公式 label 与 marker 的带样式 inline 绘制、LaTeX 自定义公式/列表/脚注标记支持
   仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。

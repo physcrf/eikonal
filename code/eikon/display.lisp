@@ -384,6 +384,141 @@
                (eikon-heading-label-string
                 (eikon-heading-label-for-node document node))))
 
+(defun %eikon-format-directive-spans (format)
+  "Start/end spans of ~ directives in FORMAT, ignoring escaped ~~."
+  (let ((spans '())
+        (index 0)
+        (length (length format)))
+    (loop while (< index length)
+          do (let ((character (char format index)))
+               (cond
+                 ((char= character #\~)
+                  (if (and (< (1+ index) length)
+                           (char= (char format (1+ index)) #\~))
+                      (incf index 2)
+                      (let ((start index)
+                            (cursor (1+ index)))
+                        (loop while (and (< cursor length)
+                                         (not (alpha-char-p
+                                               (char format cursor))))
+                              do (incf cursor))
+                        (if (< cursor length)
+                            (progn
+                              (incf cursor)
+                              (push (cons start cursor) spans)
+                              (setf index cursor))
+                            (setf index length)))))
+                 (t (incf index)))))
+    (nreverse spans)))
+
+(defun %eikon-format-literal-prefix (format)
+  (let ((spans (%eikon-format-directive-spans format)))
+    (if spans
+        (subseq format 0 (caar spans))
+        format)))
+
+(defun %eikon-format-literal-suffix (format)
+  (let ((spans (%eikon-format-directive-spans format)))
+    (if spans
+        (subseq format (cdar (last spans)))
+        "")))
+
+(defun eikon-object-name-default (style kind)
+  (let* ((spec (and style (assoc kind (eikon-style-cross-references style))))
+         (format (or (getf (rest spec) :caption-format)
+                     (getf (rest spec) :format)))
+         (prefix (and format (%eikon-format-literal-prefix format)))
+         (name (string-trim '(#\Space #\Tab #\Newline)
+                            (or prefix ""))))
+    (if (plusp (length name))
+        name
+        (case kind
+          (:figure "图")
+          (:table "表")
+          (:code "代码")
+          (t "")))))
+
+(defun eikon-object-number-default (style kind entry-number)
+  (let* ((spec (and style (assoc kind (eikon-style-cross-references style))))
+         (format (and spec (getf (rest spec) :format)))
+         (number (or entry-number "")))
+    (if (null format)
+        number
+        (let* ((prefix (%eikon-format-literal-prefix format))
+               (suffix (%eikon-format-literal-suffix format))
+               (start 0)
+               (end (length number)))
+          (when (and (plusp (length prefix))
+                     (<= (length prefix) end)
+                     (string= prefix number :end2 (length prefix)))
+            (setf start (length prefix)))
+          (when (and (plusp (length suffix))
+                     (<= (length suffix) (- end start))
+                     (string= suffix number
+                              :start1 (- end (length suffix))))
+            (setf end (- end (length suffix))))
+          (string-trim '(#\Space #\Tab) (subseq number start end))))))
+
+(defun eikon-caption-prefix-default (style kind name number)
+  (let* ((spec (and style (assoc kind (eikon-style-cross-references style))))
+         (caption-format (and spec (getf (rest spec) :caption-format)))
+         (name (or name ""))
+         (number (or number "")))
+    (cond
+      ((and caption-format (plusp (length number)))
+       (format nil caption-format number))
+      ((and (plusp (length name)) (plusp (length number)))
+       (format nil "~a ~a" name number))
+      ((plusp (length name)) name)
+      ((plusp (length number)) number)
+      (t ""))))
+
+(defun eikon-object-context (document entry)
+  (let* ((style (ignore-errors (eikon-document-style document)))
+         (kind (or (cross-reference-entry-kind entry) :unknown))
+         (entry-number (or (cross-reference-entry-number entry) ""))
+         (name (eikon-object-name-default style kind))
+         (number (eikon-object-number-default style kind entry-number))
+         (prefix (eikon-caption-prefix-default style kind name number)))
+    (list :kind kind
+          :number entry-number
+          :name name
+          :label (or (cross-reference-entry-label entry) "")
+          :caption (or (cross-reference-entry-caption entry) "")
+          :style (or (eikon-document-style-name document)
+                     (and style (eikon-style-name style))
+                     "")
+          :default-name name
+          :default-number number
+          :default-prefix prefix)))
+
+(defun eikon-object-slot-value (document entry slot-name)
+  (let* ((slot (or (eikonal.display:find-display-slot slot-name)
+                   (error 'eikonal.display:display-slot-error
+                          :message (format nil "未知展示槽：~s" slot-name))))
+         (node (or (cross-reference-entry-node entry)
+                   (cross-reference-entry-object entry)
+                   entry))
+         (context (eikon-object-context document entry)))
+    (if (string= (string-downcase (string slot-name)) "caption-prefix")
+        (let* ((name (eikon-object-slot-value document entry :object-name))
+               (number (eikon-object-slot-value document entry :object-number))
+               (prefix (eikon-caption-prefix-default
+                        (ignore-errors (eikon-document-style document))
+                        (cross-reference-entry-kind entry)
+                        name number)))
+          (%eikon-cached-slot-value
+           document slot node
+           (append (list :name name :number number :default-prefix prefix)
+                   context)))
+        (%eikon-cached-slot-value document slot node context))))
+
+(defun eikon-caption-prefix-for-entry (document entry)
+  "Flatten the effective :caption-prefix for ENTRY, or NIL without an entry."
+  (when (and document entry)
+    (eikon-heading-label-string
+     (eikon-object-slot-value document entry :caption-prefix))))
+
 (defun %eikon-register-slot (name output-type fields)
   (unless (eikonal.display:find-display-slot name)
     (eikonal.display:register-display-slot
@@ -471,6 +606,36 @@
      :output-type :inline
      :input-revisions '(:list-item :style :function-config)
      :cache-dependencies '(:list-item :style :function-config)))
+  (dolist (spec '((:object-name :string)
+                  (:object-number :string)
+                  (:caption-prefix :inline)))
+    (unless (eikonal.display:find-display-slot (first spec))
+      (eikonal.display:register-display-slot
+       (first spec)
+       :owner :eikonal.eikon
+       :contract-version 1
+       :context-schema
+       (list (eikonal.display:make-display-slot-field
+              :name :kind :type :keyword :revision :object)
+             (eikonal.display:make-display-slot-field
+              :name :number :type :string :revision :object)
+             (eikonal.display:make-display-slot-field
+              :name :name :type :string :revision :object)
+             (eikonal.display:make-display-slot-field
+              :name :label :type :string :revision :object)
+             (eikonal.display:make-display-slot-field
+              :name :caption :type :string :revision :object)
+             (eikonal.display:make-display-slot-field
+              :name :style :type :string :revision :style)
+             (eikonal.display:make-display-slot-field
+              :name :default-name :type :string :revision :object)
+             (eikonal.display:make-display-slot-field
+              :name :default-number :type :string :revision :object)
+             (eikonal.display:make-display-slot-field
+              :name :default-prefix :type :string :revision :object))
+       :output-type (second spec)
+       :input-revisions '(:object :style :function-config)
+       :cache-dependencies '(:object :style :function-config))))
   (unless (eikonal.display:find-display-slot :reference-label)
     (eikonal.display:register-display-slot
      :reference-label

@@ -94,6 +94,11 @@
      (typep object 'eikonal.eikon:cross-reference))
    (eikonal.document:document-objects document)))
 
+(defun object-entry-of (document node)
+  (eikonal.eikon:cross-reference-entry-by-node
+   (eikonal.eikon:eikon-cross-reference-index document)
+   node))
+
 (defun block-of-kind (document kind)
   (find kind (coerce (eikonal.document:document-nodes document) 'list)
         :key (lambda (node)
@@ -586,6 +591,108 @@
                nil)
            (error (condition)
              (search "自定义列表标记" (princ-to-string condition)))))
+       nil)
+
+(check "对象 name/number/caption-prefix 默认槽（generic）"
+       (let* ((path (write-file
+                     (merge-pathnames "display-object-generic.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :code (list (block :caption (list \"Cap\")) \"line\") :attributes nil)"))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (node (block-of-kind document :code))
+              (entry (and node (object-entry-of document node))))
+         (and entry
+              (equal (eikonal.eikon:eikon-object-slot-value
+                      document entry :object-name)
+                     "代码")
+              (equal (eikonal.eikon:eikon-object-slot-value
+                      document entry :object-number)
+                     "1")
+              (equal (eikonal.eikon:eikon-object-slot-value
+                      document entry :caption-prefix)
+                     "代码 1")))
+       nil)
+
+(check "对象 name/number/caption-prefix 默认槽（numeric 表）"
+       (let* ((path (write-file
+                     (merge-pathnames "display-object-numeric.eikon" *dir*)
+                     (page-source
+                      :numeric
+                      :forms (list
+                              "(block :table (list (block :caption (list \"Cap\")) (block :table-row (list (block :table-cell (list \"H\"))))) :attributes nil)"))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (node (block-of-kind document :table))
+              (entry (and node (object-entry-of document node))))
+         (and entry
+              (equal (eikonal.eikon:eikon-object-slot-value
+                      document entry :object-name)
+                     "TABLE")
+              (equal (eikonal.eikon:eikon-object-slot-value
+                      document entry :object-number)
+                     "I")
+              (equal (eikonal.eikon:eikon-object-slot-value
+                      document entry :caption-prefix)
+                     "TABLE I.")))
+       nil)
+
+(check "对象 object-number/caption-prefix 页面覆盖进入版面与导出"
+       (let* ((path (write-file
+                     (merge-pathnames "display-object-override.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :table (list (block :caption (list \"Cap\")) (block :table-row (list (block :table-cell (list \"H\"))))) :attributes nil)")
+                      :functions
+                      '((:object-number (lambda (ctx) "N7"))
+                        (:caption-prefix
+                         (lambda (ctx)
+                           (format "P<~a/~a>"
+                                   (getf ctx :number)
+                                   (getf ctx :name))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (node (block-of-kind document :table))
+              (entry (and node (object-entry-of document node)))
+              (layout (and node
+                           (eikonal.typesetting:typeset-document
+                            document (eikonal.typesetting:make-fixed-metrics)
+                            :width 400)))
+              (files (and node
+                          (eikonal.eikon:eikon-export-latex
+                           document
+                           (merge-pathnames "latex-object/" *dir*)
+                           :basename "object")))
+              (latex (if files (read-file (first files)) "")))
+         (and entry
+              (equal (eikonal.eikon:eikon-object-slot-value
+                      document entry :object-number)
+                     "N7")
+              (equal (eikonal.eikon:eikon-object-slot-value
+                      document entry :caption-prefix)
+                     "P<N7/表>")
+              (search "P<N7/表>" (layout-text layout))
+              (search "P<N7/表>" latex)))
+       nil)
+
+(check "对象 caption-prefix 槽输出类型被校验"
+       (let* ((path (write-file
+                     (merge-pathnames "display-object-bad.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :code (list (block :caption (list \"Cap\")) \"line\") :attributes nil)")
+                      :functions
+                      '((:caption-prefix (lambda (ctx) 42))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (node (block-of-kind document :code))
+              (entry (and node (object-entry-of document node))))
+         (handler-case
+             (progn
+               (eikonal.eikon:eikon-object-slot-value
+                document entry :caption-prefix)
+               nil)
+           (eikonal.display:display-type-error () t)))
        nil)
 
 (check "交叉引用 reference-label 槽页面覆盖并刷新"

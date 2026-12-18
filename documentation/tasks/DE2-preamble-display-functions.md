@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 渲染已实现（待作者效果确认；引用 inline 样式、provider 诊断、函数编辑命令与导出标题显示留作后续切片）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label 与交叉引用 reference-label 已实现（待作者效果确认；图表/代码 object/caption-prefix 待做）；DE2.5、DE2.7 未开工。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 渲染已实现（待作者效果确认；引用 inline 样式、provider 诊断、函数编辑命令与导出标题显示留作后续切片）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5、DE2.7 未开工。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -437,7 +437,7 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 | DE2.1 纯函数运行时与槽框架 | P0 | 已实现（待作者效果确认；页面 `:functions`/`:helpers` 读取与 style 接入归 DE2.3） | 值、基本操作、受限 `format`、预算；系统纯 helper 注册与文档局部 `:helpers`；可注册槽描述（上下文 schema、输出类型、输入修订、契约版本）；不执行任意 Lisp | — |
 | DE2.2 文档值、构造器与输出校验 | P0 | 已实现（待作者效果确认） | 文本/换行/块构造与注册的纯对象构造器；`:string`/`:inline`/`:blocks` 校验；生成值无正文身份 | DE2.1（共用解释器与值协议；合并做也按此边界） |
 | DE2.3 标题三槽与编号数据 | P0 | 已实现（待作者效果确认；引用 inline 样式、provider 诊断、函数编辑命令与导出标题显示留作后续切片） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
-| DE2.4 公式/图表/引用/列表槽 | P1 | 进行中（列表 `:list-marker`、公式 `:equation-number`/`:equation-label`、交叉引用 `:reference-label` 已实现；带样式绘制与图表/代码 object/caption-prefix 槽待做） | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
+| DE2.4 公式/图表/引用/列表槽 | P1 | 已实现（待作者效果确认；带样式 inline 绘制、LOF/LOT 新槽与 LaTeX 自定义 marker 支持待做） | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
 | DE2.5 目录条目与文前标签槽 | P1 | 未开工 | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
 | DE2.6 脚注 marker 槽 | P1 | 已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做，导出对自定义标记显式报错） | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
 | DE2.7 生成块、标题页、引用/文献显示 | P2 | 未开工 | 块级生成槽、标题页内容、`citation-label`/`bibliography-entry` 的只读快照上下文与输出；具体 schema 单独立项 | DE2.2、DE2.5；各自子系统 |
@@ -822,3 +822,38 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 - 图表/代码 `:object-name` / `:object-number` / `:caption-prefix` 与共享 DE1.1
   题注表示；交叉引用/题注的带样式 inline 绘制。
 - LaTeX 自定义公式/列表/脚注标记支持仍为显式报错；交叉引用题注标签尚未走新槽。
+
+## 19. 实施记录（2026-12-19）：DE2.4 第四片——图表/代码 object 与 caption-prefix 槽
+
+### 实现
+
+- 新槽 `:object-name`（string）、`:object-number`（string）、`:caption-prefix`
+  （inline），上下文含 `:kind`、`:number`、`:name`、`:label`、`:caption`、`:style`、
+  `:default-name`、`:default-number`、`:default-prefix`。
+- 默认 name/number 从 style 的 `:cross-references` 记录推导：name 取
+  `:caption-format`（无则 `:format`）的字面前缀；number 从 `:format` 的字面
+  前缀/后缀中剥出；caption-prefix 在 style 有 `:caption-format` 时用它包裹
+  number，否则用 `name number`。`:caption-prefix` 解析前先算好 `:object-name`/
+  `:object-number`，所以页面改组件会进入默认组合。
+- generic 默认槽分别返回 `:default-name`/`:default-number`/`:default-prefix`；
+  页面 `:functions` 可覆盖；输出校验与缓存沿用现有基础。
+- `typeset-block-prefix`（caption 子块）、`typeset-block-caption`（table/code 的
+  `:caption` 属性）、`figure-resolved-caption` 与 LaTeX 的 caption 文本/题注块都
+  改走有效 `:caption-prefix`；失败时才回退旧 `cross-reference-caption-label`。
+  因此页面覆盖进入版面与导出。inline caption-prefix 目前展平，样式未保留。
+- LOF/LOT 条目仍用 reference label；新的 `:list-of-entry` 槽留待 DE2.5。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **40/0**：generic code 的默认
+  name/number/caption-prefix、numeric 表的 `TABLE`/`I`/`TABLE I.`、页面
+  object-number/caption-prefix 覆盖进入版面与 LaTeX 导出、非法输出类型。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0、`figure` 45/0；`eikonal.display` 64/0；脚注 GUI 8/8、正文编辑
+  10/10；`check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.4）
+
+- 带样式 inline caption-prefix 的绘制；LOF/LOT 条目槽（DE2.5）；LaTeX 自定义
+  marker 支持；按作者确认调整 name/number 推导。

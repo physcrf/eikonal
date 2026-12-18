@@ -472,14 +472,16 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
     (when (and caption (member kind '(:table :code) :test #'eq))
       (let* ((document (eikonal.typesetting:typeset-context-document context))
              (index (and document (eikon-cross-reference-index document)))
-             (entry (and index (cross-reference-entry-by-node index node))))
-        (format nil "~a  ~a"
-                (if entry
-                    (cross-reference-caption-label
-                     entry
-                     (ignore-errors (eikon-document-style document)))
-                    (if (eq kind :table) "表" "代码"))
-                caption)))))
+             (entry (and index (cross-reference-entry-by-node index node)))
+             (label (or (and entry document
+                             (fboundp 'eikon-caption-prefix-for-entry)
+                             (eikon-caption-prefix-for-entry document entry))
+                        (and entry
+                             (cross-reference-caption-label
+                              entry
+                              (ignore-errors (eikon-document-style document))))
+                        (if (eq kind :table) "表" "代码"))))
+        (format nil "~a  ~a" label caption)))))
 
 (defmethod eikonal.typesetting:typeset-block-prefix
     ((node eikonal.document:block) context)
@@ -497,8 +499,11 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
               (entry (and index (cross-reference-entry-by-node index parent)))
               (style (and document
                           (ignore-errors (eikon-document-style document))))
-              (label (and entry
-                          (cross-reference-caption-label entry style))))
+              (label (or (and entry document
+                              (fboundp 'eikon-caption-prefix-for-entry)
+                              (eikon-caption-prefix-for-entry document entry))
+                         (and entry
+                              (cross-reference-caption-label entry style)))))
          (when label
            (if (plusp (length (eikonal.document:node-rendered-text node)))
                (concatenate 'string label "  ")

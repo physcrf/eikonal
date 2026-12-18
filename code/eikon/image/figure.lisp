@@ -134,7 +134,10 @@ OBJECT 可以是旧式 figure-object，也可以是含可编辑题注块的 figu
       (entry
        (let* ((style (and document
                           (ignore-errors (eikon-document-style document))))
-              (label (cross-reference-caption-label entry style)))
+              (label (or (and document
+                              (fboundp 'eikon-caption-prefix-for-entry)
+                              (eikon-caption-prefix-for-entry document entry))
+                         (cross-reference-caption-label entry style))))
          (if (plusp (length caption))
              (format nil "~a  ~a" label caption)
              label)))
