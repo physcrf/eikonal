@@ -1450,6 +1450,25 @@
                 "C1"))
        nil)
 
+(check "citation-label inline 样式返回 provider runs"
+       (multiple-value-bind (document object)
+           (citation-document
+            '((:citation-label
+               (lambda (ctx)
+                 (list (make-text-run
+                        "C" :attributes '(:bold t))
+                       (make-text-run "1"))))))
+         (multiple-value-bind (body numeric runs)
+             (eikonal.eikon:eikon-citation-display-body object document)
+           (and (equal body "C1")
+                (eq numeric t)
+                runs
+                (equal (apply #'concatenate 'string
+                              (mapcar #'first runs))
+                       "C1")
+                (eq t (getf (second (first runs)) :bold)))))
+       nil)
+
 (check "citation-label 作者年槽页面覆盖返回非数字正文"
        (let* ((object (make-instance 'probe-citation))
               (document

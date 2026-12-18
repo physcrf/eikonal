@@ -55,6 +55,26 @@ back to the key."
                             (%eikon-style-slot-source generic :citation-label))))
           (and source (not (equal source default)))))))
 
+(defun %eikon-citation-inline-runs (value)
+  "Return (text attributes) pieces when VALUE carries effective styles."
+  (labels ((piece (item)
+             (cond
+               ((stringp item)
+                (when (plusp (length item)) (list (list item nil))))
+               ((typep item 'eikonal.document:node)
+                (let ((text (eikonal.document:node-plain-text item)))
+                  (when (plusp (length text))
+                    (list (list text
+                                (if (typep item 'eikonal.document:text-run)
+                                    (eikonal.document:node-attributes item)
+                                    nil))))))
+               ((listp item)
+                (loop for sub in item append (piece sub)))
+               (t nil))))
+    (let ((pieces (piece value)))
+      (when (some #'second pieces)
+        pieces))))
+
 (defun eikon-citation-display-body (object document)
   "XR1 X4 provider: numeric body for OBJECT in DOCUMENT, or NIL (author-year).
 
@@ -84,9 +104,10 @@ labels."
                                (eikon-heading-label-string value)
                                value)))
                 (if (and text (plusp (length text)))
-                    text
-                    default))
-              default))
+                    (values text t
+                            (%eikon-citation-inline-runs value))
+                    (values default t nil)))
+              (values default t nil)))
         (when (and (fboundp 'eikon-citation-label-value)
                    (eikon-citation-label-customized-p document))
           (let* ((value (eikon-citation-label-value document object))
@@ -94,7 +115,8 @@ labels."
                            (eikon-heading-label-string value)
                            value)))
             (when (and text (plusp (length text)))
-              (values text nil)))))))
+              (values text nil
+                      (%eikon-citation-inline-runs value))))))))
 
 (defun eikon-install-citation-provider ()
   "Install EIKON-CITATION-DISPLAY-BODY into ebib.page when that plugin is loaded."

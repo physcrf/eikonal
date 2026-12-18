@@ -262,7 +262,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - 页面可覆盖；输出校验与 display slot 缓存沿用现有基础。author-year style 下，
   页面或非 generic 默认 style 的 `:citation-label` 覆盖会返回非数字正文（第二值
   NIL），由 ebib 以 author-year 前缀/括号显示；未覆盖时继续用 ebib 自身标签。
-  该接入依赖 eikonal.ebib 支持 provider 可选第二返回值。
+  provider 还可返回第三值 STYLED-RUNS（`(text attributes)`），citation 绘制按
+  run 样式量宽/绘制，纯文本与光标映射仍用字符串正文。该接入依赖
+  eikonal.ebib 支持 provider 可选第二/第三返回值。
 
 ## 7.10 DE2.7 bibliography-entry 槽
 
@@ -328,10 +330,10 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`，
   front-matter/metadata label 的 inline 样式已进入版面/标题页；独立只读快照/
   revision token 仍待做。
-- DE2.7 已落地 numeric/author-year `citation-label`、`bibliography-entry`、
-  `bibliography-content`、LaTeX 文献条目导出、`title-page-content` 整体标题页
-  生成与 TOC/图表目录/索引的 `generated-block-content` 整体生成；生成槽 schema
-  与作者效果仍待确认。
+- DE2.7 已落地 numeric/author-year `citation-label`（含 inline 样式 runs）、
+  `bibliography-entry`、`bibliography-content`、LaTeX 文献条目导出、
+  `title-page-content` 整体标题页生成与 TOC/图表目录/索引的
+  `generated-block-content` 整体生成；生成槽 schema 与作者效果仍待确认。
 - 公式 label 与 marker 的带样式 inline 绘制、LaTeX 自定义公式/列表/脚注标记支持
   仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
