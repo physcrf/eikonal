@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/页面函数/布局、TOC、引用接入及上下文修订缓存已实现，styled inline label 与 provider 诊断等待做。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/页面函数/布局、TOC、引用接入、上下文修订缓存与带样式 inline label 的版面渲染已实现，TOC/引用 inline 样式、provider 诊断与导出标题显示待做。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -436,7 +436,7 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 | :--- | :--- | :--- | :--- | :--- |
 | DE2.1 纯函数运行时与槽框架 | P0 | 已实现（待作者效果确认；页面 `:functions`/`:helpers` 读取与 style 接入归 DE2.3） | 值、基本操作、受限 `format`、预算；系统纯 helper 注册与文档局部 `:helpers`；可注册槽描述（上下文 schema、输出类型、输入修订、契约版本）；不执行任意 Lisp | — |
 | DE2.2 文档值、构造器与输出校验 | P0 | 已实现（待作者效果确认） | 文本/换行/块构造与注册的纯对象构造器；`:string`/`:inline`/`:blocks` 校验；生成值无正文身份 | DE2.1（共用解释器与值协议；合并做也按此边界） |
-| DE2.3 标题三槽与编号数据 | P0 | 进行中（标题三槽/原始计数器/页面 `:functions`/`:helpers`/布局、TOC、引用接入/上下文修订缓存/style 切换已实现；带样式 inline label 渲染、provider 诊断与导出标题显示待做） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
+| DE2.3 标题三槽与编号数据 | P0 | 进行中（标题三槽/原始计数器/页面 `:functions`/`:helpers`/布局、TOC、引用接入/上下文修订缓存/style 切换/带样式 inline 标题标签的版面渲染已实现；TOC、引用的 inline 样式、provider 诊断与导出标题显示待做） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
 | DE2.4 公式/图表/引用/列表槽 | P1 | 未开工 | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
 | DE2.5 目录条目与文前标签槽 | P1 | 未开工 | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
 | DE2.6 脚注 marker 槽 | P1 | 未开工 | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
@@ -621,11 +621,42 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 - 槽缓存把上下文 schema 字段作为输入修订值，尚未把 `input-revisions` 列表单独
   计算成可比较的 revision token，也未接 TOC/引用的只读快照缓存。
-- `:heading-label` 返回带样式 text-run/行内节点时，布局/TOC/引用目前展平为
-  文本，样式不保留；需要共享的 inline prefix 渲染协议。
+- `:heading-label` 返回带样式 text-run 时，布局已按 run 渲染样式（§13）；TOC
+  和交叉引用目前仍展平为文本。
 - 页面 `:functions`/`:helpers` 中 provider helper/构造器到 `:requires` 的推导、
   缺失 provider 的只读打开/诊断，以及编辑函数的用户命令（当前 API 可改，尚无
   命令面）。
 - LaTeX 导出中标题编号本身仍走旧路径；style 切换已补默认槽/页面覆盖测试和
   layout 失效。
 - DE2.4–DE2.7 尚未开工；作者效果确认。
+
+## 13. 实施记录（2026-12-19）：DE2.3 补记——带样式 inline 标题标签的版面渲染
+
+> 布局侧已保留 `:heading-label` 返回的 text-run 样式；TOC 条目和交叉引用显示
+> 仍使用展平文本，留待各自组合槽（DE2.4/DE2.5）或后续补记。
+
+### 实现
+
+- `eikon-heading-label-for-node` 的原始 inline 结果现在由 eikonal 的
+  `typeset-document-heading-label-map` 方法直接交给排版层，不再在取表前展平。
+- 排版层新增 `%prefix-block-line-label`：字符串标签仍走旧单 box 路径；节点/节点
+  列表标签为每个文字 run/字符串生成一个 decoration box，文字 run 经 `%context-for`
+  叠加当前标题级样式，保留 :bold/:italic/:script 等属性。前缀 box 仍是
+  `:line-prefix` 无文档位置的生成盒。
+- 页面函数的 `:heading-label` 输出类型校验、缓存和改函数/style 失效沿用原路径。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **22/0**：新增“带样式 inline 标题标签在
+  版面保留样式”，页面函数返回粗体文字 run，排版后检查独立前缀 box、粗体/常规
+  style 哨兵和拼接文本。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 28/0、`cross-reference` 23/0、
+  `include` 49/0；`eikonal.display` 64/0；脚注 GUI 探针 8/8、正文编辑 10/10；
+  `check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.3）
+
+- TOC 条目和交叉引用中的 inline label 样式仍被展平；需要 DE2.4/DE2.5 的组合槽
+  和带样式文本 run 的生成行/引用渲染。
+- provider/`:requires` 诊断、函数编辑命令、导出侧标题显示。

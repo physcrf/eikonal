@@ -94,6 +94,26 @@
   (incf *cache-probe-calls*)
   (format nil "C~a" value))
 
+(defun layout-text-boxes (layout)
+  (let ((boxes '()))
+    (labels ((walk (box)
+               (cond
+                 ((typep box 'eikonal.typesetting:text-box)
+                  (push box boxes))
+                 ((typep box 'eikonal.typesetting:block-box)
+                  (dolist (child (eikonal.typesetting:vbox-children box))
+                    (walk child)))
+                 ((typep box 'eikonal.typesetting:line-box)
+                  (dolist (child (eikonal.typesetting:line-box-boxes box))
+                    (walk child)))
+                 ((typep box 'eikonal.typesetting:hbox)
+                  (dolist (child (eikonal.typesetting:hbox-children box))
+                    (walk child)))
+                 (t nil))))
+      (loop for line across (eikonal.typesetting:layout-lines layout)
+            do (walk line)))
+    (nreverse boxes)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Style defaults and raw counters
 ;;; ---------------------------------------------------------------------------
@@ -237,6 +257,50 @@
                        "I: Part 1 "))
            (format nil "~s" (eikonal.eikon:eikon-document-field
                              reopened "functions")))))
+
+(check "带样式 inline 标题标签在版面保留样式"
+       (let* ((path (write-file
+                     (merge-pathnames "display-styled-label.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list (heading "One" 1))
+                      :functions
+                      '((:heading-label
+                         (lambda (ctx)
+                           (list (make-text-run "B" :attributes (list :bold t))
+                                 (make-text-run "1 "))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (node (first (headings-of document)))
+              (label (eikonal.eikon:eikon-heading-label-for-node document node)))
+         (and (listp label)
+              (eikonal.typesetting:make-fixed-metrics)
+              (let*
+                  ((layout
+                     (let ((eikonal.typesetting:*typeset-section-numbers-p* t))
+                       (eikonal.typesetting:typeset-document
+                        document (eikonal.typesetting:make-fixed-metrics)
+                        :width 600
+                        :style-context
+                        (lambda (node start end attributes)
+                          (declare (ignore node start end))
+                          (list* :text-style
+                                 (if (getf attributes :bold)
+                                     :bold-sentinel
+                                     :regular-sentinel)
+                                 attributes)))))
+                   (boxes (layout-text-boxes layout))
+                   (bold (find "B" boxes
+                               :key #'eikonal.typesetting:text-box-string
+                               :test #'string=))
+                   (plain (find "1 " boxes
+                                :key #'eikonal.typesetting:text-box-string
+                                :test #'string=)))
+                (and bold plain
+                     (eq (eikonal.typesetting:text-box-style bold) :bold-sentinel)
+                     (eq (eikonal.typesetting:text-box-style plain)
+                         :regular-sentinel)
+                     (search "B1 One" (layout-text layout))))))
+       nil)
 
 (check "修改函数标记文档并清缓存"
        (let* ((path (write-file

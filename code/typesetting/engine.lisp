@@ -576,6 +576,50 @@ surface 的 `DOCUMENT-SURFACE-CARET-PREFIX` 里，用 `LAYOUT-PATH-LINE-PREFIX` 
           (line-box-width line) (+ (line-box-width line) width))
     width))
 
+(defun %prefix-block-line-label (line label metrics node-index path
+                                       &key text-style context)
+  "Prepend a heading label VALUE to LINE.
+
+VALUE may be a string or inline document nodes (a text-run, or a proper list
+of text-runs/strings).  Strings keep the old single decoration box; node labels
+are converted to one decoration box per piece so their :BOLD/:ITALIC/:SCRIPT
+etc. attributes can reach the style context.  Prefix boxes remain generated
+decoration boxes with no document position."
+  (if (stringp label)
+      (%prefix-block-line line label metrics node-index path
+                          :style text-style :context context)
+      (let* ((pieces (cond ((typep label 'doc:node) (list label))
+                           ((listp label) label)
+                           (t (list label))))
+             (boxes '())
+             (width 0.0))
+        (dolist (piece pieces)
+          (let* ((text (cond ((stringp piece) piece)
+                             ((typep piece 'doc:text-run) (doc:node-text piece))
+                             (t (doc:node-plain-text piece))))
+                 (style (cond ((stringp piece) text-style)
+                              ((typep piece 'doc:text-run)
+                               (let* ((text (doc:node-text piece))
+                                      (plist (%context-for context piece -1 0
+                                                           (length text))))
+                                 (or (getf plist :text-style) text-style)))
+                              (t text-style))))
+            (when (and text (plusp (length text)))
+              (let ((box (%make-decoration-text-box metrics style text
+                                                    :line-prefix)))
+                (push box boxes)
+                (incf width (box-width box))))))
+        (setf boxes (nreverse boxes))
+        (dolist (existing (line-box-boxes line))
+          (incf (box-x existing) width))
+        (let ((x 0.0))
+          (dolist (box boxes)
+            (setf (box-x box) x)
+            (incf x (box-width box))))
+        (setf (line-box-boxes line) (append boxes (line-box-boxes line))
+              (line-box-width line) (+ (line-box-width line) width))
+        width)))
+
 (defmethod typeset-node ((node doc:block) context)
   "默认块：把子节点按段落排成 block-box；quote/code/list 带缩进与间距。
 
@@ -758,11 +802,11 @@ surface 的 `DOCUMENT-SURFACE-CARET-PREFIX` 里，用 `LAYOUT-PATH-LINE-PREFIX` 
                      (and text-node
                           (%context-for context text-node 0 0
                                         (length (doc:node-text text-node))))))
-              (%prefix-block-line
+              (%prefix-block-line-label
                first-line number (typeset-context-metrics context)
                0 *typeset-path*
-               :style (getf style-plist :text-style)
-               :context style-plist)
+               :text-style (getf style-plist :text-style)
+               :context context)
               (setf width (max width (line-box-width first-line))))))
         ;; Generated first-line prefix from the block protocol (e.g. figure caption
         ;; label).  It is a non-document box: caret positions cannot land inside it.

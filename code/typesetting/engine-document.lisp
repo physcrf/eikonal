@@ -637,10 +637,11 @@ typeset paragraphs -> assemble layout."
 
 (defgeneric typeset-document-heading-label-map (document)
   (:documentation
-   "Optional documentation-mode heading prefix map (node -> full prefix string).
+   "Optional documentation-mode heading prefix map (node -> prefix value).
 
-The default is NIL: the engine builds prefixes from DOCUMENT-NUMBERING.  Modes
-such as eikonal specialize this to supply their display-slot labels.")
+The value may be a string or inline document nodes (text-run/string lists).  The
+default is NIL: the engine builds prefixes from DOCUMENT-NUMBERING.  Modes such
+as eikonal specialize this to supply their display-slot labels.")
   (:method ((document t))
     (declare (ignore document))
     nil))

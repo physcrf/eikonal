@@ -336,5 +336,4 @@
     (dolist (entry (eikonal.typesetting:document-numbering-heading-order numbering)
             table)
       (setf (gethash (car entry) table)
-            (eikon-heading-label-string
-             (eikon-heading-label-for-node document (car entry)))))))
+            (eikon-heading-label-for-node document (car entry))))))
