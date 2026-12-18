@@ -792,13 +792,16 @@ ASCII 通道）。CITATIONS 是 :HYPERLINK（XR1 默认）或 :CITE。
   ;; automatic sectioning; reject explicitly rather than emit a second layout.
   (when (and (or (and (fboundp 'eikon-heading-display-overridden-p)
                       (eikon-heading-display-overridden-p document))
-                 (and (fboundp 'eikon-style-heading-display-overridden-p)
-                      (eikon-style-heading-display-overridden-p
-                       (ignore-errors (eikonal.eikon:eikon-document-style document)))))
+                 (let ((style (ignore-errors
+                               (eikonal.eikon:eikon-document-style document))))
+                   (or (and (fboundp 'eikon-style-heading-display-overridden-p)
+                            (eikon-style-heading-display-overridden-p style))
+                       (and (fboundp 'eikon-style-heading-levels-overridden-p)
+                            (eikon-style-heading-levels-overridden-p style)))))
              (eikonal.typesetting:document-numbering-heading-order
               (eikonal.typesetting:document-numbering
                document :sections t :equations nil)))
-    (error "LaTeX 导出暂不支持页面或 style 覆盖的标题显示（:heading-number/:heading-name/:heading-label）。"))
+    (error "LaTeX 导出暂不支持页面或 style 覆盖的标题显示/层级标签（:heading-number/:heading-name/:heading-label/:levels）。"))
   (let* ((*eikon-export-document* document)
          (*eikon-export-index* (eikon-cross-reference-index document))
          (*eikon-latex-appendix-emitted-p* nil)

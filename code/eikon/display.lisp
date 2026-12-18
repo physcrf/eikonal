@@ -1200,6 +1200,17 @@ built-in generic/book styles."
                 (and source (not (member source accepted :test #'equal)))))
             '(:heading-number :heading-name :heading-label)))))
 
+(defun eikon-style-heading-levels-overridden-p (style)
+  "True when STYLE's :levels differ from the built-in generic/book levels."
+  (when style
+    (let* ((levels (eikon-style-levels style))
+           (accepted
+             (loop for name in '("generic" "book")
+                   for parent = (find-eikon-style name)
+                   when parent
+                     collect (eikon-style-levels parent))))
+      (and levels (not (member levels accepted :test #'equal))))))
+
 (defun eikon-display-required-providers (document)
   "Providers required by the page's display :functions/:helpers source forms."
   (let ((providers '()))

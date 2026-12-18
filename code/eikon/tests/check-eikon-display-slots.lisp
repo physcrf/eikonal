@@ -1497,6 +1497,32 @@
            (eikonal.eikon:unregister-eikon-style name)))
        nil)
 
+(check "LaTeX 导出对 style 层级标签覆盖显式报不支持"
+       (let ((name "display-levels-export"))
+         (eikonal.eikon:define-eikon-style
+          name
+          :extends "generic"
+          :levels '((1 :name "Part" :label "Part ~d" :toc t)))
+         (unwind-protect
+              (let* ((path (write-file
+                            (merge-pathnames
+                             "display-heading-levels-export.eikon" *dir*)
+                            (page-source
+                             :display-levels-export
+                             :forms (list (heading "One" 1)))))
+                     (document (eikonal.eikon:eikon-document-load path)))
+                (handler-case
+                    (progn
+                      (eikonal.eikon:eikon-export-latex
+                       document
+                       (merge-pathnames "latex-heading-levels/" *dir*)
+                       :basename "heading-levels")
+                      nil)
+                  (error (condition)
+                    (search "标题显示" (princ-to-string condition)))))
+           (eikonal.eikon:unregister-eikon-style name)))
+       nil)
+
 (check "LaTeX 导出对页面标题显示覆盖显式报不支持"
        (let* ((path (write-file
                      (merge-pathnames "display-heading-export.eikon" *dir*)

@@ -305,8 +305,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   provider 并加入 `:requires`；导言字段含缺失 provider 占位符时页面只读打开并
   诊断，加载时跳过生成块求值。页面操作符直接调用的推导仍待做；函数/helper 编辑
   命令的离屏 editor frame 验收已做，真实键位/体验待作者确认。
-- 页面与 style 的标题显示覆盖的 LaTeX 导出已显式报错；交叉引用 inline 样式已
-  进入版面，`:levels` 文字与 LaTeX 自动编号的对齐仍待作者确认。
+- 页面与 style 的标题显示覆盖、style `:levels` 覆盖的 LaTeX 导出均已显式报错；
+  交叉引用 inline 样式已进入版面，仅余删除线/交叉引用视觉的作者确认。
 - 脚注/列表 marker 的带样式 inline 绘制与 LaTeX 自定义 marker 支持待做（当前
   自定义 marker 导出显式报错）。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
