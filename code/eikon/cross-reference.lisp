@@ -419,7 +419,12 @@ label is filled in as well, so saving cannot fail on a missing handle.
                                          (length text))))))
     runs))
 
-(defun %cross-reference-run-style (base attributes)
+(defun %cross-reference-script-ratio (attributes)
+  (if (member (getf attributes :script) '(:super :sub))
+      eikonal.typesetting.clim:+script-size-ratio+
+      1.0))
+
+(defun %cross-reference-run-style (base attributes &optional (size nil))
   (let* ((base-family (eikonal.clim:text-style-family base))
          (family (if (getf attributes :code) :fix base-family))
          (bold (getf attributes :bold))
@@ -429,7 +434,9 @@ label is filled in as well, so saving cannot fail on a missing handle.
                  (bold :bold)
                  (italic :italic)
                  (t (eikonal.clim:text-style-face base))))
-         (size (or (ignore-errors (eikonal.clim:text-style-size base)) 10)))
+         (size (or size
+                   (ignore-errors (eikonal.clim:text-style-size base))
+                   10)))
     (or (ignore-errors
          (eikonal.clim:make-text-style family face size))
         base)))
@@ -464,7 +471,13 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
           (cross-reference-cached-display-runs object) runs)
     (eikonal.typesetting:make-hbox
      :width (max 0.0 (* scale (if runs
-                                  (reduce #'+ runs :key #'third :initial-value 0.0)
+                                  (reduce #'+
+                                          runs
+                                          :key (lambda (run)
+                                                 (* (third run)
+                                                    (%cross-reference-script-ratio
+                                                     (second run))))
+                                          :initial-value 0.0)
                                   (or measured (length render)))))
      :height (if metrics
                  (nth-value 1 (eikonal.typesetting:measure-run metrics nil render))
@@ -507,21 +520,47 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
                   eikonal.clim:+black+))
          (draw-y (if super
                      (- y (* *cross-reference-superscript-rise* size))
-                     y)))
+                     y))
+         (style-size (or (ignore-errors
+                          (eikonal.clim:text-style-size style))
+                         10)))
     (if runs
         (eikonal.clim:with-drawing-options (stream :ink ink)
           (let ((cursor x))
             (dolist (run runs)
               (destructuring-bind (text attributes width) run
                 (when (plusp (length text))
-                  (eikonal.clim:with-drawing-options
-                      (stream :text-style
-                              (%cross-reference-run-style style attributes))
-                    (eikonal.clim:draw-text* stream text cursor draw-y))
-                  (incf cursor (* width (if super scale 1.0))))))))
+                  (let* ((script (getf attributes :script))
+                         (run-size (if (member script '(:super :sub))
+                                       (max 6 (round
+                                               (* style-size
+                                                  eikonal.typesetting.clim:+script-size-ratio+)))
+                                       style-size))
+                         (run-y (cond
+                                  ((eq script :super)
+                                   (- draw-y (* eikonal.typesetting.clim:+script-super-rise+
+                                               style-size)))
+                                  ((eq script :sub)
+                                   (+ draw-y (* eikonal.typesetting.clim:+script-sub-rise+
+                                               style-size)))
+                                  (t draw-y)))
+                         (advance (* width
+                                     (if super scale 1.0)
+                                     (%cross-reference-script-ratio attributes))))
+                    (eikonal.clim:with-drawing-options
+                        (stream :text-style
+                                (%cross-reference-run-style
+                                 style attributes run-size))
+                      (eikonal.clim:draw-text* stream text cursor run-y)
+                      (when (getf attributes :strikethrough)
+                        (let ((strike-y (- run-y (* style-size 0.3))))
+                          (eikonal.clim:draw-line*
+                           stream cursor strike-y
+                           (+ cursor advance) strike-y))))
+                    (incf cursor advance))))))
         (eikonal.clim:with-drawing-options
             (stream :text-style style :ink ink)
-          (eikonal.clim:draw-text* stream render x draw-y)))))
+          (eikonal.clim:draw-text* stream render x draw-y))))))
 
 (defmethod api:inline-object-presentation-type ((object cross-reference))
   'cross-reference)

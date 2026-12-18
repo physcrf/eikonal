@@ -854,6 +854,15 @@
                      "X1")))
        nil)
 
+(defparameter *reference-run-functions*
+  '((:reference-label
+     (lambda (ctx)
+       (list (make-text-run "B" :attributes '(:bold t))
+             (make-text-run "1")
+             (make-text-run "2"
+                            :attributes '(:script :super
+                                          :strikethrough t)))))))
+
 (check "交叉引用 reference-label inline 样式进入绘制 runs"
        (let* ((path (write-file
                      (merge-pathnames "display-reference-runs.eikon" *dir*)
@@ -862,11 +871,7 @@
                       :forms (list
                               (heading "Target" 1 :label "target")
                               "(block :paragraph (list (xref \"target\")))")
-                      :functions
-                      '((:reference-label
-                         (lambda (ctx)
-                           (list (make-text-run "B" :attributes '(:bold t))
-                                 (make-text-run "1"))))))))
+                      :functions *reference-run-functions*)))
               (document (eikonal.eikon:eikon-document-load path))
               (reference (first (cross-references-of document))))
          (eikonal.typesetting:typeset-document
@@ -876,11 +881,15 @@
                            reference))))
            (and runs
                 (equal (apply #'concatenate 'string (mapcar #'first runs))
-                       "B1")
+                       "B12")
                 (let ((bold (find "B" runs :key #'first :test #'string=)))
                   (and bold (eq t (getf (second bold) :bold))))
                 (let ((plain (find "1" runs :key #'first :test #'string=)))
-                  (and plain (null (getf (second plain) :bold)))))))
+                  (and plain (null (getf (second plain) :bold))))
+                (let ((script (find "2" runs :key #'first :test #'string=)))
+                  (and script
+                       (eq :super (getf (second script) :script))
+                       (eq t (getf (second script) :strikethrough)))))))
        nil)
 
 (check "交叉引用 reference-label 槽输出类型被校验"
