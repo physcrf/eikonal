@@ -1855,3 +1855,22 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 - 全量代码回归沿用上一条记录：`make test` 388/0、`make typesetting-test`
   6424/0、eikon 各检查通过、`eikonal.display` 65/0；既有
   `check-eikon-mode` 96/1 不变。
+
+## 57. 实施记录（2026-12-19）：DE2.3/DE2.4/DE2.6 补记——带样式展示元素离屏 frame 样张
+
+### 实现
+
+- 新增 `dev/probes/check-de2-display-visual.lisp`：离屏 editor frame 打开包含
+  带样式 heading-label、list-marker、equation-label、caption-prefix、
+  reference-label 与 footnote-marker 的页面，强制重绘并保存截图
+  `.scratch/de2-display-visual.ppm`。
+
+### 验证
+
+- 探针 **4/0**：frame 起来、页面 5 个顶层节点、无缺字、截图写入；字体表无缺失
+  glyph。该样张覆盖真实 frame 中这些样式的加载与绘制路径，供作者视觉确认。
+- 产品代码未改。上一次全量代码回归仍为：`make test` 388/0、
+  `make typesetting-test` 6424/0、eikon `book` 77/0、`format` 58/0、
+  `front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、`include` 49/0、
+  `figure` 46/0、`bibliography` 4/0、`eikonal.display` 65/0、`check-eikon-mode`
+  既有 96/1。
