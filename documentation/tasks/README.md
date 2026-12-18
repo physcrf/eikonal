@@ -17,7 +17,7 @@
 | [MF1 数学字符分类缩放规则](MF1-math-character-scaling.md) | in-progress | 对照 main_v1.pdf：字母/数字线性 0.7/0.5，+ − ± ∓ 为 MnSymbol 光学设计 0.764/0.618 且 text 只有数字的 481/666；流公式 special 绑定根因已修；**作者 2026-12-18 决定：CM 默认，MnSymbol 全部字形（+ − ± ∓、=、关系符、括号等）作为可选模式，比例与形状/advance 都做**，待实现 |
 | [MF2 main_v1.tex 公式的 LaTeX 默认字体基准](MF2-latex-default-math-baseline.md) | completed | MF2.1/MF2.4 全量导入；display 142 与 inline 2678 最终重导/重比均 0 失败、0 clipping；CM cmr/cmmi/cmsy/cmex/cmmib/cmbx 与 MSAM/MSBM 真轮廓已接，`\lesssim`/`\gtrsim`/`\mathbb` 不再走 FreeSerif；SVG 导出、cases 30pt 花括号与 `\text` 宿主正文已落地（CM 基准可关闭）；display H/D max 1.000、IoU median 0.578，inline IoU median 0.7707；离屏 frame 样张无缺字；待作者效果确认 |
 | [RD2 渲染效率：块记录与整页重录](RD2-rendering-efficiency.md) | completed | RD2.0–RD2.2 已落地；RD2.3 采用“安全恢复页复用”路径完成，页复用默认开启（`check-page-reuse` 6/6，代表样本 retained 13ms vs 强制重录 33ms，同页滚动复用同一 content record、像素一致）；块记录跨页缓存作为后续优化保留；待作者效果确认 |
-| [RD3 图片对象绘制与显示缓存](RD3-image-rendering-cache.md) | in-progress | RD3.0 缩放修复、RD3.1 显示尺寸 pattern 缓存、RD3.2 渲染后端快速路径已落地（954x658 不透明 draw 约 2ms，Figure 4 首绘约 37ms 后续 1–2ms）；RD3.3 PDF 显示 DPI、RD3.4 与 RD2.3 页复用衔接待做 |
+| [RD3 图片对象绘制与显示缓存](RD3-image-rendering-cache.md) | completed | RD3.0 缩放修复、RD3.1 显示尺寸 pattern 缓存、RD3.2 渲染后端快速路径已落地；RD3.4 与页复用整合通过（Figure 4 图片页首绘 69ms、retained 15ms、强制整帧重录 34ms，均 <500ms）；RD3.3 清晰度复核后保持 96dpi 显示、不改默认 DPI；待作者效果确认 |
 
 ## 规则
 

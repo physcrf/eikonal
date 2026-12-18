@@ -1,7 +1,9 @@
 # RD3 图片对象绘制与显示缓存
 
-> 状态：`in-progress`（2026-12-18；RD3.0 前置修正、RD3.1 显示尺寸缓存、
-> RD3.2 渲染后端图片快速路径已落地；RD3.3 PDF 显示 DPI 与 RD3.4 页复用衔接待做）。
+> 状态：`completed`（待效果确认）（2026-12-19；RD3.0–RD3.2 已落地；RD3.4 与页复用
+> 整合验收通过，Figure 4 页首次绘制 69ms、同页 retained 15ms、强制整帧重录 34ms；
+> RD3.3 清晰度复核：当前 96dpi 325×238 → 954×699 显示可读，按“按清晰度需要决定”
+> 未额外改默认 DPI/预渲染）。
 > 来源：作者 2026-12-18 报 Figure 4 在 eikonal 中被缩小且偏左；诊断发现图片
 > 缩放没有生效。修正后图片能按目标尺寸显示，但 main_v2 上 Figure 4 的强制整页
 > 历史重建约 546ms。范围：图片对象显示尺寸缓存、渲染后端的图片 pattern 快速
@@ -194,3 +196,29 @@ RD3 里复制页复用代码。与 RD2 负责人约定共享文件和验收时�
     裁剪外的复杂裁剪也回退。旧的 `probe-user-fig4-timing.sh` 在当前 main_v2
     上拿不到强制整页重建（输出 `:PATTERN NIL`、covers-before T，刷新 1ms），
     因此页级强制重录的最终数字还需在 RD2.3/页复用验收时用新的场景复测。
+
+### 2026-12-19：RD3.3 清晰度复核与 RD3.4 页复用整合验收
+
+- RD3.3（按清晰度需要决定）：实际 Figure 4 PDF 页面在 96dpi 下为 325×238，
+  页面 `:width 954` 时显示为 954×699。查看真实离屏 frame 截图
+  `.scratch/rd3-image-page.png`：图例、坐标标签和曲线在 954×699 下可读，未见
+  明显“发糊到不可用”的退化；按任务页“按清晰度需要决定”和“不要把提高全局默认
+  DPI 作为默认改法”的口径，本轮不改默认 DPI，也不增加额外的预渲染缓存路径。
+  现有显示缓存键已含页号/DPI/目标尺寸，导出仍走原 PDF，后台解码也已经是现有路径。
+- RD3.4 与 RD2.3 页复用整合：新增探针
+  [check-rd3-image-page.lisp](../../dev/probes/check-rd3-image-page.lisp)：7/7。
+  - 页方言 `.eikon` 中放入实际 Figure 4 PDF 图片（`:page 1 :width 954`）和足够
+    上下填充文本；离屏 editor frame 隐藏聊天面板后打开，图片先走现有后台异步解码。
+  - 图片基础 pattern 为 325×238，RD3.1 显示缓存生成 954×699；同页第二次刷新
+    复用 RD2.3 的 content record（wrapper `eq`）；首绘图片页 69ms、同页 retained
+    15ms、强制整帧重录 34ms，均低于 500ms 的 RD3.4 阻塞阈值。图片已不再是数百 ms
+    的页重建主成本。
+  - 截图：`.scratch/rd3-image-page.ppm`（查看副本 `.scratch/rd3-image-page.png`）。
+  - 无图片页的滚动/点击回归由 RD2.3 的 `check-page-reuse`（6/6）和
+    `check-caret-scroll-stream-ghost`、`check-caret-editor-scroll`、
+    `check-scroll-display-erases` 覆盖；图片绘制本身由
+    `check-image-render-fast-path`（8/8）和 `check-image-display-cache`（10/10）
+    覆盖。
+  - 限制：原 `main_v2.eikon` 不在当前工作区，无法直接复现当时的 546ms 页面
+    重建；该探针使用真实 Figure 4 PDF 图片和合成填充页，结果用于图片页成本与
+    页复用整合的验收，而不是 main_v2 全页基准的替代品。
