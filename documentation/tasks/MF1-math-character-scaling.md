@@ -2,11 +2,10 @@
 
 > 状态：`in-progress`（2026-12-19；作者决策：CM 保持默认，MnSymbol 作为可选模式；
 > §2.2 的 special 绑定根因已修；§7 清点、§8 接入设计、§9 数据层、§10 第一片
-> simple/fallback、§11 第二片 big-op、§12 alphabet、§13 composite 已实现：模式
-> special 捕获、独立模式字体向量（含 cmex 副本）、TFM 度量/轮廓/SVG 接入、复合字形
-> 模式内替换、公式编辑与序列化保留；137/137 probe、make test 388/0、typesetting
-> 6412/0、math 678/0。fence/radical 及 9/8/6 光学设计待做；§8 公共入口与决策待
-> 作者确认（`\mathcal` 与 composite 已按建议接入，确认仍待））。
+> simple/fallback、§11 第二片 big-op、§12 alphabet、§13 composite、§14 fence/radical
+> 已实现：全部 110 个已用 MnSymbol 字形都有模式映射；280/280 probe、make test
+> 388/0、typesetting 6412/0、math 678/0。剩余 9/8/6 光学设计与最终 PDF/源码/GUI
+> 验收；§8 公共入口与决策待作者确认（`\mathcal`、composite 已按建议接入，确认仍待））。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -431,8 +430,8 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   - 加载验证：`eikonal.math` 系统加载后 simple=36、bigop=6、fence=11、radical=1、
     alphabet=12、paths=660；未改变任何默认 CM 行为。
 
-- 下一步：§10–§13 已实现 simple/fallback、big-op、alphabet 与 composite；后续依次接
-  fence/radical 链与 9/8/6 光学设计。
+- 下一步：§10–§14 已实现 simple/fallback、big-op、alphabet、composite 与
+  fence/radical；剩余 9/8/6 光学设计与最终 PDF/源码/GUI 验收。
 
 
 ## 10. 第一片实现：simple/fallback 模式（2026-12-19）
@@ -552,3 +551,47 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   的 cmsy40/41 组件覆盖；`\longrightarrow` 在源码中未使用，未做模式替换。
   `\longmapsto` 的 joining 是 leftfootline+joinrel+arrowright 的近似，最终视觉/间距
   验收留给 GUI/PDF 对比。
+
+
+## 14. fence/radical 子片（2026-12-19）
+
+- 安装生成的 `*mnsymbol-fence-base-slot-map*`（11 项）和
+  `*mnsymbol-radical-base-slot-map*`（1 项）：模式和公式中的 `( ) [ ] \{ \}`
+  `\langle \rangle | \| /` 基础字形，以及 `\sqrt` 的小根号，都改走 MnSymbolE。
+- 新增 `*mnsymbol-fence-chain-slot-map*`，把 CM 定界符/根号链和伸缩拼片映射到
+  MnSymbolE：
+  - 圆括号：0→16→18→32 → parenleft.alt1..alt4；48/64/66 → uni239B/uni239D/
+    uni239C；右侧 1→17→19→33 → parenright.alt1..alt4；49/65/67 → uni239E/
+    uni23A0/uni239F。
+  - 方括号：2→104→20→34 → alt1/alt2/alt3/alt3；50/52/54 → uni23A1/A3/A2；
+    右侧 3→105→21→35 → alt/alt2/alt3/alt3；51/53/55 → uni23A4/A6/A5。
+  - 花括号：8→110→26→40 → braceleft.alt2；56/60/58/62 → uni23A7/A8/A9/AA；
+    右侧 9→111→27→41 → braceright.alt2；右侧高拼片 57/61/59 保留 CM（main_v1
+    的 used glyph 只有左侧高拼片，源里高花括号是左花括号场景；任意对称高右花括号
+    是已知限制）。共享的 repeat 62 映射为 uni23AA。
+  - 角括号：10→68→28→42 → angle.alt/alt2/alt2/alt2；右侧 11→69→29→43 →
+    angle.alt1/alt2/alt2/alt2。
+  - 单/双竖线：cmex 12 → divides.alt1 84，cmex 13 → parallel.alt1 89（都是
+    CM 的 extensible repeat 代码）。
+  - 根号：cmex 112/113/114/115 → radical.alt1/alt2/alt2/alt2；116 映射为
+    radical.alt2 并移除 CM 的 116 extensible recipe，使已用的 186/187/188 被选中而
+    不再落入 CM 根号拼片。MnSymbol 根号的未用伸缩拼片没有生成；极高根号在模式下封顶
+    为 alt2，属于已知近似。
+  - 额外把 CM `/` fence 的 family 0 code 47 映射到 slash.left（内联 `/` 在生成表里
+    是 family 1 code 61）。
+- 固定尺寸选择已核对：`\big` 选 alt1、`\Big` 选 alt2（例如 `\Big` 的 v=1062279 sp
+  ≈16.21pt，MnSymbol alt2 的 h+d≈16.50pt）；方括号/花括号/角括号/竖线按同一链序。
+- 探针 [check-math-mnsymbol-mode.lisp](../../dev/probes/check-math-mnsymbol-mode.lisp)
+  **280/280**，新增：内联基础括号/方括号/花括号/角括号/单双竖线/斜杠/根号；
+  `\big`/`\Big` 的括号、方括号、角括号、花括号、竖线；高 `\left` 圆括号 alt4、
+  方括号拼片、左花括号拼片；`\sqrt{x}` 基础、`\sqrt{\frac{a}{b}}` / 更高根号的
+  alt2 且无 CM 根号拼片；scriptstyle 7pt 的基础定界符/根号/`\Bigl` 大链；模式向量
+  10/7/5 的基础和大链/拼片映射；cmex116 extensible recipe 已清除；CM 默认的
+  `\Bigl(`、高方括号、根号仍走 CM。
+- 回归：`make test` 388/0；`make typesetting-test` 6412/0；
+  `asdf:test-system "eikonal.math"` 678/0。
+- 状态：至此 **110 个已用 MnSymbol 字形全部有模式映射**：simple 36、bigop 6、
+  fence-base 11、radical-base 1、alphabet 12、composite 4，以及 no-source 40
+  （36 个链变体/拼片 + leftfootline + uni23A7/uni23A9/uni23AA）。剩余 MF1 工作：
+  9/8/6 光学设计、最终 PDF/源码/GUI 验收；§8 的公共入口/`\mathcal`/复合决策仍需
+  作者确认。

@@ -879,6 +879,246 @@
                 (eikonal.math::formula-mnsymbol-p loaded)
                 entry))))
 
+(let ((formula (mode-formula "(x)")))
+  (check-mapped-node "模式 (x) 左括号" formula
+                     "cmr" 0 40 "MnSymbolE" 136 "parenleft")
+  (check-mapped-node "模式 (x) 右括号" formula
+                     "cmr" 0 41 "MnSymbolE" 141 "parenright"))
+
+(let ((formula (mode-formula "[x]")))
+  (check-mapped-node "模式 [x] 左方括号" formula
+                     "cmr" 0 91 "MnSymbolE" 0 "bracketleft")
+  (check-mapped-node "模式 [x] 右方括号" formula
+                     "cmr" 0 93 "MnSymbolE" 5 "bracketright"))
+
+(let ((formula (mode-formula "\\{x\\}")))
+  (check-mapped-node "模式 \\{x\\} 左花括号" formula
+                     "cmsy" 2 102 "MnSymbolE" 152 "braceleft")
+  (check-mapped-node "模式 \\{x\\} 右花括号" formula
+                     "cmsy" 2 103 "MnSymbolE" 157 "braceright"))
+
+(let ((formula (mode-formula "\\langle x \\rangle")))
+  (check-mapped-node "模式 \\langle" formula
+                     "cmsy" 2 104 "MnSymbolE" 96 "uni27E8")
+  (check-mapped-node "模式 \\rangle" formula
+                     "cmsy" 2 105 "MnSymbolE" 101 "uni27E9"))
+
+(let ((formula (mode-formula "|x|")))
+  (check-mapped-node "模式 | 单竖线" formula
+                     "cmsy" 2 106 "MnSymbolE" 83 "divides.alt0"))
+
+(let ((formula (mode-formula "\\|x\\|")))
+  (check-mapped-node "模式 \\| 双竖线" formula
+                     "cmsy" 2 107 "MnSymbolE" 89 "parallel.alt1"))
+
+(let ((formula (mode-formula "a/b")))
+  (check-mapped-node "模式 / 斜杠" formula
+                     "cmmi" 1 61 "MnSymbolE" 126 "slash.left"))
+
+(let ((formula (mode-formula "\\sqrt{x}")))
+  (check-mapped-node "模式 \\sqrt{x} 根号基础" formula
+                     "cmsy" 2 112 "MnSymbolE" 186 "radical"))
+
+(let ((formula (mode-formula "\\bigl( x \\bigr)")))
+  (check-mapped-node "模式 \\bigl(" formula
+                     "cmex" 3 0 "MnSymbolE" 137 "parenleft.alt1")
+  (check-mapped-node "模式 \\bigr)" formula
+                     "cmex" 3 1 "MnSymbolE" 142 "parenright.alt1"))
+
+(let ((formula (mode-formula "\\Bigl( x \\Bigr)")))
+  (check-mapped-node "模式 \\Bigl(" formula
+                     "cmex" 3 16 "MnSymbolE" 138 "parenleft.alt2")
+  (check-mapped-node "模式 \\Bigr)" formula
+                     "cmex" 3 17 "MnSymbolE" 143 "parenright.alt2"))
+
+(let ((formula (mode-formula "\\bigl[ x \\bigr]")))
+  (check-mapped-node "模式 \\bigl[" formula
+                     "cmex" 3 2 "MnSymbolE" 1 "bracketleft.alt1")
+  (check-mapped-node "模式 \\bigr]" formula
+                     "cmex" 3 3 "MnSymbolE" 6 "bracketright.alt"))
+
+(let ((formula (mode-formula "\\Bigl[ x \\Bigr]")))
+  (check-mapped-node "模式 \\Bigl[" formula
+                     "cmex" 3 104 "MnSymbolE" 2 "bracketleft.alt2")
+  (check-mapped-node "模式 \\Bigr]" formula
+                     "cmex" 3 105 "MnSymbolE" 7 "bracketright.alt2"))
+
+(let ((formula (mode-formula "\\bigl\\langle x \\bigr\\rangle")))
+  (check-mapped-node "模式 \\bigl\\langle" formula
+                     "cmex" 3 10 "MnSymbolE" 97 "uni27E8.alt")
+  (check-mapped-node "模式 \\bigr\\rangle" formula
+                     "cmex" 3 11 "MnSymbolE" 102 "uni27E9.alt1"))
+
+(let ((formula (mode-formula "\\Bigl\\langle x \\Bigr\\rangle")))
+  (check-mapped-node "模式 \\Bigl\\langle" formula
+                     "cmex" 3 68 "MnSymbolE" 98 "uni27E8.alt2")
+  (check-mapped-node "模式 \\Bigr\\rangle" formula
+                     "cmex" 3 69 "MnSymbolE" 103 "uni27E9.alt2"))
+
+(let ((formula (mode-formula "\\Bigl\\{ x \\Bigr\\}")))
+  (check-mapped-node "模式 \\Bigl\\{" formula
+                     "cmex" 3 8 "MnSymbolE" 154 "braceleft.alt2")
+  (check-mapped-node "模式 \\Bigr\\}" formula
+                     "cmex" 3 9 "MnSymbolE" 159 "braceright.alt2"))
+
+(let ((formula (mode-formula "\\bigl| x \\bigr|")))
+  (check-mapped-node "模式 \\bigl| 单竖线" formula
+                     "cmex" 3 12 "MnSymbolE" 84 "divides.alt1")
+  (check "模式 \\bigl| 有两个重复拼片"
+         (= 2 (count-char (box-chars formula) "cmex" 3 12))))
+
+(let ((formula (mode-formula
+                "\\left( \\frac{\\frac{a}{b}}{\\frac{c}{d}} \\right)")))
+  (check-mapped-node "模式 tall \\left( 左括号 alt4" formula
+                     "cmex" 3 32 "MnSymbolE" 140 "parenleft.alt4")
+  (check-mapped-node "模式 tall \\right) 右括号 alt4" formula
+                     "cmex" 3 33 "MnSymbolE" 145 "parenright.alt4"))
+
+(let ((formula (mode-formula
+                "\\left[ \\frac{\\frac{a}{b}}{\\frac{c}{d}} \\right]")))
+  (check-mapped-node "模式 tall bracket 左 top" formula
+                     "cmex" 3 50 "MnSymbolE" 60 "uni23A1")
+  (check-mapped-node "模式 tall bracket 左 repeat" formula
+                     "cmex" 3 54 "MnSymbolE" 64 "uni23A2")
+  (check-mapped-node "模式 tall bracket 左 bottom" formula
+                     "cmex" 3 52 "MnSymbolE" 62 "uni23A3")
+  (check-mapped-node "模式 tall bracket 右 top" formula
+                     "cmex" 3 51 "MnSymbolE" 61 "uni23A4")
+  (check-mapped-node "模式 tall bracket 右 repeat" formula
+                     "cmex" 3 55 "MnSymbolE" 65 "uni23A5")
+  (check-mapped-node "模式 tall bracket 右 bottom" formula
+                     "cmex" 3 53 "MnSymbolE" 63 "uni23A6"))
+
+(let ((formula (mode-formula
+                "\\left\\{ \\frac{\\frac{a}{b}}{\\frac{c}{d}} \\right\\}")))
+  (check-mapped-node "模式 tall brace 左 top" formula
+                     "cmex" 3 56 "MnSymbolE" 162 "uni23A7")
+  (check-mapped-node "模式 tall brace 左 mid" formula
+                     "cmex" 3 60 "MnSymbolE" 166 "uni23A8")
+  (check-mapped-node "模式 tall brace 左 bottom" formula
+                     "cmex" 3 58 "MnSymbolE" 164 "uni23A9")
+  (check-mapped-node "模式 tall brace 左 repeat" formula
+                     "cmex" 3 62 "MnSymbolE" 168 "uni23AA"))
+
+(let ((formula (mode-formula "\\sqrt{\\frac{a}{b}}")))
+  (check-mapped-node "模式 \\sqrt{\\frac{a}{b}} 根号 alt2" formula
+                     "cmex" 3 113 "MnSymbolE" 188 "radical.alt2")
+  (check "模式 \\sqrt{\\frac{a}{b}} 无 CM 根号拼片"
+         (and (zerop (count-char (box-chars formula) "cmex" 3 116))
+              (zerop (count-char (box-chars formula) "cmex" 3 118)))))
+
+(let ((formula (mode-formula
+                "\\sqrt{\\frac{\\frac{a}{b}}{\\frac{c}{d}}}")))
+  (check-mapped-node "模式 tall \\sqrt 根号 alt2" formula
+                     "cmex" 3 113 "MnSymbolE" 188 "radical.alt2")
+  (check "模式 tall \\sqrt 无 CM 根号拼片"
+         (and (zerop (count-char (box-chars formula) "cmex" 3 116))
+              (zerop (count-char (box-chars formula) "cmex" 3 118)))))
+
+(let ((formula (mode-formula "x_{(a)}")))
+  (check-mapped-node "scriptstyle ( 基础括号" formula
+                     "cmr" 0 40 "MnSymbolE" 136 "parenleft")
+  (check-mapped-node "scriptstyle ) 基础括号" formula
+                     "cmr" 0 41 "MnSymbolE" 141 "parenright"))
+
+(let ((formula (mode-formula "x_{\\sqrt{a}}")))
+  (check-mapped-node "scriptstyle \\sqrt{a} 根号基础" formula
+                     "cmsy" 2 112 "MnSymbolE" 186 "radical"))
+
+(let* ((formula (mode-formula "x_{\\Bigl( a \\Bigr)}"))
+       (entry (find-char (box-chars formula) "cmex" 3 16))
+       (font (and entry (first entry))))
+  (check "scriptstyle \\Bigl( 使用 7pt 大链"
+         (and entry
+              (eql (eikonal.math.typesetting::math-font-size font) 458752)
+              (equal (gethash 16
+                              (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               font))
+                     "mn7-E-138-parenleft.alt2"))))
+
+(let ((mode (eikonal.math::mnsymbol-fonts)))
+  (check "模式向量 cmr/cmsy 基础定界符 10/7/5"
+         (and (equal (gethash 40 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 0)))
+                     "mn10-E-136-parenleft")
+              (equal (gethash 40 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 4)))
+                     "mn7-E-136-parenleft")
+              (equal (gethash 40 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 8)))
+                     "mn5-E-136-parenleft")
+              (equal (gethash 112 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                   (aref mode 2)))
+                     "mn10-E-186-radical")
+              (equal (gethash 112 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                   (aref mode 6)))
+                     "mn7-E-186-radical")
+              (equal (gethash 112 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                   (aref mode 10)))
+                     "mn5-E-186-radical")))
+  (check "模式向量 cmex 大链/拼片 10/7/5"
+         (and (equal (gethash 16 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 3)))
+                     "mn10-E-138-parenleft.alt2")
+              (equal (gethash 16 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 7)))
+                     "mn7-E-138-parenleft.alt2")
+              (equal (gethash 16 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 11)))
+                     "mn5-E-138-parenleft.alt2")
+              (equal (gethash 48 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 3)))
+                     "mn10-E-146-uni239B")
+              (equal (gethash 48 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 7)))
+                     "mn7-E-146-uni239B")
+              (equal (gethash 48 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 11)))
+                     "mn5-E-146-uni239B")
+              (equal (gethash 50 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 3)))
+                     "mn10-E-60-uni23A1")
+              (equal (gethash 56 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 3)))
+                     "mn10-E-162-uni23A7")
+              (equal (gethash 116 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                   (aref mode 3)))
+                     "mn10-E-188-radical.alt2")))
+  (check "模式 cmex116 的 CM extensible recipe 已清除"
+         (every (lambda (slot)
+                  (null (eikonal.math.typesetting::math-font-char-extensible-parts
+                         (aref mode slot) 116)))
+                '(3 7 11)))
+  (check "模式向量 7pt 的 radical alt2 映射"
+         (equal (gethash 113 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                              (aref mode 7)))
+                "mn7-E-188-radical.alt2")))
+
+(let* ((cm (cm-formula "\\Bigl( x \\Bigr)"))
+       (entry (find-char (box-chars cm) "cmex" 3 16)))
+  (check "CM \\Bigl( 的 cmex16 映射为空"
+         (and entry
+              (null (gethash 16
+                             (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                              (first entry)))))))
+
+(let* ((cm (cm-formula
+            "\\left[ \\frac{\\frac{a}{b}}{\\frac{c}{d}} \\right]"))
+       (entry (find-char (box-chars cm) "cmex" 3 20)))
+  (check "CM tall bracket 的 cmex20 映射为空"
+         (and entry
+              (null (gethash 20
+                             (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                              (first entry)))))))
+
+(let* ((cm (cm-formula "\\sqrt{\\frac{a}{b}}"))
+       (entry (find-char (box-chars cm) "cmex" 3 114)))
+  (check "CM radical 的 cmex114 映射为空"
+         (and entry
+              (null (gethash 114
+                             (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                              (first entry)))))))
+
 (format t "~&@@@ ~d/~d checks passed~%" (- *checks* *failures*) *checks*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))
