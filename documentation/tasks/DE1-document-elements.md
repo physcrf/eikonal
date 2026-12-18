@@ -1,7 +1,7 @@
 # DE1 generic 文档元素集
 
 > 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。
-> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现；DE1.3 核心（脚注对象/页面/编号/标记/LaTeX 导出、文末只读注文区、正文 object-edit、注文内引用源与带 label 的行内/块级目标索引）已实现（待作者效果确认；完整 `:footnote-marker` 槽按计划留待 DE2.6；未带 label 的正文块目标与块 label 改名/物化暂不开放），DE1.4 未开工（2026-12-19）。
+> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现；DE1.3 核心（脚注对象/页面/编号/标记/LaTeX 导出、文末只读注文区、正文 object-edit、注文内引用源与带 label 的行内/块级目标索引）已实现（待作者效果确认；DE2.6 已提供 `:footnote-marker` 槽，reference/text 两面默认与页面覆盖可生效；带样式 marker 绘制与 LaTeX 自定义标记支持待做，LaTeX 对自定义标记显式报错；未带 label 的正文块目标与块 label 改名/物化暂不开放），DE1.4 未开工（2026-12-19）。
 > 范围：只考虑 `generic` style。`book` / `thesis` / `numeric` 以后从这份元素集
 > 继承，不在这里定义章、节称呼或学术专属编号。
 > 本文是要素设计，不是当前能力清单；已有行为以源码与
@@ -191,7 +191,7 @@ LaTeX 导出都使用该语义，详见 §7。
 | :--- | :--- | :--- | :--- | :--- |
 | DE1.1 题注统一与表头语义 | P0 | 已实现（待作者效果确认） | 图/表/代码共用可编辑 `:caption` 块；表有 `:header-rows`；旧属性/`figure-caption` 读出迁移；视图、TOC、引用、导出同源 | — |
 | DE1.2 文前补齐 | P0 | 已实现（待作者效果确认） | `:subtitle` 字段、`:keywords` 内容块、标题页与标题带显示；不把词写成导言字符串 | — |
-| DE1.3 脚注 | P1 | 已实现（待作者效果确认；完整 `:footnote-marker` 槽待 DE2.6；未带 label 正文块目标与块 label 改名/物化暂不开放） | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
+| DE1.3 脚注 | P1 | 已实现（待作者效果确认；`:footnote-marker` 槽已由 DE2.6 提供，LaTeX 自定义标记显式报错；未带 label 正文块目标与块 label 改名/物化暂不开放） | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
 | DE1.4 扩展元素 | P2 | 未开工 | 主题索引 / 术语表 / 定理环境按扩展 provider 单独立项，不并入 generic | DE1.1–DE1.3；DE2.1 的槽与构造器基础 |
 
 接缝：
@@ -640,3 +640,25 @@ DE1.1 先拆出可独立验证的表头语义 DE1.1a；题注统一/迁移记为
   正文块 label 的物化/改名；正文目标跳转落到正文内部位置；注文区效果与“整段正文
   object-edit”主历史语义的作者确认；整条脚注对象复制/删除专门探针；PDF 实际编译。
 - DE1.4 未开工；DE2 尚未开工（下一轮可进入 DE2.1 纯函数运行时与槽框架）。
+
+## 15. 实施记录（2026-12-19）：DE2.6 交付脚注 marker 槽
+
+> §14 的仍待中“完整 `:footnote-marker` 槽”已由 DE2.6 交付；DE1.3 状态仍为
+> “已实现（待作者效果确认）”。
+
+- `:footnote-marker` 上下文为 `:number`、`:style`、`:mode`（`:reference`/`:text`）、
+  `:default-marker`；generic 默认 reference 为数字、text 为 `[n]`，page 函数可覆盖。
+- `eikon-update-footnotes` 派生两侧 marker；改函数/style 会重算；输出类型经校验。
+- LaTeX 导出仍用 `\footnote` 自动编号；有效 reference marker 偏离默认数字时显式
+  报错，不静默导出。
+- 验证：`check-eikon-display-slots` 26/0、`check-eikon-footnote` 29/0；其余回归
+  388/0、typesetting 6424/0、footnote GUI 8/8、正文编辑 GUI 10/10；既有 mode
+  96/1 不变。
+
+### 仍待（DE1.3）
+
+- 带样式 inline marker 的绘制与 LaTeX 自定义 marker 排版支持；book/include 编号
+  范围与 PDF 实际编译验收。
+- 未带 label 正文块目标入口与块 label 物化/改名；正文目标跳转落到正文内部位置；
+  正文/注文区效果与“整段正文 object-edit”主历史语义的作者确认；整条脚注对象复制/
+  删除专门探针。

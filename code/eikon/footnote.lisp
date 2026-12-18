@@ -22,7 +22,11 @@
   ((%body :initarg :body :reader footnote-body
           :documentation "脚注正文：一个普通文档（可含段落、列表、行内对象）。")
    (%number :initform nil :accessor footnote-number
-            :documentation "运行时派生编号；不保存，排版/导出前由文档顺序重算。"))
+            :documentation "运行时派生编号；不保存，排版/导出前由文档顺序重算。")
+   (%reference-marker :initform nil :accessor footnote-reference-marker
+                      :documentation "运行时 :footnote-marker（reference 模式）。")
+   (%text-marker :initform nil :accessor footnote-text-marker
+                 :documentation "运行时 :footnote-marker（text 模式）。"))
   (:documentation
    "A footnote reference with its own content document.  The number is derived
 from document order and is never serialized."))
@@ -74,14 +78,33 @@ are rejected just as in MAKE-FOOTNOTE."
 ;;; 编号与显示文本
 ;;; ---------------------------------------------------------------------------
 
+(defun %footnote-inline-string (value)
+  "Flatten an inline display value for string-typed marker consumers."
+  (cond
+    ((stringp value) value)
+    ((typep value 'eikonal.document:node)
+     (eikonal.document:node-plain-text value))
+    ((listp value)
+     (with-output-to-string (stream)
+       (dolist (item value)
+         (write-string (%footnote-inline-string item) stream))))
+    ((null value) "")
+    (t (format nil "~a" value))))
+
 (defun %footnote-marker-render-text (object)
-  (if (integerp (footnote-number object))
-      (format nil "~d" (footnote-number object))
-      "?"))
+  (let ((marker (footnote-reference-marker object)))
+    (cond
+      (marker (%footnote-inline-string marker))
+      ((integerp (footnote-number object))
+       (format nil "~d" (footnote-number object)))
+      (t "?"))))
 
 (defun footnote-marker-text (object)
-  "The accessible marker text, e.g. `[1]` before the marker slot exists."
-  (format nil "[~a]" (%footnote-marker-render-text object)))
+  "The accessible marker text; defaults to `[n]` for the text face."
+  (let ((marker (footnote-text-marker object)))
+    (if marker
+        (%footnote-inline-string marker)
+        (format nil "[~a]" (%footnote-marker-render-text object)))))
 
 (defun eikon-update-footnotes (document)
   "Assign runtime footnote numbers in document order; return the objects.
@@ -97,6 +120,11 @@ these values."
     (dolist (object (eikonal.document:document-objects
                      document :type 'footnote-object))
       (setf (footnote-number object) (incf number))
+      (when (fboundp 'eikon-footnote-marker-value)
+        (setf (footnote-reference-marker object)
+              (eikon-footnote-marker-value document object :reference)
+              (footnote-text-marker object)
+              (eikon-footnote-marker-value document object :text)))
       (let ((body (footnote-body object)))
         (when (typep body 'eikon-document)
           ;; 注文正文不单独存 style；它跟随主文档，编辑/排注文区时同一套版式。

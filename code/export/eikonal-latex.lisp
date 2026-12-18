@@ -283,10 +283,17 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
                   (eikon-latex-escape (eikonal.hyperlink:hyperlink-label object))))
          ((typep object 'eikonal.eikon:footnote-object)
           ;; 默认用 LaTeX 的 \footnote：它按文档顺序在页脚编号，正文内容
-          ;; 仍走同一套块导出（注文内公式/链接等）。DE2.6 的自定义
-          ;; :footnote-marker 槽落地后，导出也要跟着改用同一标号。
-          (format nil "\\footnote{~a}"
-                  (eikon-latex-footnote-body object)))
+          ;; 仍走同一套块导出（注文内公式/链接等）。自定义 :footnote-marker
+          ;; 目前无法直接替换 \footnote 的自动编号：若有效 reference 标记已经
+          ;; 偏离默认数字，就显式报错，不能静默导出错误编号。
+          (let ((number (footnote-number object))
+                (marker (%footnote-marker-render-text object)))
+            (unless (and (integerp number)
+                         (string= marker (format nil "~a" number)))
+              (error "LaTeX 导出暂不支持自定义脚注标记：脚注 ~a 的有效标记是 ~s。"
+                     number marker))
+            (format nil "\\footnote{~a}"
+                    (eikon-latex-footnote-body object))))
          ((typep object 'eikonal.math:formula)
           (let* ((entry (eikon-export-entry-for-node node))
                  (number (and entry (cross-reference-entry-number entry)))

@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/页面函数/布局、TOC、引用接入、上下文修订缓存、带样式 inline 标题标签的版面与 TOC 渲染已实现，引用 inline 样式、provider 诊断与导出标题显示待做。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 渲染已实现（待作者效果确认；引用 inline 样式、provider 诊断、函数编辑命令与导出标题显示留作后续切片）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4、DE2.5、DE2.7 未开工。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -436,10 +436,10 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 | :--- | :--- | :--- | :--- | :--- |
 | DE2.1 纯函数运行时与槽框架 | P0 | 已实现（待作者效果确认；页面 `:functions`/`:helpers` 读取与 style 接入归 DE2.3） | 值、基本操作、受限 `format`、预算；系统纯 helper 注册与文档局部 `:helpers`；可注册槽描述（上下文 schema、输出类型、输入修订、契约版本）；不执行任意 Lisp | — |
 | DE2.2 文档值、构造器与输出校验 | P0 | 已实现（待作者效果确认） | 文本/换行/块构造与注册的纯对象构造器；`:string`/`:inline`/`:blocks` 校验；生成值无正文身份 | DE2.1（共用解释器与值协议；合并做也按此边界） |
-| DE2.3 标题三槽与编号数据 | P0 | 进行中（标题三槽/原始计数器/页面 `:functions`/`:helpers`/布局、TOC、引用接入/上下文修订缓存/style 切换/带样式 inline 标题标签的版面与 TOC 渲染已实现；引用的 inline 样式、provider 诊断与导出标题显示待做） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
+| DE2.3 标题三槽与编号数据 | P0 | 已实现（待作者效果确认；引用 inline 样式、provider 诊断、函数编辑命令与导出标题显示留作后续切片） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
 | DE2.4 公式/图表/引用/列表槽 | P1 | 未开工 | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
 | DE2.5 目录条目与文前标签槽 | P1 | 未开工 | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
-| DE2.6 脚注 marker 槽 | P1 | 未开工 | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
+| DE2.6 脚注 marker 槽 | P1 | 已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做，导出对自定义标记显式报错） | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
 | DE2.7 生成块、标题页、引用/文献显示 | P2 | 未开工 | 块级生成槽、标题页内容、`citation-label`/`bibliography-entry` 的只读快照上下文与输出；具体 schema 单独立项 | DE2.2、DE2.5；各自子系统 |
 
 首批只做 DE2.1–DE2.3；它们完成后，标题的显示才从“固定字符串拼装”切到“原始计数 →
@@ -688,3 +688,42 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 - 交叉引用中的 inline label 样式/组合槽、provider/`:requires` 诊断、函数编辑
   命令、导出侧标题显示。
+
+## 15. 实施记录（2026-12-19）：DE2.6 脚注 marker 槽
+
+> 本轮由 DE2.6 交付 `:footnote-marker` 的默认与页面覆盖，接上 DE1.3 的脚注对象；
+> 同时更新 DE2.3 状态为“已实现（待作者效果确认）”，其余跨切片项保留在后续切片。
+
+### 实现
+
+- 新槽 `:footnote-marker`：owner `eikonal.eikon`，输出 `:inline`，上下文
+  `:number`、`:style`、`:mode`、`:default-marker`。`:mode` 为 `:reference`
+  （正文上标）或 `:text`（注文区/TOC/可访问文本）。
+- generic style 默认实现：reference 面返回数字（保持正文上标数字），text 面返回
+  `[n]`（保持原可访问标记与 TOC/注文区显示）；book 继承。页面 `:functions` 可覆盖
+  两个面并可读取 `:mode`；输出类型经运行时校验。
+- `eikon-update-footnotes` 在编号/注文正文刷新时解析两个面的 marker，存入脚注对象
+  的非序列化槽；`eikonal-document-set-display-functions/-helpers` 与 style 切换会
+  重算 marker。槽缓存、节点身份与函数配置失效沿用标题槽缓存基础。
+- `footnote-marker-text` 使用 text 面；排版/绘制使用的 reference 面由
+  `%footnote-marker-render-text` 取；两者仍经过 superscript 缩放/抬升绘制。
+- LaTeX 导出默认仍用 `\footnote` 自动编号；当有效 reference marker 不再是默认数字
+  时显式报错“不支持自定义脚注标记”，不静默导出错误编号。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **26/0**：默认 reference/text 标记、
+  页面 marker 覆盖及改函数即时刷新、非法输出类型报错。
+- `check-eikon-footnote.lisp` 增至 **29/0**：新增自定义 marker 的 LaTeX 导出显式
+  报错；默认脚注/编号/注文区/导出用例保持通过。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0；`eikonal.display` 64/0；脚注 GUI 8/8、正文编辑 10/10；
+  `check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.6）
+
+- marker 输出为 inline text-run 时目前展平后绘制，样式/行内对象渲染尚未保留。
+- LaTeX 导出的自定义 marker 仅是显式报错；若要支持，需要单独设计
+  `\footnotemark`/`\footnotetext` 或编号宏策略。
+- provider/`:requires` 诊断、函数编辑命令与 DE2.4/DE2.5/DE2.7 仍待。

@@ -28,7 +28,11 @@
   :display-slots
   '((:heading-number . (lambda (ctx) (getf ctx :default-number)))
     (:heading-name . (lambda (ctx) (getf ctx :default-name)))
-    (:heading-label . (lambda (ctx) (format "~a " (getf ctx :number)))))
+    (:heading-label . (lambda (ctx) (format "~a " (getf ctx :number))))
+    (:footnote-marker . (lambda (ctx)
+                          (if (eql (getf ctx :mode) :reference)
+                              (format "~a" (getf ctx :number))
+                              (format "[~a]" (getf ctx :number))))))
   :cross-references '((:figure :format "图 ~d" :scope :document)
                  (:table :format "表 ~d" :scope :document)
                  (:code :format "代码 ~d" :scope :document)

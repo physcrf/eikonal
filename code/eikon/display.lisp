@@ -148,7 +148,7 @@
   (clrhash (eikon-document-display-slot-cache document))
   document)
 
-(defun %eikon-evaluate-heading-slot (document slot context)
+(defun %eikon-evaluate-slot (document slot context)
   (let* ((slot-name (eikonal.display:display-slot-name slot))
          (source (or (%eikon-display-function-source document slot-name)
                      (%eikon-style-slot-source
@@ -163,6 +163,7 @@
                             ("heading-number" :default-number)
                             ("heading-name" :default-name)
                             ("heading-label" :default-label)
+                            ("footnote-marker" :default-marker)
                             (otherwise :default-label)))))
          (expected (eikonal.display:display-slot-output-type slot)))
     (unless (eikonal.display:display-output-valid-p value expected)
@@ -185,14 +186,14 @@
                 for field-name = (eikonal.display:display-slot-field-name field)
                 collect (cons field-name (getf context field-name))))))
 
-(defun %eikon-cached-heading-slot (document slot node context)
+(defun %eikon-cached-slot-value (document slot node context)
   (let* ((cache (eikon-document-display-slot-cache document))
          (key (%eikon-slot-cache-key document slot node context)))
     (multiple-value-bind (value found)
         (gethash key cache)
       (if found
           value
-          (let ((value (%eikon-evaluate-heading-slot document slot context)))
+          (let ((value (%eikon-evaluate-slot document slot context)))
             (setf (gethash key cache) value)
             value)))))
 
@@ -208,8 +209,29 @@
                         document node :heading-name))
                  (full-context (append (list :number number :name name)
                                        context)))
-            (%eikon-cached-heading-slot document slot node full-context))
-          (%eikon-cached-heading-slot document slot node context)))))
+            (%eikon-cached-slot-value document slot node full-context))
+          (%eikon-cached-slot-value document slot node context)))))
+
+(defun eikon-footnote-marker-context (document footnote mode)
+  (let* ((number (or (footnote-number footnote) 0))
+         (style (eikon-document-style document)))
+    (list :number number
+          :style (or (eikon-document-style-name document)
+                     (and style (eikon-style-name style))
+                     "")
+          :mode mode
+          :default-marker (if (eq mode :reference)
+                              (format nil "~a" number)
+                              (format nil "[~a]" number)))))
+
+(defun eikon-footnote-marker-value (document footnote mode)
+  "Resolve the :footnote-marker slot for FOOTNOTE in MODE (:reference/:text)."
+  (let ((slot (or (eikonal.display:find-display-slot :footnote-marker)
+                  (error 'eikonal.display:display-slot-error
+                         :message "未知展示槽：:footnote-marker"))))
+    (%eikon-cached-slot-value
+     document slot footnote
+     (eikon-footnote-marker-context document footnote mode))))
 
 (defun eikon-heading-number-for-node (document node)
   (eikon-heading-slot-value document node :heading-number))
@@ -240,7 +262,7 @@
                (eikon-heading-label-string
                 (eikon-heading-label-for-node document node))))
 
-(defun %eikon-register-heading-slot (name output-type fields)
+(defun %eikon-register-slot (name output-type fields)
   (unless (eikonal.display:find-display-slot name)
     (eikonal.display:register-display-slot
      name
@@ -278,19 +300,36 @@
                      :name :number :type :string :revision :style))
       (name-field (eikonal.display:make-display-slot-field
                    :name :name :type :string :revision :style)))
-  (%eikon-register-heading-slot
+  (%eikon-register-slot
    :heading-number :string
    (list level-field counters-field appendix-field appendix-level-field
          style-field default-number-field default-name-field default-label-field))
-  (%eikon-register-heading-slot
+  (%eikon-register-slot
    :heading-name :string
    (list level-field appendix-field appendix-level-field style-field
          default-name-field default-label-field))
-  (%eikon-register-heading-slot
+  (%eikon-register-slot
    :heading-label :inline
    (list level-field counters-field appendix-field appendix-level-field
          style-field default-number-field default-name-field default-label-field
-         number-field name-field)))
+         number-field name-field))
+  (unless (eikonal.display:find-display-slot :footnote-marker)
+    (eikonal.display:register-display-slot
+     :footnote-marker
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema
+     (list (eikonal.display:make-display-slot-field
+            :name :number :type :integer :revision :footnote-number)
+           (eikonal.display:make-display-slot-field
+            :name :style :type :string :revision :style)
+           (eikonal.display:make-display-slot-field
+            :name :mode :type :keyword :revision :function-config)
+           (eikonal.display:make-display-slot-field
+            :name :default-marker :type :string :revision :footnote-number))
+     :output-type :inline
+     :input-revisions '(:footnote-number :style :function-config)
+     :cache-dependencies '(:footnote-number :style :function-config))))
 
 (defun eikon-validate-display-configuration (document)
   "Validate the page :functions/:helpers fields before they are used."
@@ -305,6 +344,8 @@
   (eikonal.typesetting:layout-invalidate-all)
   (when (fboundp 'cross-reference-index-clear-cache)
     (cross-reference-index-clear-cache document))
+  (when (fboundp 'eikon-update-footnotes)
+    (eikon-update-footnotes document))
   (ignore-errors (eikon-update-generated-blocks document))
   document)
 

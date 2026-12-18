@@ -148,14 +148,28 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   槽描述声明的上下文字段值、style、页面函数/helper 内容和有效函数源。重复解析
   命中缓存；改函数或 style 切换会清缓存。
 
+## 7.1 DE2.6 脚注 marker 槽
+
+- `:footnote-marker` 上下文：`:number`、`:style`、`:mode`（`:reference` / `:text`）、
+  `:default-marker`；输出 `:inline`。
+- generic 默认实现：reference 面为数字，text 面为 `[n]`；book 继承；页面
+  `:functions` 可覆盖并可按 `:mode` 分面。`eikon-update-footnotes` 派生两侧 marker；
+  改函数/style 会重算，非法输出类型报错。
+- `footnote-marker-text` 使用 text 面；排版/绘制使用 reference 面并保留原有
+  superscript 缩放/抬升。当前 marker 为 inline 节点时会被展平为字符串。
+- LaTeX 导出默认仍用 `\footnote` 自动编号；有效 reference marker 偏离默认数字时
+  显式报“自定义脚注标记不支持”，不静默导出错误编号。
+
 ## 8. 当前边界
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
   `input-revisions` 列表独立成 revision token，也未接 TOC/引用的只读快照缓存。
 - `:heading-label` 返回带样式 text-run 时，布局和 TOC 已保留样式；交叉引用目前
   仍展平为文本，需要共享的 inline 引用渲染协议。
-- 页面函数/helper 引用到 provider 的 `:requires` 推导、缺失 provider 诊断、函数
-  编辑命令与 style 切换测试仍待做。
+- 页面函数/helper 引用到 provider 的 `:requires` 推导、缺失 provider 诊断与函数
+  编辑命令仍待做。
+- 脚注 marker 的带样式 inline 绘制与 LaTeX 自定义 marker 支持待做（当前自定义
+  marker 导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
 - 节点预算已由构造器/`seq` 消费，但尚未接入 doc 级派生内容总预算。
 - 检查见 `code/display/tests/check-display.lisp`；当前实现记录与验证数见

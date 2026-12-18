@@ -63,6 +63,12 @@
           (eq (eikonal.document:node-block-kind node) :heading)))
    (coerce (eikonal.document:document-nodes document) 'list)))
 
+(defun footnotes-of (document)
+  (remove-if-not
+   (lambda (object)
+     (typep object 'eikonal.eikon:footnote-object))
+   (eikonal.document:document-objects document)))
+
 (defun block-of-kind (document kind)
   (find kind (coerce (eikonal.document:document-nodes document) 'list)
         :key (lambda (node)
@@ -459,6 +465,73 @@
                      (equal (eikonal.eikon:eikon-heading-label-for-node
                              override override-node)
                             "X ")))))
+       nil)
+
+(check "脚注 marker 默认槽（reference/text 两面）"
+       (let* ((path (write-file
+                     (merge-pathnames "display-footnote-default.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :paragraph (list \"See \" (footnote (document \"note\"))))"))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (footnote (first (footnotes-of document))))
+         (eikonal.document:document-prepare-display document)
+         (and footnote
+              (string= "[1]" (eikonal.eikon:footnote-marker-text footnote))
+              (string= "1"
+                       (eikonal.eikon::%footnote-marker-render-text footnote))
+              (string= "[1]"
+                       (eikonal.document:document-object-display-text footnote))))
+       nil)
+
+(check "脚注 marker 槽由页面函数覆盖并随改函数刷新"
+       (let* ((path (write-file
+                     (merge-pathnames "display-footnote-override.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :paragraph (list \"See \" (footnote (document \"note\"))))")
+                      :functions
+                      '((:footnote-marker
+                         (lambda (ctx)
+                           (if (eql (getf ctx :mode) :reference)
+                               "D"
+                               "[D]")))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (footnote (first (footnotes-of document))))
+         (eikonal.document:document-prepare-display document)
+         (let ((initial
+                 (and (string= "[D]" (eikonal.eikon:footnote-marker-text footnote))
+                      (string= "D"
+                               (eikonal.eikon::%footnote-marker-render-text
+                                footnote)))))
+           (eikonal.eikon:eikon-document-set-display-functions
+            document
+            '((:footnote-marker
+               (lambda (ctx)
+                 (if (eql (getf ctx :mode) :reference)
+                     "E"
+                     "[E]")))))
+           (and initial
+                (string= "[E]" (eikonal.eikon:footnote-marker-text footnote))
+                (string= "E"
+                         (eikonal.eikon::%footnote-marker-render-text
+                          footnote)))))
+       nil)
+
+(check "脚注 marker 槽输出类型被校验"
+       (let* ((path (write-file
+                     (merge-pathnames "display-footnote-bad.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :paragraph (list \"See \" (footnote (document \"note\"))))")
+                      :functions
+                      '((:footnote-marker (lambda (ctx) 42)))))))
+         (handler-case
+             (progn (eikonal.eikon:eikon-document-load path) nil)
+           (eikonal.display:display-type-error () t)))
        nil)
 
 ;;; ---------------------------------------------------------------------------

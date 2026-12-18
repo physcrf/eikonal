@@ -386,6 +386,8 @@ layout cache key stable when nothing changed."
     (when (fboundp 'eikon-clear-display-slot-cache)
       (eikon-clear-display-slot-cache document))
     (eikonal.typesetting:layout-invalidate-all)
+    (when (fboundp 'eikon-update-footnotes)
+      (eikon-update-footnotes document))
     (eikon-reset-citation-display-bodies document)
     (eikon-update-generated-blocks document)
     document))
