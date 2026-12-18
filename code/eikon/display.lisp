@@ -352,8 +352,7 @@ with the same text/attributes reuse a display-slot cache entry."
                     numbering)
             table)
       (setf (gethash (car entry) table)
-            (eikon-heading-label-string
-             (eikon-equation-slot-value document (car entry) :equation-label))))
+            (eikon-equation-slot-value document (car entry) :equation-label)))
     table))
 
 (defun eikon-reference-label-context (document entry style)

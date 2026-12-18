@@ -1073,6 +1073,40 @@
               (search "<E1>" (layout-text layout))))
        nil)
 
+(check "公式 label inline 样式进入版面"
+       (let* ((path (write-file
+                     (merge-pathnames "display-equation-label-style.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :requires '("eikonal.eikon" "eikonal.math")
+                      :forms (list "(math (seq \"x\"))")
+                      :functions
+                      '((:equation-label
+                         (lambda (ctx)
+                           (list (make-text-run
+                                  "E" :attributes '(:bold t)))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (layout
+                (eikonal.typesetting:typeset-document
+                 document (eikonal.typesetting:make-fixed-metrics)
+                 :width 400 :equation-numbers t
+                 :style-context
+                 (lambda (node start end attributes)
+                   (declare (ignore node start end))
+                   (list* :text-style
+                          (if (getf attributes :bold)
+                              :bold-sentinel
+                              :regular-sentinel)
+                          attributes))))
+              (boxes (layout-text-boxes layout))
+              (bold (find "E" boxes
+                          :key #'eikonal.typesetting:text-box-string
+                          :test #'string=)))
+         (and bold
+              (eq (eikonal.typesetting:text-box-style bold) :bold-sentinel)
+              (search "E" (layout-text layout))))
+       nil)
+
 (check "公式编号槽输出类型被校验"
        (let* ((path (write-file
                      (merge-pathnames "display-equation-bad.eikon" *dir*)

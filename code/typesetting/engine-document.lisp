@@ -292,8 +292,60 @@ FIRST-INDENT 也在键里：它改变了第一行的断行位置，缩进量变�
        :paragraph-key paragraph-key
        :y y))))
 
+(defun %equation-label-pieces (value)
+  (cond
+    ((stringp value) (list (list value nil)))
+    ((typep value 'doc:text-run)
+     (list (list (doc:node-text value) value)))
+    ((typep value 'doc:line-break)
+     (list (list " " nil)))
+    ((typep value 'doc:node)
+     (list (list (doc:node-plain-text value) nil)))
+    ((listp value)
+     (loop for item in value append (%equation-label-pieces item)))
+    (t (list (list (princ-to-string value) nil)))))
+
+(defun %equation-label-piece-style (node text style-context)
+  (when (and style-context node)
+    (ignore-errors
+      (getf (funcall style-context node 0 (length text)
+                     (doc:node-attributes node))
+            :text-style))))
+
+(defun %equation-label-boxes (value metrics width style-context)
+  (if (stringp value)
+      (let ((box (%make-decoration-text-box metrics nil value :equation-number)))
+        (setf (box-x box) (max 0 (- width (box-width box))))
+        box)
+      (let ((boxes '())
+            (x 0.0)
+            (height 0.0)
+            (depth 0.0))
+        (dolist (piece (%equation-label-pieces value))
+          (let ((text (first piece))
+                (node (second piece)))
+            (when (and text (plusp (length text)))
+              (let* ((style (if node
+                                (%equation-label-piece-style
+                                 node text style-context)
+                                nil))
+                     (box (%make-decoration-text-box
+                           metrics style text :equation-number)))
+                (setf (box-x box) x)
+                (incf x (box-width box))
+                (setf height (max height (box-height box))
+                      depth (max depth (box-depth box)))
+                (push box boxes)))))
+        (let ((hbox (make-hbox
+                     :children (nreverse boxes)
+                     :width x :height height :depth depth
+                     :source :equation-number)))
+          (setf (box-x hbox) (max 0 (- width x)))
+          hbox))))
+
 (defun %paragraph-line-clones (paragraph-lines metrics style width indent
-                               justify number paragraph-key first-indent)
+                               justify number paragraph-key first-indent
+                               style-context)
   "把 PARAGRAPH-LINES（带盒）克隆成可按 Y 放置的行；缩进/两端对齐/公式编号都算好。
 
 INDENT 是整段缩进（每一行都让），FIRST-INDENT 只加在**第一行**（LaTeX 的
@@ -320,7 +372,8 @@ INITIAL 的逐行处理与惰性恢复共用这一处，保证恢复出来的盒
                                              width)
                                          indent
                                          (if (zerop line-number) first-indent 0)
-                                         +equation-number-gap+)))))))
+                                         +equation-number-gap+))
+                               style-context)))))
         (incf line-number)
         (push cloned clones)))
     (nreverse clones)))
@@ -386,8 +439,8 @@ HIDDEN-NODE-P 非空。"
              (funcall hidden-node-p (aref nodes index))))
       (funcall hidden-node-p (first paragraph))))
 
-(defun %make-equation-number-box (string metrics width)
-  "A tag box for STRING, set at the right edge of WIDTH.
+(defun %make-equation-number-box (value metrics width style-context)
+  "A tag box for VALUE, set at the right edge of WIDTH.
 
 The box belongs to no document node (node index -1, empty path) and its SOURCE is
 :equation-number, which keeps %SHIFT-LINE-X from moving it when the formula line
@@ -395,9 +448,7 @@ is centered or justified: the number sits in the margin, the formula keeps the
 text width.  When the formula is wide enough to reach the tag, the tag steps left
 instead of shrinking the formula.
 "
-  (let ((box (%make-decoration-text-box metrics nil string :equation-number)))
-    (setf (box-x box) (max 0 (- width (box-width box))))
-    box))
+  (%equation-label-boxes value metrics width style-context))
 
 (defparameter *lazy-boxes-threshold* (* 3 512 1024)
   "文档纯文本超过这么多字符时用惰性盒：行只留几何，盒按查询/视口重建。
@@ -589,7 +640,7 @@ typeset paragraphs -> assemble layout."
                         pending-after (or (getf style :after) 0)))
                 (let ((clones (%paragraph-line-clones
                                paragraph-lines metrics style wrap-width indent
-                               justify number key first-indent)))
+                               justify number key first-indent style-context)))
                   ;; 段内续行只吃 INTRA 那一档行距，段与段之间仍是整档 LEADING：
                   ;; 折行的长文才看得出「同一段」，换段才明显（见
                   ;; *INTRA-PARAGRAPH-LEADING-SCALE*）。
@@ -622,7 +673,7 @@ typeset paragraphs -> assemble layout."
                                                 (funcall #'build-paragraph-lines)
                                                 metrics style wrap-width indent
                                                 justify number key
-                                                first-indent)))))
+                                                first-indent style-context)))))
                       ;; 只留几何；盒等 ensure-line-boxes 再建。几何克隆同时进
                       ;; paragraph-cache：下一次 layout 直接克隆几何，不再排版整段。
                       (dolist (cloned clones)
