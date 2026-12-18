@@ -21,6 +21,17 @@
    #:display-helper #:display-helper-name
    #:register-display-helper #:find-display-helper
    #:unregister-display-helper
+   ;; Pure object constructor registry
+   #:display-object-constructor #:display-object-constructor-name
+   #:register-display-object-constructor
+   #:find-display-object-constructor
+   #:unregister-display-object-constructor
+   ;; Displayable block-kind registry
+   #:display-block-kind #:display-block-kind-name
+   #:register-display-block-kind #:find-display-block-kind
+   #:unregister-display-block-kind
+   ;; Generated document-value output validation
+   #:display-output-valid-p
    ;; Slots
    #:display-slot #:display-slot-field
    #:make-display-slot-field

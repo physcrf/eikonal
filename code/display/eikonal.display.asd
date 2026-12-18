@@ -7,6 +7,7 @@
   :version "1.0.0"
   :license "BSD"
   :description "Restricted pure-function runtime and display slot registry"
+  :depends-on ("eikonal.document")
   :serial t
   :components ((:file "packages")
                (:file "runtime")))

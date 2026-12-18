@@ -34,6 +34,8 @@
 (defun eval-value (form &key environment budget)
   (display-eval form :environment environment :budget budget))
 
+(defclass probe-display-object () ())
+
 ;;; ---------------------------------------------------------------------------
 ;;; Values, binding, special forms, lambdas
 ;;; ---------------------------------------------------------------------------
@@ -323,6 +325,129 @@
                             :output-type :string))))
        nil)
 
+(check "文档值构造器、seq 与输出类型"
+       (let* ((text (eval-value '(make-text-run "Hello")))
+              (bold (eval-value '(make-text-run "x" :attributes (list :bold t))))
+              (line (eval-value '(make-line-break)))
+              (para (eval-value '(make-block :paragraph (seq "Hello " (make-text-run "world")))))
+              (heading (eval-value '(make-block :heading (seq "H")
+                                                :attributes '(:heading-level 2))))
+              (table (eval-value '(make-block :table
+                                              (list (make-block :table-row
+                                                                (list (make-block :table-cell
+                                                                                  (seq "A"))))))))
+              (inline-values (eval-value '(seq "a" (make-text-run "b")
+                                               (list (make-line-break))))))
+         (and (typep text 'eikonal.document:text-run)
+              (string= "Hello" (eikonal.document:node-text text))
+              (eq t (getf (eikonal.document:node-attributes bold) :bold))
+              (typep line 'eikonal.document:line-break)
+              (typep para 'eikonal.document:block)
+              (eq :paragraph (eikonal.document:node-block-kind para))
+              (eq 2 (getf (eikonal.document:node-attributes heading)
+                          :heading-level))
+              (eq :table (eikonal.document:node-block-kind table))
+              (= 3 (length inline-values))
+              (display-output-valid-p "x" :string)
+              (display-output-valid-p text :inline)
+              (display-output-valid-p inline-values :inline)
+              (display-output-valid-p (list para heading table) :blocks)
+              (display-output-valid-p nil :inline)
+              (display-output-valid-p nil :blocks)
+              (not (display-output-valid-p para :string))
+              (not (display-output-valid-p para :inline))
+              (not (display-output-valid-p inline-values :blocks))
+              (display-output-valid-p t :boolean)
+              (not (display-output-valid-p 1 :boolean))
+              (display-output-valid-p 3 :number)))
+       nil)
+
+(check "非法形状、属性、kind 被拒绝"
+       (and (check-error "未登记的块 kind"
+                         'display-error
+                         (lambda ()
+                           (eval-value '(make-block :not-registered
+                                                    (list (make-text-run "x"))))))
+            (check-error "块孩子必须是节点"
+                         'display-error
+                         (lambda ()
+                           (eval-value '(make-block :paragraph '("x")))))
+            (check-error "表格单元格拒绝换行"
+                         'display-error
+                         (lambda ()
+                           (eval-value '(make-block :table-cell
+                                                    (list (make-line-break))))))
+            (check-error "块不允许 :label 身份属性"
+                         'display-error
+                         (lambda ()
+                           (eval-value '(make-block :heading (seq "H")
+                                                    :attributes '(:label "x")))))
+            (check-error "文字不允许 :link 属性"
+                         'display-error
+                         (lambda ()
+                           (eval-value '(make-text-run "x"
+                                                       :attributes '(:link "http://x")))))
+            (check-error "文字属性值必须是布尔"
+                         'display-error
+                         (lambda ()
+                           (eval-value '(make-text-run "x"
+                                                       :attributes '(:bold 1)))))
+            (check-error "make-text-run 需要字符串"
+                         'display-error
+                         (lambda () (eval-value '(make-text-run 1)))))
+       nil)
+
+(check "纯对象构造器与 make-inline-object"
+       (let ((name 'probe-make-display-object))
+         (unwind-protect
+              (progn
+                (register-display-object-constructor
+                 name
+                 (lambda () (make-instance 'probe-display-object))
+                 :test (lambda (object) (typep object 'probe-display-object)))
+                (let ((inline (eval-value '(make-inline-object
+                                            (probe-make-display-object)))))
+                  (and (typep inline 'eikonal.document:inline-object)
+                       (typep (eikonal.document:node-object inline)
+                              'probe-display-object)
+                       (display-output-valid-p inline :inline)
+                       (not (display-output-valid-p inline :blocks))
+                       (check-error "make-inline-object 拒绝非注册对象"
+                                    'display-error
+                                    (lambda () (eval-value '(make-inline-object 42))))
+                       (check-error "make-inline-object 拒绝 lambda"
+                                    'display-error
+                                    (lambda ()
+                                      (eval-value '(make-inline-object
+                                                    (lambda (x) x)))))))
+           (unregister-display-object-constructor name))))
+       nil)
+
+(check "块 kind 注册与注销"
+       (let ((kind :de2-test-display-block))
+         (unwind-protect
+              (progn
+                (register-display-block-kind kind :owner :test)
+                (check "自定义块 kind 可构造"
+                       (typep (eval-value `(make-block ,kind
+                                                       (list (make-text-run "x"))))
+                              'eikonal.document:block)
+                       nil))
+           (unregister-display-block-kind kind))
+         (check "未登记 kind 构造失败"
+                (handler-case
+                    (progn (eval-value `(make-block ,kind (list (make-text-run "x"))))
+                           nil)
+                  (display-error () t)))
+         t)
+       nil)
+
+(check "节点预算"
+       (check-error "seq 产生的节点超预算" 'display-budget-exceeded
+                    (lambda ()
+                      (eval-value '(seq "a" "b" "c")
+                                  :budget (make-display-budget :max-nodes 2)))))
+
 (check "display-call 与 case 列表键"
        (let ((function (eval-value '(lambda (x) (* x 3)))))
          (and (= 9 (display-call function '(3)))
@@ -330,5 +455,5 @@
                        (eval-value '(case 2 ((1 2) "yes") (otherwise "no"))))))
        nil)
 
-(format t "~&@@@ DE2.1 显示函数检查：~d 项，失败 ~d 项~%" *checks* *failures*)
+(format t "~&@@@ DE2.1/DE2.2 显示函数检查：~d 项，失败 ~d 项~%" *checks* *failures*)
 (uiop:quit (if (zerop *failures*) 0 1))

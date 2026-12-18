@@ -1203,3 +1203,399 @@ style/consumer integration will call it through the pure runtime."
              *display-slots*)
     (sort slots #'string<
           :key (lambda (slot) (%normalize-name (display-slot-name slot))))))
+
+;;; ---------------------------------------------------------------------------
+;;; DE2.2: document values, pure constructors and output validation
+;;; ---------------------------------------------------------------------------
+
+(defun %charge-nodes (count)
+  (let ((execution *display-execution*))
+    (when execution
+      (incf (display-budget-nodes execution) count)
+      (when (> (display-budget-nodes execution)
+               (display-budget-max-nodes execution))
+        (error 'display-budget-exceeded :limit "节点数")))))
+
+;;; Displayable block kinds and pure object constructors ----------------------
+
+(defstruct display-block-kind
+  name
+  owner
+  contract-version)
+
+(defvar *display-block-kinds* (make-hash-table :test #'equal))
+
+(defun register-display-block-kind (name
+                                    &key (owner :eikonal.display)
+                                      (contract-version 1))
+  "Register a block kind constructible by the pure display constructor API."
+  (unless (symbolp name)
+    (%error 'display-helper-error
+            (format nil "块 kind 必须是符号：~s" name)))
+  (let ((normalized (%normalize-name name)))
+    (when (gethash normalized *display-block-kinds*)
+      (%error 'display-helper-error
+              (format nil "块 kind 已经登记：~s" name)))
+    (unless (and (integerp contract-version) (plusp contract-version))
+      (%error 'display-helper-error
+              (format nil "块 kind 契约版本必须是正整数：~s" contract-version)))
+    (let ((descriptor (make-display-block-kind
+                       :name name
+                       :owner owner
+                       :contract-version contract-version)))
+      (setf (gethash normalized *display-block-kinds*) descriptor)
+      descriptor)))
+
+(defun find-display-block-kind (name)
+  (let ((normalized (%name-string name)))
+    (and normalized (gethash normalized *display-block-kinds*))))
+
+(defun unregister-display-block-kind (name)
+  (let ((normalized (%name-string name)))
+    (and normalized (remhash normalized *display-block-kinds*))))
+
+(defstruct display-object-constructor
+  name
+  owner
+  contract-version
+  function
+  test)
+
+(defvar *display-object-constructors* (make-hash-table :test #'equal))
+
+(defun register-display-object-constructor (name function
+                                            &key test
+                                              (owner :eikonal.display)
+                                              (contract-version 1))
+  "Register a pure object constructor and its object-type predicate.
+
+The constructor is also registered as a system pure helper under NAME so
+document functions can call it.  MAKE-INLINE-OBJECT accepts only objects that
+satisfy at least one registered constructor's TEST."
+  (let ((normalized (%normalize-helper-name name)))
+    (when (or (gethash normalized *display-object-constructors*)
+              (find-display-helper name))
+      (%error 'display-helper-error
+              (format nil "对象构造器名冲突：~s" name)))
+    (unless (or (functionp function)
+                (and (symbolp function) (fboundp function)))
+      (%error 'display-helper-error
+              (format nil "对象构造器必须是函数：~s" function)))
+    (unless (or (functionp test)
+                (and (symbolp test) (fboundp test)))
+      (%error 'display-helper-error
+              (format nil "对象构造器必须提供 test 谓词：~s" test)))
+    (unless (and (integerp contract-version) (plusp contract-version))
+      (%error 'display-helper-error
+              (format nil "对象构造器契约版本必须是正整数：~s" contract-version)))
+    (register-display-helper name function
+                             :owner owner :contract-version contract-version)
+    (let ((constructor
+            (make-display-object-constructor
+             :name name
+             :owner owner
+             :contract-version contract-version
+             :function (if (symbolp function)
+                           (symbol-function function)
+                           function)
+             :test (if (symbolp test) (symbol-function test) test))))
+      (setf (gethash normalized *display-object-constructors*) constructor)
+      constructor)))
+
+(defun find-display-object-constructor (name)
+  (let ((normalized (%name-string name)))
+    (and normalized (gethash normalized *display-object-constructors*))))
+
+(defun unregister-display-object-constructor (name)
+  (let ((normalized (%name-string name)))
+    (when normalized
+      (remhash normalized *display-object-constructors*)
+      (unregister-display-helper name))))
+
+(defun %pure-display-object-p (object)
+  (and (not (or (numberp object) (stringp object) (characterp object)
+                (symbolp object) (proper-list-p object)
+                (%callable-p object)
+                (typep object 'eikonal.document:node)
+                (typep object 'eikonal.document:document)))
+       (let ((found nil))
+         (maphash
+          (lambda (name constructor)
+            (declare (ignore name))
+            (unless found
+              (when (ignore-errors
+                      (funcall (display-object-constructor-test constructor)
+                               object))
+                (setf found t))))
+          *display-object-constructors*)
+         found)))
+
+;;; Attribute and node validation ---------------------------------------------
+
+(defun %extract-display-attributes (arguments)
+  (cond
+    ((null arguments) nil)
+    ((and (proper-list-p arguments)
+          (= (length arguments) 2)
+          (symbolp (first arguments))
+          (string= (%name-string (first arguments)) "attributes"))
+     (second arguments))
+    (t
+     (%error 'display-type-error
+             (format nil "构造器只接受 :attributes 选项：~s" arguments)))))
+
+(defun %canonical-text-attributes (attributes)
+  (unless (or (null attributes) (proper-list-p attributes))
+    (%error 'display-type-error
+            (format nil "文字属性必须是正规 plist：~s" attributes)))
+  (when (oddp (length attributes))
+    (%error 'display-type-error
+            (format nil "文字属性 plist 长度必须为偶数：~s" attributes)))
+  (let ((seen '())
+        (pairs '()))
+    (loop for rest on attributes by #'cddr
+          for key = (first rest)
+          for value = (second rest)
+          for name = (and (symbolp key) (%name-string key))
+          do (unless name
+               (%error 'display-type-error
+                       (format nil "文字属性键不合法：~s" key)))
+             (when (member name seen :test #'string=)
+               (%error 'display-type-error
+                       (format nil "文字属性键重复：~s" key)))
+             (push name seen)
+             (cond
+               ((member name '("bold" "italic" "code" "strikethrough")
+                        :test #'string=)
+                (unless (member value '(t nil) :test #'eq)
+                  (%error 'display-type-error
+                          (format nil "文字属性 ~a 需要布尔值：~s" name value)))
+                (push (list (intern (string-upcase name) :keyword) value)
+                      pairs))
+               ((string= name "script")
+                (unless (and (symbolp value)
+                             (member (%name-string value) '("super" "sub")
+                                     :test #'string=))
+                  (%error 'display-type-error
+                          (format nil "script 只支持 :super/:sub：~s" value)))
+                (push (list :script
+                            (if (string= (%name-string value) "super")
+                                :super :sub))
+                      pairs))
+               (t
+                (%error 'display-type-error
+                        (format nil "不支持的文字属性：~s" key)))))
+    (loop for pair in (nreverse pairs) append pair)))
+
+(defun %canonical-block-attributes (attributes)
+  (unless (or (null attributes) (proper-list-p attributes))
+    (%error 'display-type-error
+            (format nil "块属性必须是正规 plist：~s" attributes)))
+  (when (oddp (length attributes))
+    (%error 'display-type-error
+            (format nil "块属性 plist 长度必须为偶数：~s" attributes)))
+  (let ((seen '())
+        (pairs '()))
+    (loop for rest on attributes by #'cddr
+          for key = (first rest)
+          for value = (second rest)
+          for name = (and (symbolp key) (%name-string key))
+          do (unless name
+               (%error 'display-type-error
+                       (format nil "块属性键不合法：~s" key)))
+             (when (member name seen :test #'string=)
+               (%error 'display-type-error
+                       (format nil "块属性键重复：~s" key)))
+             (push name seen)
+             (unless (member name '("heading-level" "level") :test #'string=)
+               (%error 'display-type-error
+                       (format nil "不支持的块属性：~s（目标/结构身份属性不允许）"
+                               key)))
+             (unless (and (integerp value) (plusp value))
+               (%error 'display-type-error
+                       (format nil "块属性 ~a 需要正整数：~s" name value)))
+             (push (list (intern (string-upcase name) :keyword) value)
+                   pairs))
+    (loop for pair in (nreverse pairs) append pair)))
+
+(defun %text-attributes-valid-p (attributes)
+  (handler-case (progn (%canonical-text-attributes attributes) t)
+    (display-error () nil)))
+
+(defun %block-attributes-valid-p (attributes)
+  (handler-case (progn (%canonical-block-attributes attributes) t)
+    (display-error () nil)))
+
+(defun %display-inline-node-p (node)
+  (and (typep node 'eikonal.document:node)
+       (or (and (typep node 'eikonal.document:text-run)
+                (stringp (eikonal.document:node-text node))
+                (%text-attributes-valid-p
+                 (eikonal.document:node-attributes node)))
+           (and (typep node 'eikonal.document:line-break)
+                (%text-attributes-valid-p
+                 (eikonal.document:node-attributes node)))
+           (and (typep node 'eikonal.document:inline-object)
+                (%pure-display-object-p
+                 (eikonal.document:node-object node))
+                (%text-attributes-valid-p
+                 (eikonal.document:node-attributes node))))))
+
+(defun %display-block-shape-valid-p (kind children)
+  (case kind
+    ((:paragraph :caption)
+     (every #'%display-inline-node-p children))
+    (:heading
+     (every (lambda (child)
+              (or (typep child 'eikonal.document:text-run)
+                  (typep child 'eikonal.document:inline-object)))
+            children))
+    (:table-cell
+     (every (lambda (child)
+              (or (typep child 'eikonal.document:text-run)
+                  (typep child 'eikonal.document:inline-object)))
+            children))
+    (:table-row
+     (every (lambda (child)
+              (and (typep child 'eikonal.document:block)
+                   (eq (eikonal.document:node-block-kind child) :table-cell)))
+            children))
+    (:table
+     (every (lambda (child)
+              (and (typep child 'eikonal.document:block)
+                   (member (eikonal.document:node-block-kind child)
+                           '(:table-row :caption) :test #'eq)))
+            children))
+    (:list
+     (every (lambda (child)
+              (and (typep child 'eikonal.document:block)
+                   (eq (eikonal.document:node-block-kind child) :list-item)))
+            children))
+    ((:list-item :quote :code)
+     (every #'%display-node-p children))
+    (otherwise
+     (every #'%display-node-p children))))
+
+(defun %display-block-node-p (node)
+  (and (typep node 'eikonal.document:block)
+       (let ((kind (eikonal.document:node-block-kind node)))
+         (and (symbolp kind)
+              (find-display-block-kind kind)
+              (%block-attributes-valid-p
+               (eikonal.document:node-attributes node))
+              (let ((children (eikonal.document:node-children node)))
+                (and (proper-list-p children)
+                     (every #'%display-node-p children)
+                     (%display-block-shape-valid-p kind children)))))))
+
+(defun %display-node-p (node)
+  (or (%display-inline-node-p node)
+      (%display-block-node-p node)))
+
+(defun %display-inline-value-p (value)
+  (or (stringp value)
+      (%display-inline-node-p value)
+      (and (proper-list-p value)
+           (every (lambda (item)
+                    (or (stringp item)
+                        (%display-inline-node-p item)))
+                  value))))
+
+(defun %display-blocks-value-p (value)
+  (and (proper-list-p value)
+       (every #'%display-block-node-p value)))
+
+(defun display-output-valid-p (value output-type)
+  "Whether VALUE satisfies the declared display slot output type.
+
+:STRING accepts only strings.  :INLINE accepts a string, inline nodes, or a
+proper list of strings/inline nodes.  :BLOCKS accepts a proper list of display
+block nodes.  :BOOLEAN accepts T/NIL; :NUMBER accepts numbers.  Display nodes
+must use registered block kinds and safe display attributes, and inline objects
+must come from registered pure object constructors."
+  (case output-type
+    (:string (stringp value))
+    (:inline (%display-inline-value-p value))
+    (:blocks (%display-blocks-value-p value))
+    (:boolean (or (eq value t) (eq value nil)))
+    (:number (numberp value))
+    (otherwise
+     (%error 'display-slot-error
+             (format nil "不支持的输出类型：~s" output-type)))))
+
+;;; Pure node constructors -----------------------------------------------------
+
+(defun %builtin-make-text-run (text &rest arguments)
+  (%expect-string text "make-text-run")
+  (let ((attributes (%canonical-text-attributes
+                     (%extract-display-attributes arguments))))
+    (%charge-nodes 1)
+    (eikonal.document:make-text-run text :attributes attributes)))
+
+(defun %builtin-make-line-break (&rest arguments)
+  (let ((attributes (%canonical-text-attributes
+                     (%extract-display-attributes arguments))))
+    (%charge-nodes 1)
+    (eikonal.document:make-line-break :attributes attributes)))
+
+(defun %builtin-make-block (kind children &rest arguments)
+  (unless (and (symbolp kind) (find-display-block-kind kind))
+    (%error 'display-type-error
+            (format nil "make-block 的 kind 未登记：~s" kind)))
+  (%expect-proper-list children "make-block children")
+  (dolist (child children)
+    (unless (%display-node-p child)
+      (%error 'display-type-error
+              (format nil "make-block 收到非展示节点：~s" child))))
+  (let ((attributes (%canonical-block-attributes
+                     (%extract-display-attributes arguments))))
+    (let ((block (eikonal.document:make-block
+                  kind children :attributes attributes)))
+      (unless (%display-block-node-p block)
+        (%error 'display-type-error
+                (format nil "make-block 形状不合法：~s" block)))
+      (%charge-nodes 1)
+      block)))
+
+(defun %builtin-make-inline-object (object &rest arguments)
+  (let ((attributes (%canonical-text-attributes
+                     (%extract-display-attributes arguments))))
+    (unless (%pure-display-object-p object)
+      (%error 'display-type-error
+              (format nil "make-inline-object 只接受已登记纯对象构造器的结果：~s"
+                      object)))
+    (%charge-nodes 1)
+    (eikonal.document:make-inline-object object :attributes attributes)))
+
+(defun %builtin-seq (&rest values)
+  (let ((nodes '())
+        (created 0))
+    (labels ((emit (value)
+               (cond
+                 ((stringp value)
+                  (push (eikonal.document:make-text-run value) nodes)
+                  (incf created))
+                 ((typep value 'eikonal.document:node)
+                  (push value nodes))
+                 ((proper-list-p value)
+                  (dolist (item value) (emit item)))
+                 (t
+                  (%error 'display-type-error
+                          (format nil "seq 只接受字符串、节点或它们的列表：~s"
+                                  value))))))
+      (dolist (value values) (emit value)))
+    (%charge-nodes created)
+    (nreverse nodes)))
+
+;; Pre-register the core displayable block kinds.  Extension providers may
+;; register more through REGISTER-DISPLAY-BLOCK-KIND.
+(dolist (kind '(:paragraph :heading :caption :quote :code
+                :list :list-item :table :table-row :table-cell))
+  (unless (find-display-block-kind kind)
+    (register-display-block-kind kind :owner :eikonal.display)))
+
+(%defbuiltin "make-text-run" #'%builtin-make-text-run)
+(%defbuiltin "make-line-break" #'%builtin-make-line-break)
+(%defbuiltin "make-block" #'%builtin-make-block)
+(%defbuiltin "make-inline-object" #'%builtin-make-inline-object)
+(%defbuiltin "seq" #'%builtin-seq)

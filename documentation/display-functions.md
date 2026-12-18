@@ -1,6 +1,6 @@
 # 展示纯函数运行时（DE2.1）
 
-> 状态：current（DE2.1 运行时）；最后核对：2026-12-19。设计与后续切片见
+> 状态：current（DE2.1/DE2.2 运行时与构造器）；最后核对：2026-12-19。设计与后续切片见
 > [DE2 任务页](tasks/DE2-preamble-display-functions.md)。
 
 `eikonal.display` 提供一个封闭、确定性的解释器，用于将来的导言 `:functions` / 展示槽。
@@ -71,7 +71,43 @@
 destination/stream。宿主在通过白名单校验且所有参数为纯数据后，用受限指令输出字符串；
 非法指令或参数报告 `display-format-error`。
 
-## 5. 槽描述注册
+## 5. 文档值构造器与输出校验（DE2.2）
+
+纯函数可以构造派生的文档节点，但不能构造带目标/结构身份的内容：
+
+- `(make-text-run TEXT &key ATTRIBUTES)`：文字 run。允许的文字属性为
+  `:bold`、`:italic`、`:code`、`:strikethrough`（布尔）和 `:script`
+  (`:super`/`:sub`)；其它属性拒绝。
+- `(make-line-break &key ATTRIBUTES)`：换行节点，使用同一组文字属性。
+- `(make-block KIND CHILDREN &key ATTRIBUTES)`：`CHILDREN` 必须是展示节点（字符串
+  要用 `make-text-run` 或 `seq`）；`KIND` 必须已登记为可展示块 kind。核心登记：
+  `:paragraph`、`:heading`、`:caption`、`:quote`、`:code`、`:list`、`:list-item`、
+  `:table`、`:table-row`、`:table-cell`。块属性只允许 `:heading-level`/`:level`
+  （正整数）；`:label`、`:id`、`:appendix` 等目标/结构身份属性拒绝。表格单元格、
+  表格行和列表项按各自形状校验（例如表格单元格只接受文字或行内对象）。
+- `(make-inline-object OBJECT &key ATTRIBUTES)`：OBJECT 必须来自已登记的纯对象构造器；
+  原值、函数值和活文档/节点不能作为 OBJECT。文字属性同上。
+- `(seq VALUES...)`：把字符串转成文字 run，把节点保留，把正规列表递归拼接成一个
+  节点列表，便于组合片段。
+- `register-display-block-kind` / `find-display-block-kind` /
+  `unregister-display-block-kind` 管理可展示块 kind。
+- `register-display-object-constructor NAME FUNCTION &key TEST` 登记纯对象构造器；
+  构造器同时登记为同名系统 helper，`TEST` 判断哪些对象可被 `make-inline-object`
+  包装。`make-inline-object` 不接受节点、文档、纯数据原值、函数值或未通过任何已登记
+  `TEST` 的对象。
+
+`display-output-valid-p VALUE TYPE` 校验 `:string` / `:inline` / `:blocks` /
+`:boolean` / `:number`：
+
+- `:string` 只接受字符串；
+- `:inline` 接受字符串、文字 run/换行/允许的行内对象，或它们的正规列表；
+- `:blocks` 接受展示块节点的正规列表；
+- 输出中的节点还会递归校验块 kind、属性、形状和行内对象的纯构造器来源。
+
+生成节点不属于任何 document，没有标签/路径/正文身份，不进入撤销、编号或保存；它们
+只是派生展示值。节点预算由上列构造器和 `seq` 消费。
+
+## 6. 槽描述注册
 
 `register-display-slot` 的槽描述包含：
 
@@ -87,11 +123,11 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 与描述协议；style 默认槽、页面 `:functions`/`:helpers` 读取保存、上下文快照与缓存接入
 在 DE2.3/DE2.5 完成。
 
-## 6. 当前边界
+## 7. 当前边界
 
-- 尚未实现文档值构造器、`:string`/`:inline`/`:blocks` 输出校验（DE2.2）。
 - 尚未把 `:functions`/`:helpers` 作为页面导言字段读写，也尚未接入 style 默认槽、
   标题三槽或实际排版消费者（DE2.3 起）。
-- 节点数预算字段已保留，但在 DE2.2 构造器出现前不产生构造节点。
+- 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
+- 节点预算已由构造器/`seq` 消费，但尚未接入 doc 级派生内容总预算。
 - 检查见 `code/display/tests/check-display.lisp`；当前实现记录与验证数见
   [DE2 任务页](tasks/DE2-preamble-display-functions.md)。

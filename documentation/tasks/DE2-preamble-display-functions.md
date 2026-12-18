@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认），DE2.3 起未开工。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -435,7 +435,7 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 | 切片 | 优先级 | 状态 | 出口 | 依赖 |
 | :--- | :--- | :--- | :--- | :--- |
 | DE2.1 纯函数运行时与槽框架 | P0 | 已实现（待作者效果确认；页面 `:functions`/`:helpers` 读取与 style 接入归 DE2.3） | 值、基本操作、受限 `format`、预算；系统纯 helper 注册与文档局部 `:helpers`；可注册槽描述（上下文 schema、输出类型、输入修订、契约版本）；不执行任意 Lisp | — |
-| DE2.2 文档值、构造器与输出校验 | P0 | 未开工 | 文本/换行/块构造与注册的纯对象构造器；`:string`/`:inline`/`:blocks` 校验；生成值无正文身份 | DE2.1（共用解释器与值协议；合并做也按此边界） |
+| DE2.2 文档值、构造器与输出校验 | P0 | 已实现（待作者效果确认） | 文本/换行/块构造与注册的纯对象构造器；`:string`/`:inline`/`:blocks` 校验；生成值无正文身份 | DE2.1（共用解释器与值协议；合并做也按此边界） |
 | DE2.3 标题三槽与编号数据 | P0 | 未开工 | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
 | DE2.4 公式/图表/引用/列表槽 | P1 | 未开工 | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
 | DE2.5 目录条目与文前标签槽 | P1 | 未开工 | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
@@ -525,3 +525,45 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
   刷新；这些属于 DE2.3/DE2.5。
 - DE2.2 文档值、构造器、`:string`/`:inline`/`:blocks` 输出校验与节点预算消费。
 - 作者效果确认。
+
+## 11. 实施记录（2026-12-19）：DE2.2 文档值、构造器与输出校验
+
+> 在 DE2.1 运行时上增加 `eikonal.display` 对 `eikonal.document` 的纯展示构造器依赖；
+> 不接入 style/页面消费（DE2.3 起）。使用文档见
+> [display-functions.md](../../documentation/display-functions.md) §5。
+
+### 实现
+
+- 内建构造器：`make-text-run`、`make-line-break`、`make-block`、`make-inline-object`
+  和 `seq`。`seq` 把字符串转文字 run、保留节点并递归拼接正规列表。
+- 文字属性白名单：`:bold`/`:italic`/`:code`/`:strikethrough`（布尔）与
+  `:script`（`:super`/`:sub`）；块属性只允许 `:heading-level`/`:level`（正整数）。
+  `:label`、`:id`、`:appendix`、`:link` 等目标/结构身份或外部属性明确拒绝。
+- 可展示块 kind 注册表（`register/find/unregister-display-block-kind`），核心登记
+  `:paragraph`/`:heading`/`:caption`/`:quote`/`:code`/`:list`/`:list-item`/
+  `:table`/`:table-row`/`:table-cell`；构造时校验形状（表格单元格只接受文字或行内
+  对象；表格行只含 table-cell；表格只含 table-row/caption；列表只含 list-item）。
+- 纯对象构造器注册表（`register/find/unregister-display-object-constructor`）：登记
+  同时把构造器加入系统纯 helper；`TEST` 谓词决定对象是否可由 `make-inline-object`
+  包装。原值、函数值、节点和文档对象明确拒绝。
+- `display-output-valid-p` 校验 `:string`/`:inline`/`:blocks`/`:boolean`/`:number`；
+  行内列表允许字符串或行内节点，块槽要求展示块列表；节点递归校验属性、kind、形状
+  与行内对象来源。
+- 构造器和 `seq` 消费节点预算（`display-budget-max-nodes`），超限报
+  `display-budget-exceeded`；生成节点不进入任何 document、没有 label/路径/身份。
+
+### 验证
+
+- `code/display/tests/check-display.lisp` 扩展到 **64/0**：新增文档值构造、`seq`、
+  `:string`/`:inline`/`:blocks` 输出校验、非法形状/属性/未知 kind、表格单元格换行
+  拒绝、纯对象构造器注册/包装/拒绝原值与函数值、块 kind 注册/注销、节点预算。
+- `make test` 388/0、`make typesetting-test` 6424/0（现有系统未改）。
+- 既有系统/DE1 检查未受影响。
+
+### 仍待
+
+- 页面 `:functions`/`:helpers` 读取保存、requires 推导、槽函数配置版本和 style
+  默认槽接入（DE2.3）。
+- 标题三槽与原始计数器（DE2.3）、公式/图表/引用/列表槽（DE2.4）、目录/文前槽
+  （DE2.5）、脚注 marker（DE2.6）、生成块/标题页/文献显示（DE2.7）。
+- 真实内容子系统（公式/图等）的纯对象构造器、节点/文档总预算、作者效果确认。
