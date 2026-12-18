@@ -941,6 +941,21 @@ with the same text/attributes reuse a display-slot cache entry."
      :output-type :inline
      :input-revisions '(:metadata :style :function-config)
      :cache-dependencies '(:metadata :style :function-config)))
+  (unless (eikonal.display:find-display-slot :generated-block-content)
+    (eikonal.display:register-display-slot
+     :generated-block-content
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema
+     (list (eikonal.display:make-display-slot-field
+            :name :kind :type :keyword :revision :toc)
+           (eikonal.display:make-display-slot-field
+            :name :style :type :string :revision :style)
+           (eikonal.display:make-display-slot-field
+            :name :default-nodes :type :generated-inline :revision :toc))
+     :output-type :generated-inline
+     :input-revisions '(:toc :style :function-config)
+     :cache-dependencies '(:toc :style :function-config)))
   (dolist (spec '((:object-name :string)
                   (:object-number :string)
                   (:caption-prefix :inline)))

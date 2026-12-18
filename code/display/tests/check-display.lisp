@@ -362,6 +362,13 @@
               (display-output-valid-p 3 :number)))
        nil)
 
+(check "generated-inline 输出允许内部链接属性"
+       (let ((node (eikonal.document:make-text-run
+                    "x" :attributes (list :link "#a"))))
+         (and (display-output-valid-p (list node) :generated-inline)
+              (not (display-output-valid-p (list node) :inline))))
+       nil)
+
 (check "非法形状、属性、kind 被拒绝"
        (and (check-error "未登记的块 kind"
                          'display-error

@@ -1182,7 +1182,8 @@ style/consumer integration will call it through the pure runtime."
     (when (gethash normalized *display-slots*)
       (%error 'display-slot-error
               (format nil "槽已经登记（同名校不能覆盖）：~s" name)))
-    (unless (member output-type '(:string :inline :blocks :boolean :number))
+    (unless (member output-type
+                    '(:string :inline :generated-inline :blocks :boolean :number))
       (%error 'display-slot-error
               (format nil "槽输出类型不支持：~s" output-type)))
     (unless (and (integerp contract-version) (plusp contract-version))
@@ -1474,6 +1475,46 @@ satisfy at least one registered constructor's TEST."
                 (%text-attributes-valid-p
                  (eikonal.document:node-attributes node))))))
 
+(defun %text-attributes-valid-with-links-p (attributes)
+  "Like %TEXT-ATTRIBUTES-VALID-P, but permits one generated :link string."
+  (handler-case
+      (and (or (null attributes) (proper-list-p attributes))
+           (evenp (length attributes))
+           (let ((link (getf attributes :link :%%missing%%))
+                 (rest (loop for (key value) on attributes by #'cddr
+                             unless (eq key :link)
+                               append (list key value))))
+             (and (or (eq link :%%missing%%)
+                      (null link)
+                      (stringp link))
+                  (progn (%canonical-text-attributes rest) t))))
+    (display-error () nil)))
+
+(defun %display-generated-inline-node-p (node)
+  "Inline node allowed in :GENERATED-INLINE output (internal generated link)."
+  (and (typep node 'eikonal.document:node)
+       (or (and (typep node 'eikonal.document:text-run)
+                (stringp (eikonal.document:node-text node))
+                (%text-attributes-valid-with-links-p
+                 (eikonal.document:node-attributes node)))
+           (and (typep node 'eikonal.document:line-break)
+                (%text-attributes-valid-with-links-p
+                 (eikonal.document:node-attributes node)))
+           (and (typep node 'eikonal.document:inline-object)
+                (%pure-display-object-p
+                 (eikonal.document:node-object node))
+                (%text-attributes-valid-with-links-p
+                 (eikonal.document:node-attributes node))))))
+
+(defun %display-generated-inline-value-p (value)
+  (or (stringp value)
+      (%display-generated-inline-node-p value)
+      (and (proper-list-p value)
+           (every (lambda (item)
+                    (or (stringp item)
+                        (%display-generated-inline-node-p item)))
+                  value))))
+
 (defun %display-block-shape-valid-p (kind children)
   (case kind
     ((:paragraph :caption)
@@ -1549,6 +1590,7 @@ must come from registered pure object constructors."
   (case output-type
     (:string (stringp value))
     (:inline (%display-inline-value-p value))
+    (:generated-inline (%display-generated-inline-value-p value))
     (:blocks (%display-blocks-value-p value))
     (:boolean (or (eq value t) (eq value nil)))
     (:number (numberp value))

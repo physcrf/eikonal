@@ -382,20 +382,52 @@ title → subtitle → author → date → edition 顺序派生；每行返回 `
          (eikon-title-page-content-context document))
         (%generated-lines->children (eikon-title-page-lines document)))))
 
+(defun eikon-generated-block-default-nodes (document block)
+  (let* ((kind (and (typep block 'eikonal.document:block)
+                    (eikonal.document:node-block-kind block)))
+         (style (eikon-document-style document)))
+    (case kind
+      (:toc
+       (%generated-lines->children
+        (if style (eikon-toc-lines document style) '())))
+      ((:list-of-figures :list-of-tables :label-index)
+       (%generated-lines->children
+        (eikon-generated-list-lines document kind)))
+      (t nil))))
+
+(defun eikon-generated-block-content-context (document block)
+  (list :kind (eikonal.document:node-block-kind block)
+        :style (or (eikon-document-style-name document)
+                   (let ((style (eikon-document-style document)))
+                     (and style (eikon-style-name style)))
+                   "")
+        :default-nodes
+        (eikon-generated-block-default-nodes document block)))
+
+(defun eikon-generated-block-content-value (document block)
+  "Resolve :generated-block-content for BLOCK; fall back to generated lines."
+  (let* ((slot (or (eikonal.display:find-display-slot :generated-block-content)
+                   (error 'eikonal.display:display-slot-error
+                          :message "未知展示槽：:generated-block-content")))
+         (style (eikon-document-style document)))
+    (if (or (%eikon-display-function-source document :generated-block-content)
+            (%eikon-style-slot-source style :generated-block-content))
+        (%eikon-cached-slot-value
+         document slot block
+         (eikon-generated-block-content-context document block))
+        (eikon-generated-block-default-nodes document block))))
+
 (defun eikon-generated-block-children (document block)
   "按当前 style 算 BLOCK 的 children；不是生成块给 NIL。"
   (let ((style (eikon-document-style document)))
     (case (and (typep block 'eikonal.document:block)
                (eikonal.document:node-block-kind block))
       (:toc
-       (%generated-lines->children
-        (if style (eikon-toc-lines document style) '())))
+       (eikon-generated-block-content-value document block))
       (:title-page
        (eikon-title-page-content-value document block))
       ((:list-of-figures :list-of-tables :label-index)
-       (%generated-lines->children
-        (eikon-generated-list-lines document
-                                    (eikonal.document:node-block-kind block))))
+       (eikon-generated-block-content-value document block))
       (:bibliography
        (if (fboundp 'eikon-bibliography-entry-blocks)
            (eikon-bibliography-entry-blocks document)

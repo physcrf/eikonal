@@ -1211,6 +1211,24 @@
            (= before (hash-table-count cache))))
        nil)
 
+(check "generated-block-content 覆盖 TOC"
+       (let* ((path (write-file
+                     (merge-pathnames "display-generated-content.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              (heading "One" 1 :label "one")
+                              "(block :toc '() :attributes (list :depth 2))")
+                      :functions
+                      '((:generated-block-content
+                         (lambda (ctx)
+                           (list (make-text-run "CUSTOM TOC"))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (toc (block-of-kind document :toc)))
+         (and toc
+              (equal (eikonal.document:node-plain-text toc) "CUSTOM TOC")))
+       nil)
+
 (check "bibliography-entry 默认槽生成块内容"
        (let* ((document (bibliography-document))
               (bibliography (block-of-kind document :bibliography)))

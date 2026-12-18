@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 及交叉引用运行样式（含 script/strikethrough、stream 字体宽度）、函数/helper 编辑命令（含离屏 frame 验收）、展示 helper provider 的 `:requires` 推导、缺 provider 字段页面只读打开及页面/style 标题显示导出显式报错已实现（待作者效果确认；删除线/交叉引用视觉与 `:levels` 对齐待确认）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；front-matter/metadata label 的 inline 样式已进入版面/标题页；只读快照/显式 revision token 待做，节点上下文值已规范化进缓存键）；DE2.7 citation-label numeric、bibliography-entry、LaTeX 文献条目导出与 title-page-content 整体标题页生成已实现（author-year/provider 全量接入、其余生成块整体生成槽待做）。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 及交叉引用运行样式（含 script/strikethrough、stream 字体宽度）、函数/helper 编辑命令（含离屏 frame 验收）、展示 helper provider 的 `:requires` 推导、缺 provider 字段页面只读打开及页面/style 标题显示导出显式报错已实现（待作者效果确认；删除线/交叉引用视觉与 `:levels` 对齐待确认）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；front-matter/metadata label 的 inline 样式已进入版面/标题页；只读快照/显式 revision token 待做，节点上下文值已规范化进缓存键）；DE2.7 citation-label numeric、bibliography-entry、LaTeX 文献条目导出、title-page-content 整体标题页生成及 TOC/图表目录/索引的 generated-block-content 整体生成已实现（author-year/provider 全量接入、bibliography 整体生成槽待做）。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -440,7 +440,7 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 | DE2.4 公式/图表/引用/列表槽 | P1 | 已实现（待作者效果确认；带样式 inline 绘制、LOF/LOT 新槽与 LaTeX 自定义 marker 支持待做） | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
 | DE2.5 目录条目与文前标签槽 | P1 | 已实现（待作者效果确认；独立只读快照/revision token 细化、带样式 inline 标签绘制待做） | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
 | DE2.6 脚注 marker 槽 | P1 | 已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做，导出对自定义标记显式报错） | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
-| DE2.7 生成块、标题页、引用/文献显示 | P2 | 进行中（citation-label numeric、bibliography-entry、LaTeX 文献条目导出与 title-page-content 整体标题页生成已实现；author-year 接入、其余生成块整体生成槽待做） | 块级生成槽、标题页内容、`citation-label`/`bibliography-entry` 的只读快照上下文与输出；具体 schema 单独立项 | DE2.2、DE2.5；各自子系统 |
+| DE2.7 生成块、标题页、引用/文献显示 | P2 | 进行中（citation-label numeric、bibliography-entry、LaTeX 文献条目导出、title-page-content 与 TOC/图表目录/索引 generated-block-content 整体生成已实现；author-year 接入、bibliography 整体生成槽待做） | 块级生成槽、标题页内容、`citation-label`/`bibliography-entry` 的只读快照上下文与输出；具体 schema 单独立项 | DE2.2、DE2.5；各自子系统 |
 
 首批只做 DE2.1–DE2.3；它们完成后，标题的显示才从“固定字符串拼装”切到“原始计数 →
 展示槽 → 各展示面”。DE2.4 起按 §2.2 逐面增加。脚注 marker 追随 DE1.3；文献/标题页
@@ -1373,3 +1373,33 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 - 独立只读快照/显式 revision token；标题页/生成块整体生成中的具体 schema 作者
   确认；LaTeX metadata label 样式（仍展平）。
+
+## 39. 实施记录（2026-12-19）：DE2.7 第五片——generated-block-content 整体生成槽
+
+### 实现
+
+- display 运行时新增输出类型 `:generated-inline`：允许生成内容携带内部
+  `:link` 文本属性；普通 `:inline` 仍拒绝 `:link`，页面 `make-text-run` 仍不能
+  自行构造链接。
+- 新增展示槽 `:generated-block-content`（`:generated-inline`），上下文
+  `:kind`、`:style`、`:default-nodes`；generic 默认返回 `:default-nodes`。
+- `eikon-generated-block-content-value` 对 TOC、`list-of-figures`、
+  `list-of-tables`、`label-index` 使用该槽；没有来源时回退旧生成行。默认的
+  TOC/图表目录行连同 `:link` 属性通过新输出类型校验并保留。
+- title-page 仍走专用 `:title-page-content`；bibliography 仍按条目槽生成。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **66/0**：页面 `:generated-block-content`
+  覆盖 TOC 为自定义文本；既有 TOC/LOF/LOT 入口的默认生成仍通过。
+- `check-display.lisp` 增至 **65/0**：`display-output-valid-p` 对
+  `:generated-inline` 接受带 `:link` 的 text-run，对 `:inline` 仍拒绝。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0、`figure` 45/0、`bibliography` 4/0；脚注 GUI 8/8、正文编辑
+  10/10、展示命令 GUI 5/0；`check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.7）
+
+- author-year citation-label/provider 全量接入；bibliography 生成块的整体内容
+  槽；其余生成槽的具体 schema 作者确认。
