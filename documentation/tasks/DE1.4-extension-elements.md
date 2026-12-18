@@ -1,6 +1,6 @@
 # DE1.4 扩展元素：主题索引、术语表、定理环境
 
-> 状态：in-progress（设计草案 + EX1 前五片，2026-12-19；其余协议与具体 provider 待作者确认）。
+> 状态：in-progress（设计草案 + EX1 前五片 + EX2 定理 provider 样例，2026-12-19；其余协议与具体 provider 待作者确认）。
 > 相关：[DE1 generic 文档元素集](DE1-document-elements.md) §3.6、
 > [扩展协议](../extension-protocol.md)、[DE2 展示槽](DE2-preamble-display-functions.md)。
 
@@ -202,3 +202,29 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
   make test 388/0、typesetting 6424/0、eikon 各检查、export/latex tests 15/0、
   GUI 探针通过（既有 `check-eikon-mode` 96/1）。
 - 尚待：具体定理/索引/术语表 provider、作者对页面语法、计数器与导出形态的确认。
+
+## 14. 实施记录（2026-12-19）：EX2 第一个 provider——定理环境样例
+
+- 新增独立系统 `eikonal.theorem`（`code/eikon/eikonal.theorem.asd`，源码
+  `code/eikon/theorem/`），作为 provider 样例，不并入 generic；页面需要
+  `:requires ("eikonal.theorem")` 且系统需由用户/包加载（不自动进默认启动）。
+- 页面操作符：`theorem`、`lemma`、`definition-block`、`proof`。core 已占用
+  `definition`（definitions 段），所以定义 block 的页面操作符用
+  `definition-block`，避免页面命名空间冲突。四个 block kind 为
+  `:theorem`、`:lemma`、`:definition`、`:proof`；属性支持 `:title` 与 `:label`。
+- 默认编号（provider 登记）：定理/引理/定义各自独立计数器
+  （`Theorem ~d`/`Lemma ~d`/`Definition ~d`），`:proof` 无编号；前缀由
+  provider 的 `typeset-block-prefix :around` 生成（`Theorem 1.`，可附标题），
+  正文仍走 generic block 排版。编号/交叉引用/题注统一走 EX1 注册表。
+- 页面形式 writer 与 LaTeX 导出器都由 provider 注册：保存写出
+  `(theorem ...)`/`(lemma ...)`/`(definition-block ...)`/`(proof ...)` 并让
+  requires 含 `eikonal.theorem`；LaTeX 暂以粗体标签 + 子块正文输出（不假装
+  已支持 `\newtheorem` 环境，作者可后续决定）。
+- 验证：新增 `code/eikon/tests/check-eikon-theorem.lisp` **7/0**：页面操作符
+  构造 5 个 block、独立计数、布局前缀/标题、无编号 proof 的 `Proof.`、页面
+  形式保存与 requires、重新载入保留属性、LaTeX 导出标签与正文。
+  其余既有 `make test` 388/0、typesetting 6424/0、各 eikon 检查、export/latex
+  tests 15/0 和 GUI 探针保持不变（既有 `check-eikon-mode` 96/1）。
+- 仍待作者确认：定理/引理/定义计数是否共享、proof/QED 形态、页面语法与
+  `definition-block` 命名、LaTeX 是否改用 theorem 环境、索引/术语表 provider
+  的模型。

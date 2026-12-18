@@ -1,7 +1,7 @@
 # DE1 generic 文档元素集
 
 > 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。
-> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现；DE1.3 核心（脚注对象/页面/编号/标记/LaTeX 导出、文末只读注文区、正文 object-edit、注文内引用源与带 label 的行内/块级目标索引）已实现（待作者效果确认；DE2.6 已提供 `:footnote-marker` 槽，reference/text 两面默认与页面覆盖可生效，两面 inline 样式已进入绘制/注文区，LaTeX 自定义标记使用局部 thefootnote；未带 label 的正文块目标与块 label 改名/物化暂不开放），DE1.4 EX1 前五片已实现（自定义 block kind 的 style crossref 编号/显示、LaTeX 导出器登记、生成块 provider 入口、provider 默认 crossref 规格与自定义 block 页面形式 writer；2026-12-19，待作者确认其余协议与 provider 实现）。
+> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现；DE1.3 核心（脚注对象/页面/编号/标记/LaTeX 导出、文末只读注文区、正文 object-edit、注文内引用源与带 label 的行内/块级目标索引）已实现（待作者效果确认；DE2.6 已提供 `:footnote-marker` 槽，reference/text 两面默认与页面覆盖可生效，两面 inline 样式已进入绘制/注文区，LaTeX 自定义标记使用局部 thefootnote；未带 label 的正文块目标与块 label 改名/物化暂不开放），DE1.4 EX1 前五片与 EX2 定理 provider 样例已实现（引用/编号、LaTeX 导出器、生成块、默认 crossref 规格、自定义 block 页面形式 writer；定理/引理/定义/证明样例 7/0；2026-12-19，待作者确认其余协议与 provider 实现）。
 > 范围：只考虑 `generic` style。`book` / `thesis` / `numeric` 以后从这份元素集
 > 继承，不在这里定义章、节称呼或学术专属编号。
 > 本文是要素设计，不是当前能力清单；已有行为以源码与
@@ -194,7 +194,7 @@ LaTeX 导出都使用该语义，详见 §7。
 | DE1.1 题注统一与表头语义 | P0 | 已实现（待作者效果确认） | 图/表/代码共用可编辑 `:caption` 块；表有 `:header-rows`；旧属性/`figure-caption` 读出迁移；视图、TOC、引用、导出同源 | — |
 | DE1.2 文前补齐 | P0 | 已实现（待作者效果确认） | `:subtitle` 字段、`:keywords` 内容块、标题页与标题带显示；不把词写成导言字符串 | — |
 | DE1.3 脚注 | P1 | 已实现（待作者效果确认；`:footnote-marker` 槽已由 DE2.6 提供，reference/text 两面样式已进入绘制/注文区，LaTeX 自定义标记使用局部 thefootnote；未带 label 正文块目标与块 label 改名/物化暂不开放） | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
-| DE1.4 扩展元素 | P2 | in-progress（EX1 前五片：自定义 block kind 的 style crossref 编号/显示、LaTeX 导出器登记、生成块 provider 入口、默认 crossref 规格与 block page-form writer 已实现；其余协议与具体 provider 待作者确认） | 主题索引 / 术语表 / 定理环境按扩展 provider 单独立项，不并入 generic | DE1.1–DE1.3；DE2.1 的槽与构造器基础 |
+| DE1.4 扩展元素 | P2 | in-progress（EX1 前五片 + EX2 定理 provider 样例：自定义 block kind 的 style crossref 编号/显示、LaTeX 导出器、生成块、默认 crossref 规格、block page-form writer 与 theorem/lemma/definition-block/proof 样例已实现；其余 provider 与作者确认待做） | 主题索引 / 术语表 / 定理环境按扩展 provider 单独立项，不并入 generic | DE1.1–DE1.3；DE2.1 的槽与构造器基础 |
 
 接缝：
 
