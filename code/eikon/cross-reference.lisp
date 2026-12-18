@@ -593,14 +593,18 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
              (index (and document (eikon-cross-reference-index document)))
              (entry (and index (cross-reference-entry-by-node index node)))
              (label (or (and entry document
-                             (fboundp 'eikon-caption-prefix-for-entry)
-                             (eikon-caption-prefix-for-entry document entry))
+                             (eikon-object-slot-value
+                              document entry :caption-prefix))
                         (and entry
                              (cross-reference-caption-label
                               entry
                               (ignore-errors (eikon-document-style document))))
                         (if (eq kind :table) "表" "代码"))))
-        (format nil "~a  ~a" label caption)))))
+        (if (stringp label)
+            (format nil "~a  ~a" label caption)
+            (append (if (listp label) label (list label))
+                    (list "  "
+                          (eikonal.document:make-text-run caption))))))))
 
 (defmethod eikonal.typesetting:typeset-block-prefix
     ((node eikonal.document:block) context)

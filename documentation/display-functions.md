@@ -220,9 +220,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - 默认 name/number 从 style `:cross-references` 的 `:format`/`:caption-format`
   推导；`:caption-prefix` 先解析 object-name/number，再按 caption-format 或
   `name number` 组合。页面可覆盖三个槽，输出校验与缓存沿用现有基础。
-- 新版 caption 子块的版面前缀直接取原始 inline caption-prefix 并保留样式；
-  table/code 旧 `:caption` 属性、旧 figure 题注、图片题注与 LaTeX caption
-  文本/题注块仍用展平字符串。
+- 新版 caption 子块与旧 `:caption` 属性兼容路径的版面前缀都取原始 inline
+  caption-prefix 并保留样式；旧 figure 题注、图片题注与 LaTeX caption 文本/
+  题注块仍用展平字符串。
 - LOF/LOT 条目仍用 reference label，新条目槽留待 DE2.5。
 
 ## 7.6 DE2.5 front-matter 与 metadata label 槽
@@ -319,14 +319,14 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   命令的离屏 editor frame 验收已做，真实键位/体验待作者确认。
 - 页面与 style 的标题显示覆盖、style `:levels` 覆盖的 LaTeX 导出均已显式报错；
   交叉引用 inline 样式已进入版面，仅余删除线/交叉引用视觉的作者确认。
-- 脚注 reference/text 两面 marker（含注文区）、列表 marker、caption-prefix 与
-  公式 label 的 inline 样式已进入版面；LaTeX 自定义列表（description）、脚注
-  （局部 thefootnote）与公式（`\tag*`）标记已支持；旧 `:caption` 字符串兼容路径
-  仍用展平前缀，LOF/LOT 条目暂不生成链接。
+- 脚注 reference/text 两面 marker（含注文区）、列表 marker、caption-prefix（含
+  旧 `:caption` 兼容路径）与公式 label 的 inline 样式已进入版面；LaTeX 自定义
+  列表（description）、脚注（局部 thefootnote）与公式（`\tag*`）标记已支持；
+  LOF/LOT 条目暂不生成链接。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
-  object-name/number/caption-prefix；列表 marker、caption-prefix 与公式 label 的
-  inline 样式已进入版面，LaTeX 自定义列表/公式标记已支持；旧 `:caption` 字符串
-  兼容路径仍展平，LOF/LOT 条目暂不生成链接。
+  object-name/number/caption-prefix；列表 marker、caption-prefix（含旧 `:caption`
+  兼容路径）与公式 label 的 inline 样式已进入版面，LaTeX 自定义列表/公式标记已
+  支持；LOF/LOT 条目暂不生成链接。
 - DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`，
   front-matter/metadata label 的 inline 样式已进入版面/标题页；独立只读快照/
   revision token 仍待做。

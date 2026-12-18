@@ -357,6 +357,31 @@ ROW-CHILD-INDICES 是每行在表块孩子里的真实下标；不给时按行�
                       scaled slack)))
              nil))))))
 
+(defun %inline-caption-text-boxes (value metrics context)
+  (labels ((boxes-for-string (text)
+             (let* ((node (doc:make-text-run text))
+                    (plist (%context-for context node -1 0 (length text))))
+               (%text-boxes-range node metrics (getf plist :text-style)
+                                  -1 0 (length text) plist)))
+           (boxes-for-node (node)
+             (case (doc:node-kind node)
+               (:text
+                (let* ((text (doc:node-text node))
+                       (plist (%context-for context node -1 0 (length text))))
+                  (%text-boxes-range node metrics (getf plist :text-style)
+                                     -1 0 (length text) plist)))
+               (:line-break nil)
+               (t (let ((text (doc:node-plain-text node)))
+                    (when (plusp (length text))
+                      (boxes-for-string text))))))
+           (walk (item)
+             (cond
+               ((stringp item) (boxes-for-string item))
+               ((typep item 'doc:node) (boxes-for-node item))
+               ((listp item) (loop for sub in item append (walk sub)))
+               (t nil))))
+    (walk value)))
+
 (defun %block-caption-lines (node context)
   "The legacy string-caption lines for NODE, or NIL.  Shared by normal blocks and tables.
 
@@ -369,9 +394,12 @@ ROW-CHILD-INDICES 是每行在表块孩子里的真实下标；不给时按行�
                       (typeset-block-caption node context))))
     (when caption
       (let* ((metrics (typeset-context-metrics context))
-             (text (doc:make-text-run caption))
-             (boxes (%text-boxes-range text metrics nil -1 0
-                                       (length caption) nil))
+             (boxes
+               (if (stringp caption)
+                   (let ((text (doc:make-text-run caption)))
+                     (%text-boxes-range text metrics nil -1 0
+                                        (length caption) nil))
+                   (%inline-caption-text-boxes caption metrics context)))
              (lines (%wrap-boxes boxes
                                  (max 1.0 (typeset-context-width context))
                                  metrics))

@@ -843,6 +843,43 @@
               (search "P<N7/表>" latex)))
        nil)
 
+(check "旧 caption 字符串属性前缀 inline 样式进入版面"
+       (let* ((block (eikonal.document:make-block
+                      :code
+                      (list (eikonal.document:make-text-run "line"))
+                      :attributes (list :caption "Cap"
+                                        :label "code/legacy")))
+              (document
+                (eikonal.eikon:make-eikon-document
+                 :nodes (list block)
+                 :fields (list (cons "functions"
+                                     '((:caption-prefix
+                                        (lambda (ctx)
+                                          (list (make-text-run
+                                                 "P" :attributes '(:bold t))))))))
+                 :style (eikonal.eikon:find-eikon-style "generic")
+                 :style-name "generic"))
+              (layout
+                (eikonal.typesetting:typeset-document
+                 document (eikonal.typesetting:make-fixed-metrics)
+                 :width 400
+                 :style-context
+                 (lambda (node start end attributes)
+                   (declare (ignore node start end))
+                   (list* :text-style
+                          (if (getf attributes :bold)
+                              :bold-sentinel
+                              :regular-sentinel)
+                          attributes))))
+              (boxes (layout-text-boxes layout))
+              (bold (find "P" boxes
+                          :key #'eikonal.typesetting:text-box-string
+                          :test #'string=)))
+         (and bold
+              (eq (eikonal.typesetting:text-box-style bold) :bold-sentinel)
+              (search "P  Cap" (layout-text layout))))
+       nil)
+
 (check "对象 caption-prefix inline 样式进入版面"
        (let* ((path (write-file
                      (merge-pathnames "display-object-prefix-style.eikon" *dir*)
