@@ -40,7 +40,8 @@
 (defun read-file (path)
   (uiop:read-file-string path :external-format :utf-8))
 
-(defun page-source (style &key helpers functions forms (requires '("eikonal.eikon")))
+(defun page-source (style &key helpers functions forms fields
+                                  (requires '("eikonal.eikon")))
   (with-output-to-string (out)
     (format out "(preamble :version 1 :requires (")
     (loop for provider in requires
@@ -50,6 +51,8 @@
     (format out ") :style ~s" style)
     (when helpers (format out " :helpers ~s" helpers))
     (when functions (format out " :functions ~s" functions))
+    (loop for (key value) on fields by #'cddr
+          do (format out " ~s ~s" key value))
     (format out ")~%")
     (format out "(document~%")
     (dolist (form forms) (format out "  ~a~%" form))
@@ -826,6 +829,60 @@
                nil)
            (error (condition)
              (search "自定义公式标号" (princ-to-string condition)))))
+       nil)
+
+(check "front-matter label 槽页面覆盖进入版面"
+       (let* ((path (write-file
+                     (merge-pathnames "display-front-matter-label.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :keywords (list \"alpha\"))"
+                              "(block :abstract (list \"Summary\"))")
+                      :functions
+                      '((:front-matter-label
+                         (lambda (ctx)
+                           (if (eql (getf ctx :kind) :keywords)
+                               "KW"
+                               "ABS")))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (layout (eikonal.typesetting:typeset-document
+                       document (eikonal.typesetting:make-fixed-metrics)
+                       :width 400)))
+         (and (equal (eikonal.eikon:eikon-front-matter-label-value
+                      document :keywords)
+                     "KW")
+              (equal (eikonal.eikon:eikon-front-matter-label-value
+                      document :abstract)
+                     "ABS")
+              (search "KW  alpha" (layout-text layout))
+              (search "ABS  Summary" (layout-text layout))))
+       nil)
+
+(check "metadata label 进入标题页"
+       (let* ((path (write-file
+                     (merge-pathnames "display-metadata-label.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :fields '(:title "Book Title" :author "Ada" :date "2026")
+                      :forms (list "(block :title-page '() :attributes '())")
+                      :functions
+                      '((:metadata-label
+                         (lambda (ctx)
+                           (if (eql (getf ctx :field) :author)
+                               "A: "
+                               (if (eql (getf ctx :field) :title)
+                                   "T: "
+                                   ""))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (title-page (block-of-kind document :title-page))
+              (text (and title-page
+                         (eikonal.document:node-plain-text title-page))))
+         (and title-page
+              (search "T: Book Title" text)
+              (search "A: Ada" text)
+              (search "2026" text)
+              (not (search "A: 2026" text))))
        nil)
 
 (check "脚注 marker 默认槽（reference/text 两面）"

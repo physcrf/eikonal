@@ -569,7 +569,15 @@ level-1 heading and may return true to suppress it (external chapter title)."
                          (eikon-latex-escape (eikonal.document:node-rendered-text node))
                          label))))))
       (:keywords
-       (let ((label (eikonal.eikon::eikon-front-matter-label :keywords)))
+       (let* ((label-value
+                (if (and *eikon-export-document*
+                         (fboundp 'eikon-front-matter-label-value))
+                    (eikon-front-matter-label-value
+                     *eikon-export-document* :keywords)
+                    (eikonal.eikon::eikon-front-matter-label :keywords)))
+              (label (and label-value
+                          (eikon-heading-label-string label-value)))
+              (label (and label (plusp (length label)) label)))
          (format out "\\noindent~@[\\textbf{~a}~]~a~%~%"
                  label
                  (eikon-latex-inline-nodes

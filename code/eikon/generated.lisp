@@ -213,6 +213,12 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
                             (cross-reference-entry-caption entry)
                             (cross-reference-entry-label entry)))))
 
+(defun %eikon-metadata-label-string (document field)
+  (when (and (fboundp 'eikon-metadata-label-value)
+             (fboundp 'eikon-heading-label-string))
+    (let ((value (eikon-metadata-label-value document field)))
+      (if value (eikon-heading-label-string value) ""))))
+
 (defun eikon-title-page-lines (document)
   "标题页：只读页头字段；缺的字段不编造。
 
@@ -223,15 +229,40 @@ title → subtitle → author → date → edition 顺序派生；标题/副标�
           (list (let ((title (eikon-document-field document "eikonal-title")))
                   (and (stringp title)
                        (plusp (length title))
-                       (format nil "title:~a" title)))
+                       (format nil "title:~a~a"
+                               (or (%eikon-metadata-label-string document :title)
+                                   "")
+                               title)))
                 (let ((subtitle (eikon-document-field document
                                                        "eikonal-subtitle")))
                   (and (stringp subtitle)
                        (plusp (length subtitle))
-                       (format nil "subtitle:~a" subtitle)))
-                (eikon-document-field document "eikonal-author")
-                (eikon-document-field document "eikonal-date")
-                (eikon-document-field document "eikonal-edition"))))
+                       (format nil "subtitle:~a~a"
+                               (or (%eikon-metadata-label-string
+                                    document :subtitle)
+                                   "")
+                               subtitle)))
+                (let ((author (eikon-document-field document "eikonal-author")))
+                  (and author
+                       (format nil "~a~a"
+                               (or (%eikon-metadata-label-string
+                                    document :author)
+                                   "")
+                               author)))
+                (let ((date (eikon-document-field document "eikonal-date")))
+                  (and date
+                       (format nil "~a~a"
+                               (or (%eikon-metadata-label-string
+                                    document :date)
+                                   "")
+                               date)))
+                (let ((edition (eikon-document-field document "eikonal-edition")))
+                  (and edition
+                       (format nil "~a~a"
+                               (or (%eikon-metadata-label-string
+                                    document :edition)
+                                   "")
+                               edition))))))
 
 (defun %eikon-title-band-suppressed-p (document title)
   "True when the first top-level node already owns the document title.

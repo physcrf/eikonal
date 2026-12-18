@@ -508,9 +508,20 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
            (if (plusp (length (eikonal.document:node-rendered-text node)))
                (concatenate 'string label "  ")
                label))))
-      ((eq (eikonal.document:node-block-kind node) :keywords)
-       (let ((label (eikon-front-matter-label :keywords)))
+      ((member (eikonal.document:node-block-kind node) '(:keywords :abstract)
+               :test #'eq)
+       (let* ((kind (eikonal.document:node-block-kind node))
+              (document (eikonal.typesetting:typeset-context-document context))
+              (label (or (and document
+                              (fboundp 'eikon-front-matter-label-value)
+                              (let ((value (eikon-front-matter-label-value
+                                            document kind)))
+                                (if (fboundp 'eikon-heading-label-string)
+                                    (eikon-heading-label-string value)
+                                    value)))
+                         (eikon-front-matter-label kind))))
          (when (and label
+                    (plusp (length label))
                     (plusp (length (eikonal.document:node-rendered-text node))))
            (concatenate 'string label "  ")))))))
 

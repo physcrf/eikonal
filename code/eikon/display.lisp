@@ -355,6 +355,38 @@
        (eikon-reference-label-context
         document entry (ignore-errors (eikon-document-style document)))))))
 
+(defun eikon-front-matter-label-context (document kind)
+  (let ((style (ignore-errors (eikon-document-style document))))
+    (list :kind kind
+          :style (or (eikon-document-style-name document)
+                     (and style (eikon-style-name style))
+                     "")
+          :default-label (or (eikon-front-matter-label kind) ""))))
+
+(defun eikon-front-matter-label-value (document kind)
+  (let ((slot (or (eikonal.display:find-display-slot :front-matter-label)
+                  (error 'eikonal.display:display-slot-error
+                         :message "未知展示槽：:front-matter-label"))))
+    (%eikon-cached-slot-value
+     document slot kind
+     (eikon-front-matter-label-context document kind))))
+
+(defun eikon-metadata-label-context (document field)
+  (let ((style (ignore-errors (eikon-document-style document))))
+    (list :field field
+          :style (or (eikon-document-style-name document)
+                     (and style (eikon-style-name style))
+                     "")
+          :default-label "")))
+
+(defun eikon-metadata-label-value (document field)
+  (let ((slot (or (eikonal.display:find-display-slot :metadata-label)
+                  (error 'eikonal.display:display-slot-error
+                         :message "未知展示槽：:metadata-label"))))
+    (%eikon-cached-slot-value
+     document slot field
+     (eikon-metadata-label-context document field))))
+
 (defun eikon-heading-number-for-node (document node)
   (eikon-heading-slot-value document node :heading-number))
 
@@ -606,6 +638,36 @@
      :output-type :inline
      :input-revisions '(:list-item :style :function-config)
      :cache-dependencies '(:list-item :style :function-config)))
+  (unless (eikonal.display:find-display-slot :front-matter-label)
+    (eikonal.display:register-display-slot
+     :front-matter-label
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema
+     (list (eikonal.display:make-display-slot-field
+            :name :kind :type :keyword :revision :front-matter)
+           (eikonal.display:make-display-slot-field
+            :name :style :type :string :revision :style)
+           (eikonal.display:make-display-slot-field
+            :name :default-label :type :string :revision :front-matter))
+     :output-type :inline
+     :input-revisions '(:front-matter :style :function-config)
+     :cache-dependencies '(:front-matter :style :function-config)))
+  (unless (eikonal.display:find-display-slot :metadata-label)
+    (eikonal.display:register-display-slot
+     :metadata-label
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema
+     (list (eikonal.display:make-display-slot-field
+            :name :field :type :keyword :revision :metadata)
+           (eikonal.display:make-display-slot-field
+            :name :style :type :string :revision :style)
+           (eikonal.display:make-display-slot-field
+            :name :default-label :type :string :revision :metadata))
+     :output-type :inline
+     :input-revisions '(:metadata :style :function-config)
+     :cache-dependencies '(:metadata :style :function-config)))
   (dolist (spec '((:object-name :string)
                   (:object-number :string)
                   (:caption-prefix :inline)))

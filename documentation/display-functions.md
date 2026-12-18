@@ -202,6 +202,16 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   caption 文本/题注块都走有效 caption-prefix；inline 结果目前展平。
 - LOF/LOT 条目仍用 reference label，新条目槽留待 DE2.5。
 
+## 7.6 DE2.5 front-matter 与 metadata label 槽
+
+- `:front-matter-label`（inline）上下文 `:kind`、`:style`、`:default-label`；
+  默认沿用 keywords 的“关键词”等既有标签，页面可覆盖；keywords/abstract 的块
+  前缀与 LaTeX keywords 标签读该槽。
+- `:metadata-label`（inline）上下文 `:field`（title/subtitle/author/date/
+  edition）、`:style`、`:default-label`（默认空）；标题页生成行在对应字段前插入
+  有效标签，默认不改显示。
+- 两个槽都做输出校验并进入 display slot 缓存；inline label 目前展平。
+
 ## 8. 当前边界
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
@@ -214,6 +224,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   自定义 marker 导出显式报错）。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
   object-name/number/caption-prefix；带样式 inline 绘制与 LOF/LOT 新槽仍待做。
+- DE2.5 已落地 front-matter/metadata label；`toc-entry`/`list-of-entry`、标题/
+  目录只读快照与标准缓存键仍待做。
 - 公式 label 与 marker 的带样式 inline 绘制、LaTeX 自定义公式/列表/脚注标记支持
   仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。

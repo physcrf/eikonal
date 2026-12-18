@@ -119,6 +119,7 @@
    #:eikon-equation-slot-value
    #:eikon-reference-label-value
    #:eikon-object-slot-value #:eikon-caption-prefix-for-entry
+   #:eikon-front-matter-label-value #:eikon-metadata-label-value
    #:eikon-validate-display-configuration
    #:eikon-document-set-display-functions
    #:eikon-document-set-display-helpers
