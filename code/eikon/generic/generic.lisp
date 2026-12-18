@@ -44,7 +44,12 @@
     (:metadata-label . (lambda (ctx) (getf ctx :default-label)))
     (:toc-entry . (lambda (ctx) (getf ctx :default-entry)))
     (:list-of-entry . (lambda (ctx) (getf ctx :default-entry)))
-    (:citation-label . (lambda (ctx) (getf ctx :default-label))))
+    (:citation-label . (lambda (ctx) (getf ctx :default-label)))
+    (:bibliography-entry . (lambda (ctx)
+                             (list (make-block
+                                    :paragraph
+                                    (list (make-text-run
+                                           (getf ctx :default-entry))))))))
   :cross-references '((:figure :format "图 ~d" :scope :document)
                  (:table :format "表 ~d" :scope :document)
                  (:code :format "代码 ~d" :scope :document)

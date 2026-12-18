@@ -113,8 +113,8 @@ bibliography block and cross-references.  Missing keys keep \`[key?]\`."
                       nil)
                      (t (write-char character out))))))))
 
-(defun eikon-bibliography-lines (document)
-  "Bibliography block lines from the same citation index (numeric/author-year)."
+(defun eikon-bibliography-records (document)
+  "Ordered bibliography records; returns (values records numeric database)."
   (let* ((index (eikon-cross-reference-index document))
          (database (and (typep document 'eikon-document)
                         (eikon-document-bibliography-database document)))
@@ -124,25 +124,49 @@ bibliography block and cross-references.  Missing keys keep \`[key?]\`."
          (records
            (loop for key in keys
                  for record = (document-citation-record index key)
-                 collect (cons key record)))
-         (records
-           (if (and (eq sort :alphabetical) (not numeric))
-               (sort (copy-list records)
-                     #'string<
-                     :key (lambda (record)
-                            (or (getf (cdr record) :label)
-                                (car record))))
-               records)))
+                 collect (cons key record))))
+    (values
+     (if (and (eq sort :alphabetical) (not numeric))
+         (sort (copy-list records)
+               #'string<
+               :key (lambda (record)
+                      (or (getf (cdr record) :label)
+                          (car record))))
+         records)
+     numeric
+     database)))
+
+(defun %eikon-bibliography-line (key record database numeric)
+  (let* ((number (getf record :number))
+         (label (getf record :label))
+         (title (eikon-citation-display-title
+                 (eikon-citation-title key database))))
+    (format nil "~a  ~a"
+            (if numeric
+                (if number (format nil "[~a]" number) "[?]")
+                (or label key))
+            (or title key))))
+
+(defun eikon-bibliography-lines (document)
+  "Bibliography block lines from the same citation index (numeric/author-year)."
+  (multiple-value-bind (records numeric database)
+      (eikon-bibliography-records document)
     (loop for (key . record) in records
-          for number = (getf record :number)
-          for label = (getf record :label)
-          for title = (eikon-citation-display-title
-                       (eikon-citation-title key database))
-          collect (format nil "~a  ~a"
-                          (if numeric
-                              (if number (format nil "[~a]" number) "[?]")
-                              (or label key))
-                          (or title key)))))
+          collect (%eikon-bibliography-line key record database numeric))))
+
+(defun eikon-bibliography-entry-blocks (document)
+  "Generated :bibliography children as display blocks via :bibliography-entry."
+  (multiple-value-bind (records numeric database)
+      (eikon-bibliography-records document)
+    (loop for (key . record) in records
+          append (if (fboundp 'eikon-bibliography-entry-value)
+                     (eikon-bibliography-entry-value
+                      document key record database numeric)
+                     (let ((line (%eikon-bibliography-line
+                                  key record database numeric)))
+                       (list (api:make-block
+                              :paragraph
+                              (list (api:make-text-run line)))))))))
 
 (defun eikon-document-citation-summary (document)
   "DOCUMENT（含已加载 include）的引用汇总：

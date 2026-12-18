@@ -337,7 +337,9 @@ title → subtitle → author → date → edition 顺序派生；标题/副标�
         (eikon-generated-list-lines document
                                     (eikonal.document:node-block-kind block))))
       (:bibliography
-       (%generated-lines->children (eikon-bibliography-lines document)))
+       (if (fboundp 'eikon-bibliography-entry-blocks)
+           (eikon-bibliography-entry-blocks document)
+           (%generated-lines->children (eikon-bibliography-lines document))))
       (t nil))))
 
 (defun %generated-children-text (children)

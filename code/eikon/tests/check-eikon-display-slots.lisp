@@ -42,6 +42,20 @@
               (declare (ignore database))
               (format nil "Label(~a)" key))))))
 
+(defun bibliography-document (&optional functions)
+  (let* ((citation (eikonal.document:make-inline-object
+                    (make-instance 'probe-citation)))
+         (bibliography (eikonal.document:make-block
+                        :bibliography '() :attributes nil))
+         (document (eikonal.eikon:make-eikon-document
+                    :nodes (list citation bibliography)
+                    :fields (when functions
+                              (list (cons "functions" functions)))
+                    :style (eikonal.eikon:find-eikon-style "numeric")
+                    :style-name "numeric")))
+    (eikonal.eikon:eikon-update-generated-blocks document)
+    document))
+
 (defun citation-document (&optional functions)
   (let ((object (make-instance 'probe-citation)))
     (values
@@ -998,6 +1012,43 @@
               (search "A: Ada" text)
               (search "2026" text)
               (not (search "A: 2026" text))))
+       nil)
+
+(check "bibliography-entry 默认槽生成块内容"
+       (let* ((document (bibliography-document))
+              (bibliography (block-of-kind document :bibliography)))
+         (and bibliography
+              (search "[1]  probe-key"
+                      (eikonal.document:node-plain-text bibliography))
+              (every (lambda (child)
+                       (eq (eikonal.document:node-kind child) :block))
+                     (coerce (eikonal.document:node-children bibliography)
+                             'list))))
+       nil)
+
+(check "bibliography-entry 槽页面覆盖块内容"
+       (let* ((document
+                (bibliography-document
+                 '((:bibliography-entry
+                    (lambda (ctx)
+                      (list (make-block
+                             :paragraph
+                             (list (make-text-run
+                                    (format "BIB<~a>"
+                                            (getf ctx :key)))))))))))
+              (bibliography (block-of-kind document :bibliography)))
+         (and bibliography
+              (search "BIB<probe-key>"
+                      (eikonal.document:node-plain-text bibliography))))
+       nil)
+
+(check "bibliography-entry 槽输出类型被校验"
+       (handler-case
+           (progn
+             (bibliography-document
+              '((:bibliography-entry (lambda (ctx) 42))))
+             nil)
+         (eikonal.display:display-type-error () t))
        nil)
 
 (check "citation-label 默认 numeric 槽"

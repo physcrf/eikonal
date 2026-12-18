@@ -121,7 +121,7 @@
    #:eikon-object-slot-value #:eikon-caption-prefix-for-entry
    #:eikon-front-matter-label-value #:eikon-metadata-label-value
    #:eikon-toc-entry-value #:eikon-list-of-entry-value
-   #:eikon-citation-label-value
+   #:eikon-citation-label-value #:eikon-bibliography-entry-value
    #:eikon-validate-display-configuration
    #:eikon-document-set-display-functions
    #:eikon-document-set-display-helpers

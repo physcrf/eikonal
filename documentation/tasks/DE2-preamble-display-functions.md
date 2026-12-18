@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 渲染已实现（待作者效果确认；引用 inline 样式、provider 诊断、函数编辑命令与导出标题显示留作后续切片）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；只读快照/revision token 细化与带样式 inline 标签绘制待做）；DE2.7 citation-label 首片已实现（numeric citation body；author-year/provider 全量接入、bibliography-entry 与生成块/标题页内容待做）。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 渲染已实现（待作者效果确认；引用 inline 样式、provider 诊断、函数编辑命令与导出标题显示留作后续切片）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry/list-of-entry 已实现（待作者效果确认；只读快照/revision token 细化与带样式 inline 标签绘制待做）；DE2.7 citation-label numeric 与 bibliography-entry 槽已实现（author-year/provider 全量接入、生成块/标题页整体生成槽待做）。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -440,7 +440,7 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 | DE2.4 公式/图表/引用/列表槽 | P1 | 已实现（待作者效果确认；带样式 inline 绘制、LOF/LOT 新槽与 LaTeX 自定义 marker 支持待做） | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
 | DE2.5 目录条目与文前标签槽 | P1 | 已实现（待作者效果确认；独立只读快照/revision token 细化、带样式 inline 标签绘制待做） | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
 | DE2.6 脚注 marker 槽 | P1 | 已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做，导出对自定义标记显式报错） | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
-| DE2.7 生成块、标题页、引用/文献显示 | P2 | 进行中（citation-label 首片已实现；bibliography-entry/生成块内容/标题页内容待做） | 块级生成槽、标题页内容、`citation-label`/`bibliography-entry` 的只读快照上下文与输出；具体 schema 单独立项 | DE2.2、DE2.5；各自子系统 |
+| DE2.7 生成块、标题页、引用/文献显示 | P2 | 进行中（citation-label numeric 与 bibliography-entry 已实现；author-year 接入、生成块/标题页整体生成槽待做） | 块级生成槽、标题页内容、`citation-label`/`bibliography-entry` 的只读快照上下文与输出；具体 schema 单独立项 | DE2.2、DE2.5；各自子系统 |
 
 首批只做 DE2.1–DE2.3；它们完成后，标题的显示才从“固定字符串拼装”切到“原始计数 →
 展示槽 → 各展示面”。DE2.4 起按 §2.2 逐面增加。脚注 marker 追随 DE1.3；文献/标题页
@@ -969,3 +969,31 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 - `:bibliography-entry` 块级槽；生成块内容/标题页整体生成槽；author-year
   citation-label 与 ebib provider 的共同接入；带样式 inline citation label 绘制。
+
+## 24. 实施记录（2026-12-19）：DE2.7 第二片——bibliography-entry 槽
+
+### 实现
+
+- 新槽 `:bibliography-entry`（`:blocks`），上下文 `:key`、`:number`、`:label`、
+  `:title`、`:style`、`:default-entry`；默认实现把 `:default-entry` 包成一个
+  `:paragraph` 块，页面 `:functions` 可返回一个或多个展示块。
+- 参考文献生成块改为从该槽取 children（仍是生成块，不写盘）；`:bibliography`
+  布局/后续导出可继续用块树。旧的 `eikon-bibliography-lines` 保留为字符串回退，
+  文字生成与记录排序共享同一 `eikon-bibliography-records` 辅助。
+- 输出类型校验与 display slot 缓存沿用现有基础；作者年 citation-label、LaTeX
+  参考文献导出接入与全局生成块内容槽仍待做。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **52/0**：默认 bibliography-entry 生成
+  段落块且保留 `[1]  probe-key` 文本、页面块覆盖 `BIB<probe-key>`、非法输出类型
+  在生成时报错。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0、`figure` 45/0、`bibliography` 4/0；`eikonal.display` 64/0；
+  脚注 GUI 8/8、正文编辑 10/10；`check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.7）
+
+- author-year citation-label 与 ebib provider 共同接入；LaTeX 参考文献导出使用
+  `:bibliography-entry`；生成块内容/标题页整体生成槽与样式化块渲染。

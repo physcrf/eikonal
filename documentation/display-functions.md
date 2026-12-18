@@ -238,6 +238,17 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - 页面可覆盖；输出校验与 display slot 缓存沿用现有基础。作者年 citation-label
   全量接入与 `:bibliography-entry` 仍待做。
 
+## 7.10 DE2.7 bibliography-entry 槽
+
+- `:bibliography-entry`（`:blocks`）上下文 `:key`、`:number`、`:label`、`:title`、
+  `:style`、`:default-entry`；默认把一个 `:paragraph` 块包住 `:default-entry`，
+  页面可返回一个或多个展示块。
+- `:bibliography` 生成块的 children 改由该槽生成；旧的
+  `eikon-bibliography-lines` 保留为字符串回退，记录/排序共享
+  `eikon-bibliography-records`。输出校验与 display slot 缓存沿用现有基础。
+- author-year citation-label、LaTeX 文献导出接入该槽、生成块/标题页整体生成槽
+  仍待做。
+
 ## 8. 当前边界
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
@@ -252,8 +263,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   object-name/number/caption-prefix；带样式 inline 绘制与 LOF/LOT 新槽仍待做。
 - DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`；独立
   只读快照/revision token 与带样式 inline 标签绘制仍待做。
-- DE2.7 已落地 numeric `citation-label` 首片；author-year 接入、
-  `bibliography-entry`、生成块/标题页整体生成槽仍待做。
+- DE2.7 已落地 numeric `citation-label` 与 `bibliography-entry`；author-year
+  接入、LaTeX 文献导出与生成块/标题页整体生成槽仍待做。
 - 公式 label 与 marker 的带样式 inline 绘制、LaTeX 自定义公式/列表/脚注标记支持
   仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。

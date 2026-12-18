@@ -429,6 +429,30 @@
      document slot object
      (eikon-citation-label-context document object))))
 
+(defun eikon-bibliography-entry-context (document key record database numeric)
+  (let* ((style (ignore-errors (eikon-document-style document)))
+         (title (or (eikon-citation-display-title
+                     (eikon-citation-title key database))
+                    key)))
+    (list :key key
+          :number (or (getf record :number) "")
+          :label (or (getf record :label) "")
+          :title title
+          :style (or (eikon-document-style-name document)
+                     (and style (eikon-style-name style))
+                     "")
+          :default-entry (%eikon-bibliography-line
+                          key record database numeric))))
+
+(defun eikon-bibliography-entry-value (document key record database numeric)
+  (let ((slot (or (eikonal.display:find-display-slot :bibliography-entry)
+                  (error 'eikonal.display:display-slot-error
+                         :message "未知展示槽：:bibliography-entry"))))
+    (%eikon-cached-slot-value
+     document slot key
+     (eikon-bibliography-entry-context
+      document key record database numeric))))
+
 (defun eikon-toc-entry-context (document node entry)
   (let* ((number (eikon-heading-number-for-node document node))
          (name (eikon-heading-name-for-node document node))
@@ -742,6 +766,27 @@
      :output-type :inline
      :input-revisions '(:list-item :style :function-config)
      :cache-dependencies '(:list-item :style :function-config)))
+  (unless (eikonal.display:find-display-slot :bibliography-entry)
+    (eikonal.display:register-display-slot
+     :bibliography-entry
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema
+     (list (eikonal.display:make-display-slot-field
+            :name :key :type :string :revision :bibliography)
+           (eikonal.display:make-display-slot-field
+            :name :number :type :string :revision :bibliography)
+           (eikonal.display:make-display-slot-field
+            :name :label :type :string :revision :bibliography)
+           (eikonal.display:make-display-slot-field
+            :name :title :type :string :revision :bibliography)
+           (eikonal.display:make-display-slot-field
+            :name :style :type :string :revision :style)
+           (eikonal.display:make-display-slot-field
+            :name :default-entry :type :string :revision :bibliography))
+     :output-type :blocks
+     :input-revisions '(:bibliography :style :function-config)
+     :cache-dependencies '(:bibliography :style :function-config)))
   (unless (eikonal.display:find-display-slot :citation-label)
     (eikonal.display:register-display-slot
      :citation-label
