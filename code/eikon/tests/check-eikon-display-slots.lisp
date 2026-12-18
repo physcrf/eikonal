@@ -88,6 +88,12 @@
                         document :sections nil :equations t)))))
     (and entry (car entry))))
 
+(defun cross-references-of (document)
+  (remove-if-not
+   (lambda (object)
+     (typep object 'eikonal.eikon:cross-reference))
+   (eikonal.document:document-objects document)))
+
 (defun block-of-kind (document kind)
   (find kind (coerce (eikonal.document:document-nodes document) 'list)
         :key (lambda (node)
@@ -580,6 +586,53 @@
                nil)
            (error (condition)
              (search "自定义列表标记" (princ-to-string condition)))))
+       nil)
+
+(check "交叉引用 reference-label 槽页面覆盖并刷新"
+       (let* ((path (write-file
+                     (merge-pathnames "display-reference-label.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              (heading "Target" 1 :label "target")
+                              "(block :paragraph (list (xref \"target\")))")
+                      :functions
+                      '((:reference-label
+                         (lambda (ctx) (format "REF~a" (getf ctx :number))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (reference (first (cross-references-of document)))
+              (initial (and reference
+                            (eikonal.eikon:cross-reference-display-text
+                             reference :document document))))
+         (eikonal.eikon:eikon-document-set-display-functions
+          document
+          '((:reference-label
+             (lambda (ctx) (format "X~a" (getf ctx :number))))))
+         (and reference
+              (equal initial "REF1")
+              (equal (eikonal.eikon:cross-reference-display-text
+                      reference :document document)
+                     "X1")))
+       nil)
+
+(check "交叉引用 reference-label 槽输出类型被校验"
+       (let* ((path (write-file
+                     (merge-pathnames "display-reference-bad.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              (heading "Target" 1 :label "target")
+                              "(block :paragraph (list (xref \"target\")))")
+                      :functions
+                      '((:reference-label (lambda (ctx) 42))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (reference (first (cross-references-of document))))
+         (handler-case
+             (progn
+               (eikonal.eikon:cross-reference-display-text
+                reference :document document)
+               nil)
+           (eikonal.display:display-type-error () t)))
        nil)
 
 (check "公式编号/label 默认槽与上下文"

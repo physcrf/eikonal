@@ -169,7 +169,18 @@ report can find it."
     (cond
       ((and entry (cross-reference-unloaded-p entry index))
        (format nil "⟦章未加载: ~a⟧" (or (cross-reference-label object) "")))
-      (entry (cross-reference-display-label entry style document))
+      (entry
+       (if (and document
+                (typep document 'eikon-document)
+                (fboundp 'eikon-reference-label-value))
+           (let ((value (eikon-reference-label-value
+                         document object :entry entry :index index)))
+             (if value
+                 (if (fboundp 'eikon-heading-label-string)
+                     (eikon-heading-label-string value)
+                     value)
+                 (cross-reference-display-label entry style document)))
+           (cross-reference-display-label entry style document)))
       ;; A label that is not in the loaded tree may live in an unloaded
       ;; include.  We cannot read that page here, so name both possibilities
       ;; instead of pretending it is definitely undefined.

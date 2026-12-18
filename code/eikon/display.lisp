@@ -331,6 +331,30 @@
              (eikon-equation-slot-value document (car entry) :equation-label))))
     table))
 
+(defun eikon-reference-label-context (document entry style)
+  (list :kind (or (cross-reference-entry-kind entry) :unknown)
+        :number (or (cross-reference-entry-number entry) "")
+        :label (or (cross-reference-entry-label entry) "")
+        :caption (or (cross-reference-entry-caption entry) "")
+        :style (or (eikon-document-style-name document)
+                   (and style (eikon-style-name style))
+                   "")
+        :default-label (cross-reference-display-label entry style document)))
+
+(defun eikon-reference-label-value (document object &key entry index)
+  "Resolve :reference-label for a cross-reference OBJECT via its entry."
+  (let* ((entry (or entry
+                    (cross-reference-index-entry
+                     object :document document :index index)))
+         (slot (or (eikonal.display:find-display-slot :reference-label)
+                   (error 'eikonal.display:display-slot-error
+                          :message "未知展示槽：:reference-label"))))
+    (when entry
+      (%eikon-cached-slot-value
+       document slot object
+       (eikon-reference-label-context
+        document entry (ignore-errors (eikon-document-style document)))))))
+
 (defun eikon-heading-number-for-node (document node)
   (eikon-heading-slot-value document node :heading-number))
 
@@ -447,6 +471,27 @@
      :output-type :inline
      :input-revisions '(:list-item :style :function-config)
      :cache-dependencies '(:list-item :style :function-config)))
+  (unless (eikonal.display:find-display-slot :reference-label)
+    (eikonal.display:register-display-slot
+     :reference-label
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema
+     (list (eikonal.display:make-display-slot-field
+            :name :kind :type :keyword :revision :reference)
+           (eikonal.display:make-display-slot-field
+            :name :number :type :string :revision :reference)
+           (eikonal.display:make-display-slot-field
+            :name :label :type :string :revision :reference)
+           (eikonal.display:make-display-slot-field
+            :name :caption :type :string :revision :reference)
+           (eikonal.display:make-display-slot-field
+            :name :style :type :string :revision :style)
+           (eikonal.display:make-display-slot-field
+            :name :default-label :type :string :revision :reference))
+     :output-type :inline
+     :input-revisions '(:reference :style :function-config)
+     :cache-dependencies '(:reference :style :function-config)))
   (dolist (spec '((:equation-number :string)
                   (:equation-label :inline)))
     (unless (eikonal.display:find-display-slot (first spec))

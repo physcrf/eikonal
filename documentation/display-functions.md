@@ -180,6 +180,16 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   `:equation-label` 的展平字符串替代原本的 `(n)`。
 - LaTeX 导出仍用 `equation*` + `\tag{number}`；有效 label 偏离默认时显式报错。
 
+## 7.4 DE2.4 交叉引用 reference-label 槽
+
+- `:reference-label`（inline）上下文含 `:kind`、`:number`、`:label`、`:caption`、
+  `:style`、`:default-label`（既有 `cross-reference-display-label` 结果）。
+- generic 默认返回 `:default-label`；页面可覆盖；输出校验与缓存沿用现有基础。
+- `cross-reference-display-text` 对已解析 entry 优先取该槽并展平；悬空/未加载分支
+  不变。LaTeX 内联引用通过同一函数自动获得覆盖。
+- 交叉引用的题注/LOF 标签仍走 `cross-reference-caption-label`，待 object/
+  caption-prefix 槽。
+
 ## 8. 当前边界
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
@@ -190,7 +200,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   编辑命令仍待做。
 - 脚注/列表 marker 的带样式 inline 绘制与 LaTeX 自定义 marker 支持待做（当前
   自定义 marker 导出显式报错）。
-- DE2.4 已落地列表 marker 与公式编号/label；图表/代码、引用槽仍待做。
+- DE2.4 已落地列表 marker、公式编号/label 与交叉引用 reference-label；图表/代码
+  object-name/number 与 caption-prefix 槽仍待做。
 - 公式 label 与 marker 的带样式 inline 绘制、LaTeX 自定义公式/列表/脚注标记支持
   仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
