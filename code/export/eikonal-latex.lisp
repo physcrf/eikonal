@@ -616,21 +616,26 @@ level-1 heading and may return true to suppress it (external chapter title)."
          (format out "\\begin{verbatim}~%~a~%\\end{verbatim}~%~%"
                  (eikon-latex-code-content node))))
       (:list-item
-       ;; The exporter approximates lists as itemize/\item.  A custom
-       ;; :list-marker cannot be represented without a different LaTeX list
-       ;; strategy, so reject a non-default marker instead of silently dropping it.
-       (let ((marker (and *eikon-export-document*
-                          (eikon-list-marker-value
-                           *eikon-export-document* node)))
-             (default (eikon-list-marker-default node)))
-         (when (and marker
-                    (not (string= (eikon-heading-label-string marker)
-                                  default)))
-           (error "LaTeX 导出暂不支持自定义列表标记：~s。"
-                  (eikon-heading-label-string marker))))
-       (format out "\\begin{itemize}\\item ~a\\end{itemize}~%"
-               (eikon-latex-blocks
-                (coerce (eikonal.document:node-children node) 'list) book-p)))
+       ;; A custom marker is represented by a description item; the default
+       ;; marker keeps the lightweight itemize approximation.
+       (let* ((marker (and *eikon-export-document*
+                           (eikon-list-marker-value
+                            *eikon-export-document* node)))
+              (default (eikon-list-marker-default node))
+              (text (and marker
+                         (eikon-heading-label-string marker)))
+              (custom-p (and text (not (string= text default)))))
+         (if custom-p
+             (format out "\\begin{description}~%\\item[~a] ~a~%\\end{description}~%"
+                     (eikon-latex-escape
+                      (string-trim '(#\Space #\Tab #\Newline) text))
+                     (eikon-latex-blocks
+                      (coerce (eikonal.document:node-children node) 'list)
+                      book-p))
+             (format out "\\begin{itemize}\\item ~a\\end{itemize}~%"
+                     (eikon-latex-blocks
+                      (coerce (eikonal.document:node-children node) 'list)
+                      book-p)))))
       (:figure
        (let* ((entry (eikon-export-entry-for-node node))
               (image (eikon-latex-figure-image node))

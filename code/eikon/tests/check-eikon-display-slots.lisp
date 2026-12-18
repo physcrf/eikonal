@@ -741,7 +741,7 @@
            (eikonal.display:display-type-error () t)))
        nil)
 
-(check "LaTeX 导出对自定义列表标记显式报不支持"
+(check "LaTeX 导出自定义列表标记使用 description"
        (let* ((path (write-file
                      (merge-pathnames "display-list-marker-export.eikon" *dir*)
                      (page-source
@@ -749,16 +749,16 @@
                       :forms (list
                               "(block :list-item (list \"Item\") :attributes (list :marker \"1.\"))")
                       :functions
-                      '((:list-marker (lambda (ctx) "X ")))))))
-         (handler-case
-             (let ((document (eikonal.eikon:eikon-document-load path)))
-               (eikonal.eikon:eikon-export-latex
-                document
-                (merge-pathnames "latex-list-marker/" *dir*)
-                :basename "list-marker")
-               nil)
-           (error (condition)
-             (search "自定义列表标记" (princ-to-string condition)))))
+                      '((:list-marker (lambda (ctx) "X "))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (files (eikonal.eikon:eikon-export-latex
+                      document
+                      (merge-pathnames "latex-list-marker/" *dir*)
+                      :basename "list-marker"))
+              (latex (if files (read-file (first files)) "")))
+         (and files
+              (search "\\begin{description}" latex)
+              (search "\\item[X]" latex)))
        nil)
 
 (check "对象 name/number/caption-prefix 默认槽（generic）"
