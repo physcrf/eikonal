@@ -17,6 +17,15 @@
 (load (merge-pathnames "test-support.lisp" *tests-directory*))
 (load (merge-pathnames "page-test-support.lisp" *tests-directory*))
 
+(defpackage #:eikonal.format-test
+  (:use #:common-lisp)
+  (:export #:theorem))
+(in-package #:eikonal.format-test)
+(defun theorem (children &key attributes)
+  (eikonal.page:make-block-page :format-test-theorem children
+                                :attributes attributes))
+(in-package #:cl-user)
+
 (defparameter *dir* (merge-pathnames "eikonal-eikon-format/"
                                      (uiop:temporary-directory)))
 (when (uiop:directory-exists-p *dir*)
@@ -513,6 +522,41 @@
          (and (eq (eikonal.document:node-kind node) :block)
               (eq (eikonal.document:node-block-kind node) :abstract)
               (search "summary" (eikonal.document:node-plain-text node)))))
+
+(eikonal.page:define-page-operator 'eikonal.format-test:theorem
+                                    :provider :eikonal.format-test)
+(let* ((path (merge-pathnames "custom-block-form.eikon" *dir*))
+       (document (eikonal.eikon:make-eikon-document
+                  :nodes (list (eikonal.document:make-block
+                                :format-test-theorem
+                                (list (eikonal.document:make-text-run "Custom body")))))))
+  (eikonal.page:register-block-page-form-writer
+   :format-test-theorem
+   (lambda (element)
+     (let ((children (getf (rest element) :children))
+           (attributes (getf (rest element) :attributes)))
+       `(eikonal.format-test:theorem
+         (list ,@(mapcar #'eikonal.page:element-form children))
+         ,@(when attributes (list :attributes `',attributes))))))
+  (unwind-protect
+       (progn
+         (eikonal.eikon:eikon-document-save document path)
+         (let* ((saved (read-file path))
+                (upper (string-upcase saved))
+                (loaded (eikonal.eikon:eikon-document-load path))
+                (node (eikonal.document:document-node-at loaded 0)))
+           (check "自定义 block 由 page-form writer 写出 provider 形式"
+                  (and (search "THEOREM" upper)
+                       (search "EIKONAL.FORMAT-TEST" upper)))
+           (check "自定义 block 的 provider operator 进入 requires"
+                  (search "EIKONAL.FORMAT-TEST" upper))
+           (check "自定义 block 的 provider 形式可读回"
+                  (and (eq (eikonal.document:node-kind node) :block)
+                       (eq (eikonal.document:node-block-kind node)
+                           :format-test-theorem)
+                       (search "Custom body"
+                               (eikonal.document:node-plain-text node))))))
+    (eikonal.page:unregister-block-page-form-writer :format-test-theorem)))
 
 (ignore-errors (uiop:delete-directory-tree *dir* :validate t))
 (report-audit :label "检查")

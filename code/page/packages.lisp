@@ -154,6 +154,9 @@
    #:document-self-evaluating-p
    #:document-value-form
    #:element-form
+   #:register-block-page-form-writer
+   #:unregister-block-page-form-writer
+   #:find-block-page-form-writer
    #:write-page-form
    #:ensure-document-accepts-page-elements
    #:fragment-document-elements

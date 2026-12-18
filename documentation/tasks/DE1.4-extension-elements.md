@@ -1,6 +1,6 @@
 # DE1.4 扩展元素：主题索引、术语表、定理环境
 
-> 状态：in-progress（设计草案 + EX1 前四片，2026-12-19；其余协议与具体 provider 待作者确认）。
+> 状态：in-progress（设计草案 + EX1 前五片，2026-12-19；其余协议与具体 provider 待作者确认）。
 > 相关：[DE1 generic 文档元素集](DE1-document-elements.md) §3.6、
 > [扩展协议](../extension-protocol.md)、[DE2 展示槽](DE2-preamble-display-functions.md)。
 
@@ -185,3 +185,20 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
   测试继续通过。make test 388/0、typesetting 6424/0、eikon 各检查、export/latex
   tests 15/0 与 GUI 探针通过（既有 `check-eikon-mode` 96/1）。
 - 尚待：具体定理/索引/术语表 provider、作者对计数规则和导出形态的确认。
+
+## 13. 实施记录（2026-12-19）：EX1 第五片——自定义 block 的页面形式写出
+
+- `eikonal.page` 新增 `register-block-page-form-writer` /
+  `unregister-block-page-form-writer` / `find-block-page-form-writer`（按 block
+  kind 键控）。provider writer 收到 block-page element，返回一个页面形式；
+  `element-form` 在该 kind 有 writer 时调用它，否则保持 generic `(block ...)`。
+- `collect-page-providers` 对带 writer 的块改为从 writer 返回的 form 收集 provider；
+  这样写出的 `:requires` 含 provider、保存页在重新载入时能走回 provider 页面
+  操作符，缺 provider 时进入占位规则。
+- 验证：`check-eikon-format.lisp` 增至 **61/0**。新增临时 provider 包
+  `eikonal.format-test` 与页面操作符 `theorem`、block kind
+  `:format-test-theorem`、以及对应 page-form writer；检查保存页使用 provider
+  形式、`:requires` 含 provider、重新载入后 block kind/body 保留。
+  make test 388/0、typesetting 6424/0、eikon 各检查、export/latex tests 15/0、
+  GUI 探针通过（既有 `check-eikon-mode` 96/1）。
+- 尚待：具体定理/索引/术语表 provider、作者对页面语法、计数器与导出形态的确认。

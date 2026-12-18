@@ -584,7 +584,14 @@ for functions that are defined elsewhere (core constructors such as
                    ((stringp element))
                    ((eq element :line))
                    ((block-page-element-p element)
-                    (walk-elements (getf (rest element) :children)))
+                    (let ((writer (find-block-page-form-writer
+                                   (getf (rest element) :kind))))
+                      (if writer
+                          (dolist (provider
+                                   (page-form-providers
+                                    (funcall writer element)))
+                            (add provider))
+                          (walk-elements (getf (rest element) :children)))))
                    ((typep element 'eikonal.document:text-run)
                     ;; PF2: the node is written through its core constructor
                     ;; (MAKE-TEXT-RUN), so only its attribute values can need a

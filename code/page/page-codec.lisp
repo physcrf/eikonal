@@ -246,6 +246,43 @@ PLACEHOLDER-OBJECT; PRINT-OBJECT writes the original bytes, not a constructor.")
 `MAKE-BLOCK-PAGE` 仍是 Lisp 构造器，但不再是页面操作符。"
   (make-block-page kind children :attributes attributes))
 
+(defvar *block-page-form-writers* (make-hash-table :test #'eq)
+  "Map a block kind to a provider function that returns its page form.")
+
+(defun %block-page-form-key (kind)
+  (if (keywordp kind)
+      kind
+      (intern (string-upcase (string kind)) :keyword)))
+
+(defun %block-page-form-callable (function)
+  (cond
+    ((functionp function) function)
+    ((and (symbolp function) (fboundp function))
+     (symbol-function function))
+    (t (error "Block page-form writer is not callable: ~s" function))))
+
+(defun register-block-page-form-writer (kind function)
+  "Register FUNCTION as the page-form writer for block KIND.
+
+FUNCTION receives a block-page element and returns a page form; the element's
+children can be converted with ELEMENT-FORM.  Backends/readers use the returned
+operator to discover its provider for :REQUIRES."
+  (let ((callable (%block-page-form-callable function)))
+    (setf (gethash (%block-page-form-key kind)
+                   *block-page-form-writers*)
+          callable)
+    callable))
+
+(defun unregister-block-page-form-writer (kind)
+  "Remove KIND's page-form writer; return true when one existed."
+  (let ((key (%block-page-form-key kind)))
+    (prog1 (not (null (gethash key *block-page-form-writers*)))
+      (remhash key *block-page-form-writers*))))
+
+(defun find-block-page-form-writer (kind)
+  "The page-form writer for KIND, or NIL."
+  (gethash (%block-page-form-key kind) *block-page-form-writers*))
+
 (defun element-form (element)
   "一个文档元素 → 可运行的形式：字符串与 `:LINE` 原样（它们是自求值的），块由
 BLOCK 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
@@ -256,10 +293,14 @@ BLOCK 构造，其余是对象，交给 DOCUMENT-VALUE-FORM。"
                (doc:node-text element)
                :attributes (document-value-form (doc:node-attributes element))))
         ((block-page-element-p element)
-         `(block
-           ,(getf (rest element) :kind)
-           (list ,@(mapcar #'element-form (getf (rest element) :children)))
-           :attributes ,(document-value-form (getf (rest element) :attributes))))
+         (let ((writer (find-block-page-form-writer
+                        (getf (rest element) :kind))))
+           (if writer
+               (funcall writer element)
+               `(block
+                 ,(getf (rest element) :kind)
+                 (list ,@(mapcar #'element-form (getf (rest element) :children)))
+                 :attributes ,(document-value-form (getf (rest element) :attributes))))))
         (t (document-value-form element))))
 
 (defun write-page-form (form stream)
