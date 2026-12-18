@@ -1292,3 +1292,29 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 - metadata label 的 inline 样式进入标题页；独立只读快照/revision token；标题页/
   生成块整体生成；front-matter label 的进一步视觉作者确认。
+
+## 36. 实施记录（2026-12-19）：DE2.5 补记——metadata label 的 inline 样式进入标题页
+
+### 实现
+
+- `eikon-title-page-lines` 改为返回 `(:nodes ...)` 行：`%eikon-title-page-line`
+  把 `:metadata-label` 的 inline 节点保留在标题页字段行中；title/subtitle 行按
+  旧字符串路径给文字 run 加 `:heading-level 1/2`。
+- 删除字符串展平助手 `%eikon-metadata-label-string`；标题页现有调用者继续通过
+  `%generated-lines->children` 接收同一组文字 run。
+- LaTeX 导出仍读 metadata label 并展平（未改）。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **63/0**：metadata label 返回 bold `T: `
+  text-run，标题页中该 run 保留 `:bold` 与 `:heading-level 1`，展开文字仍含
+  `T: Book Title`。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0、`figure` 45/0、`bibliography` 4/0；`eikonal.display` 64/0；
+  脚注 GUI 8/8、正文编辑 10/10、展示命令 GUI 5/0；`check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.5）
+
+- 独立只读快照/revision token；标题页/生成块整体生成槽；LaTeX metadata label
+  样式（仍展平）；作者视觉确认。

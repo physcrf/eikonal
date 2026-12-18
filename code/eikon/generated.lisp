@@ -226,56 +226,76 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
                       (list :text (%eikon-node-line-text nodes)
                             :nodes nodes)))))
 
-(defun %eikon-metadata-label-string (document field)
-  (when (and (fboundp 'eikon-metadata-label-value)
-             (fboundp 'eikon-heading-label-string))
-    (let ((value (eikon-metadata-label-value document field)))
-      (if value (eikon-heading-label-string value) ""))))
+(defun %eikon-metadata-label-value (document field)
+  (when (fboundp 'eikon-metadata-label-value)
+    (eikon-metadata-label-value document field)))
+
+(defun %eikon-title-page-line (label content heading-level)
+  "One title-page line as `(:nodes ...)`, preserving inline label attributes.
+
+HEADING-LEVEL (1/2) is added to title/subtitle line runs, matching the old
+\"title:\"/\"subtitle:\" string path."
+  (when content
+    (let* ((label-nodes
+             (remove-if (lambda (node)
+                          (and (typep node 'eikonal.document:text-run)
+                               (zerop (length
+                                       (eikonal.document:node-text node)))))
+                        (%eikon-inline-label-nodes label)))
+           (content-node
+             (api:make-text-run
+              (format nil "~a" content)
+              :attributes (when heading-level
+                            (list :heading-level heading-level))))
+           (nodes (append label-nodes (list content-node))))
+      (when heading-level
+        (setf nodes
+              (mapcar (lambda (node)
+                        (if (typep node 'eikonal.document:text-run)
+                            (api:make-text-run
+                             (eikonal.document:node-text node)
+                             :attributes
+                             (list* :heading-level heading-level
+                                    (eikonal.document:node-attributes node)))
+                            node))
+                      nodes)))
+      (list :nodes nodes))))
 
 (defun eikon-title-page-lines (document)
   "标题页：只读页头字段；缺的字段不编造。
 
 标题页块只是声明，不再保存一份独立的 title/author 等元数据。核心固定按
-title → subtitle → author → date → edition 顺序派生；标题/副标题带标记，交给
-`%GENERATED-LINES->CHILDREN` 去掉标记并套用标题层级，其余字段直接成行。"
+title → subtitle → author → date → edition 顺序派生；每行返回 `(:nodes ...)`
+以保留 metadata label 的 inline 属性，标题/副标题行给文字加标题层级。"
   (remove nil
           (list (let ((title (eikon-document-field document "eikonal-title")))
                   (and (stringp title)
                        (plusp (length title))
-                       (format nil "title:~a~a"
-                               (or (%eikon-metadata-label-string document :title)
-                                   "")
-                               title)))
+                       (%eikon-title-page-line
+                        (%eikon-metadata-label-value document :title)
+                        title 1)))
                 (let ((subtitle (eikon-document-field document
                                                        "eikonal-subtitle")))
                   (and (stringp subtitle)
                        (plusp (length subtitle))
-                       (format nil "subtitle:~a~a"
-                               (or (%eikon-metadata-label-string
-                                    document :subtitle)
-                                   "")
-                               subtitle)))
+                       (%eikon-title-page-line
+                        (%eikon-metadata-label-value document :subtitle)
+                        subtitle 2)))
                 (let ((author (eikon-document-field document "eikonal-author")))
                   (and author
-                       (format nil "~a~a"
-                               (or (%eikon-metadata-label-string
-                                    document :author)
-                                   "")
-                               author)))
+                       (%eikon-title-page-line
+                        (%eikon-metadata-label-value document :author)
+                        author nil)))
                 (let ((date (eikon-document-field document "eikonal-date")))
                   (and date
-                       (format nil "~a~a"
-                               (or (%eikon-metadata-label-string
-                                    document :date)
-                                   "")
-                               date)))
+                       (%eikon-title-page-line
+                        (%eikon-metadata-label-value document :date)
+                        date nil)))
                 (let ((edition (eikon-document-field document "eikonal-edition")))
                   (and edition
-                       (format nil "~a~a"
-                               (or (%eikon-metadata-label-string
-                                    document :edition)
-                                   "")
-                               edition))))))
+                       (%eikon-title-page-line
+                        (%eikon-metadata-label-value document :edition)
+                        edition nil))))))
 
 (defun %eikon-title-band-suppressed-p (document title)
   "True when the first top-level node already owns the document title.

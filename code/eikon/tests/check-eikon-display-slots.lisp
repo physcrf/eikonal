@@ -1128,6 +1128,46 @@
               (not (search "A: 2026" text))))
        nil)
 
+(check "metadata label inline 样式进入标题页"
+       (let* ((path (write-file
+                     (merge-pathnames "display-metadata-label-style.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :fields '(:title "Book Title" :author "Ada")
+                      :forms (list "(block :title-page '() :attributes '())")
+                      :functions
+                      '((:metadata-label
+                         (lambda (ctx)
+                           (if (eql (getf ctx :field) :title)
+                               (list (make-text-run
+                                      "T: " :attributes '(:bold t)))
+                               (list (make-text-run "A: ")))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (title-page (block-of-kind document :title-page))
+              (children (and title-page
+                             (coerce (eikonal.document:node-children title-page)
+                                     'list)))
+              (title-label (find "T: " children
+                                 :key (lambda (node)
+                                        (and (typep node 'eikonal.document:text-run)
+                                             (eikonal.document:node-text node)))
+                                 :test #'string=))
+              (title (find "Book Title" children
+                           :key (lambda (node)
+                                  (and (typep node 'eikonal.document:text-run)
+                                       (eikonal.document:node-text node)))
+                           :test #'string=)))
+         (and title-page
+              title-label
+              title
+              (search "T: Book Title"
+                      (eikonal.document:node-plain-text title-page))
+              (eq t (getf (eikonal.document:node-attributes title-label) :bold))
+              (eql 1 (getf (eikonal.document:node-attributes title-label)
+                           :heading-level))
+              (eql 1 (getf (eikonal.document:node-attributes title) :heading-level))))
+       nil)
+
 (check "bibliography-entry 默认槽生成块内容"
        (let* ((document (bibliography-document))
               (bibliography (block-of-kind document :bibliography)))
