@@ -46,14 +46,43 @@
         (error "MnSymbol mode: no TFM metrics for ~a size ~a slot ~a."
                mn-family optical-size slot))))
 
-(defun build-mnsymbol-fonts (base)
-  "Copy BASE and install the simple MnSymbol metrics/outline overrides.
+(defun install-mnsymbol-font-glyph (fonts cm-family cm-code
+                                          mn-family mn-slot glyph)
+  "Install MN-FAMILY's glyph at the three TeX size codes of CM slot family.
 
-  Families 0/1/2 at TeX size codes 0/1/2 (cmr/cmmi/cmsy 10/7/5) are copied;
-  the cmex and digit-family slots stay shared CM.  The CM vector's font
-  objects are not modified."
+  CM-FAMILY/CM-CODE select the font and character slot in FONTS; the MnSymbol
+  TFM metrics and outline path replace that slot's CM ones.  The MnSymbol
+  optical design follows the TeX size code (10/7/5)."
+  (loop for size-code in '(0 1 2)
+        for optical-size = (mnsymbol-optical-size size-code)
+        for font = (aref fonts
+                         (eikonal.math.typesetting::math-font-slot
+                          cm-family size-code))
+        for metrics = (mnsymbol-glyph-metrics mn-family optical-size mn-slot)
+        for path-name = (eikonal.math.typesetting::mnsymbol-path-name
+                         optical-size mn-family mn-slot glyph)
+        do (unless (typep font 'eikonal.math.typesetting::math-font)
+                   (error "MnSymbol mode: no ~a font at size code ~a."
+                          cm-family size-code))
+           (unless (gethash path-name
+                            eikonal.math.typesetting::*mnsymbol-glyph-path-table*)
+             (error "MnSymbol mode: no outline path ~s." path-name))
+           (destructuring-bind (width height depth italic) metrics
+             (eikonal.math.typesetting::math-font-set-char
+              font cm-code width height depth italic))
+           (setf (gethash
+                  cm-code
+                  (eikonal.math.typesetting::math-font-mnsymbol-outlines font))
+                 path-name)))
+
+(defun build-mnsymbol-fonts (base)
+  "Copy BASE and install the simple/fallback and big-operator overrides.
+
+  Families 0/1/2/3 at TeX size codes 0/1/2 (cmr/cmmi/cmsy/cmex 10/7/5) are
+  copied; the digit-family slots stay shared CM.  The CM vector's font objects
+  are not modified."
   (let ((fonts (copy-seq base)))
-    (loop for family in '(0 1 2)
+    (loop for family in '(0 1 2 3)
           do (loop for size-code in '(0 1 2)
                    for slot = (eikonal.math.typesetting::math-font-slot
                                family size-code)
@@ -72,29 +101,14 @@
           do (destructuring-bind (cm-family cm-code mn-spec commands) entry
                (declare (ignore commands))
                (destructuring-bind (mn-family mn-slot glyph) mn-spec
-                 (loop for size-code in '(0 1 2)
-                       for optical-size = (mnsymbol-optical-size size-code)
-                       for font = (aref fonts
-                                        (eikonal.math.typesetting::math-font-slot
-                                         cm-family size-code))
-                       for metrics = (mnsymbol-glyph-metrics
-                                      mn-family optical-size mn-slot)
-                       for path-name = (eikonal.math.typesetting::mnsymbol-path-name
-                                        optical-size mn-family mn-slot glyph)
-                       do (unless (typep font 'eikonal.math.typesetting::math-font)
-                                 (error "MnSymbol mode: no ~a font at size code ~a."
-                                        cm-family size-code))
-                          (unless (gethash path-name
-                                           eikonal.math.typesetting::*mnsymbol-glyph-path-table*)
-                            (error "MnSymbol mode: no outline path ~s." path-name))
-                          (destructuring-bind (width height depth italic) metrics
-                            (eikonal.math.typesetting::math-font-set-char
-                             font cm-code width height depth italic))
-                          (setf (gethash
-                                 cm-code
-                                 (eikonal.math.typesetting::math-font-mnsymbol-outlines
-                                  font))
-                                path-name)))))
+                 (install-mnsymbol-font-glyph
+                  fonts cm-family cm-code mn-family mn-slot glyph))))
+    (loop for entry in *mnsymbol-bigop-slot-map*
+          do (destructuring-bind (cm-family cm-code mn-spec style commands) entry
+               (declare (ignore style commands))
+               (destructuring-bind (mn-family mn-slot glyph) mn-spec
+                 (install-mnsymbol-font-glyph
+                  fonts cm-family cm-code mn-family mn-slot glyph))))
     fonts))
 
 (defun mnsymbol-fonts (&key unscaled-digits)

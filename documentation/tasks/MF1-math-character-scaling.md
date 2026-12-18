@@ -2,10 +2,10 @@
 
 > 状态：`in-progress`（2026-12-19；作者决策：CM 保持默认，MnSymbol 作为可选模式；
 > §2.2 的 special 绑定根因已修；§7 清点、§8 接入设计、§9 数据层、§10 第一片
-> simple/fallback 模式已实现：内部 special 捕获、独立模式字体向量、TFM 度量/轮廓/
-> SVG 接入、公式编辑与序列化保留；59/59 probe、make test 388/0、typesetting
-> 6412/0、math 678/0。big-op/fence/radical/composite/alphabet 切片待做；§8 的
-> 公共入口/`\mathcal`/复合决策待作者确认）。
+> simple/fallback、§11 第二片 big-op 已实现：模式 special 捕获、独立模式字体向量
+> （含 cmex 副本）、TFM 度量/轮廓/SVG 接入、公式编辑与序列化保留；85/85 probe、
+> make test 388/0、typesetting 6412/0、math 678/0。fence/radical/composite/
+> alphabet 及 9/8/6 光学设计待做；§8 的公共入口/`\mathcal`/复合决策待作者确认）。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -430,8 +430,8 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   - 加载验证：`eikonal.math` 系统加载后 simple=36、bigop=6、fence=11、radical=1、
     alphabet=12、paths=660；未改变任何默认 CM 行为。
 
-- 下一步：§10 已实现第一片；后续依次接 big-op、fence/radical 链、composite 与
-  `\mathcal`。
+- 下一步：§10/§11 已实现 simple/fallback 与 big-op；后续依次接 fence/radical 链、
+  composite、`\mathcal` 与 9/8/6 光学设计。
 
 
 ## 10. 第一片实现：simple/fallback 模式（2026-12-19）
@@ -470,3 +470,31 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   cmsy40/41 组件覆盖；`\longmapsto` 仍需 composite slice。`\neq`/`\cdots`/`\mapsto`/
   `\iint` 的单个 MnSymbol 字形需要模式内替换；当前这些公式只替换到共享 CM 槽的组件
   （例如 `\cdots` 会变成三个 MnSymbol dotmath，而不是单个 uni22EF）。
+
+
+## 11. 第二片实现：big-op（2026-12-19）
+
+- 模式向量现在把 family 3（cmex）的 10/7/5 三个槽也换成副本；数字 family 4 仍与 CM
+  共用。复制 cmex 后保留 CM 的 NEXTLARGER 链、扩展部件和其它度量，只对
+  `*mnsymbol-bigop-slot-map*` 的 6 项安装 MnSymbolF 度量与轮廓：
+  - text：cmex 80 sum → MnSymbolF 80 summation，81 prod → 76 product，
+    82 int → 82 integral；
+  - display：cmex 88 sum → 81 summation.disp，89 prod → 77 product.disp，
+    90 int → 83 integral.disp。
+  - 三个光学设计 10/7/5 都装；引擎的 display/text 选择、NEXTLARGER 链和
+    script/scriptscript 的 7/5pt 选择都直接落在模式副本的 MnSymbolF 字形上。
+- CM cmex 字体对象本身不改写；模式副本的未映射 cmex 槽（fence、radical、大变形、
+  拼片）继续使用 CM 度量/轮廓。
+- 探针 [check-math-mnsymbol-mode.lisp](../../dev/probes/check-math-mnsymbol-mode.lisp)
+  **85/85**，新增：
+  - 模式向量 cmex 是副本、CM cmex 未被改写；
+  - 6 个大算子的 10/7/5 映射和 10/7/5 TFM 度量；
+  - display/inline `\sum`/`\int`/`\prod` 分别落到 text/display code，
+    度量/轮廓/CLIM/SVG；
+  - `x^{\sum a}` / `x^{y^{\sum a}}` 的 scriptstyle/scriptscriptstyle 使用 7pt/5pt
+    模式字体；
+  - CM `\sum` 仍为 CM。
+- 回归：`make test` 388/0；`make typesetting-test` 6412/0；
+  `asdf:test-system "eikonal.math"` 678/0。
+- 本片边界：`\iint` 仍是 composite（当前会画成两个 MnSymbolF integral，而不是单个
+  uni222C）；fence/radical/composite/alphabet 仍未接入。

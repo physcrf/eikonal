@@ -68,13 +68,15 @@
   (eikonal.math.typesetting::mnsymbol-path-name
    (font-optical-size font) mn-family slot glyph))
 
-(defun mode-formula (source &key scale)
+(defun mode-formula (source &key scale style)
   (let ((eikonal.math::*math-mnsymbol-p* t))
     (if scale
         (eikonal.math:make-math-formula
-         (eikonal.math:latex-string->node source) :scale scale)
+         (eikonal.math:latex-string->node source)
+         :scale scale :style (or style :display))
         (eikonal.math:make-math-formula
-         (eikonal.math:latex-string->node source)))))
+         (eikonal.math:latex-string->node source)
+         :style (or style :display)))))
 
 (defun cm-formula (source)
   (let ((eikonal.math::*math-mnsymbol-p* nil))
@@ -84,6 +86,12 @@
 (defun node-font (formula name family code)
   (let ((entry (find-char (box-chars formula) name family code)))
     (and entry (first entry))))
+
+(defun bigop-entry (formula)
+  (find-if (lambda (entry)
+             (and (equal (second entry) "cmex")
+                  (= (third entry) 3)))
+           (box-chars formula)))
 
 (defun check-mapped-node (label formula name family code mn-family slot glyph)
   (let* ((entry (find-char (box-chars formula) name family code))
@@ -108,8 +116,13 @@
        (cm-cmr (aref cm 0))
        (cm-plus (mf-metrics cm-cmr 43))
        (cm-equal (mf-metrics cm-cmr 61))
+       (cm-cmex (aref cm 3))
+       (cm-sum (mf-metrics cm-cmex 80))
+       (cm-sum-disp (mf-metrics cm-cmex 88))
        (cm-plus-overrides
          (eikonal.math.typesetting::math-font-mnsymbol-outlines cm-cmr))
+       (cm-cmex-overrides
+         (eikonal.math.typesetting::math-font-mnsymbol-outlines cm-cmex))
        (cm-formula (cm-formula "a+b=c"))
        (cm-plus-node (node-font cm-formula "cmr" 0 43))
        (cm-equal-node (node-font cm-formula "cmr" 0 61))
@@ -171,13 +184,58 @@
               (equal (gethash 43 (eikonal.math.typesetting::math-font-mnsymbol-outlines
                                   (aref mode 8)))
                      "mn5-C-20-plus")))
-  (check "模式向量保留 CM 数字与 cmex 字体"
+  (check "模式向量保留 CM 数字 family"
          (and (eq (aref mode 12) (aref cm 12))
               (eq (aref mode 13) (aref cm 13))
-              (eq (aref mode 14) (aref cm 14))
-              (eq (aref mode 3) (aref cm 3))
-              (eq (aref mode 7) (aref cm 7))
-              (eq (aref mode 11) (aref cm 11))))
+              (eq (aref mode 14) (aref cm 14))))
+  (check "模式向量复制了 cmex 字体，CM cmex 未被改写"
+         (and (not (eq (aref mode 3) (aref cm 3)))
+              (not (eq (aref mode 7) (aref cm 7)))
+              (not (eq (aref mode 11) (aref cm 11)))
+              (eq (aref (eikonal.math::cm-fonts) 3) cm-cmex)
+              (equal (mf-metrics cm-cmex 80) cm-sum)
+              (equal (mf-metrics cm-cmex 88) cm-sum-disp)
+              (null (gethash 80 cm-cmex-overrides))))
+  (check "模式向量 10/7/5 的 cmex 安装大算子映射"
+         (and (equal (gethash 80 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 3)))
+                     "mn10-F-80-summation")
+              (equal (gethash 81 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 3)))
+                     "mn10-F-76-product")
+              (equal (gethash 82 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 3)))
+                     "mn10-F-82-integral")
+              (equal (gethash 88 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 3)))
+                     "mn10-F-81-summation.disp")
+              (equal (gethash 89 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 3)))
+                     "mn10-F-77-product.disp")
+              (equal (gethash 90 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 3)))
+                     "mn10-F-83-integral.disp")
+              (equal (gethash 80 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 7)))
+                     "mn7-F-80-summation")
+              (equal (gethash 88 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 7)))
+                     "mn7-F-81-summation.disp")
+              (equal (gethash 80 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 11)))
+                     "mn5-F-80-summation")
+              (equal (gethash 88 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                  (aref mode 11)))
+                     "mn5-F-81-summation.disp")))
+  (check "模式向量 cmex 的度量是 MnSymbolF 10/7/5"
+         (and (equal (mf-metrics (aref mode 3) 80)
+                     (eikonal.math::mnsymbol-glyph-metrics "MnSymbolF" 10 80))
+              (equal (mf-metrics (aref mode 3) 88)
+                     (eikonal.math::mnsymbol-glyph-metrics "MnSymbolF" 10 81))
+              (equal (mf-metrics (aref mode 7) 80)
+                     (eikonal.math::mnsymbol-glyph-metrics "MnSymbolF" 7 80))
+              (equal (mf-metrics (aref mode 11) 88)
+                     (eikonal.math::mnsymbol-glyph-metrics "MnSymbolF" 5 81))))
   (check "模式向量脚本字体的 ten-point 指向模式 text 字体"
          (and (eq (eikonal.math.typesetting::math-font-ten-point (aref mode 4))
                   (aref mode 0))
@@ -406,6 +464,132 @@
              (mode-formula "1+2")))))
   (check "完整模式公式 SVG 的数字仍为 CM"
          (search "data-glyph=\"cm-cmr-one\"" svg)))
+
+(let* ((display (mode-formula "\\sum a"))
+       (inline (mode-formula "\\sum a" :style :inline))
+       (disp-entry (bigop-entry display))
+       (inline-entry (bigop-entry inline))
+       (disp-font (and disp-entry (first disp-entry)))
+       (inline-font (and inline-entry (first inline-entry))))
+  (check "display \\sum 使用 cmex 88"
+         (and disp-entry (= (fourth disp-entry) 88)))
+  (when disp-font
+    (check "display \\sum 映射到 MnSymbolF summation.disp"
+           (equal (gethash 88 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               disp-font))
+                  "mn10-F-81-summation.disp"))
+    (check "display \\sum 度量是 MnSymbolF summation.disp 10pt"
+           (equal (mf-metrics disp-font 88)
+                  (eikonal.math::mnsymbol-glyph-metrics "MnSymbolF" 10 81)))
+    (multiple-value-bind (entry px py)
+        (eikonal.math::outline-geometry disp-font 88 1.0d0)
+      (declare (ignore px py))
+      (check "display \\sum 的 CLIM 轮廓是 MnSymbolF"
+             (and entry
+                  (equal (first entry) "mn10-F-81-summation.disp")))))
+  (check "inline \\sum 使用 cmex 80"
+         (and inline-entry (= (fourth inline-entry) 80)))
+  (when inline-font
+    (check "inline \\sum 映射到 MnSymbolF summation"
+           (equal (gethash 80 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               inline-font))
+                  "mn10-F-80-summation"))
+    (check "inline \\sum 度量是 MnSymbolF summation 10pt"
+           (equal (mf-metrics inline-font 80)
+                  (eikonal.math::mnsymbol-glyph-metrics "MnSymbolF" 10 80))))
+  (let ((svg (eikonal.math.typesetting::render-to-svg
+              (eikonal.math::formula-box display))))
+    (check "完整 display \\sum SVG 含 MnSymbolF summation.disp"
+           (search "data-glyph=\"mn10-F-81-summation.disp\"" svg)))
+  (let* ((cm-sum (cm-formula "\\sum a"))
+         (entry (bigop-entry cm-sum)))
+    (check "CM display \\sum 仍用 CM cmex"
+           (and entry
+                (null (gethash 88
+                               (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                                (first entry))))
+                (equal (mf-metrics (first entry) 88)
+                       (mf-metrics (aref (eikonal.math::cm-fonts) 3) 88))))))
+
+(let* ((display (mode-formula "\\int_a^b f"))
+       (inline (mode-formula "\\int_a^b f" :style :inline))
+       (disp-entry (bigop-entry display))
+       (inline-entry (bigop-entry inline))
+       (disp-font (and disp-entry (first disp-entry)))
+       (inline-font (and inline-entry (first inline-entry))))
+  (check "display \\int 使用 cmex 90"
+         (and disp-entry (= (fourth disp-entry) 90)))
+  (check "inline \\int 使用 cmex 82"
+         (and inline-entry (= (fourth inline-entry) 82)))
+  (when disp-font
+    (check "display \\int 映射到 MnSymbolF integral.disp"
+           (equal (gethash 90 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               disp-font))
+                  "mn10-F-83-integral.disp"))
+    (check "display \\int 度量是 MnSymbolF integral.disp 10pt"
+           (equal (mf-metrics disp-font 90)
+                  (eikonal.math::mnsymbol-glyph-metrics "MnSymbolF" 10 83))))
+  (when inline-font
+    (check "inline \\int 映射到 MnSymbolF integral"
+           (equal (gethash 82 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               inline-font))
+                  "mn10-F-82-integral"))
+    (check "inline \\int 度量是 MnSymbolF integral 10pt"
+           (equal (mf-metrics inline-font 82)
+                  (eikonal.math::mnsymbol-glyph-metrics "MnSymbolF" 10 82)))))
+
+(let* ((display (mode-formula "\\prod a"))
+       (inline (mode-formula "\\prod a" :style :inline))
+       (disp-entry (bigop-entry display))
+       (inline-entry (bigop-entry inline))
+       (disp-font (and disp-entry (first disp-entry)))
+       (inline-font (and inline-entry (first inline-entry))))
+  (check "display \\prod 使用 cmex 89"
+         (and disp-entry (= (fourth disp-entry) 89)))
+  (check "inline \\prod 使用 cmex 81"
+         (and inline-entry (= (fourth inline-entry) 81)))
+  (when disp-font
+    (check "display \\prod 映射到 MnSymbolF product.disp"
+           (equal (gethash 89 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               disp-font))
+                  "mn10-F-77-product.disp"))
+    (check "display \\prod 度量是 MnSymbolF product.disp 10pt"
+           (equal (mf-metrics disp-font 89)
+                  (eikonal.math::mnsymbol-glyph-metrics "MnSymbolF" 10 77))))
+  (when inline-font
+    (check "inline \\prod 映射到 MnSymbolF product"
+           (equal (gethash 81 (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               inline-font))
+                  "mn10-F-76-product"))
+    (check "inline \\prod 度量是 MnSymbolF product 10pt"
+           (equal (mf-metrics inline-font 81)
+                  (eikonal.math::mnsymbol-glyph-metrics "MnSymbolF" 10 76)))))
+
+(let* ((formula (mode-formula "x^{\\sum a}"))
+       (entry (bigop-entry formula))
+       (font (and entry (first entry)))
+       (code (and entry (fourth entry)))
+       (path (and font
+                  (gethash code
+                           (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                            font)))))
+  (check "scriptstyle \\sum 使用 7pt 模式字体"
+         (and entry
+              (eql (eikonal.math.typesetting::math-font-size font) 458752)
+              (and path (search "mn7-" path)))))
+
+(let* ((formula (mode-formula "x^{y^{\\sum a}}"))
+       (entry (bigop-entry formula))
+       (font (and entry (first entry)))
+       (code (and entry (fourth entry)))
+       (path (and font
+                  (gethash code
+                           (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                            font)))))
+  (check "scriptscriptstyle \\sum 使用 5pt 模式字体"
+         (and entry
+              (eql (eikonal.math.typesetting::math-font-size font) 327680)
+              (and path (search "mn5-" path)))))
 
 (format t "~&@@@ ~d/~d checks passed~%" (- *checks* *failures*) *checks*)
 (finish-output)
