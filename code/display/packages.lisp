@@ -35,6 +35,8 @@
    ;; Slots
    #:display-slot #:display-slot-field
    #:make-display-slot-field
+   #:display-snapshot #:display-snapshot-p #:display-snapshot-plist
+   #:make-display-snapshot
    #:display-slot-field-name #:display-slot-field-type
    #:display-slot-field-revision
    #:display-slot-name #:display-slot-owner

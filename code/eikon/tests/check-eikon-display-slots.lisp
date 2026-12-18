@@ -1404,8 +1404,12 @@
                      slot context-a)
                     (eikonal.eikon:eikon-display-context-revision-token
                      slot context-c)))
-              (not (eq snapshot context-a))
-              (not (eq (getf snapshot :default-nodes)
+              (eikonal.display:display-snapshot-p snapshot)
+              (equal (getf (eikonal.display:display-snapshot-plist snapshot)
+                           :title)
+                     "T")
+              (not (eq (getf (eikonal.display:display-snapshot-plist snapshot)
+                             :default-nodes)
                        (getf context-a :default-nodes)))))
        nil)
 

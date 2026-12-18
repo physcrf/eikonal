@@ -203,12 +203,12 @@ with the same text/attributes reuse a display-slot cache entry."
         collect (cons name (%eikon-display-value-key (getf context name)))))
 
 (defun eikon-display-context-snapshot (context)
-  "Return a fresh snapshot copy of CONTEXT for a display-function call.
+  "Return an opaque read-only snapshot of CONTEXT for a display-function call.
 
-The pure display language has no mutation primitives; the copy keeps the
+The pure display language has no mutation primitives; the snapshot keeps the
 engine's cached context structure isolated from any Lisp helper that might
 touch the plist."
-  (copy-tree context))
+  (eikonal.display:make-display-snapshot (copy-tree context)))
 
 (defun %eikon-slot-cache-key (document slot node context)
   (let ((style (eikon-document-style document))

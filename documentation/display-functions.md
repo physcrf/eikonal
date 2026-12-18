@@ -310,8 +310,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 
 - 缓存键使用显式 `eikon-display-context-revision-token`：按上下文 schema 字段
   计算，节点值按类型/文本/属性规范化，列表与 block 子节点递归规范化，因此重新
-  构造的相同 inline/block 节点可复用缓存。展示函数调用前会收到 `copy-tree` 的
-  上下文快照；文档分量的独立修订 id 仍由 schema 字段值承载。
+  构造的相同 inline/block 节点可复用缓存。展示函数调用前会收到 opaque
+  `display-snapshot`（`getf` 可读）；文档分量的独立修订 id 仍由 schema 字段值承载。
 - `:heading-label` 返回带样式 text-run 时，布局和 TOC 已保留样式；交叉引用已通过
   运行缓存保留 bold/italic/code/script/strikethrough 绘制，视觉仍待作者确认。
 - 页面函数/helper 中引用已登记系统 helper/构造器时，写端已按其 owner 推导

@@ -22,6 +22,11 @@
 (define-condition display-helper-error (display-error) ())
 (define-condition display-slot-error (display-error) ())
 
+(defstruct (display-snapshot (:constructor make-display-snapshot (plist))
+                              (:copier nil))
+  "Opaque read-only snapshot of a display-function context plist."
+  (plist nil :type list :read-only t))
+
 (define-condition display-unknown-function (display-error)
   ((name :initarg :name :reader display-unknown-function-name))
   (:report (lambda (condition stream)
@@ -926,10 +931,13 @@ directives and non-data arguments signal DISPLAY-FORMAT-ERROR."
                 (%invoke-callable function (list accumulator item)))))))
 
 (defun %builtin-getf (plist indicator &optional (default nil))
-  (%expect-proper-list plist "getf")
-  (when (oddp (length plist))
-    (%error 'display-error (format nil "getf 的 plist 长度必须为偶数：~s" plist)))
-  (getf plist indicator default))
+  (if (display-snapshot-p plist)
+      (getf (display-snapshot-plist plist) indicator default)
+      (progn
+        (%expect-proper-list plist "getf")
+        (when (oddp (length plist))
+          (%error 'display-error (format nil "getf 的 plist 长度必须为偶数：~s" plist)))
+        (getf plist indicator default))))
 
 (defun %builtin-funcall (function &rest arguments)
   (%ensure-callable function "funcall")
