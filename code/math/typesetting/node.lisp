@@ -157,6 +157,10 @@
   ;; A smashed char box keeps its ink but contributes no height/depth.  This
   ;; is the math-list form of LaTeX's \smash (used by \relbar = \smash-).
   (smash nil :type boolean)
+  ;; Engine extension: a char noad from \text{} follows the host stream's
+  ;; text face when it is drawn (MF2.2).  Ordinary math characters leave this
+  ;; false and keep the math font's own glyph.
+  (host-text nil :type boolean)
   ;; fraction noad (tex.web: thickness, numerator, denominator, delimiters)
   (thickness nil)
   (numerator nil)

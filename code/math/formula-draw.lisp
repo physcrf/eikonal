@@ -785,6 +785,14 @@ that is drawn scaled.  Bound from the REPL when a glyph does not look right.
 Defined before DRAW-GLYPH-OUTLINE, which reads it - defining it after the
 function made the compiler treat it as an undefined variable.")
 
+(defparameter *text-host-font-p* t
+  "When true, \\text{} characters draw in the stream's host text face.
+
+The formula's TeX box and metrics still come from the math fonts, so the
+layout does not move; this only chooses the face that puts the ink on the
+page.  The math-baseline exporter binds this to NIL to keep its Computer
+Modern reference comparison.")
+
 (defparameter *operator-glyphs*
   '(("cmr" . #x2B)                            ; +
     ("cmsy" . 0)                              ; −
@@ -942,7 +950,48 @@ TeX 盒底，比它高约 0.17 x-height（约 0.8pt @10pt）。绘制时下移�
     (eikonal.clim:draw-text* stream "?" (+ x (/ width 2)) baseline
                              :align-x :center :align-y :center)))
 
-(defun draw-char (stream x baseline font code scale)
+(defun draw-host-text-char (stream x baseline font code scale)
+  "Draw one \\text{} character in STREAM's host text face.
+
+The TeX box still uses the math font's width, so the glyph is centred in the
+box it was laid out for.  Its size follows the host body size (derived from
+the formula scale) scaled by the math font's optical-size ratio, so \\text in
+a script or scriptscript stays smaller than body text.  Return true when the
+host face handled the character, NIL to fall back to the math glyph."
+  (when *text-host-font-p*
+    (let ((character (code-char code)))
+      (when character
+        (let* ((ten-point (eikonal.math.typesetting::math-font-ten-point font))
+               (font-size (tex:math-font-size font))
+               (ten-size (and ten-point (tex:math-font-size ten-point)))
+               (style-ratio (if (and ten-size (plusp ten-size))
+                                (/ (float font-size 1d0) ten-size)
+                                1.0d0))
+               (base-size (/ (* (float scale 1d0) 655360.0d0)
+                             *math-x-height-scale*))
+               (host-size (max 1 (round (* base-size style-ratio))))
+               (host-style
+                 (ignore-errors
+                   (let ((style (eikonal.clim:medium-text-style stream)))
+                     (eikonal.clim:make-text-style
+                      (eikonal.clim:text-style-family style)
+                      (eikonal.clim:text-style-face style)
+                      host-size)))))
+          (when host-style
+            (let* ((text (string character))
+                   (box-width (* scale (tex:char-width-of font code)))
+                   (host-width (ignore-errors
+                                 (eikonal.clim:stream-string-width
+                                  stream text :text-style host-style))))
+              (when (numberp host-width)
+                (eikonal.clim:draw-text*
+                 stream text
+                 (+ x (round (- box-width host-width) 2))
+                 baseline
+                 :text-style host-style)
+                t))))))))
+
+(defun draw-char (stream x baseline font code scale &key host-text-p)
   "One glyph, positioned by TeX's metrics: the x comes from the caller (the
 widths of the characters before it) and the size from the font's current size,
 which is how script and scriptscript styles come out smaller.
@@ -965,6 +1014,9 @@ sits at the top of its box while a DejaVu paren's sits near the middle.
 A *fence* or a *grown radical* is the exception: it is drawn from its own
 Computer Modern design when there is one, and only the glyphs that have none are
 substituted for (see the section above DRAW-GLYPH-OUTLINE)."
+  (when (and host-text-p
+             (draw-host-text-char stream x baseline font code scale))
+    (return-from draw-char t))
   (when (draw-glyph-outline stream x baseline font code scale)
     (return-from draw-char t))
   ;; cmex 的 48..57 不是字形槽位；没有 outline 的槽位掉到这里会按 ASCII
@@ -1134,7 +1186,8 @@ scale=~s h=~a d=~a extent=~a design=~a style=~a~%"
                (:char
                 (let ((font (tex:n-font node))
                       (code (tex:n-character node)))
-                  (draw-char stream (+ x (* offset scale)) baseline font code scale)
+                  (draw-char stream (+ x (* offset scale)) baseline font code scale
+                             :host-text-p (tex:n-host-text node))
                   (incf offset (tex:char-width-of font code))))
                (:wide-char
                 (draw-wide-char stream (+ x (* offset scale)) baseline

@@ -213,7 +213,7 @@ or punctuation is the character plain.tex maps it to."
   (tex:op-noad (tex:make-sub-mlist-field (upright-mlist name))
                :subtype (if limits :limits :nolimits)))
 
-(defun upright-mlist (string)
+(defun upright-mlist (string &key host-text)
   "STRING as upright characters, chained into an mlist.
 
 字母用 cmr（family 0）；数字走数字 family，这样 \\text{2026} 里的数字
@@ -225,7 +225,8 @@ or punctuation is the character plain.tex maps it to."
                                     tex:*math-digit-family*
                                     0)
                                 (char-code character))
-          do (if tail (setf (tex:n-link tail) noad) (setf head noad))
+          do (when host-text (setf (tex:n-host-text noad) t))
+             (if tail (setf (tex:n-link tail) noad) (setf head noad))
              (setf tail noad))
     head))
 
@@ -399,10 +400,10 @@ scripts still attach to the last one."
                 (list container)))))))
       (t (symbol-noads name)))))
 
-(defun text-noad (string)
+(defun text-noad (string &key host-text)
   "STRING as upright roman text in one noad (\\text and the unknown-symbol
 fallback)."
-  (let ((mlist (upright-mlist string)))
+  (let ((mlist (upright-mlist string :host-text host-text)))
     (if mlist
         (tex:ord-noad (tex:make-sub-mlist-field mlist))
         (tex:ord-noad (tex:make-empty-field)))))

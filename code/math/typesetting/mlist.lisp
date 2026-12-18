@@ -1219,12 +1219,15 @@ initial math style; FONTS is the math-font vector. Returns the hlist head."
              (fetch (field-value (n-nucleus q)))
              (if *cur-i*
                  (let ((p (new-char *cur-f* *cur-c*)))
+                   (setf (n-host-text p) (n-host-text q))
                    (setf delta (char-italic-of *cur-f* *cur-c*))
                    (when (and (eq (field-type (n-nucleus q)) :math-text-char)
                               (font-space-nonzero *cur-f*))
                      (setf delta 0))
                    (if (n-smash q)
                        (let ((box (char-box *cur-f* *cur-c*)))
+                         (when (and (n-host-text q) (n-list box))
+                           (setf (n-host-text (n-list box)) t))
                          (setf (n-height box) 0
                                (n-depth box) 0
                                delta 0

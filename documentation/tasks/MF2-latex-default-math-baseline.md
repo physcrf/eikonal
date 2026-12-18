@@ -4,7 +4,8 @@
 > 数字标定保留、`\text` 跟随宿主、只做 10pt、inline 公式级、AMS/`\mathbb` 真轮廓；
 > AMS/`\mathbb` 的 MSAM/MSBM 真轮廓与 SVG 导出已落地；MF2.3 cases 的 30pt 花括号
 > 度量已修；display IoU median 0.578（高/深 max 1.000），inline 全量 2678 已有
-> 最新报告（IoU median 0.7709）；剩余 MF2.2 的 `\text` 宿主、MF2.5 GUI/最终验收）。
+> 最新报告（IoU median 0.7709）；`\text` 已跟随宿主正文字体（CM 基准导出仍可
+> 显式关闭）；剩余 MF2.5 GUI/最终验收）。
 > 来源：作者 2026-12-17 要求用 `/home/crf/Projects/gtempo/paper13/draft/main_v1.tex`
 > 中的数学公式作基准，调整 eikonal 渲染出的数学公式；并明确基准使用 LaTeX 的默认
 > 字体，不使用 main_v1.tex 里的数学字体。
@@ -128,8 +129,8 @@ LaTeX 行为；**不把 main_v1.tex 原本的 MnSymbol 数学字体当作目标*
 
 ## 3. 工作切片
 
-MF2.1/MF2.4 已开窗；MF2.5 的第一轮 display 数值对比已跑；MF2.2/2.3 已做度量
-诊断，切片尚未完成。
+MF2.1/MF2.2/MF2.3/MF2.4 的主要实现已落地；MF2.5 的第一轮 display/inline 数值
+对比已跑，最终 GUI/验收记录仍待收口。
 默认一次只推进一个切片，结果写回 §5。
 
 | 切片 | 优先级 | 出口 |
@@ -1177,8 +1178,8 @@ ight)` 是 design
   - `eikonal.export/tests`：76 项中 2 项纯文本 golden 像素差失败
     （mean=24.82、outliers=0.039；SVG/依赖检查通过）。失败项与数学/导出改动无关，
     留待单独核对 golden 文本基线。
-- 遗留：`\text` 跟随宿主的实现仍未做；MF2.5 的 GUI 证据/最终验收仍未完成。
-  AMS 的少量 TeXmacs 同码点别名（如 `\hbar`/`\hslash`、
+- 遗留：MF2.5 的最终验收/GUI 全面证据仍未完成（本轮已补 `\text` 的离屏 frame
+  截图探针）。AMS 的少量 TeXmacs 同码点别名（如 `\hbar`/`\hslash`、
   `\nmid`/`\nshortmid`、`\nparallel`/`\nshortparallel`）目前共用一个 AMS 目标，
   生成器按常用命令优先；需要保留逐个字形差异时应另设名字级目标表。
 
@@ -1203,6 +1204,44 @@ ight)` 是 design
   无变化（说明该修正只命中需要 30pt 花括号的公式）；inline 报告继续有效。
 - 验证：typesetting 678/678、`check-math-big-delimiters` 4/4、
   `check-array-grid` 29/29、`make test` 388 项失败 0。
+
+### 2026-12-18：MF2.2 `\text{...}` 跟随宿主正文
+
+- 实现：在 TeX 节点上加 `HOST-TEXT` 标记（[node.lisp](../../code/math/typesetting/node.lisp)）；
+  `upright-mlist`/`text-noad` 现在可接受 `:host-text`，只有 `math-text`（页面
+  `(text ...)` / LaTeX `\text`）处理时传入（[noads.lisp](../../code/math/noads.lisp)、
+  [node-typeset.lisp](../../code/math/node-typeset.lisp)）。mlist 转 char node 时把标记
+  带到最终 `:char` 节点（含 `\smash` 的 char box），
+  [mlist.lisp](../../code/math/typesetting/mlist.lisp)。
+- 绘制：`*text-host-font-p*` 默认 T（[formula-draw.lisp](../../code/math/formula-draw.lisp)）；
+  `draw-host-text-char` 用 stream 的 host text style 的 family/face，字号由公式
+  `scale` 和该数学字体的光学比例推导（script/scriptscript 用 0.7/0.5），并把宿主
+  字形在原来的 CM 盒里居中。`\mathrm`、`\operatorname`、函数名、未知符号 fallback
+  都没有这个标记，继续走 CM。
+- CM 基准：`dev/tools/math-baseline/export-formulas.lisp` 在导出时绑定
+  `EIKONAL.MATH::*TEXT-HOST-FONT-P*` 为 NIL；`eq-0070`（含 `\text{order 1:}` 等）
+  重导的 SVG 与改前逐字节一致。普通导出（host 开启）也验证可用：`\text{Hi 2026!}`
+  的 SVG 输出宿主字体轮廓路径。
+- 结构/像素探针
+  [check-math-text-host-font.lisp](../../dev/probes/check-math-text-host-font.lisp)：
+  12/12。`\text{Hi 2026!}` 8/8 字符带 host 标记，`\mathrm` 0/8，混合式只标记
+  `\text` 的 2/4；script 里的 `\text` 用 7pt 光学字号（458752），scriptscript 用
+  5pt（327680）。渲染方面：`\text` 在 display/inline/script/scriptscript 四种情况下
+  随 `:serif`/`:sans-serif` 宿主字体变化；
+  `\mathrm` 在两种宿主字体下像素完全一致；关闭 host 字体后 `\text` 在两种宿主字体下
+  也像素一致（CM 基准模式）。
+- GUI 探针 [check-math-text-host-gui.lisp](../../dev/probes/check-math-text-host-gui.lisp)：
+  4/4。真实离屏 editor frame 打开含 `x=\text{Hi 2026!}` 的临时 `.eikon`；切换
+  `*text-host-font-p*` 并强制重绘后两张截图的像素差为 **621**（host 开/关），截图在
+  `.scratch/mf2-text-host-gui-on.png` 和 `.scratch/mf2-text-host-gui-off.png`。肉眼可见
+  host 开时 `\text` 用界面正文 sans 字体且空格正常，关时回到 CM 的 serif 字形。
+- 回归：`eikonal.math/typesetting-tests` 678/678、`make test` 388/0；
+  `check-math-objects` 69/0、`check-array-grid` 29/0、`check-formula-presentation`
+  22/0、`check-delimiter-weight` 5/0、`check-math-big-delimiters` 4/4、
+  `check-math-svg-export` 3/3。
+- 近似：布局宽度/间距仍按 CM 的 TFM 度量，宿主字形只是在原盒内居中；个别字符的
+  间隙不会与纯宿主排版逐字相同。显式 `:scale` 的公式按该 scale 推导 host 字号；
+  正常界面公式（scale 来自 stream）与宿主正文字号一致。
 
 ## 6. 未决 / 注意
 

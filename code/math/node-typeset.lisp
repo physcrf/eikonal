@@ -65,7 +65,7 @@ it to the box the script/fraction/accent code builds from the field."
   ;; TEXT/UPRIGHT are forms whose single argument is the editable string, so
   ;; the editor leaf is (PATH 0).  Stamp the box at that path; the old code
   ;; stamped (PATH) and the leaf had no box.
-  (tag-noads (list (text-noad (first (node-arguments node))))
+  (tag-noads (list (text-noad (first (node-arguments node)) :host-text t))
              (and path-p (append path '(0)))))
 
 (defmethod typeset-node ((node math-symbol) &optional path path-p)

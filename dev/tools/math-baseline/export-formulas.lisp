@@ -64,31 +64,34 @@ REFERENCES are always appended by SELECTED-ENTRIES."
         (push entry result)))))
 
 (defun export-formula (name formula style)
-  (let* ((style-object (eikonal.clim:make-text-style :sans-serif :roman *size*))
-         (document (eikonal.eikon:make-eikon-document
-                    :nodes (list (eikonal.document:make-block
-                                  :paragraph
-                                  (list (eikonal.document:make-inline-object
-                                         (eikonal.math:make-math-formula
-                                          (eikonal.math:latex-string->node formula)
-                                          :style style)))))))
-         (device (eikonal.clim.raster-image:make-raster-device :width 32 :height 32))
-         (stream (eikonal.clim:medium-sheet (eikonal.clim:device-medium device)))
-         (pages (eikonal.export::document-pages
-                 document
-                 :page-size *page-size*
-                 :margins *margins*
-                 :stream stream
-                 :style-context (eikonal.export::export-style-context
-                                 stream :base-font-size *size*)))
-         (path (merge-pathnames (format nil "eikonal/~a.svg" name) *out*)))
-    (unwind-protect
-         (progn
-           (eikonal.export:render-page-svg (first pages) path
-                                           :base-text-style style-object
-                                           :text-as-paths t)
-           (format t "~&OK ~a -> ~a~%" name path))
-      (ignore-errors (eikonal.clim:device-end device)))))
+  ;; The reference comparison is Computer Modern by design; the product UI
+  ;; (and ordinary SVG export) uses the host text face for \text.
+  (let ((eikonal.math::*text-host-font-p* nil))
+    (let* ((style-object (eikonal.clim:make-text-style :sans-serif :roman *size*))
+           (document (eikonal.eikon:make-eikon-document
+                      :nodes (list (eikonal.document:make-block
+                                    :paragraph
+                                    (list (eikonal.document:make-inline-object
+                                           (eikonal.math:make-math-formula
+                                            (eikonal.math:latex-string->node formula)
+                                            :style style)))))))
+           (device (eikonal.clim.raster-image:make-raster-device :width 32 :height 32))
+           (stream (eikonal.clim:medium-sheet (eikonal.clim:device-medium device)))
+           (pages (eikonal.export::document-pages
+                   document
+                   :page-size *page-size*
+                   :margins *margins*
+                   :stream stream
+                   :style-context (eikonal.export::export-style-context
+                                   stream :base-font-size *size*)))
+           (path (merge-pathnames (format nil "eikonal/~a.svg" name) *out*)))
+      (unwind-protect
+           (progn
+             (eikonal.export:render-page-svg (first pages) path
+                                             :base-text-style style-object
+                                             :text-as-paths t)
+             (format t "~&OK ~a -> ~a~%" name path))
+        (ignore-errors (eikonal.clim:device-end device))))))
 
 (when (uiop:getenv "MF2_DRAW_TRACE")
   (setf eikonal.math::*draw-trace* t))
