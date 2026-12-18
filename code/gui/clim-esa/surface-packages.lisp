@@ -832,6 +832,8 @@
    #:open-read-only-document-session
    #:refresh-read-only-document-session
    #:schedule-document-refresh-tick
+   #:schedule-document-watch-tick
+   #:document-external-reload-sweep
    #:apply-view-state-to-session
    #:buffer-view-state-snapshot
    #:com-open-buffer-document-surface

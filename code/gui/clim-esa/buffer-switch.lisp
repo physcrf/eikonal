@@ -27,7 +27,9 @@
 (defmethod eikonal.clim:enable-frame :after ((frame eikonal))
   (%chat-call "REFRESH-CHAT-PANEL" frame)
   (with-noted-errors () (schedule-ai-status-tick frame))
-  (with-noted-errors () (autosave-enable frame)))
+  (with-noted-errors () (autosave-enable frame))
+  ;; 盘上被外部改写的打开中页面自动重读（定义在 document-editor-commands.lisp）。
+  (with-noted-errors () (eikonal.editor.surface:schedule-document-watch-tick frame)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 切、开、关

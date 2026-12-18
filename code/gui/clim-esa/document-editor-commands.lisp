@@ -356,6 +356,100 @@ document-editor 时连 frame 的 session 槽一起换；命令表由
       (t (document-surface-reload-from-disk frame pane session :force force)))))
 
 ;;; ---------------------------------------------------------------------------
+;;; 外部改写：盘上文件变了就自动重读（不再等重启）
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 用户 2026-12-17 的工单：用外部脚本改写 main_v2.eikon 后窗口里还是旧内容，页面
+;;; revision 一直停在 1，只有重启编辑器才看得到新内容。盘上改动本来只有保存前的
+;;; `DOCUMENT-SAVE-CONFLICT` 守卫看得见，打开中的页面从不回头看盘。
+;;;
+;;; 这里按节拍扫一遍窗格里的 tree 页面：盘上 write-date/字节数变了、而本页没有未保存
+;;; 修改，就用 `DOCUMENT-SURFACE-RELOAD-FROM-DISK` 自动重读。有未保存修改时不动它
+;;; （留给 C-x C-r 和保存冲突守卫）；重读失败只报消息，旧 session 原样保留。
+;;;
+;;; 节拍事件照 `DOCUMENT-REFRESH-TICK-EVENT` 那套排：schedule-event 排在 frame 的
+;;; top-level sheet 上，事件到了再排下一拍；每个 frame 只排一条链。
+
+(defparameter +document-watch-interval+ 0.75
+  "多久看一次打开中页面在盘上的 write-date（秒）。")
+
+(defclass document-watch-tick-event (eikonal.clim:timer-event) ())
+
+(defvar *document-watch-scheduled* (make-hash-table :test #'eq :weakness :key)
+  "已排过节拍链的 frame；同一个 frame 可能被不止一个 ENABLE-FRAME :after 叫到。")
+
+(defun %arm-document-watch-tick (frame)
+  (with-noted-errors ()
+    (eikonal.clim.extensions:schedule-event
+     (eikonal.clim:frame-top-level-sheet frame)
+     (make-instance 'document-watch-tick-event
+                    :sheet (eikonal.clim:frame-top-level-sheet frame))
+     +document-watch-interval+)))
+
+(defun schedule-document-watch-tick (frame)
+  "给 FRAME 排上外部改写的检查节拍（同一 frame 只排一条链）。"
+  (unless (gethash frame *document-watch-scheduled*)
+    (setf (gethash frame *document-watch-scheduled*) t)
+    (%arm-document-watch-tick frame)))
+
+(defun %frame-document-panes (sheet)
+  "SHEET 本身及子孙窗格里所有 document-surface-pane。"
+  (let ((out nil))
+    (labels ((walk (s)
+               (when (typep s 'document-surface-pane) (push s out))
+               (let ((children (ignore-errors ; swallow-ok: 非复合 sheet 没有子窗格
+                                   (eikonal.clim:sheet-children s))))
+                 (when children (mapc #'walk children)))))
+      (when sheet (walk sheet)))
+    out))
+
+(defun document-external-reload-sweep-panes (panes frame)
+  "把 PANES 里盘上被外部改写、且没有未保存修改的 tree 页面重读；返回重读的页面数。
+
+同一份 session 可能显示在几块窗格（分窗）里，按 session 去重只读一次；盘上没变、
+或者本页有未保存修改的页面一个字节都不动。FRAME 可以为 NIL（离屏检查用）。"
+  (let ((seen (make-hash-table :test #'eq))
+        (reloaded 0))
+    (dolist (pane panes)
+      (let* ((session (document-surface-session pane))
+             (document (and session (base:session-document session))))
+        (when (and session document
+                   (eq (base:session-backend session) :tree)
+                   (not (gethash session seen)))
+          (setf (gethash session seen) t)
+          (when (and (typep document 'eikonal.file-io:tree-document)
+                     (eikonal.file-io:tree-document-external-change-p document)
+                     (not (base:document-modified-p document)))
+            (let ((name (file-namestring (base:document-pathname document))))
+              (handler-case
+                  (let ((fresh (document-surface-reload-from-disk frame pane session)))
+                    (when fresh
+                      (incf reloaded)
+                      ;; 汇报只是锦上添花：没有可用的 frame（离屏检查）时不该让它
+                      ;; 把重读算成失败。
+                      (with-noted-errors ()
+                        (display-message "~a 在盘上被改过，已自动重读" name))))
+                (error (condition)
+                  (with-noted-errors ()
+                    (display-message "~a 在盘上被改过，但重读失败：~a" name condition)))))))))
+    reloaded))
+
+(defun document-external-reload-sweep (frame)
+  "扫 FRAME 的窗格，盘上被外部改写且没有未保存修改的 tree 页面自动重读；返回重读数。"
+  (document-external-reload-sweep-panes
+   (%frame-document-panes (eikonal.clim:frame-top-level-sheet frame))
+   frame))
+
+(defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
+                                      (event document-watch-tick-event))
+  (declare (ignore event))
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame sheet))))
+    (when (and frame (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
+      (with-noted-errors () (document-external-reload-sweep frame)))
+    (when frame
+      (%arm-document-watch-tick frame))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 节点级编辑：用页面形式替换或插入对象/块
 ;;; ---------------------------------------------------------------------------
 ;;;

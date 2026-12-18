@@ -256,7 +256,10 @@ COMMAND-TABLE 非空时覆盖按 session 能力选出的只读/可编辑表；�
     (when (and pane session)
       (setf (eikonal.editor.surface:document-surface-session pane) session)))
   (when (document-editor-refresh-builder frame)
-    (schedule-document-refresh-tick frame)))
+    (schedule-document-refresh-tick frame))
+  ;; 盘上被外部改写的打开中页面自动重读（同一个 frame 重复调用无害）。
+  (with-noted-errors ()
+    (eikonal.editor.surface:schedule-document-watch-tick frame)))
 
 (defun open-document-editor (source &key title)
   "兼容入口：SOURCE 可以是 buffer、document 或 document-session。
