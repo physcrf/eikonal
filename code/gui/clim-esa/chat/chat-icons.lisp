@@ -369,25 +369,29 @@
         ;; IconQuestionOutline14：问号 —— 外圆 + 圈里那个 `?`。
         ;; `?` 原来是 `DRAW-TEXT* "?"` 的字形：字号从 0.95 压到 0.55，墨迹仍占内圆直径
         ;; 八成（18 px 方框实测 12–13px / 内圆 15.6px，上下只剩 1.8px），看着就是「问号
-        ;; 大了点，抵着圆圈上面」（用户 2026-12-17 报）。所以照别的图标一样画成线稿：
-        ;; 钩弧（中心 8,6.39、半径 1.75×1.6，180°→-60°）+ 收向圆心的短柄 + 底下一颗
-        ;; 实心点。含线宽墨迹落在 4.12..12.53 网格，圆心 8 上下各留约 2.8px（18px 方框），
-        ;; 点顶上与柄底之间空出一整行像素，不粘成一团。
+        ;; 大了点，抵着圆圈上面」（用户 2026-12-17 报）。所以照别的图标一样画成线稿。
+        ;; 2026-12-17 用户再报「问号几乎看不见了」：钩弧半径只有 1.75×1.6 网格（18px
+        ;; 方框上约 4×3px），整枚 `?` 只有 38 个墨点；现在放大到占内圆一半宽：钩弧
+        ;; 中心 8,6.55、半径 3.0×2.25（180°→-45°），收向圆心的弯柄竖直落到 y=9.2，
+        ;; 底下一颗半径 1.05 的实心点（圆心 12.0）。含线宽墨迹落在 3.63..13.05 网格，
+        ;; 18px 方框上离内圆上下各留约 2.8px，点顶上与柄底之间空开 1.1px 不粘连。
         (:question
          (eikonal.clim:draw-circle* pane (gx 8) (gy 8) (* s (/ 7.6 16))
                                     :filled nil :line-thickness thickness)
-         (eikonal.clim:draw-polygon*
-          pane
-          (append
-           (loop for degrees from 180 downto -60 by 20
-                 for radians = (* pi (/ degrees 180))
-                 append (list (gx (+ 8 (* 1.75 (cos radians))))
-                              (gy (- 6.39 (* 1.6 (sin radians))))))
-           (list (gx 8.6) (gy 7.85)
-                 (gx 8.15) (gy 7.95)
-                 (gx 8) (gy 8.0)))
-          :filled nil :line-thickness thickness)
-         (eikonal.clim:draw-circle* pane (gx 8) (gy 11.8) (* s (/ 0.73 16))
+         (let ((hook (append
+                      (loop for degrees from 180 downto -45 by 15
+                            for radians = (* pi (/ degrees 180))
+                            append (list (gx (+ 8 (* 3.0 (cos radians))))
+                                         (gy (- 6.55 (* 2.25 (sin radians))))))
+                      (list (gx 9.2) (gy 8.7)
+                            (gx 8.5) (gy 8.95)
+                            (gx 8.0) (gy 9.1)
+                            (gx 8.0) (gy 9.2)))))
+           (loop for (x1 y1 x2 y2) on hook by #'cddr
+                 while x2
+                 do (eikonal.clim:draw-line* pane x1 y1 x2 y2
+                                              :line-thickness thickness)))
+         (eikonal.clim:draw-circle* pane (gx 8) (gy 12.0) (* s (/ 1.05 16))
                                     :filled t))
 
         ;; 太极：`lisp-*` 那一族工具（本机 Lisp 工具的标记，见 CHAT-DRAW-TAIJI-ICON）。

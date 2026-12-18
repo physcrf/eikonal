@@ -111,7 +111,16 @@
                (format nil "下留白 ~,1f px" bottom-gap))
         (check "问号在圈里上下居中（上下留白差 ≤ 2px）"
                (<= (abs (- top-gap bottom-gap)) 2.0)
-               (format nil "上 ~,1f / 下 ~,1f" top-gap bottom-gap))))))
+               (format nil "上 ~,1f / 下 ~,1f" top-gap bottom-gap))
+        ;; 用户 2026-12-17：「现在提问前面图标里面的问号几乎看不见了」。上一版线稿
+        ;; 钩弧半径只有 1.75×1.6 网格，18px 方框上整枚 `?` 只有 38 个墨点、宽 5px，
+        ;; 灰墨一填就淡成一条弧。要求墨点 ≥ 50、宽 ≥ 7px（占内圆内径一半）。
+        (check "问号墨迹够多（≥ 50 像素，不淡成一缕）"
+               (>= (length glyph) 50)
+               (format nil "字形墨点 ~d" (length glyph)))
+        (check "问号横向够宽（≥ 7px，占内圆一半）"
+               (>= (- right left) 7)
+               (format nil "宽 ~d px" (- right left)))))))
 
 (format t "~&@@@ 问号图标探针：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (finish-output)
