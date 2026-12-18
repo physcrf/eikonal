@@ -15,7 +15,7 @@
    #:display-budget-max-steps #:display-budget-max-depth
    #:display-budget-max-string-length #:display-budget-max-nodes
    #:display-environment #:make-display-environment
-   #:display-eval #:display-call #:display-format
+   #:display-eval #:display-call #:display-call-form #:display-format
    #:display-pure-value-p
    ;; System pure helpers
    #:display-helper #:display-helper-name

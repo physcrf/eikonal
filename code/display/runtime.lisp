@@ -1053,6 +1053,34 @@ this environment and should be passed as opaque immutable values."
     (let ((*display-execution* execution))
       (%check-result-string (%eval-form form environment)))))
 
+(defun display-call-form (form arguments &key environment budget)
+  "Evaluate FORM to a pure callable in ENVIRONMENT, then call it with ARGUMENTS.
+
+FORM is a lambda form, a (function NAME) form, or a symbol naming a registered
+helper/builtin.  It is evaluated in the same restricted language as
+DISPLAY-EVAL; this is the entry point for stored page functions."
+  (let* ((environment (or environment (make-display-environment)))
+         (execution (%prepare-execution budget))
+         (arguments (%expect-proper-list arguments "display-call-form 参数")))
+    (let ((*display-execution* execution))
+      (let ((callable
+              (cond
+                ((symbolp form)
+                 (%resolve-callable-symbol form environment))
+                ((and (consp form)
+                      (symbolp (first form))
+                      (let ((name (%name-string (first form))))
+                        (and name
+                             (or (string= name "lambda")
+                                 (string= name "function")))))
+                 (%eval-form form environment))
+                (t
+                 (%eval-form form environment)))))
+        (unless (%callable-p callable)
+          (%error 'display-type-error
+                  (format nil "页面展示函数不是可调用纯函数：~s" form)))
+        (%check-result-string (%invoke-callable callable arguments))))))
+
 (defun display-call (function arguments &key environment budget)
   "Call the pure function FUNCTION with the already-evaluated ARGUMENTS list."
   (let* ((environment (or environment (make-display-environment)))

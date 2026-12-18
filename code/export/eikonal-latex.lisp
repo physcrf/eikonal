@@ -408,7 +408,8 @@ to the target's anchor."
       (let ((text (eikon-latex-escape
                    (cross-reference-display-label
                     entry (and *eikon-export-document*
-                               (eikon-document-style *eikon-export-document*)))))
+                               (eikon-document-style *eikon-export-document*))
+                    *eikon-export-document*)))
             (label (eikon-export-target-label entry))
             (entry-label (cross-reference-entry-label entry)))
         (cond

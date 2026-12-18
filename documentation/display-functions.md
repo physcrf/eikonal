@@ -1,6 +1,6 @@
 # 展示纯函数运行时（DE2.1）
 
-> 状态：current（DE2.1/DE2.2 运行时与构造器）；最后核对：2026-12-19。设计与后续切片见
+> 状态：current（DE2.1/DE2.2 运行时与构造器；DE2.3 标题槽接入首片）；最后核对：2026-12-19。设计与后续切片见
 > [DE2 任务页](tasks/DE2-preamble-display-functions.md)。
 
 `eikonal.display` 提供一个封闭、确定性的解释器，用于将来的导言 `:functions` / 展示槽。
@@ -20,6 +20,9 @@
 
 - `display-eval` 在全新执行预算下求值一个源码形式。
 - `display-call` 调用一个纯函数值（或可解析的 helper 名字），参数是已求值的正规列表。
+- `display-call-form` 在文档 helper 环境中求值一个源码形式（lambda、`(function NAME)` 或
+  已登记 helper 名）成可调用值，再以给定参数调用；页头 `:functions` 的存储源码通过
+  它求值。
 - `make-display-environment :helpers '((name (lambda ...)) ...)` 创建文档局部环境；helper
   名字按符号名/字符串名大小写不敏感比较，不能覆盖内建、特殊形式、`t`/`nil`/`otherwise`
   或已登记的系统 helper。helper 之间可以相互调用和递归，环境之外不可见。
@@ -123,10 +126,30 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 与描述协议；style 默认槽、页面 `:functions`/`:helpers` 读取保存、上下文快照与缓存接入
 在 DE2.3/DE2.5 完成。
 
-## 7. 当前边界
+## 7. DE2.3 标题槽与页面函数接入
 
-- 尚未把 `:functions`/`:helpers` 作为页面导言字段读写，也尚未接入 style 默认槽、
-  标题三槽或实际排版消费者（DE2.3 起）。
+`eikonal.eikon` 已把本运行时接到真实文档：
+
+- 页头 `:functions`（`((slot function-source) ...)`）和 `:helpers` 可从 `.eikon`
+  读取、校验、保存；未知槽、非法 helper、错误输出类型显式报错。
+- `eikonal-style` 的 `:display-slots` 提供默认实现并随 style 继承；generic/book
+  已提供 `:heading-number` / `:heading-name` / `:heading-label` 默认值。
+- 标题槽上下文包含原始 `:counters`、`:appendix`、`:appendix-level`、`:level`、
+  `:style`、`:default-number/:default-name/:default-label`；`:heading-label`
+  另收到最终 `:number`/`:name`。
+- TOC、交叉引用显示和排版标题前缀共用已解析的标题标签；布局通过
+  `eikonal.typesetting:typeset-document-heading-label-map` 的 eikon 方法取值。
+- `eikon-document-set-display-functions` / `-helpers` 修改页头函数并校验，成功后
+  标记文档修改并清 layout/引用索引/生成块缓存。
+
+## 8. 当前边界
+
+- 每槽 `input-revisions` 尚未参与细粒度结果缓存；目前修改函数使用全局 layout
+  失效，上下文快照/函数配置版本的缓存协议仍待做。
+- `:heading-label` 返回带样式 text-run/行内节点时，布局/TOC/引用现在展平为文本，
+  样式不保留；需要共享的 inline prefix 渲染协议。
+- 页面函数/helper 引用到 provider 的 `:requires` 推导、缺失 provider 诊断、函数
+  编辑命令与 style 切换测试仍待做。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
 - 节点预算已由构造器/`seq` 消费，但尚未接入 doc 级派生内容总预算。
 - 检查见 `code/display/tests/check-display.lisp`；当前实现记录与验证数见

@@ -12,6 +12,8 @@
                ;; 源码直接引用 document/CLIM/editor 包；eikonal.base 由
                ;; eikonal.api 的传递依赖带出，不再单独声明（EC1 §2.3）。
                "eikonal.document"
+               "eikonal.display"
+               "eikonal.typesetting"
                ;; EIKONAL.EDITOR came in transitively with EIKONAL.EDITOR.API;
                ;; the package imports only the API, so the direct edge is gone.
                "eikonal.clim")
@@ -32,5 +34,7 @@
                (:file "navigation")
                (:file "citations")
                (:file "bibliography")
+               ;; DE2.3: page :functions/:helpers + style/heading display slots.
+               (:file "display")
                (:file "eikonal-mode")
                (:file "commands")))

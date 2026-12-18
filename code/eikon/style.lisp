@@ -61,6 +61,8 @@
   (levels nil :read-only t)
   (roles nil :read-only t)
   (numbering nil :read-only t)
+  ;; DE2.3: style-provided display slot functions (slot-name . source-form).
+  (display-slots nil :read-only t)
   ;; XR1 X3：图/表/代码/公式引用的格式与作用域。
   (cross-references nil :read-only t)
   ;; XR1 X4：文献引用的风格（author-year/numeric）与排序。
@@ -93,8 +95,16 @@
   "OWN 没有时取 PARENT 的字段；PARENT 为 NIL 时原样。"
   (or own parent))
 
+(defun %merge-display-slots (own parent)
+  "Own style slot entries override/inherit from PARENT; own comes first."
+  (cond
+    ((null own) parent)
+    ((null parent) own)
+    (t (append own parent))))
+
 (defun define-eikon-style (name &key (contract +eikon-style-contract+)
                                       system extends levels roles numbering
+                                      display-slots
                                       cross-references citation
                                       toc title-page includes page exports
                                       commands capabilities hooks)
@@ -121,6 +131,9 @@ style 继承（显式 NIL 表示继承，用不到「清空父字段」的场景
                   :roles (%inherit roles (and parent (eikon-style-roles parent)))
                   :numbering (%inherit numbering
                                        (and parent (eikon-style-numbering parent)))
+                  :display-slots (%merge-display-slots
+                                  display-slots
+                                  (and parent (eikon-style-display-slots parent)))
                   :cross-references (%inherit cross-references
                                         (and parent (eikon-style-cross-references parent)))
                   :citation (%inherit citation

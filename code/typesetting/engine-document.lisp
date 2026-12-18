@@ -635,6 +635,16 @@ typeset paragraphs -> assemble layout."
       (flush))
   (values lines y max-width)))
 
+(defgeneric typeset-document-heading-label-map (document)
+  (:documentation
+   "Optional documentation-mode heading prefix map (node -> full prefix string).
+
+The default is NIL: the engine builds prefixes from DOCUMENT-NUMBERING.  Modes
+such as eikonal specialize this to supply their display-slot labels.")
+  (:method ((document t))
+    (declare (ignore document))
+    nil))
+
 (defun %typeset-document (document metrics width style-context line-break justify
                                   cjk-spacing annotations boundaries old
                                   paragraph-style equation-numbers view-style-key
@@ -659,12 +669,13 @@ typeset paragraphs -> assemble layout."
          (node-indices (make-hash-table :test #'eq))
          (numbering (document-numbering document))
          (*section-numbers* (if *typeset-section-numbers-p*
-                                (let ((table (make-hash-table :test #'eq)))
-                                  (dolist (entry (document-numbering-heading-order
-                                                  numbering))
-                                    (setf (gethash (car entry) table)
-                                          (concatenate 'string (cdr entry) " ")))
-                                  table)
+                                (or (typeset-document-heading-label-map document)
+                                    (let ((table (make-hash-table :test #'eq)))
+                                      (dolist (entry (document-numbering-heading-order
+                                                      numbering))
+                                        (setf (gethash (car entry) table)
+                                              (concatenate 'string (cdr entry) " ")))
+                                      table))
                                 (make-hash-table :test #'eq)))
          (*equation-numbers* (if equation-numbers
                                  (let ((table (make-hash-table :test #'eq)))

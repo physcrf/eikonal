@@ -25,6 +25,10 @@
                (4 "~d.~d.~d.~d")
                (5 "~d.~d.~d.~d.~d")
                (6 "~d.~d.~d.~d.~d.~d"))
+  :display-slots
+  '((:heading-number . (lambda (ctx) (getf ctx :default-number)))
+    (:heading-name . (lambda (ctx) (getf ctx :default-name)))
+    (:heading-label . (lambda (ctx) (format "~a " (getf ctx :number)))))
   :cross-references '((:figure :format "图 ~d" :scope :document)
                  (:table :format "表 ~d" :scope :document)
                  (:code :format "代码 ~d" :scope :document)

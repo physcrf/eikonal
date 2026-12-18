@@ -1,0 +1,309 @@
+;;; DE2.3: page display functions, style heading slots and raw heading counters.
+;;;
+;;; The pure interpreter lives in EIKONAL.DISPLAY.  This file wires the eikonal
+;;; document's :functions/:helpers preamble fields, the style's display-slot
+;;; defaults and the heading three slots.  The raw counters come from
+;;; EIKONAL.TYPESETTING:DOCUMENT-NUMBERING.
+
+(cl:in-package #:eikonal.eikon)
+
+(defun %eikon-proper-list-p (value)
+  (and (or (null value) (consp value))
+       (handler-case (integerp (list-length value))
+         (type-error () nil))))
+
+(defun eikon-document-display-functions (document)
+  "The page :functions source entries, validated as (slot function-source)."
+  (let ((value (eikon-document-field document "functions")))
+    (when value
+      (unless (%eikon-proper-list-p value)
+        (error 'eikonal.display:display-helper-error
+               :message (format nil "页头 :functions 必须是列表：~s" value)))
+      (dolist (entry value)
+        (unless (and (%eikon-proper-list-p entry)
+                     (= (length entry) 2))
+          (error 'eikonal.display:display-helper-error
+                 :message (format nil ":functions 每项必须是 (slot function)：~s"
+                                  entry)))
+        (let ((slot-name (first entry)))
+          (unless (and (or (symbolp slot-name) (stringp slot-name))
+                       (eikonal.display:find-display-slot slot-name))
+            (error 'eikonal.display:display-slot-error
+                   :message (format nil "未知展示槽：~s" slot-name))))))
+    value))
+
+(defun eikon-document-display-helpers (document)
+  "The page :helpers source entries."
+  (eikon-document-field document "helpers"))
+
+(defun %eikon-display-function-source (document slot-name)
+  (let ((needle (string-downcase (string slot-name)))
+        (entries (eikon-document-display-functions document)))
+    (second
+     (find needle entries
+           :key (lambda (entry)
+                  (string-downcase (string (first entry))))
+           :test #'string=))))
+
+(defun %eikon-display-environment (document)
+  (eikonal.display:make-display-environment
+   :helpers (eikon-document-display-helpers document)))
+
+(defun %eikon-style-slot-source (style slot-name)
+  (let ((needle (string-downcase (string slot-name)))
+        (entries (and style (eikon-style-display-slots style))))
+    (cdr (find needle entries
+               :key (lambda (entry)
+                      (string-downcase (string (car entry))))
+               :test #'string=))))
+
+(defun %eikon-heading-default-name (style level)
+  (let ((entry (and style (assoc level (eikon-style-levels style)))))
+    (or (and entry (getf (rest entry) :name))
+        (format nil "Heading ~d" level))))
+
+(defun %eikon-appendix-letter (number)
+  (let ((letters '()))
+    (loop while (plusp number)
+          do (push (code-char (+ (char-code #\A) (mod (1- number) 26)))
+                   letters)
+             (setf number (floor (1- number) 26)))
+    (coerce letters 'string)))
+
+(defun %eikon-style-counters (counters appendix-level)
+  "Counter vector with the appendix dimension turned into its letter."
+  (let ((vector (make-array (length counters))))
+    (loop for value in counters
+          for index from 1
+          do (setf (aref vector (1- index))
+                   (if (and appendix-level (= index appendix-level))
+                       (%eikon-appendix-letter value)
+                       value)))
+    vector))
+
+(defun %eikon-heading-number-from-counters (style counters appendix-level level)
+  (let* ((format (or (second (assoc level (eikon-style-numbering style)))
+                     "~d"))
+         (arguments (loop for value in counters
+                          for index from 1
+                          collect (if (and appendix-level (= index appendix-level))
+                                      (%eikon-appendix-letter value)
+                                      value))))
+    (if (every #'integerp arguments)
+        (apply #'format nil format arguments)
+        (apply #'format nil (%style-label-string-format format)
+               (mapcar (lambda (argument)
+                         (if (integerp argument)
+                             (princ-to-string argument)
+                             argument))
+                       arguments)))))
+
+(defun %eikon-heading-default-label (style counters appendix-level level
+                                     fallback)
+  (let ((label (and style
+                    (eikon-style-heading-label
+                     style (%eikon-style-counters counters appendix-level)
+                     level))))
+    (if label (concatenate 'string label " ") (concatenate 'string fallback " "))))
+
+(defun eikon-heading-display-context (document node)
+  "The read-only display context for heading NODE (without :NUMBER/:NAME)."
+  (let* ((style (eikon-document-style document))
+         (numbering (eikonal.typesetting:document-numbering document))
+         (level (or (gethash node
+                             (eikonal.typesetting:document-numbering-heading-levels
+                              numbering))
+                    1))
+         (counters (or (gethash node
+                                (eikonal.typesetting:document-numbering-heading-counters
+                                 numbering))
+                       (list 1)))
+         (appendix-level
+           (gethash node
+                    (eikonal.typesetting:document-numbering-heading-appendix-levels
+                     numbering)))
+         (default-number
+           (or (and style
+                    (%eikon-heading-number-from-counters
+                     style counters appendix-level level))
+               (gethash node (eikonal.typesetting:document-numbering-headings
+                              numbering))
+               "1"))
+         (default-name (%eikon-heading-default-name style level))
+         (default-label (%eikon-heading-default-label
+                         style counters appendix-level level default-number)))
+    (list :level level
+          :counters counters
+          :appendix (not (null appendix-level))
+          :appendix-level appendix-level
+          :style (or (eikon-document-style-name document)
+                     (and style (eikon-style-name style))
+                     "")
+          :default-number (or default-number "")
+          :default-name default-name
+          :default-label default-label)))
+
+(defun %eikon-evaluate-heading-slot (document slot context)
+  (let* ((slot-name (eikonal.display:display-slot-name slot))
+         (source (or (%eikon-display-function-source document slot-name)
+                     (%eikon-style-slot-source
+                      (eikon-document-style document) slot-name)
+                     (eikonal.display:display-slot-default slot)))
+         (value (if source
+                    (eikonal.display:display-call-form
+                     source (list context)
+                     :environment (%eikon-display-environment document))
+                    (getf context
+                          (case (string-downcase (string slot-name))
+                            ("heading-number" :default-number)
+                            ("heading-name" :default-name)
+                            ("heading-label" :default-label)
+                            (otherwise :default-label)))))
+         (expected (eikonal.display:display-slot-output-type slot)))
+    (unless (eikonal.display:display-output-valid-p value expected)
+      (error 'eikonal.display:display-type-error
+             :message (format nil "展示槽 ~a 的输出不符合 ~a：~s"
+                              slot-name expected value)))
+    value))
+
+(defun eikon-heading-slot-value (document node slot-name)
+  (let ((slot (or (eikonal.display:find-display-slot slot-name)
+                  (error 'eikonal.display:display-slot-error
+                         :message (format nil "未知展示槽：~s" slot-name)))))
+    (let ((context (eikon-heading-display-context document node)))
+      (if (string= (string-downcase (string slot-name)) "heading-label")
+          (let* ((number (eikon-heading-slot-value
+                          document node :heading-number))
+                 (name (eikon-heading-slot-value
+                        document node :heading-name))
+                 (full-context (append (list :number number :name name)
+                                       context)))
+            (%eikon-evaluate-heading-slot document slot full-context))
+          (%eikon-evaluate-heading-slot document slot context)))))
+
+(defun eikon-heading-number-for-node (document node)
+  (eikon-heading-slot-value document node :heading-number))
+
+(defun eikon-heading-name-for-node (document node)
+  (eikon-heading-slot-value document node :heading-name))
+
+(defun eikon-heading-label-for-node (document node)
+  "The resolved :heading-label value; may be a string or inline display nodes."
+  (eikon-heading-slot-value document node :heading-label))
+
+(defun eikon-heading-label-string (value)
+  "Flatten an inline heading-label value to the string used by string-only consumers."
+  (cond
+    ((stringp value) value)
+    ((typep value 'eikonal.document:node)
+     (eikonal.document:node-plain-text value))
+    ((%eikon-proper-list-p value)
+     (with-output-to-string (stream)
+       (dolist (item value)
+         (write-string (eikon-heading-label-string item) stream))))
+    ((null value) "")
+    (t (format nil "~a" value))))
+
+(defun eikon-heading-reference-label (document node)
+  "Heading label for cross-references: resolved, with outer whitespace trimmed."
+  (string-trim '(#\Space #\Tab #\Newline #\Return)
+               (eikon-heading-label-string
+                (eikon-heading-label-for-node document node))))
+
+(defun %eikon-register-heading-slot (name output-type fields)
+  (unless (eikonal.display:find-display-slot name)
+    (eikonal.display:register-display-slot
+     name
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema fields
+     :output-type output-type
+     :input-revisions '(:heading-counters :heading-appendix
+                        :heading-levels :document-numbering
+                        :style :function-config)
+     :cache-dependencies '(:heading-counters :heading-appendix
+                           :style :function-config))))
+
+(let ((level-field (eikonal.display:make-display-slot-field
+                    :name :level :type :integer :revision :heading-levels))
+      (counters-field (eikonal.display:make-display-slot-field
+                       :name :counters :type :list :revision :heading-counters))
+      (appendix-field (eikonal.display:make-display-slot-field
+                       :name :appendix :type :boolean :revision :heading-appendix))
+      (appendix-level-field (eikonal.display:make-display-slot-field
+                             :name :appendix-level :type :integer
+                             :revision :heading-appendix))
+      (style-field (eikonal.display:make-display-slot-field
+                    :name :style :type :string :revision :style))
+      (default-number-field (eikonal.display:make-display-slot-field
+                             :name :default-number :type :string
+                             :revision :heading-counters))
+      (default-name-field (eikonal.display:make-display-slot-field
+                           :name :default-name :type :string
+                           :revision :style))
+      (default-label-field (eikonal.display:make-display-slot-field
+                            :name :default-label :type :string
+                            :revision :style))
+      (number-field (eikonal.display:make-display-slot-field
+                     :name :number :type :string :revision :style))
+      (name-field (eikonal.display:make-display-slot-field
+                   :name :name :type :string :revision :style)))
+  (%eikon-register-heading-slot
+   :heading-number :string
+   (list level-field counters-field appendix-field appendix-level-field
+         style-field default-number-field default-name-field default-label-field))
+  (%eikon-register-heading-slot
+   :heading-name :string
+   (list level-field appendix-field appendix-level-field style-field
+         default-name-field default-label-field))
+  (%eikon-register-heading-slot
+   :heading-label :inline
+   (list level-field counters-field appendix-field appendix-level-field
+         style-field default-number-field default-name-field default-label-field
+         number-field name-field)))
+
+(defun eikon-validate-display-configuration (document)
+  "Validate the page :functions/:helpers fields before they are used."
+  (eikon-document-display-functions document)
+  (when (eikon-document-display-helpers document)
+    (%eikon-display-environment document))
+  t)
+
+(defun %eikon-display-configuration-changed (document)
+  (base:tree-document-mark-modified document)
+  (eikonal.typesetting:layout-invalidate-all)
+  (when (fboundp 'cross-reference-index-clear-cache)
+    (cross-reference-index-clear-cache document))
+  (ignore-errors (eikon-update-generated-blocks document))
+  document)
+
+(defun eikon-document-set-display-functions (document functions)
+  "Replace DOCUMENT's page :functions field, validating and invalidating caches."
+  (let ((old (eikon-document-field document "functions")))
+    (setf (eikon-document-field document "functions") functions)
+    (handler-case (eikon-validate-display-configuration document)
+      (error (condition)
+        (setf (eikon-document-field document "functions") old)
+        (error condition))))
+  (%eikon-display-configuration-changed document))
+
+(defun eikon-document-set-display-helpers (document helpers)
+  "Replace DOCUMENT's page :helpers field, validating and invalidating caches."
+  (let ((old (eikon-document-field document "helpers")))
+    (setf (eikon-document-field document "helpers") helpers)
+    (handler-case (eikon-validate-display-configuration document)
+      (error (condition)
+        (setf (eikon-document-field document "helpers") old)
+        (error condition))))
+  (%eikon-display-configuration-changed document))
+
+(defmethod eikonal.typesetting:typeset-document-heading-label-map
+    ((document eikon-document))
+  "Heading prefix table for the eikonal layout, using the shared display slots."
+  (let ((table (make-hash-table :test #'eq))
+        (numbering (eikonal.typesetting:document-numbering document)))
+    (dolist (entry (eikonal.typesetting:document-numbering-heading-order numbering)
+            table)
+      (setf (gethash (car entry) table)
+            (eikon-heading-label-string
+             (eikon-heading-label-for-node document (car entry)))))))

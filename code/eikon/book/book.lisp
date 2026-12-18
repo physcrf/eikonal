@@ -18,6 +18,13 @@
               (2 :name "Section" :label "~d.~d" :toc t)
               (3 :name "Subsection" :label "~d.~d.~d" :toc nil))
     :numbering '((1 "~d") (2 "~d.~d") (3 "~d.~d.~d"))
+    :display-slots
+    '((:heading-number . (lambda (ctx) (getf ctx :default-number)))
+      (:heading-name . (lambda (ctx) (getf ctx :default-name)))
+      (:heading-label . (lambda (ctx)
+                          (if (= (getf ctx :level) 1)
+                              (format "第 ~a 章 " (getf ctx :number))
+                              (format "~a " (getf ctx :number))))))
     :cross-references '((:figure :format "图 ~d.~d" :scope :chapter :chapter-level 1)
                    (:table :format "表 ~d.~d" :scope :chapter :chapter-level 1)
                    (:code :format "代码 ~d" :scope :document)

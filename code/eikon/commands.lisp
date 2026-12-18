@@ -83,7 +83,8 @@
 (defun eikon-goto-cross-reference-object (object)
   "Move the caret to OBJECT's target, when it resolves.  Returns T on success."
   (let* ((session (eikon-session))
-         (entry (cross-reference-index-entry object :index (eikon-current-cross-reference-index))))
+         (entry (cross-reference-index-entry object :index (eikon-current-cross-reference-index)))
+         (document (api:session-document session)))
     (if (null entry)
         (progn
           (mini:display-message "引用未解析：~a" (cross-reference-label object))
@@ -96,8 +97,8 @@
           (mini:display-message "跳到 ~a"
                                 (cross-reference-display-label
                                  entry (ignore-errors
-                                         (eikon-document-style
-                                          (api:session-document session)))))
+                                         (eikon-document-style document))
+                                 document))
           t))))
 
 (api:define-user-command (eikon-insert-cross-reference
@@ -137,7 +138,8 @@ AUTO/<kind>-N label before inserting, so the cross-reference survives save/reloa
             (mini:display-message "已插入引用：~a"
                                   (cross-reference-display-label
                                    entry (ignore-errors
-                                           (eikon-document-style document)))))))
+                                           (eikon-document-style document))
+                                   document)))))
     (error (condition)
       (mini:display-message "没有插入引用：~a" condition))))
 (api:define-user-command (eikon-goto-cross-reference

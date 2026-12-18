@@ -108,6 +108,16 @@
    #:eikon-style-levels
    #:eikon-style-roles
    #:eikon-style-numbering
+   #:eikon-style-display-slots
+   #:eikon-document-display-functions #:eikon-document-display-helpers
+   #:eikon-heading-display-context
+   #:eikon-heading-slot-value
+   #:eikon-heading-number-for-node #:eikon-heading-name-for-node
+   #:eikon-heading-label-for-node #:eikon-heading-label-string
+   #:eikon-heading-reference-label
+   #:eikon-validate-display-configuration
+   #:eikon-document-set-display-functions
+   #:eikon-document-set-display-helpers
    #:eikon-style-cross-references
    #:eikon-style-citation
    #:eikon-style-toc

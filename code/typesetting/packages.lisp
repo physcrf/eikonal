@@ -73,6 +73,7 @@
    #:*typeset-hidden-key*
    #:*typeset-section-numbers-p*
    #:typeset-document #:typeset-node #:typeset-paragraph
+   #:typeset-document-heading-label-map
    #:typeset-display-object-p
    #:typeset-numbered-equation-p
    #:typeset-document-prepare
@@ -83,6 +84,8 @@
    ;; XR1 X1: 派生编号的单一来源（原始数字；装饰由消费者加）。
    #:document-numbering #:document-numbering-p
    #:document-numbering-headings #:document-numbering-heading-levels
+   #:document-numbering-heading-counters
+   #:document-numbering-heading-appendix-levels
    #:document-numbering-heading-order
    #:document-numbering-equations #:document-numbering-equation-order
    #:*soft-wrap-p*

@@ -143,17 +143,14 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
                      (<= 1 level 6)
                      (<= level depth)
                      (getf (rest level-entry) :toc))
-            (let* ((raw (gethash node
-                                 (eikonal.typesetting:document-numbering-headings
-                                  numbering)))
-                   (counters (eikon-toc-counters raw))
-                   (number (eikon-style-heading-label style counters level))
+            (let* ((label (eikon-heading-label-string
+                            (eikon-heading-label-for-node document node)))
                    (id (getf entry :id)))
               (push (list :text
-                          (format nil "~a~a  ~a"
+                          (format nil "~a~a ~a"
                                   (make-string (* 2 (max 0 (1- level)))
                                                :initial-element #\Space)
-                                  (or number "")
+                                  (or label "")
                                   (or (getf entry :text) ""))
                           :link (and id (format nil "#~a" id)))
                     lines))))))
@@ -171,7 +168,7 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
           when (or (null kinds) (member (cross-reference-entry-kind entry) kinds))
             collect (format nil "~a~@[  ~a~]~@[  [~a]~]"
                             (cross-reference-display-label
-                             entry (eikon-document-style document))
+                             entry (eikon-document-style document) document)
                             (cross-reference-entry-caption entry)
                             (cross-reference-entry-label entry)))))
 

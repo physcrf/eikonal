@@ -15,6 +15,10 @@ HEADINGS / EQUATIONS 的 key 是编号生效的节点（heading block / display 
 给索引与导出遍历用。HEADING-LEVELS 给需要章边界的消费者（图/表计数器）。"
   (headings (make-hash-table :test #'eq) :read-only t)
   (heading-levels (make-hash-table :test #'eq) :read-only t)
+  ;; DE2.3: raw integer counters and appendix state for display slots.  HEADINGS
+  ;; above keeps the legacy derived string for old consumers.
+  (heading-counters (make-hash-table :test #'eq) :read-only t)
+  (heading-appendix-levels (make-hash-table :test #'eq) :read-only t)
   (heading-order '() :read-only t)
   (equations (make-hash-table :test #'eq) :read-only t)
   (equation-order '() :read-only t))
@@ -60,6 +64,8 @@ parts (`A.1`).  Levels above the switch retain their counters, so a marker on a
 subsection still shows the enclosing chapter number."
   (let ((headings (make-hash-table :test #'eq))
         (levels (make-hash-table :test #'eq))
+        (heading-counters (make-hash-table :test #'eq))
+        (heading-appendix-levels (make-hash-table :test #'eq))
         (heading-order '())
         (equation-table (make-hash-table :test #'eq))
         (equation-order '())
@@ -88,7 +94,12 @@ subsection still shows the enclosing chapter number."
                                                             (%appendix-letter value)
                                                             value)))))
                       (setf (gethash node headings) number
-                            (gethash node levels) level)
+                            (gethash node levels) level
+                            (gethash node heading-counters)
+                            (loop for index below level
+                                  collect (max 1 (aref counters index)))
+                            (gethash node heading-appendix-levels)
+                            appendix-level)
                       (push (cons node number) heading-order))))
                  ((and equations
                        (eq (doc:node-kind node) :inline-object)
@@ -107,6 +118,8 @@ subsection still shows the enclosing chapter number."
     (%make-document-numbering
      :headings headings
      :heading-levels levels
+     :heading-counters heading-counters
+     :heading-appendix-levels heading-appendix-levels
      :heading-order (nreverse heading-order)
      :equations equation-table
      :equation-order (nreverse equation-order))))

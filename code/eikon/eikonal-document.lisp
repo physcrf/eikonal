@@ -232,6 +232,8 @@ import 头。"
      (if (%page-local-symbol-p form)
          (intern (symbol-name form) package)
          form))
+    ((stringp form)
+     form)
     ((consp form)
      (cons (%resymbolize-page-local (car form) package)
            (%resymbolize-page-local (cdr form) package)))
@@ -314,7 +316,8 @@ PF1.4 起写端产新格式：requires 从元素推导，正文在页面命名�
                                        "use" "read-only")
                                 :test #'string=)
                    append (list (intern (string-upcase bare) :keyword)
-                                (if (string-equal bare "commands")
+                                (if (member bare '("commands" "functions" "helpers")
+                                            :test #'string=)
                                     (%resymbolize-page-local value print-package)
                                     value))))
          (fields (append (when (and style-name

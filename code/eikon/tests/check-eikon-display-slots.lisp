@@ -1,0 +1,339 @@
+;;; DE2.3: raw heading counters, style display slots, page :functions/:helpers.
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load check-eikon-display-slots.lisp
+(cl:in-package #:cl-user)
+
+(defparameter *tests-directory*
+  (uiop:pathname-directory-pathname *load-truename*))
+(defparameter *root*
+  (uiop:pathname-parent-directory-pathname *tests-directory*))
+(load (merge-pathnames "../../../dev/bootstrap.lisp" *tests-directory*))
+(asdf:load-asd (merge-pathnames "eikonal.eikon.asd" *root*))
+(handler-bind ((warning #'muffle-warning))
+  (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.clim.raster-image" :silent t)
+  (asdf:load-system "eikonal.eikon")
+  (asdf:load-system "eikonal.eikon.generic")
+  (asdf:load-system "eikonal.eikon.book"))
+
+(defparameter *dir* (merge-pathnames "eikonal-display-slots-test/"
+                                     (uiop:temporary-directory)))
+(when (uiop:directory-exists-p *dir*)
+  (uiop:delete-directory-tree *dir* :validate t))
+(ensure-directories-exist *dir*)
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+(defun check (name ok &optional detail)
+  (incf *checks*) (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail) ok)
+
+(defun write-file (path text)
+  (with-open-file (out path :direction :output :if-exists :supersede
+                            :if-does-not-exist :create
+                            :external-format :utf-8)
+    (write-string text out))
+  path)
+
+(defun read-file (path)
+  (uiop:read-file-string path :external-format :utf-8))
+
+(defun page-source (style &key helpers functions forms)
+  (with-output-to-string (out)
+    (format out "(preamble :version 1 :requires (\"eikonal.eikon\") :style ~s"
+            style)
+    (when helpers (format out " :helpers ~s" helpers))
+    (when functions (format out " :functions ~s" functions))
+    (format out ")~%")
+    (format out "(document~%")
+    (dolist (form forms) (format out "  ~a~%" form))
+    (format out ")~%")))
+
+(defun paragraph (text)
+  (format nil "(block :paragraph (list ~s))" text))
+
+(defun heading (text level &key label appendix)
+  (format nil "(block :heading (list ~s) :attributes (list :heading-level ~d~@[ :label ~s~]~@[ :appendix t~]))"
+          text level label appendix))
+
+(defun headings-of (document)
+  (remove-if-not
+   (lambda (node)
+     (and (typep node 'eikonal.document:block)
+          (eq (eikonal.document:node-block-kind node) :heading)))
+   (coerce (eikonal.document:document-nodes document) 'list)))
+
+(defun block-of-kind (document kind)
+  (find kind (coerce (eikonal.document:document-nodes document) 'list)
+        :key (lambda (node)
+               (and (typep node 'eikonal.document:block)
+                    (eikonal.document:node-block-kind node)))))
+
+(defun layout-text (layout)
+  (let ((pieces '()))
+    (labels ((walk (box)
+               (cond
+                 ((typep box 'eikonal.typesetting:text-box)
+                  (push (eikonal.typesetting:text-box-string box) pieces))
+                 ((typep box 'eikonal.typesetting:block-box)
+                  (dolist (child (eikonal.typesetting:vbox-children box))
+                    (walk child)))
+                 ((typep box 'eikonal.typesetting:line-box)
+                  (dolist (child (eikonal.typesetting:line-box-boxes box))
+                    (walk child)))
+                 ((typep box 'eikonal.typesetting:hbox)
+                  (dolist (child (eikonal.typesetting:hbox-children box))
+                    (walk child)))
+                 (t nil))))
+      (loop for line across (eikonal.typesetting:layout-lines layout)
+            do (walk line)))
+    (apply #'concatenate 'string (nreverse pieces))))
+
+;;; ---------------------------------------------------------------------------
+;;; Style defaults and raw counters
+;;; ---------------------------------------------------------------------------
+
+(let* ((document
+         (eikonal.eikon:make-eikon-document
+          :nodes
+          (list
+           (eikonal.document:make-block
+            :heading (list (eikonal.document:make-text-run "One"))
+            :attributes '(:heading-level 1))
+           (eikonal.document:make-block
+            :heading (list (eikonal.document:make-text-run "One.One"))
+            :attributes '(:heading-level 2))
+           (eikonal.document:make-block
+            :heading (list (eikonal.document:make-text-run "Appendix"))
+            :attributes '(:heading-level 1 :appendix t)))
+          :style (eikonal.eikon:find-eikon-style "generic")
+          :style-name "generic"))
+       (headings (headings-of document))
+       (numbering (eikonal.typesetting:document-numbering document)))
+  (check "generic 默认三槽"
+         (and (equal (eikonal.eikon:eikon-heading-number-for-node
+                      document (first headings)) "1")
+              (equal (eikonal.eikon:eikon-heading-name-for-node
+                      document (first headings)) "Heading 1")
+              (equal (eikonal.eikon:eikon-heading-label-for-node
+                      document (first headings)) "1 ")
+              (equal (eikonal.eikon:eikon-heading-label-for-node
+                      document (third headings)) "A "))
+         nil)
+  (check "原始标题计数器与附录状态"
+         (and (equal (gethash (first headings)
+                              (eikonal.typesetting:document-numbering-heading-counters
+                               numbering))
+                     '(1))
+              (equal (gethash (second headings)
+                              (eikonal.typesetting:document-numbering-heading-counters
+                               numbering))
+                     '(1 1))
+              (null (gethash (first headings)
+                             (eikonal.typesetting:document-numbering-heading-appendix-levels
+                              numbering)))
+              (= 1 (gethash (third headings)
+                            (eikonal.typesetting:document-numbering-heading-appendix-levels
+                             numbering))))
+         nil))
+
+(let* ((document
+         (eikonal.eikon:make-eikon-document
+          :nodes (list (eikonal.document:make-block
+                        :heading (list (eikonal.document:make-text-run "Chapter One"))
+                        :attributes '(:heading-level 1)))
+          :style (eikonal.eikon:find-eikon-style "book")
+          :style-name "book"))
+       (node (first (headings-of document))))
+  (check "book 继承并覆盖标题槽默认"
+         (and (equal (eikonal.eikon:eikon-heading-name-for-node document node)
+                     "Chapter")
+              (equal (eikonal.eikon:eikon-heading-label-for-node document node)
+                     "第 1 章 ")
+              (not (null (eikonal.eikon:eikon-style-display-slots
+                          (eikonal.eikon:find-eikon-style "generic"))))
+              (not (null (eikonal.eikon:eikon-style-display-slots
+                          (eikonal.eikon:find-eikon-style "book")))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Page :helpers/:functions, TOC, xref, layout, save/reopen
+;;; ---------------------------------------------------------------------------
+
+(let* ((helpers '((roman (lambda (n) (format "~@r" n)))))
+       (functions
+         '((:heading-number
+            (lambda (ctx) (roman (first (getf ctx :counters)))))
+           (:heading-name
+            (lambda (ctx) (format "Part ~a" (getf ctx :level))))
+           (:heading-label
+            (lambda (ctx)
+              (format "~a: ~a "
+                      (getf ctx :number) (getf ctx :name))))))
+       (path (write-file
+              (merge-pathnames "display-page.eikon" *dir*)
+              (page-source
+               :generic
+               :helpers helpers :functions functions
+               :forms (list
+                       "(block :toc '() :attributes (list :depth 2))"
+                       (heading "One" 1 :label "sec-one")
+                       (heading "One.One" 2)
+                       (format nil
+                               "(block :paragraph (list \"See \" (xref ~s)))"
+                               "sec-one")))))
+       (document (eikonal.eikon:eikon-document-load path))
+       (headings (headings-of document))
+       (xref (first (remove-if-not
+                     (lambda (object)
+                       (typep object 'eikonal.eikon:cross-reference))
+                     (eikonal.document:document-objects document))))
+       (toc (block-of-kind document :toc))
+       (saved-path (merge-pathnames "display-page-saved.eikon" *dir*)))
+  (check "页头 :functions/:helpers 被保留"
+         (and (eikonal.eikon:eikon-document-display-functions document)
+              (eikonal.eikon:eikon-document-display-helpers document)
+              (eikonal.eikon:eikon-document-field document "functions")
+              (eikonal.eikon:eikon-document-field document "helpers"))
+         nil)
+  (check "导言标题槽覆盖与局部 helper"
+         (and (equal (eikonal.eikon:eikon-heading-number-for-node
+                      document (first headings)) "I")
+              (equal (eikonal.eikon:eikon-heading-name-for-node
+                      document (first headings)) "Part 1")
+              (equal (eikonal.eikon:eikon-heading-label-for-node
+                      document (first headings)) "I: Part 1 "))
+         nil)
+  (check "TOC 使用同一标题槽"
+         (and toc
+              (search "I: Part 1" (eikonal.document:node-plain-text toc))
+              (search "I: Part 2" (eikonal.document:node-plain-text toc))))
+  (check "交叉引用使用同一标题槽"
+         (and xref
+              (equal "I: Part 1"
+                     (eikonal.eikon:cross-reference-display-text
+                      xref :document document))))
+  (check "版面标题前缀使用同一标题槽"
+         (eikonal.clim.raster-image:with-output-to-rgba-pattern
+             (stream :width 600 :height 800)
+           (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+                  (layout (let ((eikonal.typesetting:*typeset-section-numbers-p* t))
+                            (eikonal.typesetting:typeset-document
+                             document metrics :width 600)))
+                  (text (layout-text layout)))
+             (search "I: Part 1" text))))
+  (eikonal.eikon:eikon-document-save document saved-path)
+  (let* ((reopened (eikonal.eikon:eikon-document-load saved-path))
+         (reopened-headings (headings-of reopened)))
+    (check "保存重开后函数/helper 源码保留且效果一致"
+           (and (eikonal.eikon:eikon-document-display-functions reopened)
+                (eikonal.eikon:eikon-document-display-helpers reopened)
+                (equal (eikonal.eikon:eikon-heading-label-for-node
+                        reopened (first reopened-headings))
+                       "I: Part 1 "))
+           (format nil "~s" (eikonal.eikon:eikon-document-field
+                             reopened "functions")))))
+
+(check "修改函数标记文档并清缓存"
+       (let* ((path (write-file
+                     (merge-pathnames "display-setter.eikon" *dir*)
+                     (page-source :generic
+                                  :forms (list (heading "One" 1 :label "sec-one")))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (node (first (headings-of document)))
+              (before-modified
+                (eikonal.base:tree-document-modified-p document))
+              (before-label
+                (eikonal.eikon:eikon-heading-label-for-node document node)))
+         (check "载入后未修改且使用默认标签"
+                (and (not before-modified) (equal before-label "1 "))
+                (format nil "modified=~s label=~s" before-modified before-label))
+         (eikonal.eikon:eikon-document-set-display-functions
+          document
+          '((:heading-label (lambda (ctx) "X "))))
+         (check "修改后标记文档并立即生效"
+                (and (eikonal.base:tree-document-modified-p document)
+                     (equal (eikonal.eikon:eikon-heading-label-for-node
+                             document node)
+                            "X ")))
+         (eikonal.clim.raster-image:with-output-to-rgba-pattern
+             (stream :width 600 :height 800)
+           (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+                  (before-layout
+                    (let ((eikonal.typesetting:*typeset-section-numbers-p* t))
+                      (eikonal.typesetting:typeset-document
+                       document metrics :width 600)))
+                  (before-text (layout-text before-layout)))
+             (eikonal.eikon:eikon-document-set-display-functions
+              document '((:heading-label (lambda (ctx) "Y "))))
+             (let* ((after-layout
+                      (let ((eikonal.typesetting:*typeset-section-numbers-p* t))
+                        (eikonal.typesetting:typeset-document
+                         document metrics :width 600)))
+                    (after-text (layout-text after-layout)))
+               (check "改函数后旧版面缓存失效"
+                      (and (search "X " before-text)
+                           (search "Y " after-text))
+                      (format nil "before=~s after=~s"
+                              (and (search "X " before-text) t)
+                              (and (search "Y " after-text) t))))))
+         (let ((old-functions (eikonal.eikon:eikon-document-display-functions
+                               document)))
+           (check "非法函数集合拒绝并回滚"
+                  (handler-case
+                      (progn
+                        (eikonal.eikon:eikon-document-set-display-functions
+                         document '((:no-such-slot (lambda (ctx) "x"))))
+                        nil)
+                    (eikonal.display:display-slot-error ()
+                      (equal old-functions
+                             (eikonal.eikon:eikon-document-display-functions
+                              document))))))
+         t)
+       nil)
+
+;;; ---------------------------------------------------------------------------
+;;; Explicit errors
+;;; ---------------------------------------------------------------------------
+
+(defun load-page-with (functions helpers)
+  (let ((path (write-file (merge-pathnames "display-bad.eikon" *dir*)
+                          (page-source :generic
+                                       :functions functions
+                                       :helpers helpers
+                                       :forms (list (heading "One" 1))))))
+    (eikonal.eikon:eikon-document-load path)))
+
+(check "未知标题槽在解析时报错"
+       (let ((document (load-page-with
+                        '((:unknown-display-slot (lambda (ctx) "x"))) nil)))
+         (handler-case
+             (progn (eikonal.eikon:eikon-heading-number-for-node
+                     document (first (headings-of document)))
+                    nil)
+           (eikonal.display:display-slot-error () t)))
+       nil)
+
+(check "局部 helper 不能覆盖内建"
+       (let ((document (load-page-with
+                        nil
+                        '((+ (lambda (a b) (+ a b)))))))
+         (handler-case
+             (progn (eikonal.eikon:eikon-heading-number-for-node
+                     document (first (headings-of document)))
+                    nil)
+           (eikonal.display:display-helper-error () t)))
+       nil)
+
+(check "标题槽输出类型被校验"
+       (let ((document
+               (load-page-with
+                '((:heading-number (lambda (ctx) 42))) nil)))
+         (handler-case
+             (progn (eikonal.eikon:eikon-heading-number-for-node
+                     document (first (headings-of document)))
+                    nil)
+           (eikonal.display:display-type-error () t)))
+       nil)
+
+(format t "~&@@@ EIKON-DISPLAY-SLOTS：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
+(uiop:quit (if (zerop *failures*) 0 1))

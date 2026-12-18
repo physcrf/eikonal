@@ -96,18 +96,24 @@ Identity wins; a label is only consulted before relink / after a dangling save."
                (equalp (getf unloaded :path) (cross-reference-entry-path entry)))
              (cross-reference-index-unloaded index))))
 
-(defun cross-reference-display-label (entry &optional style)
+(defun cross-reference-display-label (entry &optional style document)
   "Human-readable type + number/label for a resolved ENTRY, without identity codes.
 
 STYLE, when given, decorates section numbers with its level :LABEL and display
-equations with the :CROSS-REFERENCES format; both are style data, not hard-coded text."
+equations with the :CROSS-REFERENCES format; both are style data, not hard-coded text.
+DOCUMENT, when given, resolves the section label through the display
+:heading-label slot so page overrides and default inheritance share one source."
   (let ((kind (cross-reference-entry-kind entry))
         (number (cross-reference-entry-number entry))
         (label (cross-reference-entry-label entry)))
     (case kind
       (:section
-       (let ((level (cross-reference-entry-level entry)))
-         (or (and style number level
+       (let* ((level (cross-reference-entry-level entry))
+              (node (cross-reference-entry-node entry))
+              (resolved (and document node
+                             (eikon-heading-reference-label document node))))
+         (or (and resolved (plusp (length resolved)) resolved)
+             (and style number level
                   (let ((formatted
                           (eikon-style-heading-label
                            style (eikon-toc-counters number) level)))
@@ -163,7 +169,7 @@ report can find it."
     (cond
       ((and entry (cross-reference-unloaded-p entry index))
        (format nil "⟦章未加载: ~a⟧" (or (cross-reference-label object) "")))
-      (entry (cross-reference-display-label entry style))
+      (entry (cross-reference-display-label entry style document))
       ;; A label that is not in the loaded tree may live in an unloaded
       ;; include.  We cannot read that page here, so name both possibilities
       ;; instead of pretending it is definitely undefined.
