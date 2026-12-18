@@ -333,3 +333,19 @@
   (eikonal.page:define-page-operator 'embed
                                      :provider :eikonal.eikon
                                      :documentation "造一个嵌入文档引用。"))
+
+;;; ---------------------------------------------------------------------------
+;;; 位置 → 行内对象（含块内嵌套）
+;;; ---------------------------------------------------------------------------
+
+(defun eikon-inline-object-at-position (document position)
+  "Return the inline object at POSITION's full tree path in DOCUMENT, or NIL.
+
+SESSION-OBJECT-AT only checks the root node; a footnote or formula inside a
+block has a position path deeper than one segment.  This helper walks the node
+path so object-edit commands can find nested inline objects too."
+  (let ((path (eikonal.document:document-position-path position)))
+    (when (plusp (length path))
+      (let ((node (eikonal.document:document-node-at-path document path)))
+        (and (typep node 'eikonal.document:inline-object)
+             (eikonal.document:node-object node))))))

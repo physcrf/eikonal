@@ -40,8 +40,12 @@
 
 (defun eikon-current-object ()
   (let* ((session (eikon-session))
-         (caret (api:view-state-caret (api:session-view-state session))))
-    (api:session-object-at session caret)))
+         (caret (api:view-state-caret (api:session-view-state session)))
+         (document (api:session-document session)))
+    (or (api:session-object-at session caret)
+        ;; A footnote/formula inside a block has a tree position deeper than
+        ;; the root node; SESSION-OBJECT-AT only looks at the root.
+        (eikon-inline-object-at-position document caret))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 对象

@@ -31,6 +31,9 @@
 (defparameter *shot*
   (namestring (merge-pathnames ".scratch/de1-footnote-edit.ppm"
                                (uiop:getcwd))))
+(defparameter *saved-path*
+  (format nil "/tmp/eikonal-de1-footnote-edit-saved-~d.eikon"
+          (random 1000000)))
 (let* ((footnote (eikonal.eikon:make-footnote :body (probe-body)))
        (document
          (eikonal.eikon:make-eikon-document
@@ -77,6 +80,16 @@
          (results (list :entered nil :style-eq nil :body-undo nil
                         :body-redo nil :exit-session nil :main-undo nil
                         :main-redo nil :initial initial)))
+    (let ((path (eikonal.document:document-object-path main-document footnote)))
+      (when path
+        (eikonal.base:session-set-caret
+         main-session (eikonal.document:make-document-position-path path 0))))
+    (setf (getf results :object-at)
+          (eq (eikonal.eikon::eikon-inline-object-at-position
+               main-document
+               (eikonal.editor.api:view-state-caret
+                (eikonal.editor.api:session-view-state main-session)))
+              footnote))
     (eikonal.document:edit-document-object footnote)
     (let* ((body-session (eikonal.editor.api:current-document-session))
            (body (eikonal.editor.api:session-document body-session))
@@ -153,22 +166,44 @@
               (eikonal.document:document-plain-text body)
               (getf results :formula-after-main-redo)
               (not (null (eikonal.document:document-objects
-                          body :type 'eikonal.math:formula))))))
+                          body :type 'eikonal.math:formula))))
+        (eikonal.eikon:eikon-document-save main-document *saved-path*)
+        (let* ((reloaded (eikonal.eikon:eikon-document-load *saved-path*))
+               (reloaded-footnote
+                 (first (remove-if-not
+                         (lambda (object)
+                           (typep object 'eikonal.eikon:footnote-object))
+                         (eikonal.document:document-objects reloaded))))
+               (reloaded-endnotes
+                 (eikonal.document:document-display-endnotes reloaded)))
+          (setf (getf results :reloaded-body-text)
+                (and reloaded-footnote
+                     (eikonal.document:document-object-plain-text
+                      reloaded-footnote))
+                (getf results :reloaded-formula-p)
+                (and reloaded-footnote
+                     (not (null (eikonal.document:document-objects
+                                 (eikonal.eikon:footnote-body reloaded-footnote)
+                                 :type 'eikonal.math:formula))))
+                (getf results :reloaded-endnotes-text)
+                (and reloaded-endnotes
+                     (eikonal.document:document-plain-text reloaded-endnotes))))))
     results))
 
 (cl:in-package #:eikonal.editor.base)
-(define-internal-command (com-probe-de1-footnote-open :command-table global-table) ()
-  (setf cl-user::*error* nil cl-user::*done* nil cl-user::*results* nil)
-  (handler-case
-      (eikonal.editor.base::open-path cl-user::*document-path*)
-    (error (condition) (setf cl-user::*error* condition)))
-  (setf cl-user::*done* t))
-
 (define-internal-command (com-probe-de1-footnote-edit :command-table global-table) ()
   (setf cl-user::*error* nil cl-user::*done* nil cl-user::*results* nil)
   (handler-case
-      (setf cl-user::*results*
-            (cl-user::run-footnote-edit-probe eikonal.clim:*application-frame*))
+      (progn
+        (eikonal.editor.base::open-path cl-user::*document-path*)
+        ;; The command loop may hold a transaction on the pre-open *scratch*
+        ;; buffer; the probe is one command, so suspend that outer transaction
+        ;; while the body object-edit and its main-document object-edit run.
+        (eikonal.document:call-with-document-transaction-suspended
+         (lambda ()
+           (setf cl-user::*results*
+                 (cl-user::run-footnote-edit-probe
+                  eikonal.clim:*application-frame*)))))
     (error (condition) (setf cl-user::*error* condition)))
   (setf cl-user::*done* t))
 (cl:in-package #:cl-user)
@@ -192,13 +227,8 @@
                            (eikonal.editor.api:editor-window *frame*))))
                    (wait-until (lambda () (eikonal.clim:frame-process *frame*)))))
        (eikonal.clim:execute-frame-command
-        *frame* '(eikonal.editor.base::com-probe-de1-footnote-open))
+        *frame* '(eikonal.editor.base::com-probe-de1-footnote-edit))
        (wait-until (lambda () (or *done* *error*)))
-       (unless *error*
-         (setf *done* nil)
-         (eikonal.clim:execute-frame-command
-          *frame* '(eikonal.editor.base::com-probe-de1-footnote-edit))
-         (wait-until (lambda () (or *done* *error*))))
        (if *error*
            (check "脚注正文编辑探针没有报错" nil (princ-to-string *error*))
            (let ((r *results*))
@@ -233,6 +263,16 @@
                     (and (getf r :formula-inserted)
                          (not (getf r :formula-after-main-undo))
                          (getf r :formula-after-main-redo))
+                    (format nil "~s" r))
+             (check "主文档的脚注标记处能取到脚注对象（C-c C-e 入口）"
+                    (getf r :object-at)
+                    (format nil "~s" r))
+             (check "保存重开保留正文编辑、公式与注文区"
+                    (and (search "[first edit]" (getf r :reloaded-body-text))
+                         (search "[second edit]" (getf r :reloaded-body-text))
+                         (getf r :reloaded-formula-p)
+                         (search "[first edit]" (getf r :reloaded-endnotes-text))
+                         (search "[second edit]" (getf r :reloaded-endnotes-text)))
                     (format nil "~s" r))
              (check "正文编辑会话截图已写入"
                     (and (probe-file *shot*)

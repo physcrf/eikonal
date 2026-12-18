@@ -473,6 +473,10 @@ DE1.1 先拆出可独立验证的表头语义 DE1.1a；题注统一/迁移记为
   session；在正文里光标不在对象上时 `eikon-edit-object`（C-c C-e）也可退出。
 - 正文 session 使用普通文档命令；它自己的 undo/redo 逐命令工作，且事务 ownership
   停在进入点之前的正文历史。正文里可以插入文本、块与行内对象（探针插入了行内公式）。
+- 命令入口：`eikon-current-object` 在 `session-object-at` 之外，增加
+  `eikon-inline-object-at-position`（按完整 position path 找行内对象）；这样块内
+  的脚注/公式等也能被 C-c C-e 命中。探针验证了主文档脚注标记路径上的
+  C-c C-e 入口对象解析。
 - 退出时按正文 document 的 undo depth 净增数，把整段正文编辑记成主文档**一条**
   `document-object-edit`（owner 为主 session，主光标作为 transaction caret）；
   该 object-edit 的 revert/redo 闭包逐条调用正文 document 的 undo/redo。主文档
@@ -486,13 +490,15 @@ DE1.1 先拆出可独立验证的表头语义 DE1.1a；题注统一/迁移记为
 
 ### 验证
 
-- 新增 `dev/probes/check-de1-footnote-edit.lisp` **8/8**：
+- 新增 `dev/probes/check-de1-footnote-edit.lisp` **10/10**：
   - 进入独立正文 session，正文继承主文档 style；
+  - 主文档脚注标记路径能找到脚注对象（C-c C-e 入口）；
   - 正文 session 内文本编辑可 undo/redo；
   - 退出后回到主 session，主文档节点数不变；
   - 主文档新增一条 object-edit 并标脏；
   - 主文档 undo/redo 撤销/重做整段正文编辑（含插入的公式对象）；
   - 正文 session 内可插入行内公式；
+  - 保存主文档并重开：正文文本、公式对象与注文区投影都保留编辑；
   - 正文编辑截图 `.scratch/de1-footnote-edit.ppm`（PNG `.png`）。
 - `check-eikon-footnote.lisp` **21/0**：新增退出命令可被 M-x 找到、C-c C-] 绑定。
 - 回归：`make test` 388/0（API surface 32/0）；`make typesetting-test` 6424/0；
