@@ -140,7 +140,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - TOC、交叉引用显示和排版标题前缀共用已解析的标题标签；布局通过
   `eikonal.typesetting:typeset-document-heading-label-map` 的 eikon 方法取值。
 - `:heading-label` 返回带样式 text-run 时，布局为各 run 生成独立 decoration box
-  并保留其样式；TOC 与交叉引用目前仍取展平文本。
+  并保留其样式；TOC 条目也会保留标签文字 run 的属性（同时附加 TOC 链接）。交叉
+  引用目前仍取展平文本。
 - `eikon-document-set-display-functions` / `-helpers` 修改页头函数并校验，成功后
   标记文档修改并清 display slot 缓存、layout 缓存、引用索引缓存和生成块。
 - 标题槽结果缓存存放在 eikon-document 的非序列化 cache；缓存键含槽名、节点、
@@ -151,8 +152,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
   `input-revisions` 列表独立成 revision token，也未接 TOC/引用的只读快照缓存。
-- `:heading-label` 返回带样式 text-run 时，布局已保留样式；TOC 和交叉引用目前
-  仍展平为文本，需要共享的 inline 条目/引用渲染协议。
+- `:heading-label` 返回带样式 text-run 时，布局和 TOC 已保留样式；交叉引用目前
+  仍展平为文本，需要共享的 inline 引用渲染协议。
 - 页面函数/helper 引用到 provider 的 `:requires` 推导、缺失 provider 诊断、函数
   编辑命令与 style 切换测试仍待做。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。

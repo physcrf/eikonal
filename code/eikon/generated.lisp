@@ -7,32 +7,71 @@
 ;;;   * 文档改动（改标题/换序）后用 `M-x eikon-update-generated-blocks` 显式重算。
 (cl:in-package #:eikonal.eikon)
 
-(defun %generated-lines->children (lines)
-  "字符串行或 `(:text :link)` → 块 children（text-run + line-break）。
+(defun %eikon-inline-label-nodes (value)
+  "Normalize a :heading-label value to inline document nodes."
+  (cond
+    ((stringp value) (list (api:make-text-run value)))
+    ((typep value 'eikonal.document:node) (list value))
+    ((listp value)
+     (loop for item in value
+           append (cond ((stringp item) (list (api:make-text-run item)))
+                        ((typep item 'eikonal.document:node) (list item))
+                        (t nil))))
+    (t nil)))
 
-`:link` 让 TOC 条目可点击，走 core OPEN-LINK 的 `#anchor` 钩子。标题页第一行
-仍可带大标题属性。"
+(defun %eikon-toc-inline-nodes (indent label title link)
+  (let* ((nodes
+           (append
+            (when (and indent (plusp (length indent)))
+              (list (api:make-text-run indent)))
+            (%eikon-inline-label-nodes label)
+            (list (api:make-text-run " "))
+            (when (and title (plusp (length title)))
+              (list (api:make-text-run title)))))
+         (linked
+           (if link
+               (mapcar (lambda (node)
+                         (if (typep node 'eikonal.document:text-run)
+                             (eikonal.document:make-text-run
+                              (eikonal.document:node-text node)
+                              :attributes
+                              (list* :link link
+                                     (eikonal.document:node-attributes node)))
+                             node))
+                       nodes)
+               nodes)))
+    linked))
+
+(defun %generated-lines->children (lines)
+  "字符串行或 `(:text :link)` / `(:nodes ...)` → 块 children。
+
+`:link` 让 TOC 条目可点击，走 core OPEN-LINK 的 `#anchor` 钩子。`:nodes` 保留
+标题标签的 inline 文字 run 样式/属性；标题页第一行仍可带大标题属性。"
   (let ((children '()))
     (loop for line in lines
           for index from 0
           for text = (if (listp line) (getf line :text) line)
+          for nodes = (and (listp line) (getf line :nodes))
           for link = (and (listp line) (getf line :link))
-          do (when (and text (plusp (length text)))
-               (push (cond
-                       (link
-                        (api:make-text-run
-                         text :attributes (list :link link)))
-                       ((and (zerop index)
-                             (>= (length text) 6)
-                             (string= "title:" text :end2 6))
-                        (api:make-text-run
-                         (subseq text 6) :attributes '(:heading-level 1)))
-                       ((and (>= (length text) 9)
-                             (string= "subtitle:" text :end2 9))
-                        (api:make-text-run
-                         (subseq text 9) :attributes '(:heading-level 2)))
-                       (t (api:make-text-run text)))
-                     children))
+          do (cond
+               (nodes
+                (dolist (node nodes) (push node children)))
+               ((and text (plusp (length text)))
+                (push (cond
+                        (link
+                         (api:make-text-run
+                          text :attributes (list :link link)))
+                        ((and (zerop index)
+                              (>= (length text) 6)
+                              (string= "title:" text :end2 6))
+                         (api:make-text-run
+                          (subseq text 6) :attributes '(:heading-level 1)))
+                        ((and (>= (length text) 9)
+                              (string= "subtitle:" text :end2 9))
+                         (api:make-text-run
+                          (subseq text 9) :attributes '(:heading-level 2)))
+                        (t (api:make-text-run text)))
+                      children)))
              (when (< index (1- (length lines)))
                (push (api:make-line-break) children)))
     (nreverse children)))
@@ -143,16 +182,18 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
                      (<= 1 level 6)
                      (<= level depth)
                      (getf (rest level-entry) :toc))
-            (let* ((label (eikon-heading-label-string
-                            (eikon-heading-label-for-node document node)))
-                   (id (getf entry :id)))
-              (push (list :text
-                          (format nil "~a~a ~a"
-                                  (make-string (* 2 (max 0 (1- level)))
-                                               :initial-element #\Space)
-                                  (or label "")
-                                  (or (getf entry :text) ""))
-                          :link (and id (format nil "#~a" id)))
+            (let* ((label (eikon-heading-label-for-node document node))
+                   (id (getf entry :id))
+                   (link (and id (format nil "#~a" id)))
+                   (indent (make-string (* 2 (max 0 (1- level)))
+                                        :initial-element #\Space))
+                   (text (format nil "~a~a ~a"
+                                 indent
+                                 (eikon-heading-label-string label)
+                                 (or (getf entry :text) "")))
+                   (nodes (%eikon-toc-inline-nodes
+                           indent label (getf entry :text) link)))
+              (push (list :text text :nodes nodes :link link)
                     lines))))))
     (nreverse lines)))
 

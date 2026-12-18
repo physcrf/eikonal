@@ -258,6 +258,44 @@
            (format nil "~s" (eikonal.eikon:eikon-document-field
                              reopened "functions")))))
 
+(check "TOC 保留 inline 标签样式与链接"
+       (let* ((path (write-file
+                     (merge-pathnames "display-styled-toc.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :toc '() :attributes (list :depth 2))"
+                              (heading "One" 1 :label "sec-one"))
+                      :functions
+                      '((:heading-label
+                         (lambda (ctx)
+                           (list (make-text-run "B" :attributes (list :bold t))
+                                 (make-text-run "1 "))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (toc (block-of-kind document :toc))
+              (children (and toc (coerce (eikonal.document:node-children toc)
+                                         'list)))
+              (bold (find "B" children
+                          :key (lambda (node)
+                                 (and (eq (eikonal.document:node-kind node) :text)
+                                      (eikonal.document:node-text node)))
+                          :test #'string=))
+              (title (find "One" children
+                           :key (lambda (node)
+                                  (and (eq (eikonal.document:node-kind node) :text)
+                                       (eikonal.document:node-text node)))
+                           :test #'string=)))
+         (and toc
+              bold
+              title
+              (eq t (getf (eikonal.document:node-attributes bold) :bold))
+              (equal "#one" (getf (eikonal.document:node-attributes bold)
+                                   :link))
+              (equal "#one" (getf (eikonal.document:node-attributes title)
+                                   :link))
+              (search "B1  One" (eikonal.document:node-plain-text toc))))
+       nil)
+
 (check "带样式 inline 标题标签在版面保留样式"
        (let* ((path (write-file
                      (merge-pathnames "display-styled-label.eikon" *dir*)
