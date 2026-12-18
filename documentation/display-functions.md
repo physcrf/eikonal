@@ -148,8 +148,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   的已登记系统 display helper/对象构造器，按 owner 把 provider 并入 `:requires`。
 - 用户命令 `eikon-set-display-function` / `eikon-set-display-helper` 提示槽/helper
   名与 Lisp 形式（空形式移除），经同一 setter 校验/标脏/失效；表单读取禁用
-  `*read-eval*` 并拒绝尾随内容。命令注册与保存/重开效果已测，真实 frame 交互待
-  作者确认。
+  `*read-eval*` 并拒绝尾随内容。命令注册、保存/重开与离屏 editor frame 中的命令
+  调用已测（`dev/probes/check-de2-display-command.lisp` 5/0），真实键位/交互体验
+  待作者确认。
 - 标题槽结果缓存存放在 eikon-document 的非序列化 cache；缓存键含槽名、节点、
   槽描述声明的上下文字段值、style、页面函数/helper 内容和有效函数源。重复解析
   命中缓存；改函数或 style 切换会清缓存。
