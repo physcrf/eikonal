@@ -308,4 +308,37 @@
                               "Theorem 1.")))))
     (eikonal.eikon:unregister-eikon-cross-reference-kind kind)))
 
+(let* ((page-path (write-file
+                   (merge-pathnames "shared-counter.eikon" *dir*)
+                   (page-text
+                    "(block :theorem (list \"A\") :attributes (list :label \"sh/a\"))"
+                    "(block :lemma (list \"B\") :attributes (list :label \"sh/b\"))"
+                    "(block :theorem (list \"C\") :attributes (list :label \"sh/c\"))")))
+       (document nil))
+  (eikonal.eikon:register-eikon-cross-reference-kind
+   :theorem :format "Theorem ~d" :caption-format "~a." :counter :shared-theorem)
+  (eikonal.eikon:register-eikon-cross-reference-kind
+   :lemma :format "Lemma ~d" :caption-format "~a." :counter :shared-theorem)
+  (unwind-protect
+       (progn
+         (setf document (eikonal.eikon:eikon-document-load page-path))
+         (let* ((index (eikonal.eikon:eikon-cross-reference-index document))
+                (a (eikonal.eikon:cross-reference-entry-by-label index "sh/a"))
+                (b (eikonal.eikon:cross-reference-entry-by-label index "sh/b"))
+                (c (eikonal.eikon:cross-reference-entry-by-label index "sh/c")))
+           (check "provider 共享 crossref 计数器按顺序计数"
+                  (and a b c
+                       (equal (eikonal.eikon:cross-reference-entry-number a)
+                              "Theorem 1")
+                       (equal (eikonal.eikon:cross-reference-entry-number b)
+                              "Lemma 2")
+                       (equal (eikonal.eikon:cross-reference-entry-number c)
+                              "Theorem 3"))
+                  (format nil "a=~s b=~s c=~s"
+                          (and a (eikonal.eikon:cross-reference-entry-number a))
+                          (and b (eikonal.eikon:cross-reference-entry-number b))
+                          (and c (eikonal.eikon:cross-reference-entry-number c))))))
+    (eikonal.eikon:unregister-eikon-cross-reference-kind :theorem)
+    (eikonal.eikon:unregister-eikon-cross-reference-kind :lemma)))
+
 (report-audit :label "引用对象/relink 检查")

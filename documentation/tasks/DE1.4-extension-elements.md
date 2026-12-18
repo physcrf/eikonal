@@ -272,3 +272,16 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
   15/0、GUI 探针通过（既有 `check-eikon-mode` 96/1）。
 - 仍待作者确认：术语表采用语义块还是行内术语汇总、term/释义排序与首次出现链接、
   跨 include 与 LaTeX 形态；当前样例不排序、不自动链接。
+
+## 17. 实施记录（2026-12-19）：EX1 补记——crossref 共享计数器
+
+- `register-eikon-cross-reference-kind` 增加可选 `:counter`：provider 可让多个
+  kind 共享一个计数序列而各自保留 `:format`/`:caption-format`。
+  `cross-reference-next-number` 以 spec 的 counter key 增量；
+  `cross-reference-new-chapter` 也按该 key 重置 `:scope :chapter` 的计数器。
+- 验证：`check-eikon-cross-reference.lisp` 增至 **30/0**：临时 theorem/lemma
+  共享 `:shared-theorem` 计数器，按页面顺序得到 `Theorem 1`、`Lemma 2`、
+  `Theorem 3`。其余 make test 388/0、typesetting 6424/0、三个 provider 样例、
+  export/latex tests 15/0 与 GUI 探针通过（既有 `check-eikon-mode` 96/1）。
+- 仍待作者决定定理/引理/定义是否在正式 provider 中使用共享计数器；当前
+  `eikonal.theorem` 样例仍用各自独立计数，核心已具备两种配置能力。

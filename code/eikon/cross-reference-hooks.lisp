@@ -17,14 +17,19 @@
 
 (defun register-eikon-cross-reference-kind (kind &key format caption-format
                                                        (scope :document)
-                                                       chapter-level)
+                                                       chapter-level
+                                                       counter)
   "Register a default cross-reference spec for provider block KIND.
 
 FORMAT/CAPTION-FORMAT/SCOPE/CHAPTER-LEVEL have the same meaning as in a style
-:CROSS-REFERENCES entry.  Returns the normalized spec list (KIND . plist)."
+:CROSS-REFERENCES entry.  COUNTER, when given, is a shared counter key: kinds
+using the same counter increment one sequence but keep their own formats.
+Returns the normalized spec list (KIND . plist)."
   (let* ((kind (%eikon-cross-reference-kind kind))
          (plist (list :format format :caption-format caption-format
-                      :scope scope :chapter-level chapter-level)))
+                      :scope scope :chapter-level chapter-level
+                      :counter (and counter
+                                    (%eikon-cross-reference-kind counter)))))
     (setf (gethash kind *eikon-cross-reference-kind-defaults*) plist)
     (cons kind plist)))
 

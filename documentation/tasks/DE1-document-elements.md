@@ -194,7 +194,7 @@ LaTeX 导出都使用该语义，详见 §7。
 | DE1.1 题注统一与表头语义 | P0 | 已实现（待作者效果确认） | 图/表/代码共用可编辑 `:caption` 块；表有 `:header-rows`；旧属性/`figure-caption` 读出迁移；视图、TOC、引用、导出同源 | — |
 | DE1.2 文前补齐 | P0 | 已实现（待作者效果确认） | `:subtitle` 字段、`:keywords` 内容块、标题页与标题带显示；不把词写成导言字符串 | — |
 | DE1.3 脚注 | P1 | 已实现（待作者效果确认；`:footnote-marker` 槽已由 DE2.6 提供，reference/text 两面样式已进入绘制/注文区，LaTeX 自定义标记使用局部 thefootnote；未带 label 正文块目标与块 label 改名/物化暂不开放） | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
-| DE1.4 扩展元素 | P2 | in-progress（EX1 前六片 + EX2 定理 + EX3 主题索引 + EX4 术语表 provider 样例：自定义 block/inline kind 的引用/编号、导出/生成块/页面形式 hook、theorem 7/0、thematic-index 6/0、glossary 6/0；其余 provider 与作者确认待做） | 主题索引 / 术语表 / 定理环境按扩展 provider 单独立项，不并入 generic | DE1.1–DE1.3；DE2.1 的槽与构造器基础 |
+| DE1.4 扩展元素 | P2 | in-progress（EX1 前六片 + EX2 定理 + EX3 主题索引 + EX4 术语表 provider 样例：自定义 block/inline kind 的引用/编号与共享计数器、导出/生成块/页面形式 hook、theorem 7/0、thematic-index 6/0、glossary 6/0；其余 provider 与作者确认待做） | 主题索引 / 术语表 / 定理环境按扩展 provider 单独立项，不并入 generic | DE1.1–DE1.3；DE2.1 的槽与构造器基础 |
 
 接缝：
 

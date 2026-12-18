@@ -143,14 +143,22 @@ label.  Labels are serialization handles, not runtime truth."
 (defun cross-reference-spec-format (kind)
   (getf (rest (cross-reference-spec kind)) :format))
 
+(defun cross-reference-counter-key (spec kind)
+  (or (getf (rest spec) :counter) kind))
+
 (defun cross-reference-next-number (kind)
-  "Increment KIND's counter and format it per the style scope, or NIL."
+  "Increment KIND's counter and format it per the style scope, or NIL.
+
+A spec with :COUNTER increments that shared counter instead of KIND's own key."
   (let ((spec (cross-reference-spec kind)))
     (when spec
       (multiple-value-bind (scope chapter-level) (cross-reference-spec-scope kind)
         (declare (ignore chapter-level))
-        (incf (gethash kind *cross-reference-counts* 0))
-        (let ((counter (gethash kind *cross-reference-counts*)))
+        (let* ((counter-key (cross-reference-counter-key spec kind))
+               (counter (progn
+                          (incf (gethash counter-key
+                                         *cross-reference-counts* 0))
+                          (gethash counter-key *cross-reference-counts*))))
           (apply #'format nil (or (cross-reference-spec-format kind) "~d")
                  (if (eq scope :chapter)
                      (list *cross-reference-chapter* counter)
@@ -164,7 +172,8 @@ chapters; a blanket CLRHASH restarted them every chapter."
   (incf *cross-reference-chapter*)
   (dolist (spec *cross-reference-cross-references*)
     (when (eq (getf (rest spec) :scope) :chapter)
-      (remhash (first spec) *cross-reference-counts*))))
+      (remhash (cross-reference-counter-key spec (first spec))
+               *cross-reference-counts*))))
 
 (defun %cross-reference-block-kind (node)
   "Map a block's kind to the cross-reference entry kind."
