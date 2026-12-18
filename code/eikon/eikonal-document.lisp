@@ -32,7 +32,10 @@
    (%pagedata :initarg :pagedata :initform nil :accessor eikon-document-pagedata)
    ;; DE1.3：派生视图文档（脚注正文、文末注文区）引用主文档做交叉引用/文献索引解析；
    ;; 不是页面字段，也不序列化。
-   (%display-host :initform nil :accessor eikon-document-display-host))
+   (%display-host :initform nil :accessor eikon-document-display-host)
+   ;; DE2.3：标题槽结果缓存（按槽、节点、上下文 schema 字段与函数配置）；不序列化。
+   (%display-slot-cache :initform (make-hash-table :test #'equal)
+                        :accessor eikon-document-display-slot-cache))
   (:documentation
    "`.eikon` 的内容真相：TREE-DOCUMENT 的节点/事务/撤销，加上 eikon 页面 codec、
 页头字段与 style 解释（BK1）。"))

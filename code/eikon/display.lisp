@@ -143,6 +143,11 @@
           :default-name default-name
           :default-label default-label)))
 
+(defun eikon-clear-display-slot-cache (document)
+  "Drop all cached display-slot results for DOCUMENT."
+  (clrhash (eikon-document-display-slot-cache document))
+  document)
+
 (defun %eikon-evaluate-heading-slot (document slot context)
   (let* ((slot-name (eikonal.display:display-slot-name slot))
          (source (or (%eikon-display-function-source document slot-name)
@@ -166,6 +171,31 @@
                               slot-name expected value)))
     value))
 
+(defun %eikon-slot-cache-key (document slot node context)
+  (let ((style (eikon-document-style document))
+        (slot-name (eikonal.display:display-slot-name slot)))
+    (list slot-name
+          node
+          style
+          (%eikon-display-function-source document slot-name)
+          (%eikon-style-slot-source style slot-name)
+          (eikon-document-display-functions document)
+          (eikon-document-display-helpers document)
+          (loop for field in (eikonal.display:display-slot-context-schema slot)
+                for field-name = (eikonal.display:display-slot-field-name field)
+                collect (cons field-name (getf context field-name))))))
+
+(defun %eikon-cached-heading-slot (document slot node context)
+  (let* ((cache (eikon-document-display-slot-cache document))
+         (key (%eikon-slot-cache-key document slot node context)))
+    (multiple-value-bind (value found)
+        (gethash key cache)
+      (if found
+          value
+          (let ((value (%eikon-evaluate-heading-slot document slot context)))
+            (setf (gethash key cache) value)
+            value)))))
+
 (defun eikon-heading-slot-value (document node slot-name)
   (let ((slot (or (eikonal.display:find-display-slot slot-name)
                   (error 'eikonal.display:display-slot-error
@@ -178,8 +208,8 @@
                         document node :heading-name))
                  (full-context (append (list :number number :name name)
                                        context)))
-            (%eikon-evaluate-heading-slot document slot full-context))
-          (%eikon-evaluate-heading-slot document slot context)))))
+            (%eikon-cached-heading-slot document slot node full-context))
+          (%eikon-cached-heading-slot document slot node context)))))
 
 (defun eikon-heading-number-for-node (document node)
   (eikon-heading-slot-value document node :heading-number))
@@ -270,6 +300,7 @@
   t)
 
 (defun %eikon-display-configuration-changed (document)
+  (eikon-clear-display-slot-cache document)
   (base:tree-document-mark-modified document)
   (eikonal.typesetting:layout-invalidate-all)
   (when (fboundp 'cross-reference-index-clear-cache)

@@ -89,6 +89,11 @@
             do (walk line)))
     (apply #'concatenate 'string (nreverse pieces))))
 
+(defvar *cache-probe-calls* 0)
+(defun cache-probe (value)
+  (incf *cache-probe-calls*)
+  (format nil "C~a" value))
+
 ;;; ---------------------------------------------------------------------------
 ;;; Style defaults and raw counters
 ;;; ---------------------------------------------------------------------------
@@ -289,6 +294,69 @@
                              (eikonal.eikon:eikon-document-display-functions
                               document))))))
          t)
+       nil)
+
+(check "标题槽结果缓存与改函数失效"
+       (let* ((helper-name 'de23-cache-probe)
+              (path (write-file
+                     (merge-pathnames "display-cache.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list (heading "One" 1))
+                      :functions
+                      '((:heading-label
+                         (lambda (ctx) (de23-cache-probe (getf ctx :number))))))))
+              (before *cache-probe-calls*))
+         (unwind-protect
+              (progn
+                (eikonal.display:register-display-helper helper-name #'cache-probe)
+                (let* ((document (eikonal.eikon:eikon-document-load path))
+                       (node (first (headings-of document))))
+                  (eikonal.eikon:eikon-heading-label-for-node document node)
+                  (eikonal.eikon:eikon-heading-label-for-node document node)
+                  (check "重复解析命中缓存"
+                         (= 1 (- *cache-probe-calls* before))
+                         (format nil "calls=~d" (- *cache-probe-calls* before)))
+                  (eikonal.eikon:eikon-document-set-display-functions
+                   document
+                   '((:heading-label
+                      (lambda (ctx) (de23-cache-probe (getf ctx :number))))))
+                  (eikonal.eikon:eikon-heading-label-for-node document node)
+                  (check "改函数后缓存失效"
+                         (= 2 (- *cache-probe-calls* before))
+                         (format nil "calls=~d" (- *cache-probe-calls* before)))))
+           (eikonal.display:unregister-display-helper helper-name)))
+       nil)
+
+(check "style 切换默认槽与页面覆盖保留"
+       (let* ((plain-path (write-file
+                           (merge-pathnames "display-style-plain.eikon" *dir*)
+                           (page-source :generic
+                                        :forms (list (heading "One" 1)))))
+              (override-path (write-file
+                              (merge-pathnames "display-style-override.eikon" *dir*)
+                              (page-source
+                               :generic
+                               :forms (list (heading "One" 1))
+                               :functions
+                               '((:heading-label (lambda (ctx) "X "))))))
+              (plain (eikonal.eikon:eikon-document-load plain-path))
+              (override (eikonal.eikon:eikon-document-load override-path))
+              (plain-node (first (headings-of plain)))
+              (override-node (first (headings-of override))))
+         (and (equal (eikonal.eikon:eikon-heading-label-for-node plain plain-node)
+                     "1 ")
+              (equal (eikonal.eikon:eikon-heading-label-for-node override override-node)
+                     "X ")
+              (progn
+                (eikonal.eikon:eikon-document-set-style plain "book")
+                (eikonal.eikon:eikon-document-set-style override "book")
+                (and (equal (eikonal.eikon:eikon-heading-label-for-node
+                             plain plain-node)
+                            "第 1 章 ")
+                     (equal (eikonal.eikon:eikon-heading-label-for-node
+                             override override-node)
+                            "X ")))))
        nil)
 
 ;;; ---------------------------------------------------------------------------

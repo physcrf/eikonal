@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/页面函数/布局、TOC、引用接入已实现首片，仍在进行中。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/页面函数/布局、TOC、引用接入及上下文修订缓存已实现，styled inline label 与 provider 诊断等待做。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -436,7 +436,7 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 | :--- | :--- | :--- | :--- | :--- |
 | DE2.1 纯函数运行时与槽框架 | P0 | 已实现（待作者效果确认；页面 `:functions`/`:helpers` 读取与 style 接入归 DE2.3） | 值、基本操作、受限 `format`、预算；系统纯 helper 注册与文档局部 `:helpers`；可注册槽描述（上下文 schema、输出类型、输入修订、契约版本）；不执行任意 Lisp | — |
 | DE2.2 文档值、构造器与输出校验 | P0 | 已实现（待作者效果确认） | 文本/换行/块构造与注册的纯对象构造器；`:string`/`:inline`/`:blocks` 校验；生成值无正文身份 | DE2.1（共用解释器与值协议；合并做也按此边界） |
-| DE2.3 标题三槽与编号数据 | P0 | 进行中（标题三槽/原始计数器/页面 `:functions`/`:helpers`/布局、TOC、引用接入已实现；每槽输入修订缓存与带样式 inline label 渲染待做） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
+| DE2.3 标题三槽与编号数据 | P0 | 进行中（标题三槽/原始计数器/页面 `:functions`/`:helpers`/布局、TOC、引用接入/上下文修订缓存/style 切换已实现；带样式 inline label 渲染、provider 诊断与导出标题显示待做） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
 | DE2.4 公式/图表/引用/列表槽 | P1 | 未开工 | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
 | DE2.5 目录条目与文前标签槽 | P1 | 未开工 | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
 | DE2.6 脚注 marker 槽 | P1 | 未开工 | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
@@ -599,14 +599,19 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
     `:heading-label` 映射为每标题的行首前缀；简单文档仍走排版层默认表。
 - 修改函数 API：`eikon-document-set-display-functions` /
   `eikon-document-set-display-helpers` 校验新配置，失败回滚；成功后标记文档
-  修改、清 layout 缓存、清引用索引缓存并刷新生成块。
+  修改、清 display slot 缓存、清 layout 缓存、清引用索引缓存并刷新生成块。
+- 标题槽结果缓存：eikon-document 携带非序列化 cache；缓存键含槽名、节点、
+  槽描述声明的上下文字段值（字段各自带输入修订）、style、页面函数/helper 内容、
+  有效函数源。document 修改函数和 style 切换会清缓存；控制串/页面 helper 等
+  影响函数求值的配置都显式参与失效。
 
 ### 验证
 
-- 新增 `code/eikon/tests/check-eikon-display-slots.lisp` **17/0**：generic/book
+- 新增 `code/eikon/tests/check-eikon-display-slots.lisp` **21/0**：generic/book
   默认槽与继承、原始计数器/附录状态、页面 `:functions`/`:helpers` 读取、
   TOC/xref/版面标题前缀覆盖、保存重开保留源码并保持效果、设置函数后标脏与版面
-  缓存失效、非法槽/helper/输出类型错误。
+  缓存失效、重复解析命中槽缓存/改函数失效、style 切换默认槽且页面覆盖保留、
+  非法槽/helper/输出类型错误。
 - 回归：`make test` 388/0；`make typesetting-test` 6424/0；
   eikon `book` 77/0、`format` 58/0、`front-matter` 19/0、`footnote` 28/0、
   `cross-reference` 23/0、`include` 49/0；`check-eikon-mode` 仍为既有 96/1。
@@ -614,11 +619,13 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 ### 仍待（DE2.3）
 
-- 每槽 `input-revisions` 真正参与结果缓存键，以及 TOC/引用只读快照与函数配置
-  版本；当前修改函数用全局 layout 失效代替细粒度缓存。
+- 槽缓存把上下文 schema 字段作为输入修订值，尚未把 `input-revisions` 列表单独
+  计算成可比较的 revision token，也未接 TOC/引用的只读快照缓存。
 - `:heading-label` 返回带样式 text-run/行内节点时，布局/TOC/引用目前展平为
   文本，样式不保留；需要共享的 inline prefix 渲染协议。
 - 页面 `:functions`/`:helpers` 中 provider helper/构造器到 `:requires` 的推导、
-  缺失 provider 的只读打开/诊断，以及编辑函数的用户命令。
-- style 切换后的默认槽/页面覆盖保留测试；LaTeX 导出中标题编号本身仍走旧路径。
+  缺失 provider 的只读打开/诊断，以及编辑函数的用户命令（当前 API 可改，尚无
+  命令面）。
+- LaTeX 导出中标题编号本身仍走旧路径；style 切换已补默认槽/页面覆盖测试和
+  layout 失效。
 - DE2.4–DE2.7 尚未开工；作者效果确认。

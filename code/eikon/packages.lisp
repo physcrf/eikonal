@@ -118,6 +118,7 @@
    #:eikon-validate-display-configuration
    #:eikon-document-set-display-functions
    #:eikon-document-set-display-helpers
+   #:eikon-clear-display-slot-cache
    #:eikon-style-cross-references
    #:eikon-style-citation
    #:eikon-style-toc
