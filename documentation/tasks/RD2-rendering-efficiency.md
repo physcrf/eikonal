@@ -1,6 +1,7 @@
 # RD2 渲染效率：块记录与整页重录
 
-> 状态：`in-progress`（2026-12-18；RD2.0–RD2.2 已落地，RD2.3 页复用与块记录跨页缓存待修）。
+> 状态：`in-progress`（2026-12-19；RD2.0–RD2.2 已落地；RD2.3 页复用已恢复为默认
+> 开启，块记录跨页缓存待做）。
 > 来源：作者 2026-12-17 要求检查 eikonal 的渲染效率。审计发现块级
 > `TYPESET-BLOCK-RECORD` 在整页录制/回放时把块内容画了两遍；修掉后发现同一条
 > 路径上还有 ink、重复 presentation 与页复用/块记录缓存三个问题，登记在本页。
@@ -160,3 +161,33 @@ replay 块记录之后又调用了一次 `present-node-segment` 记录整块。�
     history 计数断言假设空 history，而测试 pane 打开文档后已有内容
     （after-add=2、after-delete=1）；该失败与 RD2.1/RD2.2 的记录字段无关。
     RD2.3 的页复用/块记录跨页缓存尚未开工。
+
+### 2026-12-19：RD2.3 页复用恢复（默认开启）
+
+- `*document-surface-reuse-recorded-page*` 默认由 NIL 恢复为 T
+  （[document-surface-paint.lisp](../../code/gui/clim-esa/document-surface-paint.lisp)）。
+  2026-12-11 置 NIL 的残影/错位根因已由 CG4.1/CG4.2 修完：content 在内容原点录制、
+  replay 按滚动平移、chrome 单独一档、整块重画由 paint lock 串行化；没有放宽残影/
+  像素验收。
+- 新探针 [check-page-reuse.lisp](../../dev/probes/check-page-reuse.lisp)：6/6。
+  - 合成 block-heavy Markdown（80 节，heading/段落/code block）。同页内滚动时
+    content record 对象保持 `eq`（不重录），presentation 记录数不变（386→386），
+    retained 页与强制整帧重录的 pane 像素差为 0。
+  - 一次代表性计时：同页 retained 13 ms，强制整帧重录 33 ms；跨页重建
+    record=7 ms / replay=18 ms，新录段落 0、复用段落 9。数字随机器负载变化，只作
+    路径对照。
+  - 原 `main_v2.eikon` 在当前工作区已不存在，不能复现当时 300 ms 的主基准；此探针
+    用可控的 block-heavy 合成文档验证页复用并留下单次页边界测量。
+- 回归（默认 T）：`check-caret-scroll-stream-ghost` 3/3、
+  `check-caret-editor-scroll` 6/6、`check-scroll-display-erases` 4/4、
+  `check-block-record-ink-presentation` 8/8、`check-caret-records` 16/16、
+  `check-block-record-display` 5/5、`make test` 388/0。
+- 既有失败（T/NIL 都有，不是本次引入）：`check-records-replay` 的
+  `standard-updating-output-record` 计数（updating=0，其余检查通过）；
+  `check-repaint-idempotence` 的 2 条记录数断言；`check-object-hit-test` 曾出现
+  一次 SBCL 并发哈希表瞬时报错，随后重跑及 T/NIL 压力轮均 11/11 通过，未能稳定
+  复现。此前记录的 `check-block-click-translator`/`check-sdl-click-translator`/
+  `check-block-record-pane` 既有失败也仍在。
+- 仍待做：块记录跨页缓存。页边界重建时段落已能复用，但
+  `TYPESET-BLOCK-RECORD` 及其 painter 输出尚未按 `(block path, block cache key)`
+  跨页缓存；RD2.3 保持 in-progress。

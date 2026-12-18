@@ -1666,15 +1666,14 @@ headless tests that never create a frame leave it NIL and keep drawing inline."
 ;;; 绘制
 ;;; ---------------------------------------------------------------------------
 
-(defvar *document-surface-reuse-recorded-page* nil
+(defvar *document-surface-reuse-recorded-page* t
   "整块重画时能不能复用上一帧录好的那一页（缓存命中就不重录，滚动时省 CPU）。
 
-**2026-12-11 临时置 NIL，当诊断开关用**：用户连报残影/重叠/空白，活窗口里量到光标在屏幕
-上的 y 一路掉到 −1500（早就不在窗格里），可屏上仍停着 14 个光标大小的蓝块，还有上下错位
-重复的文字 —— 「复用的那一页」和「浮层光标」用的偏移与当前滚动量对不上：页按旧的
-`RECORD-WINDOW-START` 复用，光标块却按当前滚动量画在别处，一次移动留一块，只有整块重画
-才清掉。置 NIL 后每帧都重录（方向键 ~9–13 ms），先看残影是否消失，定位到偏移那一处再把
-复用打开。")
+**2026-12-19 恢复开启。** 2026-12-11 临时置 NIL 的残影/错位根因已在 CG4.1/CG4.2
+（record at content origin、chrome 单独一档、paint lock、erase before replay）修完；
+以 enabled 状态运行 `check-page-reuse`、`check-caret-scroll-stream-ghost`、
+`check-caret-editor-scroll`、`check-scroll-display-erases` 均像素一致/无残影。
+跨页仍会按 window-start 重建；页边界单次测量见 `check-page-reuse` 输出。")
 
 (defun document-surface-redraw (frame pane)
   "重画 PANE：retained content 命中时只擦介质 + 按滚动偏移 replay；否则重录当前页。
