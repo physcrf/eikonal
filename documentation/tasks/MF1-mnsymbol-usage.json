@@ -1,0 +1,9048 @@
+{
+  "metadata": {
+    "pdf": "/home/crf/Projects/gtempo/paper13/draft/main_v1.pdf",
+    "pdf-pages": 50,
+    "method": "pikepdf content streams -> per-font /Encoding /Differences -> MnSymbol*.enc slots; TFM metrics via tftopl, OTF metrics via fontTools; command labels from MnSymbol.sty",
+    "optical-sizes": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "families": [
+      "MnSymbolA",
+      "MnSymbolC",
+      "MnSymbolD",
+      "MnSymbolE",
+      "MnSymbolF",
+      "MnSymbolS"
+    ],
+    "classes": {
+      "glyph-counts": {
+        "\\mathbin": 12,
+        "\\mathclose": 25,
+        "\\mathinner": 1,
+        "\\mathop": 7,
+        "\\mathopen": 24,
+        "\\mathord": 12,
+        "\\mathpunct": 2,
+        "\\mathrel": 28,
+        "mathcal": 12
+      },
+      "draw-counts": {
+        "\\mathbin": 1427,
+        "\\mathclose": 1650,
+        "\\mathinner": 33,
+        "\\mathop": 228,
+        "\\mathopen": 1478,
+        "\\mathord": 707,
+        "\\mathpunct": 7,
+        "\\mathrel": 1711,
+        "mathcal": 371
+      }
+    },
+    "kinds": {
+      "glyph-counts": {
+        "alphabet": 12,
+        "char": 80,
+        "delim": 50,
+        "radical": 3
+      },
+      "draw-counts": {
+        "alphabet": 371,
+        "char": 5859,
+        "delim": 3120,
+        "radical": 21
+      }
+    },
+    "glyphs-linked-via-tfm-chains": 36,
+    "tfm-chain-links": [
+      {
+        "family": "MnSymbolE",
+        "slot": 1,
+        "glyph": "bracketleft.alt1",
+        "base-commands": [
+          "MnSymbolE:0:bracketleft"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 2,
+        "glyph": "bracketleft.alt2",
+        "base-commands": [
+          "MnSymbolE:0:bracketleft"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 3,
+        "glyph": "bracketleft.alt3",
+        "base-commands": [
+          "MnSymbolE:0:bracketleft"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 6,
+        "glyph": "bracketright.alt",
+        "base-commands": [
+          "MnSymbolE:5:bracketright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 7,
+        "glyph": "bracketright.alt2",
+        "base-commands": [
+          "MnSymbolE:5:bracketright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 8,
+        "glyph": "bracketright.alt3",
+        "base-commands": [
+          "MnSymbolE:5:bracketright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 60,
+        "glyph": "uni23A1",
+        "base-commands": [
+          "MnSymbolE:0:bracketleft",
+          "MnSymbolE:20:uni2308"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 61,
+        "glyph": "uni23A4",
+        "base-commands": [
+          "MnSymbolE:25:uni2309",
+          "MnSymbolE:5:bracketright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 62,
+        "glyph": "uni23A3",
+        "base-commands": [
+          "MnSymbolE:0:bracketleft",
+          "MnSymbolE:10:uni230A"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 63,
+        "glyph": "uni23A6",
+        "base-commands": [
+          "MnSymbolE:15:uni230B",
+          "MnSymbolE:5:bracketright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 64,
+        "glyph": "uni23A2",
+        "base-commands": [
+          "MnSymbolE:0:bracketleft",
+          "MnSymbolE:10:uni230A",
+          "MnSymbolE:20:uni2308"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 65,
+        "glyph": "uni23A5",
+        "base-commands": [
+          "MnSymbolE:15:uni230B",
+          "MnSymbolE:25:uni2309",
+          "MnSymbolE:5:bracketright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 84,
+        "glyph": "divides.alt1",
+        "base-commands": [
+          "MnSymbolE:83:divides.alt0"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 97,
+        "glyph": "uni27E8.alt",
+        "base-commands": [
+          "MnSymbolE:96:uni27E8"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 98,
+        "glyph": "uni27E8.alt2",
+        "base-commands": [
+          "MnSymbolE:96:uni27E8"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 102,
+        "glyph": "uni27E9.alt1",
+        "base-commands": [
+          "MnSymbolE:101:uni27E9"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 103,
+        "glyph": "uni27E9.alt2",
+        "base-commands": [
+          "MnSymbolE:101:uni27E9"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 137,
+        "glyph": "parenleft.alt1",
+        "base-commands": [
+          "MnSymbolE:136:parenleft"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 138,
+        "glyph": "parenleft.alt2",
+        "base-commands": [
+          "MnSymbolE:136:parenleft"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 139,
+        "glyph": "parenleft.alt3",
+        "base-commands": [
+          "MnSymbolE:136:parenleft"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 140,
+        "glyph": "parenleft.alt4",
+        "base-commands": [
+          "MnSymbolE:136:parenleft"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 142,
+        "glyph": "parenright.alt1",
+        "base-commands": [
+          "MnSymbolE:141:parenright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 143,
+        "glyph": "parenright.alt2",
+        "base-commands": [
+          "MnSymbolE:141:parenright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 144,
+        "glyph": "parenright.alt3",
+        "base-commands": [
+          "MnSymbolE:141:parenright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 145,
+        "glyph": "parenright.alt4",
+        "base-commands": [
+          "MnSymbolE:141:parenright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 146,
+        "glyph": "uni239B",
+        "base-commands": [
+          "MnSymbolE:136:parenleft"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 147,
+        "glyph": "uni239E",
+        "base-commands": [
+          "MnSymbolE:141:parenright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 148,
+        "glyph": "uni239D",
+        "base-commands": [
+          "MnSymbolE:136:parenleft"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 149,
+        "glyph": "uni23A0",
+        "base-commands": [
+          "MnSymbolE:141:parenright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 150,
+        "glyph": "uni239C",
+        "base-commands": [
+          "MnSymbolE:136:parenleft"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 151,
+        "glyph": "uni239F",
+        "base-commands": [
+          "MnSymbolE:141:parenright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 154,
+        "glyph": "braceleft.alt2",
+        "base-commands": [
+          "MnSymbolE:152:braceleft"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 159,
+        "glyph": "braceright.alt2",
+        "base-commands": [
+          "MnSymbolE:157:braceright"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 166,
+        "glyph": "uni23A8",
+        "base-commands": [
+          "MnSymbolE:152:braceleft"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 187,
+        "glyph": "radical.alt1",
+        "base-commands": [
+          "MnSymbolE:186:radical"
+        ]
+      },
+      {
+        "family": "MnSymbolE",
+        "slot": 188,
+        "glyph": "radical.alt2",
+        "base-commands": [
+          "MnSymbolE:186:radical"
+        ]
+      }
+    ],
+    "font-resources": [
+      {
+        "base-font": "MnSymbol5",
+        "optical-size": 5,
+        "family": "MnSymbolA",
+        "candidates": [
+          "MnSymbolA"
+        ]
+      },
+      {
+        "base-font": "MnSymbol5",
+        "optical-size": 5,
+        "family": "MnSymbolC",
+        "candidates": [
+          "MnSymbolC"
+        ]
+      },
+      {
+        "base-font": "MnSymbol5",
+        "optical-size": 5,
+        "family": "MnSymbolD",
+        "candidates": [
+          "MnSymbolD"
+        ]
+      },
+      {
+        "base-font": "MnSymbol5",
+        "optical-size": 5,
+        "family": "MnSymbolS",
+        "candidates": [
+          "MnSymbolS"
+        ]
+      },
+      {
+        "base-font": "MnSymbol6",
+        "optical-size": 6,
+        "family": "MnSymbolC",
+        "candidates": [
+          "MnSymbolC"
+        ]
+      },
+      {
+        "base-font": "MnSymbol6",
+        "optical-size": 6,
+        "family": "MnSymbolD",
+        "candidates": [
+          "MnSymbolD"
+        ]
+      },
+      {
+        "base-font": "MnSymbol6",
+        "optical-size": 6,
+        "family": "MnSymbolE",
+        "candidates": [
+          "MnSymbolE"
+        ]
+      },
+      {
+        "base-font": "MnSymbol7",
+        "optical-size": 7,
+        "family": "MnSymbolA",
+        "candidates": [
+          "MnSymbolA"
+        ]
+      },
+      {
+        "base-font": "MnSymbol7",
+        "optical-size": 7,
+        "family": "MnSymbolC",
+        "candidates": [
+          "MnSymbolC"
+        ]
+      },
+      {
+        "base-font": "MnSymbol7",
+        "optical-size": 7,
+        "family": "MnSymbolD",
+        "candidates": [
+          "MnSymbolD"
+        ]
+      },
+      {
+        "base-font": "MnSymbol7",
+        "optical-size": 7,
+        "family": "MnSymbolE",
+        "candidates": [
+          "MnSymbolE"
+        ]
+      },
+      {
+        "base-font": "MnSymbol7",
+        "optical-size": 7,
+        "family": "MnSymbolF",
+        "candidates": [
+          "MnSymbolF"
+        ]
+      },
+      {
+        "base-font": "MnSymbol7",
+        "optical-size": 7,
+        "family": "MnSymbolS",
+        "candidates": [
+          "MnSymbolS"
+        ]
+      },
+      {
+        "base-font": "MnSymbol8",
+        "optical-size": 8,
+        "family": "MnSymbolD",
+        "candidates": [
+          "MnSymbolD"
+        ]
+      },
+      {
+        "base-font": "MnSymbol8",
+        "optical-size": 8,
+        "family": "MnSymbolE",
+        "candidates": [
+          "MnSymbolE"
+        ]
+      },
+      {
+        "base-font": "MnSymbol8",
+        "optical-size": 8,
+        "family": "MnSymbolS",
+        "candidates": [
+          "MnSymbolS"
+        ]
+      },
+      {
+        "base-font": "MnSymbol9",
+        "optical-size": 9,
+        "family": "MnSymbolA",
+        "candidates": [
+          "MnSymbolA"
+        ]
+      },
+      {
+        "base-font": "MnSymbol9",
+        "optical-size": 9,
+        "family": "MnSymbolC",
+        "candidates": [
+          "MnSymbolC"
+        ]
+      },
+      {
+        "base-font": "MnSymbol9",
+        "optical-size": 9,
+        "family": "MnSymbolD",
+        "candidates": [
+          "MnSymbolD"
+        ]
+      },
+      {
+        "base-font": "MnSymbol9",
+        "optical-size": 9,
+        "family": "MnSymbolE",
+        "candidates": [
+          "MnSymbolE"
+        ]
+      },
+      {
+        "base-font": "MnSymbol9",
+        "optical-size": 9,
+        "family": "MnSymbolF",
+        "candidates": [
+          "MnSymbolF"
+        ]
+      },
+      {
+        "base-font": "MnSymbol9",
+        "optical-size": 9,
+        "family": "MnSymbolS",
+        "candidates": [
+          "MnSymbolS"
+        ]
+      },
+      {
+        "base-font": "MnSymbol10",
+        "optical-size": 10,
+        "family": "MnSymbolA",
+        "candidates": [
+          "MnSymbolA"
+        ]
+      },
+      {
+        "base-font": "MnSymbol10",
+        "optical-size": 10,
+        "family": "MnSymbolC",
+        "candidates": [
+          "MnSymbolC"
+        ]
+      },
+      {
+        "base-font": "MnSymbol10",
+        "optical-size": 10,
+        "family": "MnSymbolD",
+        "candidates": [
+          "MnSymbolD"
+        ]
+      },
+      {
+        "base-font": "MnSymbol10",
+        "optical-size": 10,
+        "family": "MnSymbolE",
+        "candidates": [
+          "MnSymbolE"
+        ]
+      },
+      {
+        "base-font": "MnSymbol10",
+        "optical-size": 10,
+        "family": "MnSymbolF",
+        "candidates": [
+          "MnSymbolF"
+        ]
+      },
+      {
+        "base-font": "MnSymbol10",
+        "optical-size": 10,
+        "family": "MnSymbolS",
+        "candidates": [
+          "MnSymbolS"
+        ]
+      }
+    ],
+    "ambiguous-font-resources": [],
+    "available-font-files": [
+      "MnSymbol-Bold10.otf",
+      "MnSymbol-Bold12.otf",
+      "MnSymbol-Bold5.otf",
+      "MnSymbol-Bold6.otf",
+      "MnSymbol-Bold7.otf",
+      "MnSymbol-Bold8.otf",
+      "MnSymbol-Bold9.otf",
+      "MnSymbol10.otf",
+      "MnSymbol12.otf",
+      "MnSymbol5.otf",
+      "MnSymbol6.otf",
+      "MnSymbol7.otf",
+      "MnSymbol8.otf",
+      "MnSymbol9.otf"
+    ],
+    "verification": {
+      "method": "mutool draw -F stext, non-space MnSymbol chars",
+      "content_stream_counts": {
+        "5": 133,
+        "6": 49,
+        "7": 978,
+        "8": 9,
+        "9": 398,
+        "10": 5044
+      },
+      "stext_counts": {
+        "5": 133,
+        "6": 49,
+        "7": 978,
+        "8": 9,
+        "9": 398,
+        "10": 5044
+      },
+      "ok": true
+    },
+    "notes": [
+      "Spaces are not glyph draws; mutool stext adds synthetic spaces for TJ spacing, so the stext non-space counts are the comparable number.",
+      "The MnSymbolS A-Z entries are the package's default \\mathcal alphabet, which main_v1.pdf draws from MnSymbol.",
+      "MnSymbol9/8/6 appear in smaller-text contexts throughout the paper (e.g. pages 1, 7, 12, and the appendix 42-47); the 10pt body math uses 10/7/5.",
+      "TFM and OTF metrics differ slightly; use TFM metrics for TeX layout and OTF outlines/ink boxes for drawing.",
+      "Some TFM depths are negative (e.g. plus at 10pt); the optional mode must preserve the real signed box metrics.",
+      "No bold MnSymbol font appears in main_v1.pdf.",
+      "Large delimiter variants and TOP/MID/BOT/REP pieces have no direct \\DeclareMathSymbol; their commands are inherited from the base slot through the TFM NEXTLARGER/VARCHAR chain and recorded with a via field."
+    ]
+  },
+  "size-summary": {
+    "5": {
+      "glyph-draws": 133,
+      "unique-glyphs": 10,
+      "families": [
+        "MnSymbolA",
+        "MnSymbolC",
+        "MnSymbolD",
+        "MnSymbolS"
+      ],
+      "effective-pdf-sizes": [
+        4.9813
+      ],
+      "pages": [
+        3,
+        4,
+        5,
+        6,
+        8,
+        9,
+        10,
+        11,
+        12,
+        15,
+        18,
+        20,
+        21,
+        28,
+        29,
+        33,
+        34,
+        41,
+        42,
+        43
+      ]
+    },
+    "6": {
+      "glyph-draws": 49,
+      "unique-glyphs": 7,
+      "families": [
+        "MnSymbolC",
+        "MnSymbolD",
+        "MnSymbolE"
+      ],
+      "effective-pdf-sizes": [
+        5.9776
+      ],
+      "pages": [
+        1,
+        7,
+        12,
+        13,
+        18,
+        20,
+        24,
+        25,
+        35,
+        36,
+        42,
+        43
+      ]
+    },
+    "7": {
+      "glyph-draws": 978,
+      "unique-glyphs": 39,
+      "families": [
+        "MnSymbolA",
+        "MnSymbolC",
+        "MnSymbolD",
+        "MnSymbolE",
+        "MnSymbolF",
+        "MnSymbolS"
+      ],
+      "effective-pdf-sizes": [
+        6.9738
+      ],
+      "pages": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        37,
+        38,
+        39,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    "8": {
+      "glyph-draws": 9,
+      "unique-glyphs": 5,
+      "families": [
+        "MnSymbolD",
+        "MnSymbolE",
+        "MnSymbolS"
+      ],
+      "effective-pdf-sizes": [
+        7.9701
+      ],
+      "pages": [
+        7,
+        45
+      ]
+    },
+    "9": {
+      "glyph-draws": 398,
+      "unique-glyphs": 29,
+      "families": [
+        "MnSymbolA",
+        "MnSymbolC",
+        "MnSymbolD",
+        "MnSymbolE",
+        "MnSymbolF",
+        "MnSymbolS"
+      ],
+      "effective-pdf-sizes": [
+        8.9664
+      ],
+      "pages": [
+        5,
+        7,
+        10,
+        12,
+        13,
+        15,
+        16,
+        18,
+        20,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        31,
+        32,
+        33,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        42,
+        43,
+        44,
+        45
+      ]
+    },
+    "10": {
+      "glyph-draws": 5044,
+      "unique-glyphs": 106,
+      "families": [
+        "MnSymbolA",
+        "MnSymbolC",
+        "MnSymbolD",
+        "MnSymbolE",
+        "MnSymbolF",
+        "MnSymbolS"
+      ],
+      "effective-pdf-sizes": [
+        9.9626
+      ],
+      "pages": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ]
+    }
+  },
+  "family-summary": {
+    "MnSymbolA": {
+      "unique-glyphs": 8,
+      "glyph-draws": 183,
+      "optical-sizes": [
+        5,
+        7,
+        9,
+        10
+      ],
+      "classes": [
+        "\\mathrel"
+      ]
+    },
+    "MnSymbolC": {
+      "unique-glyphs": 19,
+      "glyph-draws": 1628,
+      "optical-sizes": [
+        5,
+        6,
+        7,
+        9,
+        10
+      ],
+      "classes": [
+        "\\mathbin",
+        "\\mathinner",
+        "\\mathord",
+        "\\mathpunct",
+        "\\mathrel"
+      ]
+    },
+    "MnSymbolD": {
+      "unique-glyphs": 13,
+      "glyph-draws": 1200,
+      "optical-sizes": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "classes": [
+        "\\mathrel"
+      ]
+    },
+    "MnSymbolE": {
+      "unique-glyphs": 51,
+      "glyph-draws": 3001,
+      "optical-sizes": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "classes": [
+        "\\mathclose",
+        "\\mathopen",
+        "\\mathord",
+        "\\mathrel"
+      ]
+    },
+    "MnSymbolF": {
+      "unique-glyphs": 7,
+      "glyph-draws": 228,
+      "optical-sizes": [
+        7,
+        9,
+        10
+      ],
+      "classes": [
+        "\\mathop"
+      ]
+    },
+    "MnSymbolS": {
+      "unique-glyphs": 12,
+      "glyph-draws": 371,
+      "optical-sizes": [
+        5,
+        7,
+        8,
+        9,
+        10
+      ],
+      "classes": [
+        "mathcal"
+      ]
+    }
+  },
+  "glyphs": [
+    {
+      "family": "MnSymbolA",
+      "slot": 0,
+      "glyph": "arrowright",
+      "commands": [
+        {
+          "command": "\\rightarrow",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        },
+        {
+          "command": "\\to",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 31,
+          "tfm": {
+            "advance": 0.83313,
+            "height": 0.430942,
+            "depth": -0.080045,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 836,
+            "bbox": [
+              60,
+              89,
+              773,
+              422
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 31,
+      "pages": [
+        14,
+        15,
+        20,
+        26,
+        29,
+        31,
+        37,
+        38,
+        42,
+        43,
+        44,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolA",
+      "slot": 1,
+      "glyph": "arrowup",
+      "commands": [
+        {
+          "command": "\\uparrow",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        },
+        {
+          "command": "\\uparrow",
+          "class": "\\mathrel",
+          "kind": "delim",
+          "source": "DeclareMathDelimiter"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "5": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.494436,
+            "height": 0.660879,
+            "depth": 0.149893,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 496,
+            "bbox": [
+              72,
+              -160,
+              422,
+              671
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "7": {
+          "count": 67,
+          "tfm": {
+            "advance": 0.468855,
+            "height": 0.664435,
+            "depth": 0.156623,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 471,
+            "bbox": [
+              65,
+              -154,
+              404,
+              662
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.454642,
+            "height": 0.649418,
+            "depth": 0.143368,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 456,
+            "bbox": [
+              62,
+              -150,
+              392,
+              656
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 4,
+          "tfm": {
+            "advance": 0.452777,
+            "height": 0.652466,
+            "depth": 0.1414795,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 454,
+            "bbox": [
+              60,
+              -151,
+              393,
+              662
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 75,
+      "pages": [
+        1,
+        7,
+        8,
+        9,
+        12,
+        15,
+        27,
+        33,
+        43,
+        44,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolA",
+      "slot": 3,
+      "glyph": "arrowdown",
+      "commands": [
+        {
+          "command": "\\downarrow",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        },
+        {
+          "command": "\\downarrow",
+          "class": "\\mathrel",
+          "kind": "delim",
+          "source": "DeclareMathDelimiter"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "5": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.494436,
+            "height": 0.660879,
+            "depth": 0.149893,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 496,
+            "bbox": [
+              72,
+              -160,
+              422,
+              671
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "7": {
+          "count": 58,
+          "tfm": {
+            "advance": 0.468855,
+            "height": 0.664435,
+            "depth": 0.156623,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 471,
+            "bbox": [
+              65,
+              -154,
+              404,
+              662
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 4,
+          "tfm": {
+            "advance": 0.452777,
+            "height": 0.652466,
+            "depth": 0.1414795,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 454,
+            "bbox": [
+              60,
+              -151,
+              393,
+              662
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 65,
+      "pages": [
+        1,
+        7,
+        8,
+        9,
+        12,
+        15,
+        33,
+        43,
+        44,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolA",
+      "slot": 8,
+      "glyph": "arrowdblright",
+      "commands": [
+        {
+          "command": "\\Rightarrow",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.966429,
+            "height": 0.46398,
+            "depth": -0.047007,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 970,
+            "bbox": [
+              60,
+              46,
+              906,
+              465
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        33
+      ]
+    },
+    {
+      "family": "MnSymbolA",
+      "slot": 10,
+      "glyph": "arrowdblleft",
+      "commands": [
+        {
+          "command": "\\Leftarrow",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.966429,
+            "height": 0.46398,
+            "depth": -0.047007,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 970,
+            "bbox": [
+              60,
+              46,
+              906,
+              465
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        33
+      ]
+    },
+    {
+      "family": "MnSymbolA",
+      "slot": 16,
+      "glyph": "arrowboth",
+      "commands": [
+        {
+          "command": "\\leftrightarrow",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.966429,
+            "height": 0.430942,
+            "depth": -0.080045,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 970,
+            "bbox": [
+              60,
+              89,
+              906,
+              422
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        37
+      ]
+    },
+    {
+      "family": "MnSymbolA",
+      "slot": 40,
+      "glyph": "uni21A6",
+      "commands": [
+        {
+          "command": "\\mapsto",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        },
+        {
+          "command": "\\rightmapsto",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 8,
+          "tfm": {
+            "advance": 0.83313,
+            "height": 0.430942,
+            "depth": -0.080045,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 836,
+            "bbox": [
+              60,
+              89,
+              773,
+              422
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 8,
+      "pages": [
+        4,
+        17,
+        18,
+        19
+      ]
+    },
+    {
+      "family": "MnSymbolA",
+      "slot": 122,
+      "glyph": "leftfootline",
+      "commands": [
+        {
+          "command": "\\leftfootline",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.83313,
+            "height": 0.430942,
+            "depth": -0.080045,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 836,
+            "bbox": [
+              60,
+              89,
+              773,
+              422
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        15
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 0,
+      "glyph": "dotmath",
+      "commands": [
+        {
+          "command": "\\cdot",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        },
+        {
+          "command": "\\cdotp",
+          "class": "\\mathpunct",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        }
+      ],
+      "classes": [
+        "\\mathbin",
+        "\\mathpunct"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.244263,
+            "height": 0.312308,
+            "depth": -0.195504,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 245,
+            "bbox": [
+              62,
+              194,
+              182,
+              314
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 5,
+          "tfm": {
+            "advance": 0.220625,
+            "height": 0.307236,
+            "depth": -0.203751,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 221,
+            "bbox": [
+              56,
+              201,
+              164,
+              309
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 6,
+      "pages": [
+        3,
+        14,
+        15,
+        21,
+        44
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 2,
+      "glyph": "ratio",
+      "commands": [
+        {
+          "command": ":",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": "\\colon",
+          "class": "\\mathpunct",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        },
+        {
+          "command": "\\vdotdot",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathbin",
+        "\\mathpunct",
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.220625,
+            "height": 0.465395,
+            "depth": -0.045591,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 221,
+            "bbox": [
+              56,
+              58,
+              164,
+              452
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        44
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 5,
+      "glyph": "uni22EF",
+      "commands": [
+        {
+          "command": "\\@cdots",
+          "class": "\\mathinner",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        },
+        {
+          "command": "\\hdots",
+          "class": "\\mathord",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathinner",
+        "\\mathord"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 9,
+          "tfm": {
+            "advance": 0.838869,
+            "height": 0.312308,
+            "depth": -0.195504,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 842,
+            "bbox": [
+              62,
+              194,
+              777,
+              314
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.802985,
+            "height": 0.30631,
+            "depth": -0.199739,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 806,
+            "bbox": [
+              58,
+              198,
+              745,
+              309
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 22,
+          "tfm": {
+            "advance": 0.794312,
+            "height": 0.307236,
+            "depth": -0.203751,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 797,
+            "bbox": [
+              56,
+              201,
+              738,
+              309
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 33,
+      "pages": [
+        4,
+        6,
+        8,
+        9,
+        12,
+        13,
+        14,
+        17,
+        18,
+        19,
+        45
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 16,
+      "glyph": "minus",
+      "commands": [
+        {
+          "command": "-",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": "\\minus",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathbin"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "5": {
+          "count": 31,
+          "tfm": {
+            "advance": 0.7384615,
+            "height": 0.542109,
+            "depth": 0.029898,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 741,
+            "bbox": [
+              72,
+              223,
+              666,
+              287
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "6": {
+          "count": 32,
+          "tfm": {
+            "advance": 0.691869,
+            "height": 0.521441,
+            "depth": 0.011887,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 694,
+            "bbox": [
+              69,
+              227,
+              623,
+              283
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "7": {
+          "count": 391,
+          "tfm": {
+            "advance": 0.655448,
+            "height": 0.526893,
+            "depth": -0.001424,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 658,
+            "bbox": [
+              65,
+              227,
+              590,
+              281
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 35,
+          "tfm": {
+            "advance": 0.616658,
+            "height": 0.508791,
+            "depth": 0.002742,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 619,
+            "bbox": [
+              63,
+              230,
+              554,
+              276
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 323,
+          "tfm": {
+            "advance": 0.6008835,
+            "height": 0.486697,
+            "depth": -0.024289,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 603,
+            "bbox": [
+              60,
+              232,
+              541,
+              278
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 812,
+      "pages": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 20,
+      "glyph": "plus",
+      "commands": [
+        {
+          "command": "+",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": "\\plus",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathbin"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "5": {
+          "count": 17,
+          "tfm": {
+            "advance": 0.7384615,
+            "height": 0.542109,
+            "depth": 0.029898,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 741,
+            "bbox": [
+              72,
+              -42,
+              666,
+              553
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "6": {
+          "count": 8,
+          "tfm": {
+            "advance": 0.691869,
+            "height": 0.521441,
+            "depth": 0.011887,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 694,
+            "bbox": [
+              69,
+              -22,
+              623,
+              531
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "7": {
+          "count": 72,
+          "tfm": {
+            "advance": 0.655448,
+            "height": 0.526893,
+            "depth": -0.001424,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 658,
+            "bbox": [
+              65,
+              -9,
+              590,
+              516
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 20,
+          "tfm": {
+            "advance": 0.616658,
+            "height": 0.508791,
+            "depth": 0.002742,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 619,
+            "bbox": [
+              63,
+              7,
+              554,
+              499
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 229,
+          "tfm": {
+            "advance": 0.6008835,
+            "height": 0.486697,
+            "depth": -0.024289,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 603,
+            "bbox": [
+              60,
+              15,
+              541,
+              496
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 346,
+      "pages": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        23,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        33,
+        34,
+        37,
+        38,
+        39,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 21,
+      "glyph": "multiply",
+      "commands": [
+        {
+          "command": "\\times",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathbin"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 5,
+          "tfm": {
+            "advance": 0.655448,
+            "height": 0.526893,
+            "depth": -0.001424,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 658,
+            "bbox": [
+              111,
+              37,
+              544,
+              470
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.616658,
+            "height": 0.508791,
+            "depth": 0.002742,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 619,
+            "bbox": [
+              106,
+              51,
+              511,
+              455
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 178,
+          "tfm": {
+            "advance": 0.6008835,
+            "height": 0.486697,
+            "depth": -0.024289,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 603,
+            "bbox": [
+              103,
+              58,
+              498,
+              453
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 185,
+      "pages": [
+        6,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        34,
+        35,
+        36,
+        38,
+        39,
+        44,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 22,
+      "glyph": "plusminus",
+      "commands": [
+        {
+          "command": "\\pm",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathbin"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 6,
+          "tfm": {
+            "advance": 0.655448,
+            "height": 0.526893,
+            "depth": -0.001424,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 658,
+            "bbox": [
+              65,
+              -9,
+              590,
+              516
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.616658,
+            "height": 0.508791,
+            "depth": 0.002742,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 619,
+            "bbox": [
+              63,
+              7,
+              554,
+              499
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 15,
+          "tfm": {
+            "advance": 0.6008835,
+            "height": 0.486697,
+            "depth": -0.024289,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 603,
+            "bbox": [
+              60,
+              15,
+              541,
+              496
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 24,
+      "pages": [
+        3,
+        4,
+        6,
+        8,
+        12,
+        14,
+        26,
+        27,
+        29,
+        33,
+        34,
+        41,
+        42,
+        43,
+        44,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 23,
+      "glyph": "minusplus",
+      "commands": [
+        {
+          "command": "\\mp",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathbin"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.6008835,
+            "height": 0.486697,
+            "depth": -0.024289,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 603,
+            "bbox": [
+              60,
+              15,
+              541,
+              496
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 3,
+      "pages": [
+        42,
+        43
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 56,
+      "glyph": "union",
+      "commands": [
+        {
+          "command": "\\cup",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathbin"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.655448,
+            "height": 0.526893,
+            "depth": -0.001424,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 658,
+            "bbox": [
+              65,
+              -9,
+              590,
+              516
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 3,
+      "pages": [
+        29
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 81,
+      "glyph": "whiteuppointingtriangle",
+      "commands": [
+        {
+          "command": "\\bigtriangleup",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        },
+        {
+          "command": "\\medtriangleup",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        },
+        {
+          "command": "\\triangle",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        },
+        {
+          "command": "\\vartriangle",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        }
+      ],
+      "classes": [
+        "\\mathbin"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.922394,
+            "height": 0.6611805,
+            "depth": 0.14064,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 926,
+            "bbox": [
+              117,
+              44,
+              806,
+              647
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.83313,
+            "height": 0.621341,
+            "depth": 0.110354,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 836,
+            "bbox": [
+              106,
+              66,
+              727,
+              611
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 2,
+      "pages": [
+        20
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 88,
+      "glyph": "circle",
+      "commands": [
+        {
+          "command": "\\circ",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathbin"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.528839,
+            "height": 0.459276,
+            "depth": -0.066633,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 531,
+            "bbox": [
+              65,
+              55,
+              464,
+              453
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.49093,
+            "height": 0.426902,
+            "depth": -0.079147,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 493,
+            "bbox": [
+              63,
+              70,
+              428,
+              436
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 17,
+          "tfm": {
+            "advance": 0.477661,
+            "height": 0.424469,
+            "depth": -0.086517,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 479,
+            "bbox": [
+              60,
+              77,
+              417,
+              434
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 20,
+      "pages": [
+        4,
+        9,
+        13,
+        14,
+        15,
+        35,
+        36,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 97,
+      "glyph": "circlemultiply",
+      "commands": [
+        {
+          "command": "\\otimes",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathbin"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.774811,
+            "height": 0.580034,
+            "depth": 0.064397,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 778,
+            "bbox": [
+              65,
+              -69,
+              710,
+              576
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 9,
+          "tfm": {
+            "advance": 0.699829,
+            "height": 0.545799,
+            "depth": 0.034813,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 702,
+            "bbox": [
+              59,
+              -35,
+              641,
+              546
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 10,
+      "pages": [
+        3,
+        17,
+        33,
+        44,
+        45
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 103,
+      "glyph": "uni2205",
+      "commands": [
+        {
+          "command": "\\diameter",
+          "class": "\\mathord",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        },
+        {
+          "command": "\\emptyset",
+          "class": "\\mathord",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        },
+        {
+          "command": "\\varnothing",
+          "class": "\\mathord",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        }
+      ],
+      "classes": [
+        "\\mathord"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.774811,
+            "height": 0.580034,
+            "depth": 0.064397,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 778,
+            "bbox": [
+              47,
+              -86,
+              728,
+              594
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 7,
+          "tfm": {
+            "advance": 0.699829,
+            "height": 0.545799,
+            "depth": 0.034813,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 702,
+            "bbox": [
+              43,
+              -52,
+              657,
+              563
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 10,
+      "pages": [
+        19,
+        33
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 135,
+      "glyph": "asteriskmath",
+      "commands": [
+        {
+          "command": "*",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": "\\ast",
+          "class": "\\mathbin",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathbin"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "5": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.694275,
+            "height": 0.542109,
+            "depth": 0.029898,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 697,
+            "bbox": [
+              121,
+              11,
+              597,
+              497
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "6": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.64799,
+            "height": 0.521441,
+            "depth": 0.011887,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 650,
+            "bbox": [
+              116,
+              30,
+              554,
+              477
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "7": {
+          "count": 13,
+          "tfm": {
+            "advance": 0.614929,
+            "height": 0.488176,
+            "depth": -0.001424,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 617,
+            "bbox": [
+              110,
+              40,
+              526,
+              466
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 15,
+      "pages": [
+        1,
+        3,
+        7,
+        14,
+        18,
+        42,
+        43,
+        45,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 140,
+      "glyph": "proportional",
+      "commands": [
+        {
+          "command": "\\leftpropto",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        },
+        {
+          "command": "\\propto",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        },
+        {
+          "command": "\\varpropto",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "9": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.850562,
+            "height": 0.426902,
+            "depth": -0.079147,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 854,
+            "bbox": [
+              86,
+              82,
+              765,
+              424
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.827574,
+            "height": 0.424469,
+            "depth": -0.086517,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 831,
+            "bbox": [
+              83,
+              83,
+              744,
+              428
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 4,
+      "pages": [
+        22,
+        34,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 156,
+      "glyph": "minute",
+      "commands": [
+        {
+          "command": "\\prime",
+          "class": "\\mathord",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathord"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "5": {
+          "count": 71,
+          "tfm": {
+            "advance": 0.381851,
+            "height": 0.542109,
+            "depth": 0.0,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 383,
+            "bbox": [
+              69,
+              35,
+              382,
+              533
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "6": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.356395,
+            "height": 0.521441,
+            "depth": 0.0,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 358,
+            "bbox": [
+              65,
+              37,
+              356,
+              533
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "7": {
+          "count": 71,
+          "tfm": {
+            "advance": 0.338211,
+            "height": 0.526893,
+            "depth": 0.0,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 339,
+            "bbox": [
+              61,
+              38,
+              338,
+              533
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 145,
+      "pages": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11,
+        12,
+        18,
+        19,
+        20,
+        21,
+        28,
+        29,
+        32,
+        33,
+        34,
+        35,
+        36,
+        41,
+        42,
+        43,
+        45,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 170,
+      "glyph": "infinity",
+      "commands": [
+        {
+          "command": "\\infty",
+          "class": "\\mathord",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathord"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 3,
+          "tfm": {
+            "advance": 1.04538,
+            "height": 0.428859,
+            "depth": 0.0,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 1049,
+            "bbox": [
+              95,
+              48,
+              951,
+              431
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.944214,
+            "height": 0.424469,
+            "depth": 0.0,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 948,
+            "bbox": [
+              84,
+              40,
+              860,
+              434
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 6,
+      "pages": [
+        3,
+        42,
+        43,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 223,
+      "glyph": "uni2272",
+      "commands": [
+        {
+          "command": "\\lesssim",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.621341,
+            "depth": 0.110354,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              -112,
+              489,
+              621
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        4
+      ]
+    },
+    {
+      "family": "MnSymbolC",
+      "slot": 224,
+      "glyph": "uni2273",
+      "commands": [
+        {
+          "command": "\\gtrsim",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.621341,
+            "depth": 0.110354,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              -112,
+              489,
+              621
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 2,
+      "pages": [
+        12,
+        22
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 0,
+      "glyph": "equal",
+      "commands": [
+        {
+          "command": "=",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": "\\equal",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "5": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.686813,
+            "height": 0.360995,
+            "depth": -0.149991,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 689,
+            "bbox": [
+              70,
+              134,
+              617,
+              377
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "7": {
+          "count": 29,
+          "tfm": {
+            "advance": 0.607692,
+            "height": 0.355089,
+            "depth": -0.152723,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 610,
+            "bbox": [
+              62,
+              138,
+              546,
+              370
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "8": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.581093,
+            "height": 0.352308,
+            "depth": -0.154512,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 583,
+            "bbox": [
+              59,
+              140,
+              522,
+              367
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 159,
+          "tfm": {
+            "advance": 0.560405,
+            "height": 0.350143,
+            "depth": -0.155906,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 563,
+            "bbox": [
+              58,
+              141,
+              503,
+              364
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 848,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.352499,
+            "depth": -0.158487,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              143,
+              489,
+              368
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1040,
+      "pages": [
+        1,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 1,
+      "glyph": "equivalence",
+      "commands": [
+        {
+          "command": "\\equiv",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 19,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.441922,
+            "depth": -0.069064,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              54,
+              489,
+              457
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 19,
+      "pages": [
+        4,
+        8,
+        10,
+        11,
+        14,
+        15,
+        17,
+        18,
+        29,
+        30,
+        32,
+        42,
+        43,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 2,
+      "glyph": "similar",
+      "commands": [
+        {
+          "command": "\\sim",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.607692,
+            "height": 0.355089,
+            "depth": -0.152723,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 610,
+            "bbox": [
+              62,
+              165,
+              545,
+              343
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.560405,
+            "height": 0.350143,
+            "depth": -0.155906,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 563,
+            "bbox": [
+              58,
+              169,
+              502,
+              337
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 7,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.352499,
+            "depth": -0.158487,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              171,
+              489,
+              340
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 10,
+      "pages": [
+        5,
+        12,
+        15,
+        25,
+        41,
+        43,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 4,
+      "glyph": "approxequal",
+      "commands": [
+        {
+          "command": "\\approx",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "9": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.560405,
+            "height": 0.438704,
+            "depth": -0.067346,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 563,
+            "bbox": [
+              58,
+              80,
+              502,
+              426
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 13,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.441922,
+            "depth": -0.069064,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              82,
+              489,
+              429
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 15,
+      "pages": [
+        3,
+        23,
+        25,
+        28,
+        34,
+        35,
+        37,
+        38,
+        39,
+        41
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 8,
+      "glyph": "uni2243",
+      "commands": [
+        {
+          "command": "\\simeq",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 15,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.441922,
+            "depth": -0.069064,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              83,
+              489,
+              429
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 15,
+      "pages": [
+        3,
+        4,
+        6,
+        7,
+        11,
+        38,
+        42,
+        45,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 30,
+      "glyph": "uni224D",
+      "commands": [
+        {
+          "command": "\\asymp",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        },
+        {
+          "command": "\\smilefrown",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.501536,
+            "depth": -0.00945,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              24,
+              489,
+              487
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        38
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 62,
+      "glyph": "element",
+      "commands": [
+        {
+          "command": "\\in",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.482145,
+            "height": 0.506904,
+            "depth": -0.000909,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 484,
+            "bbox": [
+              62,
+              20,
+              420,
+              488
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.443856,
+            "height": 0.5014305,
+            "depth": -0.004619,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 446,
+            "bbox": [
+              58,
+              23,
+              386,
+              483
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 8,
+          "tfm": {
+            "advance": 0.431455,
+            "height": 0.501536,
+            "depth": -0.00945,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 433,
+            "bbox": [
+              56,
+              24,
+              376,
+              487
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 11,
+      "pages": [
+        8,
+        19,
+        20,
+        32,
+        37,
+        42,
+        43
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 64,
+      "glyph": "less",
+      "commands": [
+        {
+          "command": "<",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": "\\less",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "6": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.639827,
+            "height": 0.509343,
+            "depth": 0.000209,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 642,
+            "bbox": [
+              65,
+              4,
+              575,
+              505
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "7": {
+          "count": 6,
+          "tfm": {
+            "advance": 0.607692,
+            "height": 0.506904,
+            "depth": -0.000909,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 610,
+            "bbox": [
+              62,
+              5,
+              546,
+              503
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.560405,
+            "height": 0.5014305,
+            "depth": -0.004619,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 563,
+            "bbox": [
+              58,
+              9,
+              503,
+              497
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 10,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.501536,
+            "depth": -0.00945,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              9,
+              489,
+              502
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 19,
+      "pages": [
+        3,
+        10,
+        11,
+        20,
+        22,
+        24,
+        42,
+        43,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 65,
+      "glyph": "greater",
+      "commands": [
+        {
+          "command": ">",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": "\\gtr",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "6": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.639827,
+            "height": 0.509343,
+            "depth": 0.000209,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 642,
+            "bbox": [
+              65,
+              4,
+              575,
+              505
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "7": {
+          "count": 7,
+          "tfm": {
+            "advance": 0.607692,
+            "height": 0.506904,
+            "depth": -0.000909,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 610,
+            "bbox": [
+              62,
+              5,
+              546,
+              503
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.560405,
+            "height": 0.5014305,
+            "depth": -0.004619,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 563,
+            "bbox": [
+              58,
+              9,
+              503,
+              497
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 12,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.501536,
+            "depth": -0.00945,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              9,
+              489,
+              502
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 24,
+      "pages": [
+        3,
+        4,
+        6,
+        8,
+        10,
+        11,
+        18,
+        22,
+        23,
+        24,
+        25,
+        39,
+        42,
+        43,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 66,
+      "glyph": "lessequal",
+      "commands": [
+        {
+          "command": "\\le",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        },
+        {
+          "command": "\\leq",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "5": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.686813,
+            "height": 0.584552,
+            "depth": 0.0735655,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 689,
+            "bbox": [
+              70,
+              -60,
+              617,
+              571
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 19,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.542521,
+            "depth": 0.031535,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              -51,
+              489,
+              562
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 20,
+      "pages": [
+        10,
+        11,
+        13,
+        14,
+        15,
+        17,
+        22,
+        27,
+        34,
+        43,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 67,
+      "glyph": "greaterequal",
+      "commands": [
+        {
+          "command": "\\ge",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        },
+        {
+          "command": "\\geq",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 16,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.542521,
+            "depth": 0.031535,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              -51,
+              489,
+              562
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 16,
+      "pages": [
+        18,
+        22,
+        23,
+        25,
+        26,
+        31,
+        39,
+        42,
+        43
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 73,
+      "glyph": "uni2277",
+      "commands": [
+        {
+          "command": "\\gtrless",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.607692,
+            "height": 0.692045,
+            "depth": 0.184233,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 610,
+            "bbox": [
+              62,
+              -195,
+              546,
+              703
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        39
+      ]
+    },
+    {
+      "family": "MnSymbolD",
+      "slot": 120,
+      "glyph": "notequal",
+      "commands": [
+        {
+          "command": "\\ne",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        },
+        {
+          "command": "\\neq",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Alias"
+        },
+        {
+          "command": "\\nequal",
+          "class": "\\mathrel",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 9,
+          "tfm": {
+            "advance": 0.544853,
+            "height": 0.542521,
+            "depth": 0.031535,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 547,
+            "bbox": [
+              56,
+              -28,
+              489,
+              539
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 9,
+      "pages": [
+        4,
+        18,
+        23,
+        25,
+        26,
+        42,
+        45,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 0,
+      "glyph": "bracketleft",
+      "commands": [
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "7": {
+          "count": 4,
+          "tfm": {
+            "advance": 0.43045,
+            "height": 0.753784,
+            "depth": 0.245972,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 432,
+            "bbox": [
+              125,
+              -246,
+              367,
+              754
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 14,
+          "tfm": {
+            "advance": 0.399593,
+            "height": 0.752903,
+            "depth": 0.246853,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 401,
+            "bbox": [
+              116,
+              -247,
+              341,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 145,
+          "tfm": {
+            "advance": 0.388794,
+            "height": 0.755371,
+            "depth": 0.244385,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 390,
+            "bbox": [
+              112,
+              -244,
+              332,
+              755
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 163,
+      "pages": [
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        12,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        29,
+        37,
+        38,
+        42,
+        43,
+        44,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 1,
+      "glyph": "bracketleft.alt1",
+      "commands": [
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:0:bracketleft"
+        },
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:0:bracketleft"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 35,
+          "tfm": {
+            "advance": 0.402679,
+            "height": 0.880341,
+            "depth": 0.395666,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 404,
+            "bbox": [
+              112,
+              -369,
+              346,
+              880
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 35,
+      "pages": [
+        3,
+        6,
+        15,
+        16,
+        17,
+        19,
+        21,
+        29,
+        38,
+        42,
+        43,
+        44,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 2,
+      "glyph": "bracketleft.alt2",
+      "commands": [
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:0:bracketleft"
+        },
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:0:bracketleft"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 27,
+          "tfm": {
+            "advance": 0.424896,
+            "height": 1.080294,
+            "depth": 0.569307,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 426,
+            "bbox": [
+              112,
+              -569,
+              368,
+              1080
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 27,
+      "pages": [
+        3,
+        6,
+        7,
+        10,
+        11,
+        17,
+        20,
+        21,
+        29,
+        41,
+        42,
+        43,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 3,
+      "glyph": "bracketleft.alt3",
+      "commands": [
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:0:bracketleft"
+        },
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:0:bracketleft"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 7,
+          "tfm": {
+            "advance": 0.44989,
+            "height": 1.305237,
+            "depth": 0.7942505,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 452,
+            "bbox": [
+              112,
+              -794,
+              393,
+              1305
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 7,
+      "pages": [
+        10,
+        11
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 5,
+      "glyph": "bracketright",
+      "commands": [
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "7": {
+          "count": 4,
+          "tfm": {
+            "advance": 0.43045,
+            "height": 0.753784,
+            "depth": 0.245972,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 432,
+            "bbox": [
+              64,
+              -246,
+              305,
+              754
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 14,
+          "tfm": {
+            "advance": 0.399593,
+            "height": 0.752903,
+            "depth": 0.246853,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 401,
+            "bbox": [
+              58,
+              -247,
+              284,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 145,
+          "tfm": {
+            "advance": 0.388794,
+            "height": 0.755371,
+            "depth": 0.244385,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 390,
+            "bbox": [
+              57,
+              -244,
+              277,
+              755
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 163,
+      "pages": [
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        12,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        29,
+        37,
+        38,
+        42,
+        43,
+        44,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 6,
+      "glyph": "bracketright.alt",
+      "commands": [
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:5:bracketright"
+        },
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:5:bracketright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 35,
+          "tfm": {
+            "advance": 0.402679,
+            "height": 0.880341,
+            "depth": 0.395666,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 404,
+            "bbox": [
+              57,
+              -369,
+              291,
+              880
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 35,
+      "pages": [
+        3,
+        6,
+        15,
+        16,
+        17,
+        19,
+        21,
+        29,
+        38,
+        42,
+        43,
+        44,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 7,
+      "glyph": "bracketright.alt2",
+      "commands": [
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:5:bracketright"
+        },
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:5:bracketright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 27,
+          "tfm": {
+            "advance": 0.424896,
+            "height": 1.080294,
+            "depth": 0.569307,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 426,
+            "bbox": [
+              57,
+              -569,
+              313,
+              1080
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 27,
+      "pages": [
+        3,
+        6,
+        7,
+        10,
+        11,
+        17,
+        20,
+        21,
+        29,
+        41,
+        42,
+        43,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 8,
+      "glyph": "bracketright.alt3",
+      "commands": [
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:5:bracketright"
+        },
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:5:bracketright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 7,
+          "tfm": {
+            "advance": 0.44989,
+            "height": 1.305237,
+            "depth": 0.7942505,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 452,
+            "bbox": [
+              57,
+              -794,
+              338,
+              1305
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 7,
+      "pages": [
+        10,
+        11
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 60,
+      "glyph": "uni23A1",
+      "commands": [
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:0:bracketleft"
+        },
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:0:bracketleft"
+        },
+        {
+          "command": "\\lceil",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:20:uni2308"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.499878,
+            "height": 0.5089035,
+            "depth": 0.015968,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 502,
+            "bbox": [
+              112,
+              -10,
+              443,
+              505
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        11
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 61,
+      "glyph": "uni23A4",
+      "commands": [
+        {
+          "command": "\\rceil",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:25:uni2309"
+        },
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:5:bracketright"
+        },
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:5:bracketright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.499878,
+            "height": 0.5089035,
+            "depth": 0.015968,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 502,
+            "bbox": [
+              57,
+              -10,
+              388,
+              505
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        11
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 62,
+      "glyph": "uni23A3",
+      "commands": [
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:0:bracketleft"
+        },
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:0:bracketleft"
+        },
+        {
+          "command": "\\lfloor",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:10:uni230A"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.499878,
+            "height": 0.5089035,
+            "depth": 0.015968,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 502,
+            "bbox": [
+              112,
+              6,
+              443,
+              521
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        11
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 63,
+      "glyph": "uni23A6",
+      "commands": [
+        {
+          "command": "\\rfloor",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:15:uni230B"
+        },
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:5:bracketright"
+        },
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:5:bracketright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.499878,
+            "height": 0.5089035,
+            "depth": 0.015968,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 502,
+            "bbox": [
+              57,
+              6,
+              388,
+              521
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        11
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 64,
+      "glyph": "uni23A2",
+      "commands": [
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:0:bracketleft"
+        },
+        {
+          "command": "[",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:0:bracketleft"
+        },
+        {
+          "command": "\\lceil",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:20:uni2308"
+        },
+        {
+          "command": "\\lfloor",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:10:uni230A"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 6,
+          "tfm": {
+            "advance": 0.499878,
+            "height": 0.5089035,
+            "depth": 0.015968,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 502,
+            "bbox": [
+              112,
+              -10,
+              212,
+              521
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 6,
+      "pages": [
+        11
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 65,
+      "glyph": "uni23A5",
+      "commands": [
+        {
+          "command": "\\rceil",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:25:uni2309"
+        },
+        {
+          "command": "\\rfloor",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:15:uni230B"
+        },
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:5:bracketright"
+        },
+        {
+          "command": "]",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:5:bracketright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 6,
+          "tfm": {
+            "advance": 0.499878,
+            "height": 0.5089035,
+            "depth": 0.015968,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 502,
+            "bbox": [
+              288,
+              -10,
+              388,
+              521
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 6,
+      "pages": [
+        11
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 83,
+      "glyph": "divides.alt0",
+      "commands": [
+        {
+          "command": "\\lvert",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open"
+        },
+        {
+          "command": "\\mvert",
+          "class": "\\mathrel",
+          "kind": "delim",
+          "source": "Decl@Mn@Delim"
+        },
+        {
+          "command": "\\rvert",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close"
+        },
+        {
+          "command": "\\vert",
+          "class": "\\mathord",
+          "kind": "delim",
+          "source": "Decl@Mn@Delim"
+        },
+        {
+          "command": "|",
+          "class": "\\mathord",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": "|",
+          "class": "\\mathord",
+          "kind": "delim",
+          "source": "Decl@Mn@Delim"
+        }
+      ],
+      "classes": [
+        "\\mathclose",
+        "\\mathopen",
+        "\\mathord",
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "7": {
+          "count": 4,
+          "tfm": {
+            "advance": 0.245972,
+            "height": 0.753784,
+            "depth": 0.245972,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 247,
+            "bbox": [
+              97,
+              -246,
+              149,
+              754
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "8": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.236053,
+            "height": 0.753288,
+            "depth": 0.246468,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 237,
+            "bbox": [
+              94,
+              -246,
+              142,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 10,
+          "tfm": {
+            "advance": 0.228339,
+            "height": 0.752903,
+            "depth": 0.246853,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 229,
+            "bbox": [
+              92,
+              -247,
+              136,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 296,
+          "tfm": {
+            "advance": 0.222168,
+            "height": 0.755371,
+            "depth": 0.244385,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 223,
+            "bbox": [
+              89,
+              -244,
+              133,
+              755
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 312,
+      "pages": [
+        1,
+        3,
+        4,
+        6,
+        7,
+        11,
+        12,
+        14,
+        15,
+        17,
+        18,
+        19,
+        28,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        43,
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 84,
+      "glyph": "divides.alt1",
+      "commands": [
+        {
+          "command": "\\lvert",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:83:divides.alt0"
+        },
+        {
+          "command": "\\mvert",
+          "class": "\\mathrel",
+          "kind": "delim",
+          "source": "Decl@Mn@Delim",
+          "via": "MnSymbolE:83:divides.alt0"
+        },
+        {
+          "command": "\\rvert",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:83:divides.alt0"
+        },
+        {
+          "command": "\\vert",
+          "class": "\\mathord",
+          "kind": "delim",
+          "source": "Decl@Mn@Delim",
+          "via": "MnSymbolE:83:divides.alt0"
+        },
+        {
+          "command": "|",
+          "class": "\\mathord",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:83:divides.alt0"
+        },
+        {
+          "command": "|",
+          "class": "\\mathord",
+          "kind": "delim",
+          "source": "Decl@Mn@Delim",
+          "via": "MnSymbolE:83:divides.alt0"
+        }
+      ],
+      "classes": [
+        "\\mathclose",
+        "\\mathopen",
+        "\\mathord",
+        "\\mathrel"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 4,
+          "tfm": {
+            "advance": 0.236053,
+            "height": 0.880341,
+            "depth": 0.395666,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 237,
+            "bbox": [
+              94,
+              -369,
+              142,
+              880
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 4,
+      "pages": [
+        18,
+        28
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 89,
+      "glyph": "parallel.alt1",
+      "commands": [
+        {
+          "command": "\\Vert",
+          "class": "\\mathord",
+          "kind": "delim",
+          "source": "Decl@Mn@Delim"
+        },
+        {
+          "command": "\\lVert",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open"
+        },
+        {
+          "command": "\\mVert",
+          "class": "\\mathrel",
+          "kind": "delim",
+          "source": "Decl@Mn@Delim"
+        },
+        {
+          "command": "\\rVert",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close"
+        }
+      ],
+      "classes": [
+        "\\mathclose",
+        "\\mathopen",
+        "\\mathord",
+        "\\mathrel"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 4,
+          "tfm": {
+            "advance": 0.444336,
+            "height": 0.755371,
+            "depth": 0.244385,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 446,
+            "bbox": [
+              140,
+              -244,
+              305,
+              755
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 4,
+      "pages": [
+        17
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 96,
+      "glyph": "uni27E8",
+      "commands": [
+        {
+          "command": "<",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open"
+        },
+        {
+          "command": "\\langle",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "9": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.399593,
+            "height": 0.752903,
+            "depth": 0.246853,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 401,
+            "bbox": [
+              91,
+              -247,
+              309,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 57,
+          "tfm": {
+            "advance": 0.388794,
+            "height": 0.755371,
+            "depth": 0.244385,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 390,
+            "bbox": [
+              88,
+              -245,
+              301,
+              756
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 59,
+      "pages": [
+        3,
+        4,
+        5,
+        7,
+        12,
+        14,
+        16,
+        19,
+        20,
+        21,
+        23,
+        26,
+        27,
+        28,
+        31,
+        32,
+        33,
+        41,
+        42,
+        44,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 97,
+      "glyph": "uni27E8.alt",
+      "commands": [
+        {
+          "command": "<",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:96:uni27E8"
+        },
+        {
+          "command": "\\langle",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:96:uni27E8"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 5,
+          "tfm": {
+            "advance": 0.402679,
+            "height": 0.880341,
+            "depth": 0.395666,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 404,
+            "bbox": [
+              89,
+              -369,
+              314,
+              880
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 5,
+      "pages": [
+        4,
+        8,
+        20,
+        28
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 98,
+      "glyph": "uni27E8.alt2",
+      "commands": [
+        {
+          "command": "<",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:96:uni27E8"
+        },
+        {
+          "command": "\\langle",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:96:uni27E8"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.424896,
+            "height": 1.080294,
+            "depth": 0.569307,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 426,
+            "bbox": [
+              89,
+              -569,
+              336,
+              1080
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        3
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 101,
+      "glyph": "uni27E9",
+      "commands": [
+        {
+          "command": ">",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close"
+        },
+        {
+          "command": "\\rangle",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "8": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.413094,
+            "height": 0.753288,
+            "depth": 0.246468,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 415,
+            "bbox": [
+              94,
+              -246,
+              319,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 6,
+          "tfm": {
+            "advance": 0.399593,
+            "height": 0.752903,
+            "depth": 0.246853,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 401,
+            "bbox": [
+              91,
+              -247,
+              309,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 221,
+          "tfm": {
+            "advance": 0.388794,
+            "height": 0.755371,
+            "depth": 0.244385,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 390,
+            "bbox": [
+              88,
+              -245,
+              301,
+              756
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 229,
+      "pages": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        11,
+        12,
+        14,
+        16,
+        18,
+        19,
+        20,
+        21,
+        23,
+        26,
+        27,
+        28,
+        31,
+        32,
+        33,
+        34,
+        37,
+        41,
+        42,
+        44,
+        45,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 102,
+      "glyph": "uni27E9.alt1",
+      "commands": [
+        {
+          "command": ">",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:101:uni27E9"
+        },
+        {
+          "command": "\\rangle",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:101:uni27E9"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 5,
+          "tfm": {
+            "advance": 0.402679,
+            "height": 0.880341,
+            "depth": 0.395666,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 404,
+            "bbox": [
+              89,
+              -369,
+              314,
+              880
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 5,
+      "pages": [
+        4,
+        8,
+        20,
+        28
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 103,
+      "glyph": "uni27E9.alt2",
+      "commands": [
+        {
+          "command": ">",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:101:uni27E9"
+        },
+        {
+          "command": "\\rangle",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:101:uni27E9"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.424896,
+            "height": 1.080294,
+            "depth": 0.569307,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 426,
+            "bbox": [
+              89,
+              -569,
+              336,
+              1080
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        3
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 126,
+      "glyph": "slash.left",
+      "commands": [
+        {
+          "command": "/",
+          "class": "\\mathord",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": "/",
+          "class": "\\mathord",
+          "kind": "delim",
+          "source": "Decl@Mn@Delim"
+        }
+      ],
+      "classes": [
+        "\\mathord"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "6": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.485992,
+            "height": 0.754445,
+            "depth": 0.245311,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 488,
+            "bbox": [
+              50,
+              -245,
+              436,
+              754
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "7": {
+          "count": 39,
+          "tfm": {
+            "advance": 0.461197,
+            "height": 0.753784,
+            "depth": 0.245972,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 463,
+            "bbox": [
+              47,
+              -246,
+              414,
+              754
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 16,
+          "tfm": {
+            "advance": 0.428136,
+            "height": 0.752903,
+            "depth": 0.246853,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 430,
+            "bbox": [
+              44,
+              -247,
+              384,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 108,
+          "tfm": {
+            "advance": 0.416565,
+            "height": 0.755371,
+            "depth": 0.244385,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 418,
+            "bbox": [
+              43,
+              -244,
+              374,
+              755
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 164,
+      "pages": [
+        3,
+        6,
+        7,
+        11,
+        12,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 136,
+      "glyph": "parenleft",
+      "commands": [
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "7": {
+          "count": 68,
+          "tfm": {
+            "advance": 0.491945,
+            "height": 0.753784,
+            "depth": 0.245972,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 494,
+            "bbox": [
+              112,
+              -246,
+              402,
+              754
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 41,
+          "tfm": {
+            "advance": 0.456682,
+            "height": 0.752903,
+            "depth": 0.246853,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 458,
+            "bbox": [
+              102,
+              -247,
+              374,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 638,
+          "tfm": {
+            "advance": 0.444339,
+            "height": 0.755371,
+            "depth": 0.244385,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 446,
+            "bbox": [
+              99,
+              -244,
+              364,
+              755
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 747,
+      "pages": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        37,
+        38,
+        39,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 137,
+      "glyph": "parenleft.alt1",
+      "commands": [
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:136:parenleft"
+        },
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:136:parenleft"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 43,
+          "tfm": {
+            "advance": 0.4628525,
+            "height": 0.880341,
+            "depth": 0.395666,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 465,
+            "bbox": [
+              101,
+              -369,
+              383,
+              880
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 43,
+      "pages": [
+        1,
+        6,
+        7,
+        8,
+        10,
+        11,
+        14,
+        15,
+        17,
+        18,
+        19,
+        29,
+        31,
+        33,
+        34,
+        43,
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 138,
+      "glyph": "parenleft.alt2",
+      "commands": [
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:136:parenleft"
+        },
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:136:parenleft"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 10,
+          "tfm": {
+            "advance": 0.492475,
+            "height": 1.080294,
+            "depth": 0.569307,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 494,
+            "bbox": [
+              103,
+              -569,
+              414,
+              1080
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 10,
+      "pages": [
+        5,
+        6,
+        7,
+        18,
+        33,
+        34,
+        43,
+        44,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 139,
+      "glyph": "parenleft.alt3",
+      "commands": [
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:136:parenleft"
+        },
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:136:parenleft"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.525801,
+            "height": 1.305237,
+            "depth": 0.7942505,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 528,
+            "bbox": [
+              105,
+              -794,
+              448,
+              1305
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 3,
+      "pages": [
+        10,
+        11
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 140,
+      "glyph": "parenleft.alt4",
+      "commands": [
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:136:parenleft"
+        },
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:136:parenleft"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.559126,
+            "height": 1.530184,
+            "depth": 1.019197,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 561,
+            "bbox": [
+              108,
+              -1019,
+              482,
+              1530
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 2,
+      "pages": [
+        28,
+        44
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 141,
+      "glyph": "parenright",
+      "commands": [
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol"
+        },
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "7": {
+          "count": 68,
+          "tfm": {
+            "advance": 0.491945,
+            "height": 0.753784,
+            "depth": 0.245972,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 494,
+            "bbox": [
+              89,
+              -246,
+              380,
+              754
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 41,
+          "tfm": {
+            "advance": 0.456682,
+            "height": 0.752903,
+            "depth": 0.246853,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 458,
+            "bbox": [
+              83,
+              -247,
+              355,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 638,
+          "tfm": {
+            "advance": 0.444339,
+            "height": 0.755371,
+            "depth": 0.244385,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 446,
+            "bbox": [
+              80,
+              -244,
+              345,
+              755
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 747,
+      "pages": [
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        37,
+        38,
+        39,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 142,
+      "glyph": "parenright.alt1",
+      "commands": [
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:141:parenright"
+        },
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:141:parenright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 43,
+          "tfm": {
+            "advance": 0.4628525,
+            "height": 0.880341,
+            "depth": 0.395666,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 465,
+            "bbox": [
+              79,
+              -369,
+              362,
+              880
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 43,
+      "pages": [
+        1,
+        6,
+        7,
+        8,
+        10,
+        11,
+        14,
+        15,
+        17,
+        18,
+        19,
+        29,
+        31,
+        33,
+        34,
+        43,
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 143,
+      "glyph": "parenright.alt2",
+      "commands": [
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:141:parenright"
+        },
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:141:parenright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 10,
+          "tfm": {
+            "advance": 0.492475,
+            "height": 1.080294,
+            "depth": 0.569307,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 494,
+            "bbox": [
+              79,
+              -569,
+              389,
+              1080
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 10,
+      "pages": [
+        5,
+        6,
+        7,
+        18,
+        33,
+        34,
+        43,
+        44,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 144,
+      "glyph": "parenright.alt3",
+      "commands": [
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:141:parenright"
+        },
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:141:parenright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.525801,
+            "height": 1.305237,
+            "depth": 0.7942505,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 528,
+            "bbox": [
+              78,
+              -794,
+              420,
+              1305
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 3,
+      "pages": [
+        10,
+        11
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 145,
+      "glyph": "parenright.alt4",
+      "commands": [
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:141:parenright"
+        },
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:141:parenright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.559126,
+            "height": 1.530184,
+            "depth": 1.019197,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 561,
+            "bbox": [
+              77,
+              -1019,
+              452,
+              1530
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 2,
+      "pages": [
+        28,
+        44
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 146,
+      "glyph": "uni239B",
+      "commands": [
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:136:parenleft"
+        },
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:136:parenleft"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 5,
+          "tfm": {
+            "advance": 0.592451,
+            "height": 1.002533,
+            "depth": 0.494324,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 595,
+            "bbox": [
+              109,
+              -517,
+              516,
+              1005
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 5,
+      "pages": [
+        11,
+        32,
+        45
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 147,
+      "glyph": "uni239E",
+      "commands": [
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:141:parenright"
+        },
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:141:parenright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 5,
+          "tfm": {
+            "advance": 0.592451,
+            "height": 1.002533,
+            "depth": 0.494324,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 595,
+            "bbox": [
+              77,
+              -517,
+              483,
+              1005
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 5,
+      "pages": [
+        11,
+        32,
+        45
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 148,
+      "glyph": "uni239D",
+      "commands": [
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:136:parenleft"
+        },
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:136:parenleft"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 5,
+          "tfm": {
+            "advance": 0.592451,
+            "height": 1.002533,
+            "depth": 0.494324,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 595,
+            "bbox": [
+              109,
+              -494,
+              516,
+              1028
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 5,
+      "pages": [
+        11,
+        32,
+        45
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 149,
+      "glyph": "uni23A0",
+      "commands": [
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:141:parenright"
+        },
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:141:parenright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 5,
+          "tfm": {
+            "advance": 0.592451,
+            "height": 1.002533,
+            "depth": 0.494324,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 595,
+            "bbox": [
+              77,
+              -494,
+              483,
+              1028
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 5,
+      "pages": [
+        11,
+        32,
+        45
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 150,
+      "glyph": "uni239C",
+      "commands": [
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:136:parenleft"
+        },
+        {
+          "command": "(",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:136:parenleft"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 15,
+          "tfm": {
+            "advance": 0.592451,
+            "height": 0.5089035,
+            "depth": 0.015968,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 595,
+            "bbox": [
+              109,
+              -18,
+              245,
+              529
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 15,
+      "pages": [
+        11,
+        32,
+        45
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 151,
+      "glyph": "uni239F",
+      "commands": [
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "char",
+          "source": "DeclareMathSymbol",
+          "via": "MnSymbolE:141:parenright"
+        },
+        {
+          "command": ")",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:141:parenright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "char",
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 15,
+          "tfm": {
+            "advance": 0.592451,
+            "height": 0.5089035,
+            "depth": 0.015968,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 595,
+            "bbox": [
+              347,
+              -18,
+              483,
+              529
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 15,
+      "pages": [
+        11,
+        32,
+        45
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 152,
+      "glyph": "braceleft",
+      "commands": [
+        {
+          "command": "\\lbrace",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "7": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.553436,
+            "height": 0.753784,
+            "depth": 0.245972,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 556,
+            "bbox": [
+              92,
+              -243,
+              461,
+              751
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.513763,
+            "height": 0.752903,
+            "depth": 0.246853,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 516,
+            "bbox": [
+              85,
+              -244,
+              429,
+              750
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 16,
+          "tfm": {
+            "advance": 0.499878,
+            "height": 0.755371,
+            "depth": 0.244385,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 502,
+            "bbox": [
+              82,
+              -242,
+              418,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 20,
+      "pages": [
+        4,
+        8,
+        15,
+        17,
+        18,
+        19,
+        20,
+        32,
+        34,
+        35,
+        36,
+        42,
+        44,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 154,
+      "glyph": "braceleft.alt2",
+      "commands": [
+        {
+          "command": "\\lbrace",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:152:braceleft"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.53598,
+            "height": 1.080294,
+            "depth": 0.569307,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 538,
+            "bbox": [
+              82,
+              -566,
+              454,
+              1077
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        20
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 157,
+      "glyph": "braceright",
+      "commands": [
+        {
+          "command": "\\rbrace",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "7": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.553436,
+            "height": 0.753784,
+            "depth": 0.245972,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 556,
+            "bbox": [
+              92,
+              -243,
+              461,
+              751
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.513763,
+            "height": 0.752903,
+            "depth": 0.246853,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 516,
+            "bbox": [
+              85,
+              -244,
+              429,
+              750
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 16,
+          "tfm": {
+            "advance": 0.499878,
+            "height": 0.755371,
+            "depth": 0.244385,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 502,
+            "bbox": [
+              82,
+              -242,
+              418,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 20,
+      "pages": [
+        4,
+        8,
+        15,
+        17,
+        18,
+        19,
+        20,
+        32,
+        34,
+        35,
+        36,
+        42,
+        44,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 159,
+      "glyph": "braceright.alt2",
+      "commands": [
+        {
+          "command": "\\rbrace",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close",
+          "via": "MnSymbolE:157:braceright"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.53598,
+            "height": 1.080294,
+            "depth": 0.569307,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 538,
+            "bbox": [
+              82,
+              -566,
+              454,
+              1077
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 1,
+      "pages": [
+        20
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 162,
+      "glyph": "uni23A7",
+      "commands": [
+        {
+          "command": "\\lgroup",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.610962,
+            "height": 0.5089035,
+            "depth": 0.015968,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 613,
+            "bbox": [
+              264,
+              -21,
+              530,
+              502
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 2,
+      "pages": [
+        3,
+        19
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 164,
+      "glyph": "uni23A9",
+      "commands": [
+        {
+          "command": "\\rmoustache",
+          "class": "\\mathclose",
+          "kind": "delim",
+          "source": "Decl@Mn@Close"
+        }
+      ],
+      "classes": [
+        "\\mathclose"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.610962,
+            "height": 0.5089035,
+            "depth": 0.015968,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 613,
+            "bbox": [
+              264,
+              9,
+              530,
+              532
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 2,
+      "pages": [
+        3,
+        19
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 166,
+      "glyph": "uni23A8",
+      "commands": [
+        {
+          "command": "\\lbrace",
+          "class": "\\mathopen",
+          "kind": "delim",
+          "source": "Decl@Mn@Open",
+          "via": "MnSymbolE:152:braceleft"
+        }
+      ],
+      "classes": [
+        "\\mathopen"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.610962,
+            "height": 0.755371,
+            "depth": 0.244385,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 613,
+            "bbox": [
+              81,
+              -270,
+              346,
+              781
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 2,
+      "pages": [
+        3,
+        19
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 168,
+      "glyph": "uni23AA",
+      "commands": [
+        {
+          "command": "\\bracevert",
+          "class": "\\mathord",
+          "kind": "delim",
+          "source": "Decl@Mn@Delim"
+        }
+      ],
+      "classes": [
+        "\\mathord"
+      ],
+      "kinds": [
+        "delim"
+      ],
+      "sizes": {
+        "10": {
+          "count": 8,
+          "tfm": {
+            "advance": 0.610962,
+            "height": 0.380463,
+            "depth": -0.130524,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 613,
+            "bbox": [
+              264,
+              108,
+              346,
+              403
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 8,
+      "pages": [
+        3,
+        19
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 186,
+      "glyph": "radical",
+      "commands": [
+        {
+          "command": "\\sqrtsign",
+          "class": "\\mathord",
+          "kind": "radical",
+          "source": "DeclareMathRadical"
+        }
+      ],
+      "classes": [
+        "\\mathord"
+      ],
+      "kinds": [
+        "radical"
+      ],
+      "sizes": {
+        "7": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.95314,
+            "height": 0.061975,
+            "depth": 0.9455,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 957,
+            "bbox": [
+              72,
+              -945,
+              980,
+              54
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 10,
+          "tfm": {
+            "advance": 0.860901,
+            "height": 0.047628,
+            "depth": 0.954781,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 864,
+            "bbox": [
+              64,
+              -955,
+              884,
+              45
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 12,
+      "pages": [
+        18,
+        34,
+        37,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 187,
+      "glyph": "radical.alt1",
+      "commands": [
+        {
+          "command": "\\sqrtsign",
+          "class": "\\mathord",
+          "kind": "radical",
+          "source": "DeclareMathRadical",
+          "via": "MnSymbolE:186:radical"
+        }
+      ],
+      "classes": [
+        "\\mathord"
+      ],
+      "kinds": [
+        "radical"
+      ],
+      "sizes": {
+        "10": {
+          "count": 6,
+          "tfm": {
+            "advance": 0.916443,
+            "height": 0.047628,
+            "depth": 1.199411,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 920,
+            "bbox": [
+              62,
+              -1199,
+              942,
+              50
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 6,
+      "pages": [
+        39,
+        43,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolE",
+      "slot": 188,
+      "glyph": "radical.alt2",
+      "commands": [
+        {
+          "command": "\\sqrtsign",
+          "class": "\\mathord",
+          "kind": "radical",
+          "source": "DeclareMathRadical",
+          "via": "MnSymbolE:186:radical"
+        }
+      ],
+      "classes": [
+        "\\mathord"
+      ],
+      "kinds": [
+        "radical"
+      ],
+      "sizes": {
+        "10": {
+          "count": 3,
+          "tfm": {
+            "advance": 1.00531,
+            "height": 0.061473,
+            "depth": 1.5918255,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 1009,
+            "bbox": [
+              62,
+              -1592,
+              1035,
+              58
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 3,
+      "pages": [
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolF",
+      "slot": 76,
+      "glyph": "product",
+      "commands": [
+        {
+          "command": "\\prod",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "Decl@Mn@Op"
+        },
+        {
+          "command": "\\tprod",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathop"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 9,
+          "tfm": {
+            "advance": 0.872292,
+            "height": 0.762604,
+            "depth": 0.0961,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 876,
+            "bbox": [
+              82,
+              -86,
+              790,
+              753
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 9,
+      "pages": [
+        6,
+        10,
+        11,
+        18,
+        19,
+        44
+      ]
+    },
+    {
+      "family": "MnSymbolF",
+      "slot": 77,
+      "glyph": "product.disp",
+      "commands": [
+        {
+          "command": "\\dprod",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        },
+        {
+          "command": "\\prod",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "Decl@Mn@Op"
+        }
+      ],
+      "classes": [
+        "\\mathop"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 19,
+          "tfm": {
+            "advance": 1.1545515,
+            "height": 0.922351,
+            "depth": 0.255847,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 1159,
+            "bbox": [
+              82,
+              -250,
+              1072,
+              916
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 19,
+      "pages": [
+        4,
+        6,
+        7,
+        10,
+        11,
+        18,
+        45,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolF",
+      "slot": 80,
+      "glyph": "summation",
+      "commands": [
+        {
+          "command": "\\sum",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "Decl@Mn@Op"
+        },
+        {
+          "command": "\\tsum",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathop"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.894725,
+            "height": 0.768585,
+            "depth": 0.102081,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 898,
+            "bbox": [
+              92,
+              -104,
+              827,
+              758
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.830588,
+            "height": 0.763395,
+            "depth": 0.096891,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 834,
+            "bbox": [
+              86,
+              -99,
+              766,
+              754
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 39,
+          "tfm": {
+            "advance": 0.808139,
+            "height": 0.762604,
+            "depth": 0.0961,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 811,
+            "bbox": [
+              83,
+              -98,
+              746,
+              754
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 42,
+      "pages": [
+        1,
+        3,
+        4,
+        6,
+        7,
+        8,
+        10,
+        11,
+        12,
+        15,
+        17,
+        18,
+        19,
+        20,
+        21,
+        28,
+        29,
+        31,
+        32,
+        38,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolF",
+      "slot": 81,
+      "glyph": "summation.disp",
+      "commands": [
+        {
+          "command": "\\dsum",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        },
+        {
+          "command": "\\sum",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "Decl@Mn@Op"
+        }
+      ],
+      "classes": [
+        "\\mathop"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 76,
+          "tfm": {
+            "advance": 1.064735,
+            "height": 0.922351,
+            "depth": 0.255847,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 1069,
+            "bbox": [
+              83,
+              -264,
+              1006,
+              918
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 76,
+      "pages": [
+        1,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        17,
+        18,
+        20,
+        21,
+        29,
+        30,
+        33,
+        34,
+        38,
+        43,
+        44,
+        45,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolF",
+      "slot": 82,
+      "glyph": "integral",
+      "commands": [
+        {
+          "command": "\\int",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "manual-int"
+        },
+        {
+          "command": "\\tint",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathop"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "7": {
+          "count": 4,
+          "tfm": {
+            "advance": 0.507318,
+            "height": 0.998893,
+            "depth": 0.065791,
+            "italic": 0.286967
+          },
+          "otf": {
+            "advance": 509,
+            "bbox": [
+              59,
+              -91,
+              643,
+              1024
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 21,
+          "tfm": {
+            "advance": 0.458221,
+            "height": 0.992892,
+            "depth": 0.059792,
+            "italic": 0.259196
+          },
+          "otf": {
+            "advance": 460,
+            "bbox": [
+              27,
+              -81,
+              602,
+              1014
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 25,
+      "pages": [
+        3,
+        7,
+        8,
+        14,
+        15,
+        16,
+        17,
+        19,
+        20,
+        21,
+        42,
+        44,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolF",
+      "slot": 83,
+      "glyph": "integral.disp",
+      "commands": [
+        {
+          "command": "\\dint",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        },
+        {
+          "command": "\\int",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "manual-int"
+        }
+      ],
+      "classes": [
+        "\\mathop"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 55,
+          "tfm": {
+            "advance": 0.652623,
+            "height": 1.389987,
+            "depth": 0.456886,
+            "italic": 0.570234
+          },
+          "otf": {
+            "advance": 655,
+            "bbox": [
+              94,
+              -481,
+              1092,
+              1414
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 55,
+      "pages": [
+        3,
+        7,
+        8,
+        9,
+        14,
+        16,
+        17,
+        20,
+        41,
+        42,
+        43,
+        44,
+        46,
+        47
+      ]
+    },
+    {
+      "family": "MnSymbolF",
+      "slot": 84,
+      "glyph": "uni222C",
+      "commands": [
+        {
+          "command": "\\iint",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "Decl@Mn@Int"
+        },
+        {
+          "command": "\\tiint",
+          "class": "\\mathop",
+          "kind": "char",
+          "source": "Decl@Mn@Char"
+        }
+      ],
+      "classes": [
+        "\\mathop"
+      ],
+      "kinds": [
+        "char"
+      ],
+      "sizes": {
+        "10": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.71742,
+            "height": 0.992892,
+            "depth": 0.059792,
+            "italic": 0.259196
+          },
+          "otf": {
+            "advance": 720,
+            "bbox": [
+              27,
+              -81,
+              861,
+              1014
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 2,
+      "pages": [
+        20
+      ]
+    },
+    {
+      "family": "MnSymbolS",
+      "slot": 65,
+      "glyph": "A",
+      "commands": [
+        {
+          "command": "\\mathcal{A}",
+          "class": "mathcal",
+          "kind": "alphabet",
+          "source": "DeclareMathAlphabet"
+        }
+      ],
+      "classes": [
+        "mathcal"
+      ],
+      "kinds": [
+        "alphabet"
+      ],
+      "sizes": {
+        "5": {
+          "count": 3,
+          "tfm": {
+            "advance": 1.113195,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 1110,
+            "bbox": [
+              92,
+              -57,
+              1052,
+              729
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "7": {
+          "count": 7,
+          "tfm": {
+            "advance": 0.917372,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 914,
+            "bbox": [
+              47,
+              -50,
+              900,
+              725
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 37,
+          "tfm": {
+            "advance": 0.798273,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 794,
+            "bbox": [
+              26,
+              -50,
+              798,
+              722
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 47,
+      "pages": [
+        4,
+        5,
+        8,
+        9,
+        13,
+        14,
+        15,
+        28,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolS",
+      "slot": 66,
+      "glyph": "B",
+      "commands": [
+        {
+          "command": "\\mathcal{B}",
+          "class": "mathcal",
+          "kind": "alphabet",
+          "source": "DeclareMathAlphabet"
+        }
+      ],
+      "classes": [
+        "mathcal"
+      ],
+      "kinds": [
+        "alphabet"
+      ],
+      "sizes": {
+        "10": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.656645,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.030406
+          },
+          "otf": {
+            "advance": 656,
+            "bbox": [
+              30,
+              -22,
+              664,
+              706
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 3,
+      "pages": [
+        8,
+        9
+      ]
+    },
+    {
+      "family": "MnSymbolS",
+      "slot": 67,
+      "glyph": "C",
+      "commands": [
+        {
+          "command": "\\mathcal{C}",
+          "class": "mathcal",
+          "kind": "alphabet",
+          "source": "DeclareMathAlphabet"
+        }
+      ],
+      "classes": [
+        "mathcal"
+      ],
+      "kinds": [
+        "alphabet"
+      ],
+      "sizes": {
+        "5": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.781891,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.038745
+          },
+          "otf": {
+            "advance": 779,
+            "bbox": [
+              80,
+              -25,
+              699,
+              705
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "7": {
+          "count": 14,
+          "tfm": {
+            "advance": 0.620026,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.049933
+          },
+          "otf": {
+            "advance": 618,
+            "bbox": [
+              34,
+              -22,
+              595,
+              703
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "8": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.562502,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.053427
+          },
+          "otf": {
+            "advance": 559,
+            "bbox": [
+              16,
+              -23,
+              559,
+              704
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 5,
+          "tfm": {
+            "advance": 0.542443,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.056148
+          },
+          "otf": {
+            "advance": 540,
+            "bbox": [
+              14,
+              -24,
+              545,
+              705
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 14,
+          "tfm": {
+            "advance": 0.5264,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.058322
+          },
+          "otf": {
+            "advance": 526,
+            "bbox": [
+              12,
+              -25,
+              533,
+              705
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 36,
+      "pages": [
+        3,
+        7,
+        41,
+        42,
+        44,
+        45
+      ]
+    },
+    {
+      "family": "MnSymbolS",
+      "slot": 68,
+      "glyph": "D",
+      "commands": [
+        {
+          "command": "\\mathcal{D}",
+          "class": "mathcal",
+          "kind": "alphabet",
+          "source": "DeclareMathAlphabet"
+        }
+      ],
+      "classes": [
+        "mathcal"
+      ],
+      "kinds": [
+        "alphabet"
+      ],
+      "sizes": {
+        "7": {
+          "count": 2,
+          "tfm": {
+            "advance": 0.889228,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.030746
+          },
+          "otf": {
+            "advance": 885,
+            "bbox": [
+              38,
+              0,
+              865,
+              683
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 10,
+          "tfm": {
+            "advance": 0.771202,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.027771
+          },
+          "otf": {
+            "advance": 769,
+            "bbox": [
+              20,
+              0,
+              765,
+              683
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 12,
+      "pages": [
+        3,
+        7,
+        8,
+        9,
+        14,
+        15
+      ]
+    },
+    {
+      "family": "MnSymbolS",
+      "slot": 73,
+      "glyph": "I",
+      "commands": [
+        {
+          "command": "\\mathcal{I}",
+          "class": "mathcal",
+          "kind": "alphabet",
+          "source": "DeclareMathAlphabet"
+        }
+      ],
+      "classes": [
+        "mathcal"
+      ],
+      "kinds": [
+        "alphabet"
+      ],
+      "sizes": {
+        "7": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.646338,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.064918
+          },
+          "otf": {
+            "advance": 643,
+            "bbox": [
+              4,
+              0,
+              713,
+              683
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "8": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.5853405,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.068043
+          },
+          "otf": {
+            "advance": 583,
+            "bbox": [
+              -16,
+              0,
+              671,
+              683
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.562585,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.071243
+          },
+          "otf": {
+            "advance": 562,
+            "bbox": [
+              -21,
+              0,
+              652,
+              683
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 92,
+          "tfm": {
+            "advance": 0.54438,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.073804
+          },
+          "otf": {
+            "advance": 543,
+            "bbox": [
+              -24,
+              0,
+              637,
+              683
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 95,
+      "pages": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        13,
+        14,
+        15,
+        17,
+        20,
+        21,
+        29,
+        30,
+        31,
+        32,
+        33,
+        35,
+        36,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolS",
+      "slot": 74,
+      "glyph": "J",
+      "commands": [
+        {
+          "command": "\\mathcal{J}",
+          "class": "mathcal",
+          "kind": "alphabet",
+          "source": "DeclareMathAlphabet"
+        }
+      ],
+      "classes": [
+        "mathcal"
+      ],
+      "kinds": [
+        "alphabet"
+      ],
+      "sizes": {
+        "10": {
+          "count": 4,
+          "tfm": {
+            "advance": 0.677612,
+            "height": 0.6831665,
+            "depth": 0.0971985,
+            "italic": 0.184677
+          },
+          "otf": {
+            "advance": 677,
+            "bbox": [
+              46,
+              -119,
+              838,
+              683
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 4,
+      "pages": [
+        20
+      ]
+    },
+    {
+      "family": "MnSymbolS",
+      "slot": 75,
+      "glyph": "K",
+      "commands": [
+        {
+          "command": "\\mathcal{K}",
+          "class": "mathcal",
+          "kind": "alphabet",
+          "source": "DeclareMathAlphabet"
+        }
+      ],
+      "classes": [
+        "mathcal"
+      ],
+      "kinds": [
+        "alphabet"
+      ],
+      "sizes": {
+        "7": {
+          "count": 1,
+          "tfm": {
+            "advance": 0.871458,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.001351
+          },
+          "otf": {
+            "advance": 868,
+            "bbox": [
+              50,
+              -20,
+              817,
+              703
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "9": {
+          "count": 5,
+          "tfm": {
+            "advance": 0.781972,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.011049
+          },
+          "otf": {
+            "advance": 779,
+            "bbox": [
+              31,
+              -22,
+              748,
+              705
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 72,
+          "tfm": {
+            "advance": 0.761762,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.014442
+          },
+          "otf": {
+            "advance": 760,
+            "bbox": [
+              30,
+              -22,
+              732,
+              706
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 78,
+      "pages": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        29,
+        35,
+        36,
+        43,
+        46
+      ]
+    },
+    {
+      "family": "MnSymbolS",
+      "slot": 76,
+      "glyph": "L",
+      "commands": [
+        {
+          "command": "\\mathcal{L}",
+          "class": "mathcal",
+          "kind": "alphabet",
+          "source": "DeclareMathAlphabet"
+        }
+      ],
+      "classes": [
+        "mathcal"
+      ],
+      "kinds": [
+        "alphabet"
+      ],
+      "sizes": {
+        "7": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.7915125,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 790,
+            "bbox": [
+              51,
+              -20,
+              737,
+              703
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 20,
+          "tfm": {
+            "advance": 0.689554,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 688,
+            "bbox": [
+              30,
+              -22,
+              653,
+              705
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 23,
+      "pages": [
+        3,
+        41,
+        42
+      ]
+    },
+    {
+      "family": "MnSymbolS",
+      "slot": 77,
+      "glyph": "M",
+      "commands": [
+        {
+          "command": "\\mathcal{M}",
+          "class": "mathcal",
+          "kind": "alphabet",
+          "source": "DeclareMathAlphabet"
+        }
+      ],
+      "classes": [
+        "mathcal"
+      ],
+      "kinds": [
+        "alphabet"
+      ],
+      "sizes": {
+        "10": {
+          "count": 27,
+          "tfm": {
+            "advance": 1.200603,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 1198,
+            "bbox": [
+              27,
+              -50,
+              1117,
+              705
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 27,
+      "pages": [
+        8,
+        14,
+        16,
+        17,
+        18,
+        19
+      ]
+    },
+    {
+      "family": "MnSymbolS",
+      "slot": 81,
+      "glyph": "Q",
+      "commands": [
+        {
+          "command": "\\mathcal{Q}",
+          "class": "mathcal",
+          "kind": "alphabet",
+          "source": "DeclareMathAlphabet"
+        }
+      ],
+      "classes": [
+        "mathcal"
+      ],
+      "kinds": [
+        "alphabet"
+      ],
+      "sizes": {
+        "10": {
+          "count": 27,
+          "tfm": {
+            "advance": 0.816467,
+            "height": 0.6831665,
+            "depth": 0.0971985,
+            "italic": 0.0
+          },
+          "otf": {
+            "advance": 813,
+            "bbox": [
+              113,
+              -126,
+              786,
+              705
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 27,
+      "pages": [
+        14,
+        15,
+        16,
+        17
+      ]
+    },
+    {
+      "family": "MnSymbolS",
+      "slot": 84,
+      "glyph": "T",
+      "commands": [
+        {
+          "command": "\\mathcal{T}",
+          "class": "mathcal",
+          "kind": "alphabet",
+          "source": "DeclareMathAlphabet"
+        }
+      ],
+      "classes": [
+        "mathcal"
+      ],
+      "kinds": [
+        "alphabet"
+      ],
+      "sizes": {
+        "10": {
+          "count": 8,
+          "tfm": {
+            "advance": 0.54451,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.254105
+          },
+          "otf": {
+            "advance": 542,
+            "bbox": [
+              33,
+              -67,
+              831,
+              717
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 8,
+      "pages": [
+        3,
+        7,
+        41,
+        42
+      ]
+    },
+    {
+      "family": "MnSymbolS",
+      "slot": 90,
+      "glyph": "Z",
+      "commands": [
+        {
+          "command": "\\mathcal{Z}",
+          "class": "mathcal",
+          "kind": "alphabet",
+          "source": "DeclareMathAlphabet"
+        }
+      ],
+      "classes": [
+        "mathcal"
+      ],
+      "kinds": [
+        "alphabet"
+      ],
+      "sizes": {
+        "9": {
+          "count": 3,
+          "tfm": {
+            "advance": 0.741826,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.079732
+          },
+          "otf": {
+            "advance": 740,
+            "bbox": [
+              37,
+              0,
+              782,
+              683
+            ],
+            "units-per-em": 1000
+          }
+        },
+        "10": {
+          "count": 8,
+          "tfm": {
+            "advance": 0.724546,
+            "height": 0.6831665,
+            "depth": 0.0,
+            "italic": 0.079424
+          },
+          "otf": {
+            "advance": 722,
+            "bbox": [
+              35,
+              0,
+              765,
+              683
+            ],
+            "units-per-em": 1000
+          }
+        }
+      },
+      "total_count": 11,
+      "pages": [
+        18,
+        29,
+        30,
+        32
+      ]
+    }
+  ],
+  "unmapped-used-glyphs": []
+}

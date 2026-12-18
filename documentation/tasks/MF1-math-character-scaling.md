@@ -1,8 +1,10 @@
 # MF1 数学公式字符的分类缩放规则（对照 main_v1.pdf）
 
-> 状态：`in-progress`（2026-12-18；作者决策：CM 保持默认，MnSymbol 作为可选模式；
-> 范围扩展到 main_v1.tex 实际使用的全部 MnSymbol 字形（尺寸比例、字形形状与
-> advance 都做）；§2.2 的 special 绑定根因已修，比例/字形尚未实现）。
+> 状态：`in-progress`（2026-12-19；作者决策：CM 保持默认，MnSymbol 作为可选模式；
+> §2.2 的 special 绑定根因已修；§7 已清点 main_v1.pdf：110 个字形、5–10 六种光学
+> 尺寸、MnSymbolA/C/D/E/F/S，36 个大变体/伸缩拼片经 TFM NEXTLARGER/VARCHAR 链
+> 标到基础命令；可选模式实现待做。待确认：`\mathcal`（MnSymbolS，12 个字母/371 次
+> 绘制）是否纳入；模式入口形式）。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -154,6 +156,9 @@ main_v1.pdf 里数学字母和数字随名义字号线性缩放（1 → 0.7 → 
 
 ## 5. 未决 / 注意
 
+- 2026-12-19：main_v1.pdf 实际使用 5–10 六种 MnSymbol 光学尺寸，并用到
+  MnSymbolS 的 `\mathcal` A–Z；完整清点见 §7。下面“只做 + − ± ∓ / 10/7/5”
+  的早期范围已被 2026-12-18 作者决定和 §7 取代。
 - eikonal 用 CM/LM 字形，main_v1.pdf 的 +/− 是 MnSymbol 字形。**2026-12-18 作者
   决策后，MnSymbol 作为可选模式，字形形状与 advance 也纳入范围**；默认 CM 不变。
 - +/− 的 TeX box 宽度（cmr 0.777em）与 MnSymbol 的 advance（约 0.657em）不同；
@@ -187,3 +192,86 @@ main_v1.pdf 里数学字母和数字随名义字号线性缩放（1 → 0.7 → 
   main_v1.tex 实际使用的全部 MnSymbol 字形（+ − ± ∓、=、关系符、括号等），
   光学尺寸比例与形状/advance 都做；此前“只改字号比例、形状另立任务”的口径
   作废。
+
+
+## 7. MnSymbol 使用清点（2026-12-19）
+
+来源是 `main_v1.pdf`（50 页）。`pikepdf` 逐页/逐 form 读 content stream，按每个
+font object 的 `/Encoding /Differences` 取实际字符码，因此不会像 Unicode 文本
+dump 那样把 `summation`/`summation.disp` 合并。命令标签来自 `MnSymbol.sty` 与
+`MnSymbol*.enc`；布局度量取自 split `MnSymbolA..S` TFM（`tftopl`），轮廓/ink box
+取自 merged `MnSymbol5..10` OTF（fontTools）。`mutool draw -F stext` 只用来核对
+非空格 MnSymbol 字符数。工具：[mnsymbol-inventory.py](../../dev/tools/mnsymbol-inventory.py)，
+命令 `python3 dev/tools/mnsymbol-inventory.py --out documentation/tasks/MF1-mnsymbol-usage.json`。
+完整机器可读数据：[MF1-mnsymbol-usage.json](MF1-mnsymbol-usage.json)。
+
+核对结果：content stream 与 stext 的非空格字符数逐尺寸一致：
+5pt 133、6pt 49、7pt 978、8pt 9、9pt 398、10pt 5044
+（合计 6611 次字形绘制，110 个唯一 `(family, slot, glyph)`）。
+
+| 名义尺寸 | PDF 实际字号 | 绘制 | 唯一字形 | 使用到的族 |
+| --- | --- | --- | --- | --- |
+| 5 | 4.9813pt | 133 | 10 | A/C/D/S |
+| 6 | 5.9776pt | 49 | 7 | C/D/E |
+| 7 | 6.9738pt | 978 | 39 | A/C/D/E/F/S |
+| 8 | 7.9701pt | 9 | 5 | D/E/S |
+| 9 | 8.9664pt | 398 | 29 | A/C/D/E/F/S |
+| 10 | 9.9626pt | 5044 | 106 | A/C/D/E/F/S |
+
+实际使用 **5–10 六种光学尺寸**，不只是 10/7/5；9/8/6 出现在正文里较小字号的
+上下文（例如页 1、7、12、42–47 等），不是另一个独立样式。可用字体有 regular
+`MnSymbol5,6,7,8,9,10,12` 与 bold 5–10/12；main_v1.pdf 不用 MnSymbol12，也不用
+bold。可用字体/TFM 的族为 A–F、S。
+
+| 族 | 字形 | 绘制 | 主要数学类（glyph 计数） |
+| --- | --- | --- | --- |
+| MnSymbolA | 8 | 183 | `\mathrel` |
+| MnSymbolC | 19 | 1628 | `\mathbin`、`\mathord`、`\mathrel` 等 |
+| MnSymbolD | 13 | 1200 | `\mathrel` |
+| MnSymbolE | 51 | 3001 | `\mathopen`/`\mathclose`、`\mathord`、`\mathrel` |
+| MnSymbolF | 7 | 228 | `\mathop` |
+| MnSymbolS | 12 | 371 | `mathcal` |
+| MnSymbolB | 0 | 0 | 未使用 |
+
+关键发现（实现前必须吸收）：
+
+1. **36 个大变体/伸缩拼片没有直接声明。** 它们全部在 MnSymbolE：如
+   `parenleft.alt1..4`（基 `(`，slot 136）、`parenleft` 的 `uni239B..uni239C`
+   伸缩片、`bracketleft/right` 的括号片、`braceleft.alt2`/`uni23A8`、`radical.alt1`、
+   `divides.alt1`（基 `|`/`\vert`，slot 83）。它们由 TFM 的
+   `NEXTLARGER` 链和 `VARCHAR` 的 TOP/MID/BOT/REP 片到达；JSON 通过 `via` 字段
+   把它们标到基础命令。**可选模式必须复刻这些 TFM 链**，否则 `\left( ... \right)`、
+   高 `|`、大括号和 `\sqrt` 在高公式里不完整。110 个已用字形现在全部有命令标签
+   （74 个有直接命令标签，含 12 个 `\mathcal` 字母表条目；36 个链上继承；0 未映射）。
+2. **大运算符有 display/text 两个字形。** PDF 实际用
+   `summation`/`summation.disp`、`integral`/`integral.disp` 等，命令表分别为
+   `\tsum`/`\dsum`、`\tint`/`\dint`（`\sum`/`\int` 为用户入口）。可选模式必须按
+   math style 选 next-larger/display 字形，不能只看 Unicode 字符。
+3. **布局用 TFM，形状用 OTF，二者数值不同。** 以 `+` 为例：
+   - MnSymbol10：TFM advance 0.6008835em、height 0.486697、depth **-0.024289**；
+     OTF ink bbox y=15..496（ink 高 481/1000）。
+   - MnSymbol7：TFM advance 0.655448、height 0.526893、depth -0.001424；
+     OTF ink 高 525/1000。
+   - MnSymbol5：TFM advance 0.7384615、height 0.542109、depth 0.029898；
+     OTF ink 高 595/1000。
+   这三个 ink 高正好对应 §1 的 0.481/0.525/0.595。TFM 的 advance/height/depth
+   才是 TeX 盒的布局依据（并且 depth 可以为负）；OTF 的 hmtx/bbox 只作为轮廓与
+   ink 参考。不要用 §3.1 的 CM 14/15 或 481/666 比值去缩放 MnSymbol 字形，
+   也不要把 OTF hmtx 当 advance。
+4. **`\mathcal` 来自 MnSymbolS。** MnSymbol 的默认 `mnsy` 选项把 `\mathcal` 映射到
+   MnSymbolS；main_v1.pdf 实际用了 12 个字母（A/B/C/D/I/J/K/L/M/Q/T/Z），共 371 次
+   绘制（I 95、K 78、A 47、C 36……），尺寸 5/7/8/9/10。它不是
+   `\DeclareMathSymbol`，而是数学字母表。任务原话的示例（+ − ± ∓、=、关系符、
+   括号等）没有点名它。**需要确认是否纳入可选模式**：纳入就要在 MnSymbol 模式下
+   把 `\mathcal` 字母表也换到 MnSymbolS；不纳入则 main_v1.pdf 的 calligraphic 字母
+   不会与 PDF 一致。这是本轮清点新暴露的唯一“全量”范围边界问题。
+5. **模式入口仍需定。** 清点只解决“用什么字形/尺寸/度量”；可选模式的开关形式
+   （全局 special/配置、文档 preamble，还是公式属性）任务页还没有规定。实现前
+   需要确认，避免一个只对某个调用点生效的半成品。CM 默认路径保持不变。
+6. **Bold 不在范围。** main_v1.pdf 没有 MnSymbol-Bold；可用的 bold 文件暂时不需要
+   进可选模式。
+
+下一步（留给后续切片）：先做“全局可选模式 + MnSymbol 字体向量（TFM 度量）+
+OTF 轮廓绘制”，按数学类分批接入：基础运算符/关系符/箭头 → 大运算符/积分 → 括号/
+竖线/根号与 TFM 链 → TFM 定稿后再处理 `\mathcal`（待第 4 条确认）；最后补 GUI/PDF
+并排探针与回归。CM 默认与既有 MF2 基线不能回退。
