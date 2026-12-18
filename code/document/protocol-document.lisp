@@ -43,6 +43,17 @@ the read half without being a DOCUMENT."))
     (declare (ignore document))
     nil))
 
+(defgeneric document-prepare-display (document)
+  (:documentation
+   "Refresh derived display caches on DOCUMENT before layout/export.
+
+   Providers may set runtime-only display values (for example footnote numbers)
+   on objects.  This must not change the document tree, revision, annotations or
+   modified state; the default does nothing.")
+  (:method ((document t))
+    (declare (ignore document))
+    nil))
+
 (defgeneric document-parse (source mode)
   (:documentation "Parse SOURCE according to MODE, answering a document.")
   (:method ((source string) (mode t))

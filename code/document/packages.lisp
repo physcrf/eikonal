@@ -111,6 +111,7 @@
    #:document-pathname
    #:document-display-title
    #:document-display-subtitle
+   #:document-prepare-display
    #:document-node-at
    #:document-nodes
    #:document-character-count

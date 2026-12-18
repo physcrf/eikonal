@@ -352,7 +352,10 @@ STACK 是加载栈（绝对路径字符串），同一路径已在栈里 → `:c
                                          :level (getf (eikonal.document:node-attributes node)
                                                       :heading-level)
                                          :id (eikon-heading-id node used)
-                                         :text (eikonal.document:node-plain-text node))))
+                                         ;; 目录/大纲显示的是读者看到的前缀与
+                                         ;; 行内对象（脚注用上标标记，公式用显示
+                                         ;; 投影），不能把行内对象的正文当标题。
+                                         :text (eikonal.document:node-rendered-text node))))
                             (:include
                              (emit (list :path node-path :kind :include
                                          :title (or (getf (eikonal.document:node-attributes node)

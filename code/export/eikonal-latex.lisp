@@ -281,6 +281,12 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
           (format nil "\\href{~a}{~a}"
                   (eikon-latex-escape (eikonal.hyperlink:hyperlink-url object))
                   (eikon-latex-escape (eikonal.hyperlink:hyperlink-label object))))
+         ((typep object 'eikonal.eikon:footnote-object)
+          ;; 默认用 LaTeX 的 \footnote：它按文档顺序在页脚编号，正文内容
+          ;; 仍走同一套块导出（注文内公式/链接等）。DE2.6 的自定义
+          ;; :footnote-marker 槽落地后，导出也要跟着改用同一标号。
+          (format nil "\\footnote{~a}"
+                  (eikon-latex-footnote-body object)))
          ((typep object 'eikonal.math:formula)
           (let* ((entry (eikon-export-entry-for-node node))
                  (number (and entry (cross-reference-entry-number entry)))
@@ -457,6 +463,12 @@ to the target's anchor."
                                               (not first-heading-skipped)
                                               (setf first-heading-skipped t)))))
           (t nil))))))
+
+(defun eikon-latex-footnote-body (object)
+  "Render a footnote object's content document as LaTeX blocks."
+  (eikon-latex-blocks
+   (coerce (eikonal.document:document-nodes (footnote-body object)) 'list)
+   nil))
 
 (defun eikon-heading-level (node)
   "NODE 的标题级别，1–6，缺省 1。
@@ -712,6 +724,8 @@ ASCII 通道）。CITATIONS 是 :HYPERLINK（XR1 默认）或 :CITE。
 "
   (unless (member citations '(:hyperlink :cite) :test #'eq)
     (error ":citations 要是 :hyperlink 或 :cite，得到 ~s。" citations))
+  ;; Number/display caches before the export index and content are built.
+  (eikonal.document:document-prepare-display document)
   (let* ((*eikon-export-document* document)
          (*eikon-export-index* (eikon-cross-reference-index document))
          (*eikon-latex-appendix-emitted-p* nil)

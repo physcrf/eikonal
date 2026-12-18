@@ -396,6 +396,9 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
   "The cross-reference index of DOCUMENT using its current style (the page entry point)."
   (when (fboundp 'eikon-install-citation-provider)
     (eikon-install-citation-provider))
+  ;; Heading/caption text in an index entry uses the display projection; refresh
+  ;; footnote markers (and other derived display caches) first.
+  (eikonal.document:document-prepare-display document)
   (cross-reference-index
    document :style (ignore-errors (eikon-document-style document))))
 

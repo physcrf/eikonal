@@ -748,6 +748,9 @@ EQUATION-NUMBERS 为真时，每条顶层 display 公式按文档顺序得到 `(
 它给「文字外面还有一圈 padding」的东西用 —— 聊天的用户气泡是典型：气泡下沿在文字下沿
 之外，下一段必须从气泡外沿起排，见 CHAT-PARAGRAPH-STYLE。"
   (typeset-document-prepare document)
+  ;; Derived display caches (e.g. footnote numbers) are refreshed before the
+  ;; layout key is computed; providers must keep this a pure cache refresh.
+  (doc:document-prepare-display document)
   (let* ((width (if *soft-wrap-p* width most-positive-fixnum))
          (annotation-key (%annotation-key document))
          (key (list (doc:document-revision document)

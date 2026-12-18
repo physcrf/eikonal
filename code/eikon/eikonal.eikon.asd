@@ -20,6 +20,8 @@
                (:file "style")
                (:file "node")
                (:file "eikonal-document")
+               ;; DE1.3: inline footnote with its content document.
+               (:file "footnote")
                (:file "anchor")
                (:file "include")
                (:file "generated")

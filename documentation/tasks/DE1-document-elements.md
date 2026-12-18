@@ -1,7 +1,7 @@
 # DE1 generic 文档元素集
 
 > 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。
-> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现（2026-12-19）；待作者效果确认；DE1.3–DE1.4 未开工。
+> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现；DE1.3 第一片（脚注对象/页面/编号/标记/LaTeX 导出）已实现；DE1.3 的文末注文区与正文编辑仍待做，DE1.4 未开工（2026-12-19）。待作者效果确认。
 > 范围：只考虑 `generic` style。`book` / `thesis` / `numeric` 以后从这份元素集
 > 继承，不在这里定义章、节称呼或学术专属编号。
 > 本文是要素设计，不是当前能力清单；已有行为以源码与
@@ -182,16 +182,16 @@ LaTeX 导出都使用该语义，详见 §7。
 5. LaTeX/PDF 导出与视图共享同一份语义，不各自维护第二份题注/编号/元数据；
 6. 有构造—编辑—保存—重开形式的检查，覆盖编号重排、交叉引用和旧形式迁移。
 
-## 6. 切片规划（未开工）
+## 6. 切片规划
 
-以下全部未开工；本页目前是设计稿。默认一次推进一个切片。跨 DE2 的共享协议先约定
+状态见下表；已完成切片的实施记录在 §7–§9。默认一次推进一个切片。跨 DE2 的共享协议先约定
 再并行，结果分别写回各自任务页。
 
 | 切片 | 优先级 | 状态 | 出口 | 依赖 |
 | :--- | :--- | :--- | :--- | :--- |
 | DE1.1 题注统一与表头语义 | P0 | 已实现（待作者效果确认） | 图/表/代码共用可编辑 `:caption` 块；表有 `:header-rows`；旧属性/`figure-caption` 读出迁移；视图、TOC、引用、导出同源 | — |
 | DE1.2 文前补齐 | P0 | 已实现（待作者效果确认） | `:subtitle` 字段、`:keywords` 内容块、标题页与标题带显示；不把词写成导言字符串 | — |
-| DE1.3 脚注 | P1 | 未开工 | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
+| DE1.3 脚注 | P1 | 进行中（对象/页面/编号/导出已实现；文末注文区/正文编辑待做） | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
 | DE1.4 扩展元素 | P2 | 未开工 | 主题索引 / 术语表 / 定理环境按扩展 provider 单独立项，不并入 generic | DE1.1–DE1.3；DE2.1 的槽与构造器基础 |
 
 接缝：
@@ -339,4 +339,66 @@ DE1.1 先拆出可独立验证的表头语义 DE1.1a；题注统一/迁移记为
 - 作者效果确认：标题带副标题是否要独立字号/样式、关键词默认标签是否用中文
   “关键词”（DE2.5 展示槽落地前）、LaTeX `\title` 是否要带副标题、标题页
   `:title-page :fields` 是否要真正驱动生成字段。当前按上面的固定行为实现。
-- DE1.3–DE1.4 未开工。
+- DE1.4 未开工；DE1.3 的实施记录见 §9。
+
+## 9. 实施记录（2026-12-19）：DE1.3 第一片（脚注对象、页面与导出）
+
+> 本切片未完成：文末派生注文区与正文子树编辑尚未实现，DE1.3 仍为进行中。
+
+### 实现（已完成部分）
+
+- 行内 `footnote-object`：携带独立正文 `document`；`make-footnote` 接受文档/节点表；
+  `footnote-body`、`footnote-number`、`footnote-object-p`、`footnote-marker-text`
+  导出。
+- 页面形式：新增核心页面操作符 `footnote`，形式 `(footnote (document ...))`。它是
+  核心操作符，页面的 `:requires` 不因脚注自身增加 `eikonal.eikon`；注文里的公式/
+  图片 provider 仍由写端推导（脚注正文含公式时保存为 `:requires ("eikonal.math")`）。
+  `make-load-form` 把正文文档转回嵌套 `document`；保存/重读的页面形式相等。注文内
+  旧 figure/caption 表示在页面读入时走 `eikon-figure-objects-as-blocks` 规范迁移。
+  构造器与页面读入都检查正文内不得再嵌脚注；嵌套页面保留占位、不得到脚注对象。
+- 编号：编号不落盘。核心协议新增 `eikonal.document:document-prepare-display`
+  （默认 no-op），在 `typeset-document`、LaTeX 导出、生成块刷新和交叉引用索引
+  构建前调用；eikonal 方法用 `document-objects` 按文档顺序派生脚注号并写入运行时
+  槽。读入/生成块刷新/排版时派生为 1、2……，编辑后的下一次派生重算。默认标记
+  显示文本为 `[n]`、绘制为上标数字；
+  `inline-object-metrics`、`inline-object-typeset-box`、`inline-object-caret-cover-p`、
+  `inline-object-caret-extent`、`draw-inline-object` 已接入。
+- 视图：当前连续视图只显示上标标记（见 GUI 探针截图）；注文自身尚未在文末派生
+  只读注文区显示。
+- 导出：LaTeX 内联导出为 `\footnote{...}`，正文复用块导出。手工用 XeLaTeX 编译了
+  含“段落正文 + display 公式”的脚注样张成功（单页）；这是手工样张验证，不是自动
+  测试。导出使用 LaTeX 的自动编号（正常文档顺序与派生序号一致），尚未切换到
+  DE2.6 marker 槽的显式编号；注文内引用/公式的交叉引用索引尚未接入主文档。
+- 搜索/索引：脚注对象的 plain-text 返回注文文本，主文档的 `document-plain-text`
+  会包含注文文字；但注文内引用/公式还没有进入主文档交叉引用索引。标题骨架/TOC
+  改用 `node-rendered-text`，标题里的脚注显示 `[1]` 而不是注文正文；这是 DE2.5
+  的 TOC 展示槽落地前的中间显示投影。
+- API：`eikonal.document:document-prepare-display` 是文档协议新增通用函数（默认
+  no-op）；`eikonal.eikon` 新导出 `footnote`、`footnote-object`、
+  `footnote-object-p`、`make-footnote`、`footnote-body`、`footnote-number`、
+  `footnote-marker-text`、`eikon-update-footnotes`。`make test` 的 API surface
+  检查保持 32/0。
+
+### 验证
+
+- 新增 `code/eikon/tests/check-eikon-footnote.lisp` **17/0**：页面读入两个脚注、
+  正文 text/block/公式、编号派生、保存时的 provider 推导、保存/重读形式相等、
+  页面形式不带编号、嵌套构造器拒绝与页面占位、标题/TOC 用脚注标记、LaTeX
+  `\footnote` 与公式前置。**尚未覆盖**文末注文区、编辑、注文内交叉索引。
+- 新增离屏 GUI 探针 `dev/probes/check-de1-footnote-gui.lisp` **5/5**：标记编号
+  派生 1、显示 `[1]`、无缺字；截图 `.scratch/de1-footnote-gui.ppm`（PNG 另存
+  `.scratch/de1-footnote-gui.png`）。截图只显示上标标记，文末注文区尚未实现。
+- 回归：`make test` 388/0（API surface 32/0）；`make typesetting-test` 6424/0；
+  `check-eikon-book.lisp` 77/0、`check-eikon-format.lisp` 58/0、
+  `check-eikon-figure.lisp` 45/0、`check-eikon-front-matter.lisp` 19/0、
+  `check-eikon-cross-reference.lisp` 23/0。
+
+### 仍待（DE1.3）
+
+- 正文子树编辑：object-edit 入口、在文档事务内编辑注文（含撤销/重做/复制/删除与
+  对象身份的整合），以及注文内容的搜索、引用索引和剪贴板路径。
+- 连续视图的文末派生只读注文区；当前只有标记，注文内容不可见。
+- 完整 `:footnote-marker` 槽（DE2.6）与样式覆盖；注文内引用/公式在主文档索引与
+  导出中的编号一致；book/include 场景的编号范围；注文内段落/列表/公式的 PDF
+  实际编译与排版校验（当前只手工编译一个样张）。
+- 作者效果确认（注文区样式、标记样式、导出编号策略）。

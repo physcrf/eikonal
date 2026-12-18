@@ -193,6 +193,15 @@
    #:embedded-document-read-only-p
    #:embedded-document-resolved-path
    #:embedded-document-missing-p
+   ;; DE1.3：行内脚注对象
+   #:footnote
+   #:footnote-object
+   #:footnote-object-p
+   #:make-footnote
+   #:footnote-body
+   #:footnote-number
+   #:footnote-marker-text
+   #:eikon-update-footnotes
    ;; 模式与格式注册
    #:eikon-mode
    #:register-eikon-format

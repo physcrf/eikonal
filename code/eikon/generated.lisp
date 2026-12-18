@@ -269,6 +269,9 @@ title → subtitle → author → date → edition 顺序派生；标题/副标�
 ONLY-CHANGED 时先比较派生文本，未变就不替换节点，layout 的 prepare 钩子用
 它避免每次排版都推进 revision。不记 undo、不把父页标脏：生成内容是派生的，
 保存时也不会写出去。"
+  ;; Footnote markers can appear in headings/TOC entries; derive their runtime
+  ;; numbers before any generated text reads the display projection.
+  (eikonal.document:document-prepare-display document)
   (let ((count 0))
     (loop for node in (coerce (eikonal.document:document-nodes document) 'list)
           for index from 0
