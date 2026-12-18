@@ -723,6 +723,8 @@ HX1.4：hyperlink 与 cross-reference 走同一个 OPEN-LINK follow 协议，
   "编辑光标处对象：公式进入结构编辑，图片改 alt；链接编辑随 link P1。"
   (let ((object (ignore-errors (eikon-current-object))))
     (cond
+      ((and (null object) (eikon-in-footnote-body-edit-p))
+       (eikon-exit-footnote-body-edit))
       ((null object)
        (mini:display-message "光标处没有对象。"))
       ((eikonal.document:edit-document-object object)
@@ -976,6 +978,12 @@ HX1.4：hyperlink 与 cross-reference 走同一个 OPEN-LINK follow 协议，
     (error (condition)
       (mini:display-message "没有导入：~a" condition))))
 
+(api:define-user-command (eikon-exit-footnote-edit
+                          :name "Exit footnote body edit"
+                          :command-table api:global-table) ()
+  "退出脚注正文编辑，回到主文档（C-c C-]）。"
+  (eikon-exit-footnote-body-edit))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 键位
 ;;; ---------------------------------------------------------------------------
@@ -990,6 +998,8 @@ HX1.4：hyperlink 与 cross-reference 走同一个 OPEN-LINK follow 协议，
              '((#\c :control) (#\x :control)))
 (tbl:set-key 'eikon-edit-object 'api:global-table
              '((#\c :control) (#\e :control)))
+(tbl:set-key 'eikon-exit-footnote-edit 'api:global-table
+             '((#\c :control) (#\] :control)))
 (tbl:set-key 'eikon-insert-table 'api:global-table
              '((#\c :control) (#\t :control)))
 (tbl:set-key 'eikon-insert-heading 'api:global-table

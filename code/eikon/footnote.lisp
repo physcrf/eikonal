@@ -33,8 +33,14 @@ from document order and is never serialized."))
 
 (defun %footnote-body-document (body)
   (etypecase body
-    (eikonal.document:document body)
-    (list (eikonal.document:make-simple-document :nodes body))))
+    (eikonal.document:document
+     ;; 脚注正文要作为 object-edit 的独立 tree document 编辑，故统一成 EIKON-DOCUMENT。
+     (if (typep body 'eikon-document)
+         body
+         (make-eikon-document
+          :nodes (coerce (eikonal.document:document-nodes body) 'list)
+          :annotations (eikonal.document:document-annotations body))))
+    (list (make-eikon-document :nodes body))))
 
 (defun %footnote-body-contains-footnote-p (body)
   (some (lambda (object)
@@ -80,13 +86,23 @@ are rejected just as in MAKE-FOOTNOTE."
 (defun eikon-update-footnotes (document)
   "Assign runtime footnote numbers in document order; return the objects.
 
-This only refreshes the runtime NUMBER slot, not the document tree; saving and
-undo never see the numbers."
+This only refreshes runtime display data (the NUMBER slot and the body
+document's inherited style), not the document tree; saving and undo never see
+these values."
   (let ((number 0)
-        (objects '()))
+        (objects '())
+        (style (eikon-document-style document))
+        (style-name (eikon-document-style-name document))
+        (style-missing-p (eikon-document-style-missing-p document)))
     (dolist (object (eikonal.document:document-objects
                      document :type 'footnote-object))
       (setf (footnote-number object) (incf number))
+      (let ((body (footnote-body object)))
+        (when (typep body 'eikon-document)
+          ;; 注文正文不单独存 style；它跟随主文档，编辑/排注文区时同一套版式。
+          (setf (eikon-document-style body) style
+                (eikon-document-style-name body) style-name
+                (eikon-document-style-missing-p body) style-missing-p)))
       (push object objects))
     (nreverse objects)))
 
@@ -122,6 +138,167 @@ painted by the continuous view and never saved or inserted into DOCUMENT."
   (let ((footnotes (eikon-update-footnotes document)))
     (when footnotes
       (eikon-endnote-area-document document footnotes))))
+
+
+;;; ---------------------------------------------------------------------------
+;;; object-edit：在独立 tree session 里编辑注文正文
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 注文正文是脚注对象持有的 EIKON-DOCUMENT。object-edit 把它装进一个临时的
+;;; :tree session，装到主 surface 上（主 session 留在状态里），退出时把整段正文
+;;; 编辑记成主文档的一条 object-edit。正文内部的逐条 undo/redo 仍由这个临时
+;;; session 自己的 document 事务负责；退出后用主文档 undo 撤销整段 object-edit
+;;; 时，闭包逐条调用正文 document 的 undo/redo，所以公式等对象的原地编辑也能
+;;; 一并回退。主文档的下一次保存由此已经包含正文改动。
+
+(defstruct footnote-edit-state
+  main-session main-document body-session body-document footnote
+  entry-undo-depth frame old-pretty-name)
+
+(defvar *footnote-edit-states* (make-hash-table :test #'eq)
+  "body-session -> footnote-edit-state.")
+(defvar *footnote-edit-states-by-main* (make-hash-table :test #'eq)
+  "main-session -> footnote-edit-state.")
+
+(defun eikon-in-footnote-body-edit-p ()
+  "当前 surface 是否正在编辑某条脚注的正文。"
+  (not (null (gethash (ignore-errors (api:current-document-session))
+                      *footnote-edit-states*))))
+
+(defun %eikon-frame-pretty-name (frame)
+  (ignore-errors (eikonal.clim:frame-pretty-name frame)))
+
+(defun %eikon-set-frame-pretty-name (frame name)
+  (when name
+    (ignore-errors (setf (eikonal.clim:frame-pretty-name frame) name))))
+
+(defun %eikon-record-footnote-body-edit
+    (main-session main-document body-document active)
+  "Record ACTIVE body undo steps as one main-document object edit.
+
+The main-document undo closure calls the body document's own undo/redo, so
+in-place object edits (formula/link edits inside the note) stay linked to the
+body's history."
+  (let ((caret (ignore-errors
+                 (base:view-state-caret
+                  (api:session-view-state main-session)))))
+    (eikonal.document:with-document-transaction (main-document)
+      (let ((transaction
+              (eikonal.document:current-document-transaction main-document)))
+        (when transaction
+          (setf (eikonal.document:document-transaction-owner transaction)
+                main-session)
+          (when caret
+            (setf (eikonal.document:document-transaction-caret-before transaction)
+                  caret
+                  (eikonal.document:document-transaction-caret-after transaction)
+                  caret)))
+        (eikonal.document:note-document-object-edit
+         main-document
+         (lambda ()
+           (loop repeat active
+                 do (unless (eikonal.document:document-undo body-document)
+                      (error "脚注正文撤销栈不匹配：需要 ~d 条，实际提前耗尽。" active))))
+         (lambda ()
+           (loop repeat active
+                 do (unless (eikonal.document:document-redo body-document)
+                      (error "脚注正文重做栈不匹配：需要 ~d 条，实际提前耗尽。" active))))
+         :key nil :node-index nil)))))
+
+(defun eikon-enter-footnote-body-edit (footnote)
+  "Enter object-edit for FOOTNOTE's body document; return true on entry.
+
+The current document stays alive in the main session; only the main surface's
+session changes.  Exiting restores that session and records the body edit as a
+main-document object edit."
+  (let* ((main-session (ignore-errors (api:current-document-session)))
+         (frame eikonal.clim:*application-frame*))
+    (cond
+      ((null main-session)
+       (mini:display-message "当前窗口不是 document surface，无法编辑脚注正文。")
+       nil)
+      ((gethash main-session *footnote-edit-states-by-main*)
+       (mini:display-message "已有一个脚注正文编辑会话；先用 C-c C-] 退出。")
+       nil)
+      ((null frame)
+       (mini:display-message "当前没有可用的编辑窗口。")
+       nil)
+      (t
+       (let* ((main-document (api:session-document main-session))
+              (body (footnote-body footnote)))
+         (unless (typep main-document 'eikon-document)
+           (mini:display-message "当前文档不是 eikonal 文档，无法进入脚注正文编辑。")
+           (return-from eikon-enter-footnote-body-edit nil))
+         (unless (typep body 'eikon-document)
+           (mini:display-message "脚注正文不是可编辑的 eikon 文档。")
+           (return-from eikon-enter-footnote-body-edit nil))
+         (eikon-update-footnotes main-document)
+         (let* ((read-only (or (api:session-read-only-p main-session)
+                               (base:tree-document-read-only-p main-document)))
+                (mode (or (api:session-mode main-session)
+                          (api:find-mode "eikon-mode")))
+                (body-session (api:make-document-session
+                               body
+                               :mode mode
+                               :backend :tree
+                               :read-only read-only))
+                (old-name (%eikon-frame-pretty-name frame)))
+           (base:session-set-caret
+            body-session (eikonal.document:make-document-position 0 0))
+           (api:show-session-in-main-surface frame body-session)
+           (unless (eq (ignore-errors (api:current-document-session))
+                       body-session)
+             (mini:display-message "切换到脚注正文编辑失败。")
+             (ignore-errors (api:show-session-in-main-surface frame main-session))
+             (return-from eikon-enter-footnote-body-edit nil))
+           (let ((state (make-footnote-edit-state
+                         :main-session main-session
+                         :main-document main-document
+                         :body-session body-session
+                         :body-document body
+                         :footnote footnote
+                         :entry-undo-depth
+                         (eikonal.document:document-undo-depth body)
+                         :frame frame
+                         :old-pretty-name old-name)))
+             (setf (gethash body-session *footnote-edit-states*) state
+                   (gethash main-session *footnote-edit-states-by-main*) state))
+           (%eikon-set-frame-pretty-name frame "脚注正文编辑")
+           (api:refresh-current-pane frame)
+           (mini:display-message
+            "脚注正文编辑：正文随主文档保存；C-c C-] 退出。")
+           t))))))
+
+(defun eikon-exit-footnote-body-edit ()
+  "Leave a footnote-body object-edit session and restore the main session."
+  (let* ((session (ignore-errors (api:current-document-session)))
+         (state (and session (gethash session *footnote-edit-states*))))
+    (unless state
+      (mini:display-message "当前不在脚注正文编辑中。")
+      (return-from eikon-exit-footnote-body-edit nil))
+    (let* ((main-session (footnote-edit-state-main-session state))
+           (main-document (footnote-edit-state-main-document state))
+           (body-document (footnote-edit-state-body-document state))
+           (active (max 0 (- (eikonal.document:document-undo-depth body-document)
+                             (footnote-edit-state-entry-undo-depth state)))))
+      (when (and (plusp active)
+                 (not (api:session-read-only-p main-session)))
+        (%eikon-record-footnote-body-edit
+         main-session main-document body-document active))
+      (remhash session *footnote-edit-states*)
+      (remhash main-session *footnote-edit-states-by-main*)
+      (let ((frame (footnote-edit-state-frame state))
+            (old-name (footnote-edit-state-old-pretty-name state)))
+        (api:show-session-in-main-surface frame main-session)
+        (%eikon-set-frame-pretty-name frame old-name)
+        (api:refresh-current-pane frame))
+      (mini:display-message "已退出脚注正文编辑。")
+      t)))
+
+(defmethod eikonal.document:edit-document-object ((object footnote-object))
+  "脚注：进入正文子树的 object-edit（主文档撤销里记成整段正文编辑）。"
+  (eikon-enter-footnote-body-edit object)
+  t)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 文档对象协议

@@ -1,7 +1,7 @@
 # DE1 generic 文档元素集
 
 > 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。
-> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现；DE1.3 第一片（脚注对象/页面/编号/标记/LaTeX 导出）与文末只读注文区已实现；DE1.3 的正文编辑与注文内搜索/引用索引仍待做，DE1.4 未开工（2026-12-19）。待作者效果确认。
+> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现；DE1.3 第一片（脚注对象/页面/编号/标记/LaTeX 导出）、文末只读注文区与正文 object-edit 已实现；DE1.3 的注文内搜索/引用索引与完整 marker 槽仍待做，DE1.4 未开工（2026-12-19）。待作者效果确认。
 > 范围：只考虑 `generic` style。`book` / `thesis` / `numeric` 以后从这份元素集
 > 继承，不在这里定义章、节称呼或学术专属编号。
 > 本文是要素设计，不是当前能力清单；已有行为以源码与
@@ -191,7 +191,7 @@ LaTeX 导出都使用该语义，详见 §7。
 | :--- | :--- | :--- | :--- | :--- |
 | DE1.1 题注统一与表头语义 | P0 | 已实现（待作者效果确认） | 图/表/代码共用可编辑 `:caption` 块；表有 `:header-rows`；旧属性/`figure-caption` 读出迁移；视图、TOC、引用、导出同源 | — |
 | DE1.2 文前补齐 | P0 | 已实现（待作者效果确认） | `:subtitle` 字段、`:keywords` 内容块、标题页与标题带显示；不把词写成导言字符串 | — |
-| DE1.3 脚注 | P1 | 进行中（对象/页面/编号/导出/文末只读注文区已实现；正文编辑待做） | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
+| DE1.3 脚注 | P1 | 进行中（对象/页面/编号/导出/文末只读注文区/正文编辑会话已实现；注文内搜索/引用索引待做） | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
 | DE1.4 扩展元素 | P2 | 未开工 | 主题索引 / 术语表 / 定理环境按扩展 provider 单独立项，不并入 generic | DE1.1–DE1.3；DE2.1 的槽与构造器基础 |
 
 接缝：
@@ -454,3 +454,57 @@ DE1.1 先拆出可独立验证的表头语义 DE1.1a；题注统一/迁移记为
   导出中的编号一致；book/include 编号范围；注文内段落/列表/公式的 PDF 实际编译
   与排版校验（当前只手工编译一个样张）。
 - 作者效果确认（注文区是否要标签/不同字号/缩进、标记样式、导出编号策略）。
+
+## 11. 实施记录（2026-12-19）：DE1.3 补记——正文 object-edit
+
+> §10 的仍待中“正文编辑”已在源码里落地；注文内搜索/引用索引、DE2.6 marker 槽与
+> 作者确认仍待。
+
+### 实现
+
+- 脚注正文统一为可编辑的 `EIKON-DOCUMENT`（页面读入的 simple document / 节点表在
+  `make-footnote` 里转换，保留 annotations）；`eikon-update-footnotes` 每次派生时把
+  主文档的 style/style-name/style-missing 抄给正文文档。主文档只读时，打开的正文
+  session 也是只读。
+- object-edit：`edit-document-object` 对 `footnote-object` 打开一个临时 `:tree`
+  session（正文文档、主 session 的 mode、`<tree document>` 主表面）；主 session 存
+  在状态表里，主 surface 换到正文 session，frame 标题改为“脚注正文编辑”，底部提示
+  “正文随主文档保存；C-c C-] 退出”。退出命令 `eikon-exit-footnote-edit` 恢复主
+  session；在正文里光标不在对象上时 `eikon-edit-object`（C-c C-e）也可退出。
+- 正文 session 使用普通文档命令；它自己的 undo/redo 逐命令工作，且事务 ownership
+  停在进入点之前的正文历史。正文里可以插入文本、块与行内对象（探针插入了行内公式）。
+- 退出时按正文 document 的 undo depth 净增数，把整段正文编辑记成主文档**一条**
+  `document-object-edit`（owner 为主 session，主光标作为 transaction caret）；
+  该 object-edit 的 revert/redo 闭包逐条调用正文 document 的 undo/redo。主文档
+  节点树不变；主文档 revision/object epoch 前进，标记为 modified，注文区/保存随
+  新正文更新。正文没有净事务变更时不写主历史。主文档 undo/redo 会撤销/重做整段
+  正文编辑（含正文里的公式对象节点）。
+- 限制：主文档历史语义是“一次退出正文编辑 = 一条 object-edit”，不是把正文 session
+  内的每个命令分别记进主文档；正文 session 内仍是逐命令 undo/redo。这一点需要作者
+  确认是否符合“object-edit”预期。复制/删除整条脚注对象沿用既有 inline-object 路径，
+  未新增专门探针。
+
+### 验证
+
+- 新增 `dev/probes/check-de1-footnote-edit.lisp` **8/8**：
+  - 进入独立正文 session，正文继承主文档 style；
+  - 正文 session 内文本编辑可 undo/redo；
+  - 退出后回到主 session，主文档节点数不变；
+  - 主文档新增一条 object-edit 并标脏；
+  - 主文档 undo/redo 撤销/重做整段正文编辑（含插入的公式对象）；
+  - 正文 session 内可插入行内公式；
+  - 正文编辑截图 `.scratch/de1-footnote-edit.ppm`（PNG `.png`）。
+- `check-eikon-footnote.lisp` **21/0**：新增退出命令可被 M-x 找到、C-c C-] 绑定。
+- 回归：`make test` 388/0（API surface 32/0）；`make typesetting-test` 6424/0；
+  eikon `book` 77/0、`format` 58/0、`figure` 45/0、`front-matter` 19/0、
+  `cross-reference` 23/0、`include` 49/0；标记/注文区 GUI 探针 8/8。
+- 已知既有失败：`check-eikon-mode.lisp` 96 项、1 项失败（“另一个 view 指向同一公式
+  时画它自己的光标”）；在本次改动前的 `c94280e6` 上同样失败，与本切片无关。
+
+### 仍待（DE1.3）
+
+- 注文内搜索、引用索引和剪贴板路径；正文内公式/链接的结构编辑 undo 依赖正文 document
+  自己的事务记录，尚未专门验证。
+- 主文档“整段正文 object-edit”历史语义的作者确认（见上）；完整 `:footnote-marker`
+  槽（DE2.6）与样式覆盖；book/include 编号范围；注文内段落/列表/公式的 PDF 实际编译
+  与排版校验；注文区标签/字号/缩进等效果确认。

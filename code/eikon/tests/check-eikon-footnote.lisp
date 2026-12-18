@@ -105,6 +105,15 @@
   (check "脚注页操作符是核心操作符"
          (and (eikonal.page:page-operator-p 'eikonal.eikon:footnote)
               (eq (eikonal.page:page-operator-provider 'eikonal.eikon:footnote) :core)))
+  (check "命令 eikon-exit-footnote-edit 可被 M-x 找到"
+         (not (null (eikonal.editor.api:find-command-by-name
+                     "eikon-exit-footnote-edit"
+                     'eikonal.editor.api:global-table))))
+  (check "C-c C-] 绑定脚注正文退出命令"
+         (string= "C-c C-]"
+                  (eikonal.editor.api:command-key-string
+                   'eikonal.eikon:eikon-exit-footnote-edit
+                   'eikonal.editor.api:global-table)))
   (let* ((endnotes (eikonal.document:document-display-endnotes document))
          (endnote-nodes (and endnotes
                              (coerce (eikonal.document:document-nodes endnotes)

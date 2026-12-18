@@ -213,6 +213,7 @@
    #:eikon-insert-document
    #:eikon-open-at-point
    #:eikon-edit-object
+   #:eikon-exit-footnote-edit
    #:eikon-insert-heading
    #:eikon-insert-section
    #:eikon-insert-subsection
