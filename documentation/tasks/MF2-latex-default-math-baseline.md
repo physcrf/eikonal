@@ -2,8 +2,8 @@
 
 > 状态：`in-progress`（2026-12-18；作者决策已定：CM 默认、MF1 可选 MnSymbol、
 > 数字标定保留、`\text` 跟随宿主、只做 10pt、inline 公式级、AMS/`\mathbb` 真轮廓；
-> display IoU median 0.5729；inline 粗体后 SVG 已重导（2678），compare 待续，
-> inline 报告仍为粗体前；剩余 MF2.2 的 AMS/`\mathbb` 与 `\text` 宿主实现、
+> AMS/`\mathbb` 的 MSAM/MSBM 真轮廓与 SVG 导出已落地；display IoU median 0.578，
+> inline 全量 2678 已有最新报告（IoU median 0.7709）；剩余 MF2.2 的 `\text` 宿主、
 > MF2.3 cases、MF2.5 GUI/最终验收）。
 > 来源：作者 2026-12-17 要求用 `/home/crf/Projects/gtempo/paper13/draft/main_v1.tex`
 > 中的数学公式作基准，调整 eikonal 渲染出的数学公式；并明确基准使用 LaTeX 的默认
@@ -1134,6 +1134,53 @@ ight)` 是 design
   当前 inline 数值仍是粗体前的 0.7675；display 仍是 09:07 的 0.5729（含粗体）。
 - 已确认无残留 sbcl/compare/export/measure 进程；本轮按用户要求**不再动手**，
   只更新任务记录。
+
+### 2026-12-18：AMS/`\mathbb` 真轮廓、SVG 导出修复与全量报告
+
+- 新增生成器 [generate-ams-glyphs.py](../../dev/tools/generate-ams-glyphs.py)：
+  从 `amsfonts.sty`/`amssymb.sty` 的 `DeclareMathSymbol` 取 (命令, AMSa/AMSb, 码)，
+  从 TeXmacs 符号表取命令→Unicode，从 MSAM/MSBM 的 AFM/PFB/TFM 取字形名、轮廓和
+  真实度量。产物：
+  [ams-glyph-paths.lisp](../../code/math/typesetting/ams-glyph-paths.lisp)
+  （10/7/5pt 共 618 条 MSAM/MSBM 轮廓）与
+  [ams-unicode-targets.lisp](../../code/math/ams-unicode-targets.lisp)
+  （206 个 Unicode 目标：msam 112 / msbm 94；度量按 TFM 生成）。
+- [render.lisp](../../code/math/typesetting/render.lisp) 在 `CM-GLYPH-NAME` 里加 AMS
+  目标与光学后缀，[formula-draw.lisp](../../code/math/formula-draw.lisp) 的 outline
+  查找共用该映射（并把 AMS 轮廓加入解析缓存）；[unicode.lisp](../../code/math/unicode.lisp)
+  在 cmr 的 10/7/5pt 槽里安装 MSAM/MSBM 的真实度量。`\mathbb`、`\lesssim`、
+  `\gtrsim`、`\gtrless`、`\varnothing` 等不再走 FreeSerif fallback 字形。
+- 修复 [svg.lisp](../../code/export/svg.lisp) 的导出回归：多轮廓公式字形在离屏录制流
+  上被录成 `outline-contours-output-record`，`SVG-EMIT-RECORD` 以前只认 CLIM 原生
+  record，于是整页只剩规则、公式字形全丢。现在动态识别该 record 并输出整字形的
+  `<path fill-rule="nonzero">`；不增加 `eikonal.export` 对 `eikonal.math` 的系统依赖。
+  新增探针 [check-math-svg-export.lisp](../../dev/probes/check-math-svg-export.lisp)
+  检查 `<path>`、无 `inline object failed`、非空白；3/3 通过，并回栅格确认
+  `\mathbb{R}\lesssim 1` 显示为 MSBM/MSAM 轮廓。
+- 重导并重比：
+  - display 142 条：0 失败、0 clipping；盒宽/高/深中位数 0.997/1.000/1.000，
+    IoU 中位数 **0.578**（改前 0.5729），盒宽 min 0.947 / max 1.023。
+  - inline 2678 条：0 失败；盒宽 min 0.917 / median 0.994 / max 1.087，
+    盒高 min 0.782 / median 1.000 / max 1.165，盒深 min 0.714 / median 1.000 /
+    max 1.161，IoU min 0.154 / median **0.7709** / max 0.980。
+    AMS 目标带来的变化例如：`inl-0104` IoU 0.347→0.687、`inl-0534`
+    0.256→0.663、`inl-2178` 0.355→0.910、`eq-0072` 0.241→0.257。
+  - 最新报告：display 在 `dev/tools/math-baseline/output/report.json`；
+    inline 在 `.scratch/mf2-inline-report-ams.json`；2820 条合并报告在
+    `.scratch/mf2-all-report-ams.json`（均 0 失败）。
+- 验证命令与结果：
+  - `make test`：核心检查 388 项，失败 0（TEST-OK）。
+  - `eikonal.math/typesetting-tests`：678/678；新增 AMS 正文/7pt 光学设计用例。
+  - `check-math-latex-main-v1.lisp`：display 142/142、inline 2678/2678 可解析。
+  - `check-math-fonts.lisp`：12 项，失败 0。
+  - `check-math-svg-export.lisp`：3 项，失败 0。
+  - `eikonal.export/tests`：76 项中 2 项纯文本 golden 像素差失败
+    （mean=24.82、outliers=0.039；SVG/依赖检查通过）。失败项与数学/导出改动无关，
+    留待单独核对 golden 文本基线。
+- 遗留：`\text` 跟随宿主的实现仍未做；MF2.3 的 `cases` 最终对齐与 MF2.5 的 GUI
+  证据/最终验收仍未完成。AMS 的少量 TeXmacs 同码点别名（如 `\hbar`/`\hslash`、
+  `\nmid`/`\nshortmid`、`\nparallel`/`\nshortparallel`）目前共用一个 AMS 目标，
+  生成器按常用命令优先；需要保留逐个字形差异时应另设名字级目标表。
 
 ## 6. 未决 / 注意
 

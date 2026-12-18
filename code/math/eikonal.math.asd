@@ -46,6 +46,7 @@
                              (:file "skew-kerns")
                              (:file "mlist")
                              (:file "glyph-paths")
+                             (:file "ams-glyph-paths")
                              (:file "cm-font-glyph-names")
                              (:file "render")
                              (:file "math-tree")
@@ -58,6 +59,7 @@
                ;; 取 CM 字形与 spacing class，变量名也要靠它归一成字符。
                (:file "symbol-index")
                (:file "symbols-unicode")
+               (:file "ams-unicode-targets")
                (:file "unicode")
                (:file "cm-metrics")
                (:file "metrics")

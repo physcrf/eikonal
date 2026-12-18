@@ -329,8 +329,24 @@ cmmib7/cmbx7 design.  A b-* name with no target stays on the LM Math fallback."
                           (:cmbx "cmbx")))
              (base (cm-text-glyph-name font-name fcode))
              (suffix (cm-outline-design-suffix font)))
-        (and base
-             (concatenate 'string "cm-" font-name "-" base suffix))))))
+             (and base
+                  (concatenate 'string "cm-" font-name "-" base suffix))))))
+
+(defun ams-glyph-name (font code)
+  "CM outline name for an AMS Unicode fallback CODE in CMR FONT, or NIL.
+
+The metric and outline data live in EIKONAL.MATH, which loads after this file,
+so the target table is looked up at call time.  The optical suffix follows the
+font design (msam10/msam7/msam5 and msbm10/msbm7/msbm5)."
+  (let* ((package (find-package "EIKONAL.MATH"))
+         (symbol (and package (find-symbol "*AMS-UNICODE-TARGETS*" package))))
+    (when (and symbol (boundp symbol))
+      (let ((target (gethash code (symbol-value symbol))))
+        (when target
+          (destructuring-bind (font-name font-code glyph) target
+            (declare (ignore font-code))
+            (concatenate 'string "cm-" font-name "-" glyph
+                         (cm-outline-design-suffix font))))))))
 
 (defun cm-glyph-name (font code)
   (let ((name (and (typep font 'math-font) (math-font-name font))))
@@ -362,6 +378,7 @@ cmmib7/cmbx7 design.  A b-* name with no target stays on the LM Math fallback."
           ((equal name "cmr")
            (or (script-capital-glyph-name code)
                (bold-math-glyph-name font code)
+               (ams-glyph-name font code)
                (let* ((base (cm-text-glyph-name "cmr" code))
                       (suffix (cm-outline-design-suffix font)))
                  (and base
@@ -413,14 +430,23 @@ box; drawing them at the baseline would hang them far below it."
                 (typep font 'math-font)
                 (<= 70 code 103)))))
 
+(defvar *ams-glyph-paths* nil
+  "MSAM/MSBM outline entries, loaded after this file (AMS-GLYPH-PATHS.LISP).")
+
+(defun math-glyph-path (name)
+  "The outline entry called NAME from the CM or AMS glyph-path tables."
+  (and name
+       (or (assoc name *math-glyph-paths* :test #'string=)
+           (and *ams-glyph-paths*
+                (assoc name *ams-glyph-paths* :test #'string=)))))
+
 (defun svg-draw-glyph-path (ctx x y font code w h d)
   "Draw the glyph CM-CODE as an outline at the TeX box origin.
 
 A CM-metric outline keeps its natural origin at the baseline; a Latin Modern
 Math fallback outline has its ink box mapped onto the CM char box (x .. x+w,
 -d .. +h) instead."
-  (let ((entry (assoc (cm-glyph-name font code) *math-glyph-paths*
-                      :test #'string=)))
+  (let ((entry (math-glyph-path (cm-glyph-name font code))))
     (when entry
       (destructuring-bind (name adv (gx0 gy0 gx1 gy1) . dstr) entry
         (declare (ignore adv w))

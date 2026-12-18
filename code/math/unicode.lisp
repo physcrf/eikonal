@@ -177,6 +177,19 @@ stay on the Latin Modern Math Unicode fallback."
              (entries (cdr (assoc size-code table))))
         (cdr (assoc code entries))))))
 
+(defun ams-unicode-metrics (unicode size-code)
+  "The MSAM/MSBM (WIDTH HEIGHT DEPTH ITALIC) for UNICODE at SIZE-CODE, or NIL.
+
+The AMS targets are keyed by Unicode because the generated TeXmacs fallback
+table already maps the symbol names to those codepoints.  The target's own
+font and TFM code select the real AMS dimensions; the renderer draws the
+matching outline after looking up the same target in CM-GLYPH-NAME."
+  (let* ((target (gethash unicode *ams-unicode-targets*))
+         (font (first target))
+         (code (second target))
+         (entries (and target (gethash (cons font size-code) *ams-metrics*))))
+    (cdr (and entries (assoc code entries)))))
+
 (defun install-unicode-glyphs (&optional (fonts (cm-fonts)))
   "Give the cmr fonts of FONTS an entry for every drawable Unicode fallback, so
 that FETCH finds it and the engine typesets the character.  Existing codes are
@@ -204,12 +217,16 @@ all and the subscript vanished from the formula."
                                                   cmsy cmr))
                                  (code (cond ((eq metric-font cmsy) slot)
                                              (source (char-code source))))
-                                 (bold (bold-fallback-metrics name size-code)))
+                                 (bold (bold-fallback-metrics name size-code))
+                                 (ams (ams-unicode-metrics unicode size-code)))
                             (setf (gethash unicode (eikonal.math.typesetting::math-font-chars cmr))
                                   (cond
                                     (bold
                                      (list (first bold) (second bold)
                                            (third bold) (fourth bold)))
+                                    (ams
+                                     (list (first ams) (second ams)
+                                           (third ams) (fourth ams)))
                                     ((and code
                                           (eikonal.math.typesetting::math-font-char-exists-p metric-font code))
                                      (list (eikonal.math.typesetting:math-font-char-width metric-font code)
@@ -219,5 +236,17 @@ all and the subscript vanished from the formula."
                                     (t
                                      (list (round (* +unicode-fallback-width+ scale))
                                            (round (* +unicode-fallback-height+ scale))
-                                           0 0))))))))
+                                           0 0))))))
+               ;; AMS glyphs that are not named in TeXmacs' fallback table
+               ;; still need a cmr entry (for example a raw U+211D in a formula).
+               (maphash (lambda (unicode target)
+                          (declare (ignore target))
+                          (destructuring-bind (width height depth italic)
+                              (or (ams-unicode-metrics unicode size-code)
+                                  (list nil nil nil nil))
+                            (when width
+                              (setf (gethash unicode
+                                             (eikonal.math.typesetting::math-font-chars cmr))
+                                    (list width height depth italic)))))
+                        *ams-unicode-targets*)))
   fonts)

@@ -195,6 +195,7 @@ larger than the text size are designs."
   (or (some (lambda (prefix) (and (>= (length name) (length prefix))
                                   (string= prefix name :end2 (length prefix))))
             '("cm-cmmi-" "cm-cmr-" "cm-cmsy-" "cm-cmmib-" "cm-cmbx-"
+              "cm-msam-" "cm-msbm-"
               "cm-arrow" "cm-brace" "cal-"))
       (member name '("uni27E8" "uni27E9" "uni0338") :test #'string=)))
 

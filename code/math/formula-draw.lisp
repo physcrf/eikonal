@@ -452,8 +452,7 @@ reaches it, not a FOURTH."
   (or (gethash name *outline-path-cache*)
       (setf (gethash name *outline-path-cache*)
             (outline-path-segments
-             (cdddr (assoc name eikonal.math.typesetting::*math-glyph-paths*
-                           :test #'string=))))))
+             (cdddr (eikonal.math.typesetting::math-glyph-path name))))))
 
 (defun outline-distance (x0 y0 x1 y1)
   (cl:sqrt (+ (expt (- x1 x0) 2) (expt (- y1 y0) 2))))
@@ -771,11 +770,10 @@ design (CM-METRIC-OUTLINE-NAME-P) at its natural origin on the baseline."
                (cdr (assoc code *cmex-outline-glyph-names*))
                (cdr (assoc code eikonal.math.typesetting::*cmsy-glyph-names*)))))
       ((equal font-name "cmr")
-       (or (eikonal.math.typesetting::script-capital-glyph-name code)
-           (eikonal.math.typesetting::bold-math-glyph-name font code)
-           (let* ((base (eikonal.math.typesetting::cm-text-glyph-name "cmr" code))
-                  (suffix (eikonal.math.typesetting::cm-outline-design-suffix font)))
-             (and base (concatenate 'string "cm-cmr-" base suffix)))))
+       ;; The renderer's mapping includes the AMS targets (\mathbb and
+       ;; amssymb symbols), the CM text/script/scriptscript designs and the
+       ;; bold CMMIB/CMBX fallbacks.
+       (eikonal.math.typesetting::cm-glyph-name font code))
       ((equal font-name "cmmi")
        (let* ((base (eikonal.math.typesetting::cm-text-glyph-name "cmmi" code))
               (suffix (eikonal.math.typesetting::cm-outline-design-suffix font)))
@@ -884,8 +882,7 @@ designs (radicals, fences, n-ary operators) are exactly as tall as the box
 while LM Math's shapes are often shorter, which left the radical bar detached
 and matrix parentheses too small."
   (let* ((name (cmex-outline-name font code))
-         (entry (and name (assoc name eikonal.math.typesetting::*math-glyph-paths*
-                                 :test #'string=))))
+         (entry (and name (eikonal.math.typesetting::math-glyph-path name))))
     (when entry
       (let* ((ink-box (third entry))                     ; (x0 y0 x1 y1)
              (unit (/ (float (tex:math-font-size font) 1.0d0) 1000.0d0))

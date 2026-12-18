@@ -98,3 +98,25 @@ glyph horizontally to the TFM advance. x^y puts y at script size."
     (is (search "cm-cmmib-alpha" greek))
     (is (search "cm-cmbx-A" upright))
     (is (search "cm-cmbx-zero" digit))))
+
+(test svg-ams-blackboard-and-symbols-use-real-outlines
+  "\\mathbb and amssymb fallbacks draw MSAM/MSBM, not the FreeSerif text face."
+  (let ((blackboard (render-to-svg (typeset-tree-cm (tree-char 0 #x211D))))
+        (lesssim (render-to-svg (typeset-tree-cm (tree-char 0 #x2272)))))
+    (is (search "cm-msbm-R" blackboard))
+    (is (search "cm-msam-lessorsimilar" lesssim))
+    (is (not (search "<text" blackboard)))
+    (is (not (search "<text" lesssim)))))
+
+(test svg-ams-script-size-uses-the-optical-design
+  "AMS glyphs in a superscript use the 7pt msam7/msbm7 outlines."
+  (let ((blackboard (render-to-svg
+                     (typeset-tree-cm
+                      (make-superscript-tree (tree-char 0 #x78)
+                                             (tree-char 0 #x211D)))))
+        (lesssim (render-to-svg
+                  (typeset-tree-cm
+                   (make-superscript-tree (tree-char 0 #x78)
+                                          (tree-char 0 #x2272))))))
+    (is (search "cm-msbm-R7" blackboard))
+    (is (search "cm-msam-lessorsimilar7" lesssim))))

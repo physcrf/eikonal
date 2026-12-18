@@ -543,6 +543,41 @@ record 里的 origin 是**用户坐标**、transformation 是当时的 medium �
                         "none")
               :stroke (if ink (css-color ink) "rgba(0,0,0,1.000)"))))
 
+(defun outline-contours-output-record-contours (record)
+  "CONTOURS of EIKONAL.MATH's outline-contours record, or NIL.
+
+The export system deliberately does not depend on eikonal.math: it only looks
+the class and its reader up when the package is present.  Formula glyphs on a
+recording stream are stored as this custom record (one record for a whole
+multi-contour glyph); without this translation SVG export drops every formula
+glyph and leaves only the rules.  See FORMULA-DRAW.LISP's
+MEDIUM-DRAW-POLYGON-CONTOURS*."
+  (let* ((package (find-package "EIKONAL.MATH"))
+         (class-symbol (and package (find-symbol "OUTLINE-CONTOURS-OUTPUT-RECORD" package)))
+         (class (and class-symbol (find-class class-symbol nil))))
+    (when (and class (typep record class))
+      (let ((reader (find-symbol "OUTLINE-CONTOURS-OUTPUT-RECORD-CONTOURS" package)))
+        (and reader (funcall (fdefinition reader) record))))))
+
+(defun svg-emit-outline-contours-record (canvas record contours)
+  "One record holding all contours of a glyph -> one filled SVG path.
+
+The contours are already in the recording stream's user coordinates (the
+record's MEDIUM-DRAW-POLYGON-CONTOURS* method applies the medium transform
+before recording), so no extra transform is needed here."
+  (let* ((ink (ignore-errors (climi::graphics-state-ink record)))
+         (color (if ink (css-color ink) "rgba(0,0,0,1.000)")))
+    (let ((path (with-output-to-string (out)
+                  (dolist (contour contours)
+                    (loop for index from 0 below (length contour) by 2
+                          do (format out "~:[M ~;L ~]~a ~a "
+                                     (plusp index)
+                                     (svg-number (aref contour index))
+                                     (svg-number (aref contour (1+ index))))
+                          finally (write-string "Z " out))))))
+      (svg-write canvas "<path d=\"~a\" fill=\"~a\" fill-rule=\"nonzero\"/>"
+                 (string-trim '(#\Space) path) color))))
+
 (defun svg-emit-record (canvas record)
   "把一个 output record（含复合记录）翻成 SVG 元素。"
   (typecase record
@@ -550,8 +585,12 @@ record 里的 origin 是**用户坐标**、transformation 是当时的 medium �
     (climi::draw-line-output-record (svg-emit-line-record canvas record))
     (climi::draw-polygon-output-record (svg-emit-polygon-record canvas record))
     (climi::draw-rectangle-output-record (svg-emit-rectangle-record canvas record))
-    (t (clim:map-over-output-records (lambda (child) (svg-emit-record canvas child))
-                                     record))))
+    (t (let ((contours (outline-contours-output-record-contours record)))
+         (if contours
+             (svg-emit-outline-contours-record canvas record contours)
+             (clim:map-over-output-records
+              (lambda (child) (svg-emit-record canvas child))
+              record))))))
 
 (defun svg-emit-inline-object (canvas object x baseline width height depth ascent)
   "OBJECT 在 (X, BASELINE) 处的矢量绘制。
