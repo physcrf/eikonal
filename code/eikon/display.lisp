@@ -233,6 +233,58 @@
      document slot footnote
      (eikon-footnote-marker-context document footnote mode))))
 
+(defun eikon-list-marker-default (node)
+  "Core default marker for a :list-item node, mirroring typesetting's rules."
+  (let* ((attributes (eikonal.document:node-attributes node))
+         (checked (getf attributes :checked :eikonal-absent)))
+    (cond
+      ((not (eq checked :eikonal-absent))
+       (if checked "☑ " "☐ "))
+      (t
+       (let ((marker (getf attributes :marker)))
+         (cond
+           ((null marker) "• ")
+           ((member marker '("-" "*" "+") :test #'string=) "• ")
+           ((and (stringp marker) (plusp (length marker)))
+            (concatenate 'string marker " "))
+           (t "• ")))))))
+
+(defun eikon-list-marker-context (document node)
+  (let* ((attributes (eikonal.document:node-attributes node))
+         (checked (getf attributes :checked :eikonal-absent))
+         (marker (getf attributes :marker))
+         (task-p (not (eq checked :eikonal-absent)))
+         (kind (cond
+                 (task-p :task)
+                 ((or (null marker)
+                      (member marker '("-" "*" "+") :test #'string=))
+                  :unordered)
+                 (t :ordered)))
+         (style (eikon-document-style document)))
+    (list :kind kind
+          :marker (if (stringp marker) marker "")
+          :checked (and task-p (and checked t))
+          :style (or (eikon-document-style-name document)
+                     (and style (eikon-style-name style))
+                     "")
+          :default-marker (eikon-list-marker-default node))))
+
+(defun eikon-list-marker-value (document node)
+  "Resolve the :list-marker slot for a :list-item NODE."
+  (let ((slot (or (eikonal.display:find-display-slot :list-marker)
+                  (error 'eikonal.display:display-slot-error
+                         :message "未知展示槽：:list-marker"))))
+    (%eikon-cached-slot-value
+     document slot node
+     (eikon-list-marker-context document node))))
+
+(defmethod eikonal.typesetting:typeset-document-list-marker
+    ((document eikon-document) node context)
+  (declare (ignore context))
+  (when (eq (eikonal.document:node-block-kind node) :list-item)
+    (eikon-heading-label-string
+     (eikon-list-marker-value document node))))
+
 (defun eikon-heading-number-for-node (document node)
   (eikon-heading-slot-value document node :heading-number))
 
@@ -329,7 +381,26 @@
             :name :default-marker :type :string :revision :footnote-number))
      :output-type :inline
      :input-revisions '(:footnote-number :style :function-config)
-     :cache-dependencies '(:footnote-number :style :function-config))))
+     :cache-dependencies '(:footnote-number :style :function-config)))
+  (unless (eikonal.display:find-display-slot :list-marker)
+    (eikonal.display:register-display-slot
+     :list-marker
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema
+     (list (eikonal.display:make-display-slot-field
+            :name :kind :type :keyword :revision :list-item)
+           (eikonal.display:make-display-slot-field
+            :name :marker :type :string :revision :list-item)
+           (eikonal.display:make-display-slot-field
+            :name :checked :type :boolean :revision :list-item)
+           (eikonal.display:make-display-slot-field
+            :name :style :type :string :revision :style)
+           (eikonal.display:make-display-slot-field
+            :name :default-marker :type :string :revision :list-item))
+     :output-type :inline
+     :input-revisions '(:list-item :style :function-config)
+     :cache-dependencies '(:list-item :style :function-config))))
 
 (defun eikon-validate-display-configuration (document)
   "Validate the page :functions/:helpers fields before they are used."

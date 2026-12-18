@@ -646,7 +646,12 @@ decoration boxes with no document position."
          ;; 出可用宽（实测 1090 的版面上列表项右沿到 1102 —— 4~19px，用户 2026-12-08
          ;; 报「一个长行换行的时候，字符显示可能超出边界」）。宽度与 %PREFIX-BLOCK-LINE
          ;; 用同一把尺，两处才对得上。
-         (marker (and (eq kind :list-item) (%list-marker-text attributes)))
+         (marker (and (eq kind :list-item)
+                      (or (and (typeset-context-document context)
+                               (typeset-document-list-marker
+                                (typeset-context-document context)
+                                node context))
+                          (%list-marker-text attributes))))
          (marker-width (if marker
                            (or (nth-value 0 (measure-run
                                              (typeset-context-metrics context)

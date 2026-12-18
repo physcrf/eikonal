@@ -160,6 +160,15 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - LaTeX 导出默认仍用 `\footnote` 自动编号；有效 reference marker 偏离默认数字时
   显式报“自定义脚注标记不支持”，不静默导出错误编号。
 
+## 7.2 DE2.4 列表 marker 槽
+
+- `:list-marker` 上下文：`:kind`、`:marker`、`:checked`、`:style`、
+  `:default-marker`；输出 `:inline`。
+- generic 默认返回 `:default-marker`（圆点/任务框/源码 marker 规则）；页面可覆盖。
+- 排版层 `typeset-document-list-marker` 用 eikon 方法取有效标记；当前 inline
+  marker 被展平为字符串后参与宽度预留与行首绘制。
+- LaTeX 导出使用 itemize/`\item` 近似；有效 marker 偏离默认时显式报错。
+
 ## 8. 当前边界
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
@@ -168,8 +177,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   仍展平为文本，需要共享的 inline 引用渲染协议。
 - 页面函数/helper 引用到 provider 的 `:requires` 推导、缺失 provider 诊断与函数
   编辑命令仍待做。
-- 脚注 marker 的带样式 inline 绘制与 LaTeX 自定义 marker 支持待做（当前自定义
-  marker 导出显式报错）。
+- 脚注/列表 marker 的带样式 inline 绘制与 LaTeX 自定义 marker 支持待做（当前
+  自定义 marker 导出显式报错）。
+- DE2.4 仅落地列表 marker；公式、图表/代码、引用槽仍待做。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
 - 节点预算已由构造器/`seq` 消费，但尚未接入 doc 级派生内容总预算。
 - 检查见 `code/display/tests/check-display.lisp`；当前实现记录与验证数见

@@ -14,7 +14,8 @@
   (ql:quickload "eikonal.clim.raster-image" :silent t)
   (asdf:load-system "eikonal.eikon")
   (asdf:load-system "eikonal.eikon.generic")
-  (asdf:load-system "eikonal.eikon.book"))
+  (asdf:load-system "eikonal.eikon.book")
+  (asdf:load-system "eikonal.export/latex"))
 
 (defparameter *dir* (merge-pathnames "eikonal-display-slots-test/"
                                      (uiop:temporary-directory)))
@@ -68,6 +69,13 @@
    (lambda (object)
      (typep object 'eikonal.eikon:footnote-object))
    (eikonal.document:document-objects document)))
+
+(defun list-items-of (document)
+  (remove-if-not
+   (lambda (node)
+     (and (typep node 'eikonal.document:block)
+          (eq (eikonal.document:node-block-kind node) :list-item)))
+   (coerce (eikonal.document:document-nodes document) 'list)))
 
 (defun block-of-kind (document kind)
   (find kind (coerce (eikonal.document:document-nodes document) 'list)
@@ -465,6 +473,102 @@
                      (equal (eikonal.eikon:eikon-heading-label-for-node
                              override override-node)
                             "X ")))))
+       nil)
+
+(check "列表 marker 默认槽与上下文"
+       (let* ((bullet (eikonal.document:make-block
+                       :list-item (list (eikonal.document:make-text-run "One"))
+                       :attributes '(:marker "-")))
+              (ordered (eikonal.document:make-block
+                        :list-item (list (eikonal.document:make-text-run "Two"))
+                        :attributes '(:marker "1.")))
+              (checked (eikonal.document:make-block
+                        :list-item (list (eikonal.document:make-text-run "Done"))
+                        :attributes '(:checked t)))
+              (unchecked (eikonal.document:make-block
+                          :list-item (list (eikonal.document:make-text-run "Todo"))
+                          :attributes '(:checked nil)))
+              (document (eikonal.eikon:make-eikon-document
+                         :nodes (list bullet ordered checked unchecked)
+                         :style (eikonal.eikon:find-eikon-style "generic")
+                         :style-name "generic"))
+              (bullet-context (eikonal.eikon::eikon-list-marker-context
+                               document bullet))
+              (ordered-context (eikonal.eikon::eikon-list-marker-context
+                                document ordered)))
+         (and (equal (eikonal.eikon:eikon-list-marker-value document bullet)
+                     "• ")
+              (equal (eikonal.eikon:eikon-list-marker-value document ordered)
+                     "1. ")
+              (equal (eikonal.eikon:eikon-list-marker-value document checked)
+                     "☑ ")
+              (equal (eikonal.eikon:eikon-list-marker-value document unchecked)
+                     "☐ ")
+              (eq (getf bullet-context :kind) :unordered)
+              (eq (getf ordered-context :kind) :ordered)
+              (equal (getf ordered-context :marker) "1.")
+              (eq (getf ordered-context :checked) nil)))
+       nil)
+
+(check "列表 marker 槽页面覆盖进入版面"
+       (let* ((path (write-file
+                     (merge-pathnames "display-list-marker.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :list-item (list \"Item\") :attributes (list :marker \"1.\"))")
+                      :functions
+                      '((:list-marker
+                         (lambda (ctx) (format "[~a] " (getf ctx :kind))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (item (first (list-items-of document)))
+              (resolved (and item
+                             (eikonal.eikon:eikon-list-marker-value
+                              document item)))
+              (layout (and item
+                           (eikonal.typesetting:typeset-document
+                            document (eikonal.typesetting:make-fixed-metrics)
+                            :width 400))))
+         (and item
+              (equal resolved "[ORDERED] ")
+              (search "[ORDERED] Item" (layout-text layout))))
+       nil)
+
+(check "列表 marker 槽输出类型被校验"
+       (let* ((path (write-file
+                     (merge-pathnames "display-list-marker-bad.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :list-item (list \"Item\") :attributes (list :marker \"1.\"))")
+                      :functions
+                      '((:list-marker (lambda (ctx) 42)))))))
+         (handler-case
+             (let ((document (eikonal.eikon:eikon-document-load path)))
+               (eikonal.eikon:eikon-list-marker-value
+                document (first (list-items-of document)))
+               nil)
+           (eikonal.display:display-type-error () t)))
+       nil)
+
+(check "LaTeX 导出对自定义列表标记显式报不支持"
+       (let* ((path (write-file
+                     (merge-pathnames "display-list-marker-export.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :list-item (list \"Item\") :attributes (list :marker \"1.\"))")
+                      :functions
+                      '((:list-marker (lambda (ctx) "X ")))))))
+         (handler-case
+             (let ((document (eikonal.eikon:eikon-document-load path)))
+               (eikonal.eikon:eikon-export-latex
+                document
+                (merge-pathnames "latex-list-marker/" *dir*)
+                :basename "list-marker")
+               nil)
+           (error (condition)
+             (search "自定义列表标记" (princ-to-string condition)))))
        nil)
 
 (check "脚注 marker 默认槽（reference/text 两面）"

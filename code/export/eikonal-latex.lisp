@@ -574,6 +574,18 @@ level-1 heading and may return true to suppress it (external chapter title)."
          (format out "\\begin{verbatim}~%~a~%\\end{verbatim}~%~%"
                  (eikon-latex-code-content node))))
       (:list-item
+       ;; The exporter approximates lists as itemize/\item.  A custom
+       ;; :list-marker cannot be represented without a different LaTeX list
+       ;; strategy, so reject a non-default marker instead of silently dropping it.
+       (let ((marker (and *eikon-export-document*
+                          (eikon-list-marker-value
+                           *eikon-export-document* node)))
+             (default (eikon-list-marker-default node)))
+         (when (and marker
+                    (not (string= (eikon-heading-label-string marker)
+                                  default)))
+           (error "LaTeX 导出暂不支持自定义列表标记：~s。"
+                  (eikon-heading-label-string marker))))
        (format out "\\begin{itemize}\\item ~a\\end{itemize}~%"
                (eikon-latex-blocks
                 (coerce (eikonal.document:node-children node) 'list) book-p)))

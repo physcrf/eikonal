@@ -74,6 +74,7 @@
    #:*typeset-section-numbers-p*
    #:typeset-document #:typeset-node #:typeset-paragraph
    #:typeset-document-heading-label-map
+   #:typeset-document-list-marker
    #:typeset-display-object-p
    #:typeset-numbered-equation-p
    #:typeset-document-prepare

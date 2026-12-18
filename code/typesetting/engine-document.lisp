@@ -635,6 +635,14 @@ typeset paragraphs -> assemble layout."
       (flush))
   (values lines y max-width)))
 
+(defgeneric typeset-document-list-marker (document node context)
+  (:documentation
+   "Optional generated marker string for a list-item node; NIL uses the core default.
+DOCUMENT is the typeset context's document; NODE is the :list-item block.")
+  (:method (document node context)
+    (declare (ignore document node context))
+    nil))
+
 (defgeneric typeset-document-heading-label-map (document)
   (:documentation
    "Optional documentation-mode heading prefix map (node -> prefix value).

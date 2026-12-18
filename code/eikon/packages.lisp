@@ -115,6 +115,7 @@
    #:eikon-heading-number-for-node #:eikon-heading-name-for-node
    #:eikon-heading-label-for-node #:eikon-heading-label-string
    #:eikon-heading-reference-label
+   #:eikon-list-marker-value #:eikon-list-marker-default
    #:eikon-validate-display-configuration
    #:eikon-document-set-display-functions
    #:eikon-document-set-display-helpers
