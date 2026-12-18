@@ -1322,6 +1322,32 @@
            (eikonal.display:unregister-display-helper name)))
        nil)
 
+(check "LaTeX 导出对 style 标题显示覆盖显式报不支持"
+       (let ((name "display-heading-export"))
+         (eikonal.eikon:define-eikon-style
+          name
+          :extends "generic"
+          :display-slots '((:heading-label . (lambda (ctx) "S "))))
+         (unwind-protect
+              (let* ((path (write-file
+                            (merge-pathnames
+                             "display-heading-style-export.eikon" *dir*)
+                            (page-source
+                             :display-heading-export
+                             :forms (list (heading "One" 1)))))
+                     (document (eikonal.eikon:eikon-document-load path)))
+                (handler-case
+                    (progn
+                      (eikonal.eikon:eikon-export-latex
+                       document
+                       (merge-pathnames "latex-heading-style/" *dir*)
+                       :basename "heading-style")
+                      nil)
+                  (error (condition)
+                    (search "标题显示" (princ-to-string condition)))))
+           (eikonal.eikon:unregister-eikon-style name)))
+       nil)
+
 (check "LaTeX 导出对页面标题显示覆盖显式报不支持"
        (let* ((path (write-file
                      (merge-pathnames "display-heading-export.eikon" *dir*)

@@ -1096,6 +1096,23 @@
                   :test #'string=))
         (eikon-document-display-functions document)))
 
+(defun eikon-style-heading-display-overridden-p (style)
+  "True when STYLE supplies a heading display slot source not used by the
+built-in generic/book styles."
+  (when style
+    (let ((accepted '()))
+      (dolist (name '("generic" "book"))
+        (let ((parent (find-eikon-style name)))
+          (dolist (slot '(:heading-number :heading-name :heading-label))
+            (let ((source (and parent
+                               (%eikon-style-slot-source parent slot))))
+              (when source
+                (pushnew source accepted :test #'equal))))))
+      (some (lambda (slot)
+              (let ((source (%eikon-style-slot-source style slot)))
+                (and source (not (member source accepted :test #'equal)))))
+            '(:heading-number :heading-name :heading-label)))))
+
 (defun eikon-display-required-providers (document)
   "Providers required by the page's display :functions/:helpers source forms."
   (let ((providers '()))

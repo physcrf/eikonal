@@ -790,12 +790,15 @@ ASCII 通道）。CITATIONS 是 :HYPERLINK（XR1 默认）或 :CITE。
   (eikonal.document:document-prepare-display document)
   ;; Page-level heading display overrides cannot be reconciled with LaTeX's
   ;; automatic sectioning; reject explicitly rather than emit a second layout.
-  (when (and (fboundp 'eikon-heading-display-overridden-p)
-             (eikon-heading-display-overridden-p document)
+  (when (and (or (and (fboundp 'eikon-heading-display-overridden-p)
+                      (eikon-heading-display-overridden-p document))
+                 (and (fboundp 'eikon-style-heading-display-overridden-p)
+                      (eikon-style-heading-display-overridden-p
+                       (ignore-errors (eikonal.eikon:eikon-document-style document)))))
              (eikonal.typesetting:document-numbering-heading-order
               (eikonal.typesetting:document-numbering
                document :sections t :equations nil)))
-    (error "LaTeX 导出暂不支持页面 :functions 覆盖的标题显示（:heading-number/:heading-name/:heading-label）。"))
+    (error "LaTeX 导出暂不支持页面或 style 覆盖的标题显示（:heading-number/:heading-name/:heading-label）。"))
   (let* ((*eikon-export-document* document)
          (*eikon-export-index* (eikon-cross-reference-index document))
          (*eikon-latex-appendix-emitted-p* nil)
