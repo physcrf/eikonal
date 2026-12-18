@@ -321,12 +321,12 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   交叉引用 inline 样式已进入版面，仅余删除线/交叉引用视觉的作者确认。
 - 脚注 reference/text 两面 marker（含注文区）、列表 marker、caption-prefix 与
   公式 label 的 inline 样式已进入版面；LaTeX 自定义列表（description）、脚注
-  （局部 thefootnote）与公式（`\tag*`）标记已支持；题注前缀聚合等带样式 inline
-  绘制仍待做。
+  （局部 thefootnote）与公式（`\tag*`）标记已支持；旧 `:caption` 字符串兼容路径
+  仍用展平前缀，LOF/LOT 条目暂不生成链接。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
   object-name/number/caption-prefix；列表 marker、caption-prefix 与公式 label 的
-  inline 样式已进入版面，LaTeX 自定义列表/公式标记已支持；题注聚合等其余带样式
-  inline 绘制与 LOF/LOT 新槽仍待做。
+  inline 样式已进入版面，LaTeX 自定义列表/公式标记已支持；旧 `:caption` 字符串
+  兼容路径仍展平，LOF/LOT 条目暂不生成链接。
 - DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`，
   front-matter/metadata label 的 inline 样式已进入版面/标题页；独立只读快照/
   revision token 仍待做。

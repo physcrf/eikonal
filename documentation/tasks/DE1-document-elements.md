@@ -1,7 +1,7 @@
 # DE1 generic 文档元素集
 
 > 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。
-> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现；DE1.3 核心（脚注对象/页面/编号/标记/LaTeX 导出、文末只读注文区、正文 object-edit、注文内引用源与带 label 的行内/块级目标索引）已实现（待作者效果确认；DE2.6 已提供 `:footnote-marker` 槽，reference/text 两面默认与页面覆盖可生效；带样式 marker 绘制与 LaTeX 自定义标记支持待做，LaTeX 对自定义标记显式报错；未带 label 的正文块目标与块 label 改名/物化暂不开放），DE1.4 未开工（2026-12-19）。
+> 进度：DE1.1（表头语义 + 题注统一/迁移）与 DE1.2（subtitle / keywords / 标题页与标题带）已实现；DE1.3 核心（脚注对象/页面/编号/标记/LaTeX 导出、文末只读注文区、正文 object-edit、注文内引用源与带 label 的行内/块级目标索引）已实现（待作者效果确认；DE2.6 已提供 `:footnote-marker` 槽，reference/text 两面默认与页面覆盖可生效，两面 inline 样式已进入绘制/注文区，LaTeX 自定义标记使用局部 thefootnote；未带 label 的正文块目标与块 label 改名/物化暂不开放），DE1.4 未开工（2026-12-19）。
 > 范围：只考虑 `generic` style。`book` / `thesis` / `numeric` 以后从这份元素集
 > 继承，不在这里定义章、节称呼或学术专属编号。
 > 本文是要素设计，不是当前能力清单；已有行为以源码与
@@ -191,7 +191,7 @@ LaTeX 导出都使用该语义，详见 §7。
 | :--- | :--- | :--- | :--- | :--- |
 | DE1.1 题注统一与表头语义 | P0 | 已实现（待作者效果确认） | 图/表/代码共用可编辑 `:caption` 块；表有 `:header-rows`；旧属性/`figure-caption` 读出迁移；视图、TOC、引用、导出同源 | — |
 | DE1.2 文前补齐 | P0 | 已实现（待作者效果确认） | `:subtitle` 字段、`:keywords` 内容块、标题页与标题带显示；不把词写成导言字符串 | — |
-| DE1.3 脚注 | P1 | 已实现（待作者效果确认；`:footnote-marker` 槽已由 DE2.6 提供，LaTeX 自定义标记显式报错；未带 label 正文块目标与块 label 改名/物化暂不开放） | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
+| DE1.3 脚注 | P1 | 已实现（待作者效果确认；`:footnote-marker` 槽已由 DE2.6 提供，reference/text 两面样式已进入绘制/注文区，LaTeX 自定义标记使用局部 thefootnote；未带 label 正文块目标与块 label 改名/物化暂不开放） | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
 | DE1.4 扩展元素 | P2 | 未开工 | 主题索引 / 术语表 / 定理环境按扩展 provider 单独立项，不并入 generic | DE1.1–DE1.3；DE2.1 的槽与构造器基础 |
 
 接缝：
@@ -662,3 +662,15 @@ DE1.1 先拆出可独立验证的表头语义 DE1.1a；题注统一/迁移记为
 - 未带 label 正文块目标入口与块 label 物化/改名；正文目标跳转落到正文内部位置；
   正文/注文区效果与“整段正文 object-edit”主历史语义的作者确认；整条脚注对象复制/
   删除专门探针。
+
+## 16. 实施记录（2026-12-19）：DE2.6 补记——脚注 marker 样式与 LaTeX 自定义标记
+
+- reference marker 的 inline 值进入 cached runs，按 bold/italic/code/script/
+  strikethrough 绘制；text marker 的 inline 节点进入 endnote-area 的
+  `:footnote-entry` children，注文区保留样式。
+- 有效 reference marker 偏离默认数字时，LaTeX 导出在局部组内
+  `\renewcommand{\thefootnote}{<marker>}` 再写 `\footnote{body}`；group 后计数器
+  已递增。默认数字 marker 仍直接写 `\footnote`。
+- 验证：`check-eikon-display-slots` 72/0、`check-eikon-footnote` 29/0；回归
+  `make test` 388/0、typesetting 6424/0、footnote GUI 8/8、正文编辑 10/10。
+- 仍待：脚注 marker 视觉作者确认；book/include 编号范围与 PDF 实际编译验收。
