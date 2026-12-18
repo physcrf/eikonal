@@ -297,6 +297,51 @@
            (format nil "~s" (eikonal.eikon:eikon-document-field
                              reopened "functions")))))
 
+(check "toc-entry 槽页面覆盖进入 TOC 并保留链接"
+       (let* ((path (write-file
+                     (merge-pathnames "display-toc-entry.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :toc '() :attributes (list :depth 2))"
+                              (heading "One" 1))
+                      :functions
+                      '((:toc-entry
+                         (lambda (ctx)
+                           (format "T<~a/~a>"
+                                   (getf ctx :title)
+                                   (getf ctx :number))))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (toc (block-of-kind document :toc))
+              (children (and toc (coerce (eikonal.document:node-children toc)
+                                         'list)))
+              (entry (find "T<One/1>" children
+                           :key (lambda (node)
+                                  (and (eq (eikonal.document:node-kind node) :text)
+                                       (eikonal.document:node-text node)))
+                           :test #'string=)))
+         (and toc
+              entry
+              (equal "#one" (getf (eikonal.document:node-attributes entry)
+                                  :link))
+              (search "T<One/1>" (eikonal.document:node-plain-text toc))))
+       nil)
+
+(check "toc-entry 槽输出类型被校验"
+       (let* ((path (write-file
+                     (merge-pathnames "display-toc-entry-bad.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :toc '() :attributes (list :depth 2))"
+                              (heading "One" 1))
+                      :functions
+                      '((:toc-entry (lambda (ctx) 42)))))))
+         (handler-case
+             (progn (eikonal.eikon:eikon-document-load path) nil)
+           (eikonal.display:display-type-error () t)))
+       nil)
+
 (check "TOC 保留 inline 标签样式与链接"
        (let* ((path (write-file
                      (merge-pathnames "display-styled-toc.eikon" *dir*)

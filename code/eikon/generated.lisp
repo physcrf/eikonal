@@ -19,15 +19,12 @@
                         (t nil))))
     (t nil)))
 
-(defun %eikon-toc-inline-nodes (indent label title link)
+(defun %eikon-toc-line-nodes (indent entry-value link)
   (let* ((nodes
            (append
             (when (and indent (plusp (length indent)))
               (list (api:make-text-run indent)))
-            (%eikon-inline-label-nodes label)
-            (list (api:make-text-run " "))
-            (when (and title (plusp (length title)))
-              (list (api:make-text-run title)))))
+            (%eikon-inline-label-nodes entry-value)))
          (linked
            (if link
                (mapcar (lambda (node)
@@ -183,16 +180,21 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
                      (<= level depth)
                      (getf (rest level-entry) :toc))
             (let* ((label (eikon-heading-label-for-node document node))
+                   (entry-value (if (fboundp 'eikon-toc-entry-value)
+                                    (eikon-toc-entry-value document node entry)
+                                    label))
                    (id (getf entry :id))
                    (link (and id (format nil "#~a" id)))
                    (indent (make-string (* 2 (max 0 (1- level)))
                                         :initial-element #\Space))
-                   (text (format nil "~a~a ~a"
-                                 indent
-                                 (eikon-heading-label-string label)
-                                 (or (getf entry :text) "")))
-                   (nodes (%eikon-toc-inline-nodes
-                           indent label (getf entry :text) link)))
+                   (nodes (%eikon-toc-line-nodes indent entry-value link))
+                   (text (with-output-to-string (out)
+                           (dolist (child nodes)
+                             (write-string
+                              (if (typep child 'eikonal.document:text-run)
+                                  (eikonal.document:node-text child)
+                                  (eikonal.document:node-rendered-text child))
+                              out)))))
               (push (list :text text :nodes nodes :link link)
                     lines))))))
     (nreverse lines)))

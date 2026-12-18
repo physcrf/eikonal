@@ -387,6 +387,36 @@
      document slot field
      (eikon-metadata-label-context document field))))
 
+(defun eikon-toc-entry-context (document node entry)
+  (let* ((number (eikon-heading-number-for-node document node))
+         (name (eikon-heading-name-for-node document node))
+         (label (eikon-heading-label-for-node document node))
+         (title (or (getf entry :text) ""))
+         (id (or (getf entry :id) ""))
+         (style (ignore-errors (eikon-document-style document)))
+         (default-entry
+           (append (%eikon-inline-label-nodes label)
+                   (list (eikonal.document:make-text-run " ")
+                         (eikonal.document:make-text-run title)))))
+    (list :level (or (getf entry :level) 1)
+          :number (or number "")
+          :name (or name "")
+          :label label
+          :title title
+          :id id
+          :style (or (eikon-document-style-name document)
+                     (and style (eikon-style-name style))
+                     "")
+          :default-entry default-entry)))
+
+(defun eikon-toc-entry-value (document node entry)
+  (let ((slot (or (eikonal.display:find-display-slot :toc-entry)
+                  (error 'eikonal.display:display-slot-error
+                         :message "未知展示槽：:toc-entry"))))
+    (%eikon-cached-slot-value
+     document slot node
+     (eikon-toc-entry-context document node entry))))
+
 (defun eikon-heading-number-for-node (document node)
   (eikon-heading-slot-value document node :heading-number))
 
@@ -638,6 +668,33 @@
      :output-type :inline
      :input-revisions '(:list-item :style :function-config)
      :cache-dependencies '(:list-item :style :function-config)))
+  (unless (eikonal.display:find-display-slot :toc-entry)
+    (eikonal.display:register-display-slot
+     :toc-entry
+     :owner :eikonal.eikon
+     :contract-version 1
+     :context-schema
+     (list (eikonal.display:make-display-slot-field
+            :name :level :type :integer :revision :toc)
+           (eikonal.display:make-display-slot-field
+            :name :number :type :string :revision :heading-number)
+           (eikonal.display:make-display-slot-field
+            :name :name :type :string :revision :heading-name)
+           (eikonal.display:make-display-slot-field
+            :name :label :type :inline :revision :heading-label)
+           (eikonal.display:make-display-slot-field
+            :name :title :type :string :revision :toc)
+           (eikonal.display:make-display-slot-field
+            :name :id :type :string :revision :toc)
+           (eikonal.display:make-display-slot-field
+            :name :style :type :string :revision :style)
+           (eikonal.display:make-display-slot-field
+            :name :default-entry :type :inline :revision :toc))
+     :output-type :inline
+     :input-revisions '(:toc :heading-number :heading-name :heading-label
+                        :style :function-config)
+     :cache-dependencies '(:toc :heading-number :heading-name :heading-label
+                           :style :function-config)))
   (unless (eikonal.display:find-display-slot :front-matter-label)
     (eikonal.display:register-display-slot
      :front-matter-label

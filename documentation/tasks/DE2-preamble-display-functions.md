@@ -1,6 +1,6 @@
 # DE2 导言纯函数：展示槽、基础操作与文档构造
 
-> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 渲染已实现（待作者效果确认；引用 inline 样式、provider 诊断、函数编辑命令与导出标题显示留作后续切片）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label 已实现（待作者效果确认；toc-entry/list-of-entry 待做）；DE2.7 未开工。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。DE2.1 运行时与 DE2.2 文档构造/输出校验已实现（待作者效果确认）；DE2.3 标题三槽/原始计数器/页面函数/布局、TOC、引用接入/缓存/带样式 inline 标题标签的版面与 TOC 渲染已实现（待作者效果确认；引用 inline 样式、provider 诊断、函数编辑命令与导出标题显示留作后续切片）；DE2.6 脚注 marker 槽默认/覆盖、内部显示与 LaTeX 自定义标记显式报错已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做）；DE2.4 列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码 object-name/number/caption-prefix 已实现（待作者效果确认；带样式 inline 绘制与 LaTeX 自定义标记支持待做）；DE2.5 front-matter-label/metadata-label/toc-entry 已实现（待作者效果确认；list-of-entry 与只读快照待做）；DE2.7 未开工。
 > 范围：`generic` 是第一个完整样例和首批实现；槽、函数和构造器协议不绑定某个
 > style，其他 style 从同一契约继承。上一版只展开了标题；本版把同一机制扩展到文档
 > 的各个展示面，标题仍作为第一个完整实例。文档元素范围见
@@ -438,7 +438,7 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 | DE2.2 文档值、构造器与输出校验 | P0 | 已实现（待作者效果确认） | 文本/换行/块构造与注册的纯对象构造器；`:string`/`:inline`/`:blocks` 校验；生成值无正文身份 | DE2.1（共用解释器与值协议；合并做也按此边界） |
 | DE2.3 标题三槽与编号数据 | P0 | 已实现（待作者效果确认；引用 inline 样式、provider 诊断、函数编辑命令与导出标题显示留作后续切片） | 标题三槽在注册槽框架上默认与导言覆盖；原始计数器不再烘焙成显示字符串；布局/TOC/引用共享组件；输入修订进缓存；改函数清缓存并标记修改 | DE2.1、DE2.2 |
 | DE2.4 公式/图表/引用/列表槽 | P1 | 已实现（待作者效果确认；带样式 inline 绘制、LOF/LOT 新槽与 LaTeX 自定义 marker 支持待做） | 公式编号与 label、图表/代码的题注前缀和 `reference-label`、列表标记；共享 DE1.1 的题注表示 | DE2.3；DE1.1 |
-| DE2.5 目录条目与文前标签槽 | P1 | 进行中（front-matter-label/metadata-label 已实现；toc-entry/list-of-entry 待做） | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
+| DE2.5 目录条目与文前标签槽 | P1 | 进行中（front-matter-label/metadata-label/toc-entry 已实现；list-of-entry 与只读快照待做） | `toc-entry`、`list-of-entry`、`metadata-label`/`front-matter-label`；标题/目录只读快照与修订、缓存键明确 | DE2.3；DE1.2 |
 | DE2.6 脚注 marker 槽 | P1 | 已实现（待作者效果确认；带样式 marker 绘制与 LaTeX 自定义标记支持待做，导出对自定义标记显式报错） | `:footnote-marker` 的默认和覆盖，接 DE1.3 的脚注对象 | DE2.1；DE1.3 |
 | DE2.7 生成块、标题页、引用/文献显示 | P2 | 未开工 | 块级生成槽、标题页内容、`citation-label`/`bibliography-entry` 的只读快照上下文与输出；具体 schema 单独立项 | DE2.2、DE2.5；各自子系统 |
 
@@ -886,3 +886,31 @@ DE2.1 运行时已实现并验证；其余切片仍待开工。默认一次推�
 
 - `:toc-entry` / `:list-of-entry` 槽，标题/目录只读快照与修订、缓存键明确；
   带样式 inline 标签绘制；LOF/LOT 新槽。
+
+## 21. 实施记录（2026-12-19）：DE2.5 第二片——toc-entry 槽
+
+### 实现
+
+- 新槽 `:toc-entry`（inline），上下文含 `:level`、`:number`、`:name`、`:label`
+  （inline）、`:title`、`:id`、`:style`、`:default-entry`（inline）。
+- default-entry 由已解析的 `:heading-label` 节点 + 一个空格 + 标题文字构建，
+  保留标签的 inline 样式；generic 默认返回 `:default-entry`；页面可覆盖。
+- `eikon-toc-lines` 先解析 `:toc-entry`，再由系统追加缩进、链接与深度/换行；
+  页面 override 的 inline 节点同样保留样式并合并 `:link`。`:text` 摘要从最终
+  节点展平。
+- 输出类型校验与 display slot 缓存沿用现有基础。
+
+### 验证
+
+- `check-eikon-display-slots.lisp` 增至 **44/0**：页面 `:toc-entry` 覆盖进入 TOC、
+  文字节点保留 `#one` 链接、非法输出类型在加载/生成时报错；既有默认 TOC 样式
+  与链接测试保持通过。
+- 回归：`make test` 388/0；`make typesetting-test` 6424/0；eikon `book` 77/0、
+  `format` 58/0、`front-matter` 19/0、`footnote` 29/0、`cross-reference` 23/0、
+  `include` 49/0、`figure` 45/0；`eikonal.display` 64/0；脚注 GUI 8/8、正文编辑
+  10/10；`check-eikon-mode` 既有 96/1。
+
+### 仍待（DE2.5）
+
+- `:list-of-entry`、标题/目录只读快照与独立修订/缓存键；LOF/LOT 新槽；
+  带样式 inline 的 metadata/front-matter label 绘制。

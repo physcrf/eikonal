@@ -212,6 +212,14 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   有效标签，默认不改显示。
 - 两个槽都做输出校验并进入 display slot 缓存；inline label 目前展平。
 
+## 7.7 DE2.5 toc-entry 槽
+
+- `:toc-entry`（inline）上下文 `:level`、`:number`、`:name`、`:label`、`:title`、
+  `:id`、`:style`、`:default-entry`；默认 entry 为标签节点 + 空格 + 标题文字。
+- `eikon-toc-lines` 先取该槽，再由系统追加缩进、链接和换行；页面 override 的
+  inline 节点保留样式并合并 `:link`；`:text` 摘要从最终节点展平。
+- 输出校验与 display slot 缓存沿用现有基础。
+
 ## 8. 当前边界
 
 - 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
@@ -224,8 +232,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   自定义 marker 导出显式报错）。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
   object-name/number/caption-prefix；带样式 inline 绘制与 LOF/LOT 新槽仍待做。
-- DE2.5 已落地 front-matter/metadata label；`toc-entry`/`list-of-entry`、标题/
-  目录只读快照与标准缓存键仍待做。
+- DE2.5 已落地 front-matter/metadata label 与 `toc-entry`；`list-of-entry`、
+  标题/目录只读快照与标准缓存键仍待做。
 - 公式 label 与 marker 的带样式 inline 绘制、LaTeX 自定义公式/列表/脚注标记支持
   仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
