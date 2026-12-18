@@ -62,6 +62,11 @@ python3 dev/probes/check-compatibility.py
 换锁点（cherry-pick、手动修、重新裁剪）后必须：更新 `dev/deps.sexp` 的 `eikonal.clim` 行
 → 跑探针确认 `same` → 跑最小冒烟 → 在本节记一行改了什么。
 
+2026-12-18：锁点到 eikonal `eb829cad` / eikonal.clim `1e41148` / harness `0709981`。
+这一锁点组合跑过 `make test`、`make smoke`、eikonal.clim 测试套件与字体/设备探针；
+本地字体回退跳过 `zpb-ttf` 不支持的 TTC/OTC 集合、打开失败时关闭自开流，图片填充按
+裁剪包围盒收窄。
+
 `eikonal.clim` 是 **McCLIM 的单后端裁剪 fork**，改名/精简后不打算合回上游；逐条提交用
 `git -C ../eikonal.clim log --oneline` 读。主要类别：系统/包统一 `eikonal.clim*` 并删无
 消费者后端/兼容 alias；SDL2 绑定并入 `sdl2/`（系统 `eikonal.sdl2`）、SDL3 默认；SDL2 事件
