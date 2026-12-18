@@ -33,6 +33,7 @@
    #:document-elements
    #:document-read-only-p
    #:document-fields
+   #:document-field-placeholders-p
    #:document-definitions
    #:document-pagedata
    #:read-page-annotations

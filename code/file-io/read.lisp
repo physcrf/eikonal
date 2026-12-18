@@ -64,6 +64,26 @@ FILE-POSITION 重试（EF1 §6）。"
           (push kind seen)
           (push form sections))))))
 
+(defun %value-has-placeholder-p (value)
+  "True when VALUE (a header field form/data) contains a placeholder-package symbol."
+  (labels ((walk (item)
+             (cond
+               ((symbolp item)
+                (let ((package (symbol-package item)))
+                  (and package
+                       (eikonal.placeholder:placeholder-package-p package))))
+               ((consp item)
+                (or (walk (car item)) (walk (cdr item))))
+               ((vectorp item)
+                (some #'walk item))
+               (t nil))))
+    (walk value)))
+
+(defun %fields-have-placeholders-p (fields)
+  (some (lambda (entry)
+          (and (consp entry) (%value-has-placeholder-p (cdr entry))))
+        fields))
+
 (defun %page-metadata (page preamble definitions pagedata annotations)
   "把导言字段、definitions/pagedata 与只读标志装进 PAGE。"
   (setf (eikonal.page:document-fields page)
@@ -71,8 +91,14 @@ FILE-POSITION 重试（EF1 §6）。"
         (eikonal.page:document-definitions page) definitions
         (eikonal.page:document-pagedata page) pagedata
         (eikonal.page:document-annotations page) annotations)
-  (when (eikonal.page:page-preamble-read-only-p preamble)
-    (setf (eikonal.page:document-read-only-p page) t))
+  (let ((field-placeholders-p
+          (%fields-have-placeholders-p
+           (eikonal.page:document-fields page))))
+    (setf (eikonal.page:document-field-placeholders-p page)
+          field-placeholders-p)
+    (when (or (eikonal.page:page-preamble-read-only-p preamble)
+              field-placeholders-p)
+      (setf (eikonal.page:document-read-only-p page) t)))
   page)
 
 (defun %page-from-sections (preamble sections)

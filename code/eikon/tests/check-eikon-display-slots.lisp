@@ -1291,6 +1291,16 @@
              (search "标题显示" (princ-to-string condition)))))
        nil)
 
+(check "展示函数缺 provider 的页面只读打开"
+       (let* ((path (write-file
+                     (merge-pathnames "display-missing-provider.eikon" *dir*)
+                     (format nil "(preamble :version 1 :requires (\"eikonal.eikon\" \"eikonal.nosuch\") :style :generic :functions ((:heading-label (lambda (ctx) (eikonal.nosuch:helper ctx)))))~%(document~%  (block :toc '() :attributes (list :depth 2))~%  (block :heading (list \"One\") :attributes (list :heading-level 1)))~%")))
+              (document (eikonal.eikon:eikon-document-load path)))
+         (and document
+              (eikonal.editor.api:tree-document-read-only-p document)
+              (null (find-package "EIKONAL.NOSUCH"))))
+       nil)
+
 (check "显示函数表单读取器拒绝尾随内容"
        (let ((original (symbol-function 'eikonal.eikon::eikon-read-line)))
          (unwind-protect

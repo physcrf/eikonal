@@ -135,6 +135,9 @@ import 头。"
         (api:display-message
          "页面声明了未加载的 style ~a：只读打开；M-x eikon-load-style 加载后重开。"
          style-name))
+      (when (eikonal.page:document-field-placeholders-p page)
+        (api:display-message
+         "页面字段引用了未加载的 provider：只读打开；加载 provider 后重新打开。"))
       (base:ensure-document-element-budget document :path path)
       (base:tree-document-note-saved document)
       document)))
@@ -148,6 +151,8 @@ import 头。"
          (*default-pathname-defaults* (uiop:pathname-directory-pathname path))
          (*load-pathname* path)
          (page (base:load-document path))
+         (field-placeholders-p
+           (eikonal.page:document-field-placeholders-p page))
          (document (eikon-document-from-page page :path path)))
     (when *eikon-auto-load-includes*
       ;; 根路径先进加载栈：a 包含 b、b 又包含 a 时在 b 的 include 上就判循环。
@@ -161,7 +166,9 @@ import 头。"
                (eikon-document-field document "eikonal-bibliography"))
       (ignore-errors (eikon-load-document-bibliography document)))
     ;; 生成块（TOC/标题页/参考文献）内容按当前 style 算在内存里；写盘仍只写声明。
-    (eikon-update-generated-blocks document)
+    ;; 缺 provider 的字段页面只读打开，跳过求值，避免布局前就把函数跑崩。
+    (unless field-placeholders-p
+      (eikon-update-generated-blocks document))
     ;; XR1 X2：整棵树（含已加载章）建完后统一按 label 补 identity；前向引用
     ;; 因此一次解析。UNDO/REDO 不需要（identity 还在）。
     (when (fboundp 'relink-cross-references)

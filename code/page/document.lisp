@@ -4,6 +4,9 @@
 (defclass document ()
   ((%elements :initarg :elements :reader document-elements)
    (%read-only-p :initform nil :accessor document-read-only-p)
+   ;; Preamble/header fields (e.g. :functions/:helpers) may contain symbols from
+   ;; placeholder packages when a provider is missing; such a page opens read-only.
+   (%field-placeholders-p :initform nil :accessor document-field-placeholders-p)
    (%fields :initform nil :accessor document-fields)
    ;; PF1.3/1.2：导言之外的三个数据段，按文件顺序保留。
    ;; DEFINITIONS 是 ((NAME . VALUE)…)；PAGEDATA 是 ((NAME FORMAT BYTES)…)。

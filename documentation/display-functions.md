@@ -267,8 +267,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - `:heading-label` 返回带样式 text-run 时，布局和 TOC 已保留样式；交叉引用已通过
   运行缓存保留 bold/italic/code 绘制，脚本/删除线等属性仍待做。
 - 页面函数/helper 中引用已登记系统 helper/构造器时，写端已按其 owner 推导
-  provider 并加入 `:requires`；缺失 provider 的只读打开/诊断、页面操作符的直接
-  调用推导仍待做；函数/helper 编辑命令的真实 frame 交互验收待做。
+  provider 并加入 `:requires`；导言字段含缺失 provider 占位符时页面只读打开并
+  诊断，加载时跳过生成块求值。页面操作符直接调用的推导仍待做；函数/helper 编辑
+  命令的真实 frame 交互验收待做。
 - 页面标题显示覆盖的 LaTeX 导出已改为显式报错；style 级标题显示与交叉引用
   inline 样式仍待做。
 - 脚注/列表 marker 的带样式 inline 绘制与 LaTeX 自定义 marker 支持待做（当前
