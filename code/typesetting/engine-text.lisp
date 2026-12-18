@@ -30,7 +30,7 @@ face/链接色解析成 :text-style/:ink/...；不给就直接用属性表。"
                (null (getf attributes :heading-level)))
       (setf attributes
             (list* :heading-level *typeset-heading-level* attributes)))
-    ;; 表格第一行是表头：给文字补 :table-header，样式层会加粗（显示样式，不写进
+    ;; 表格的语义表头行：给文字补 :table-header，样式层会加粗（显示样式，不写进
     ;; 节点，编辑时不会把 `**` 带进源码）。
     (when (and *typeset-table-header-p*
                (null (getf attributes :table-header)))

@@ -609,6 +609,40 @@
   (check "表格导出 :header/:all 写出 \\hline"
          (and text (>= (count-substring "\\hline" text) 3))))
 
+;;; DE1.1：:HEADER-ROWS 是表头语义的唯一真源，导出横线也由它派生。
+(flet ((export-table (attributes basename)
+         (let* ((cell (lambda (text)
+                        (eikonal.editor.api:make-block
+                         :table-cell
+                         (list (eikonal.editor.api:make-text-run text)))))
+                (row (lambda (text)
+                       (eikonal.editor.api:make-block
+                        :table-row (list (funcall cell text)))))
+                (table (eikonal.editor.api:make-block
+                        :table
+                        (list (funcall row "h1")
+                              (funcall row "h2")
+                              (funcall row "data"))
+                        :attributes attributes))
+                (document (eikonal.eikon:make-eikon-document :nodes (list table)))
+                (dir (merge-pathnames (concatenate 'string "header-rows-" basename "/")
+                                      *dir*))
+                (paths (eikonal.eikon:eikon-export-latex
+                        document dir :basename basename)))
+           (and paths (read-file (first paths))))))
+  (let ((two (export-table '(:rules :none :header-rows 2) "two"))
+        (one (export-table '(:rules :none :header-rows 1) "one"))
+        (zero (export-table '(:rules :none :header-rows 0) "zero"))
+        (default (export-table nil "default")))
+    (check "表格导出 :header-rows 2 在表头块后写一条 \\hline"
+           (and two (= 1 (count-substring "\\hline" two))))
+    (check "表格导出 :header-rows 1 在表头行后写一条 \\hline"
+           (and one (= 1 (count-substring "\\hline" one))))
+    (check "表格导出 :header-rows 0 不写表头横线"
+           (and zero (zerop (count-substring "\\hline" zero))))
+    (check "表格导出缺省 :header-rows=1 仍写表头横线"
+           (and default (= 1 (count-substring "\\hline" default))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 4. 命令登记
 ;;; ---------------------------------------------------------------------------

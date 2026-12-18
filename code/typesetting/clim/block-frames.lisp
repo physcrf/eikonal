@@ -453,12 +453,13 @@
                                                   (eikonal.clim:make-gray-color 0.78))))
            (loop for row in rows
                  for index from 0
+                 for header-p = (eikonal.typesetting::block-box-table-header-p row)
                  for row-y1 = (+ y1 (eikonal.typesetting:block-box-y row))
                  for row-y2 = (+ row-y1 (eikonal.typesetting:box-height row))
                  for row-x1 = (+ x (eikonal.typesetting:box-x row))
                  for row-x2 = (+ row-x1 (eikonal.typesetting:box-width row))
                  do (cond
-                      ((zerop index)
+                      (header-p
                        (when (%block-frame-intersects-band-p row-y1 row-y2)
                          ;; 表头带跟随外框的上圆角；下缘保持平直。
                          (%block-frame-fill-rounded
@@ -478,10 +479,15 @@
                  ;; 行间细分隔线；最后一行底下由外框收边。
                  (when (and (< (1+ index) (length rows))
                             (%block-frame-line-in-band-p row-y2))
-                   (eikonal.clim:draw-line*
-                    stream row-x1 row-y2 row-x2 row-y2
-                    :line-thickness 1
-                    :ink (if (zerop index) header-rule-ink rule-ink))))
+                   (let ((next-row (nth (1+ index) rows)))
+                     (eikonal.clim:draw-line*
+                      stream row-x1 row-y2 row-x2 row-y2
+                      :line-thickness 1
+                      :ink (if (and header-p
+                                    next-row
+                                    (not (eikonal.typesetting::block-box-table-header-p
+                                          next-row)))
+                               header-rule-ink rule-ink)))))
            ;; 外框（最后画，别被表头底色盖住）。表格不再画左侧强调条：左边那条
            ;; 额外的竖线看着像多出来的一条边（用户 2026-12-17）。
            (%block-frame-stroke-rounded

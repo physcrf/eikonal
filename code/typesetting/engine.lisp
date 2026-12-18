@@ -215,12 +215,13 @@ automatically.")
   "排版表格单元格时的行下标（动态绑定，只给路径用）。")
 (defvar *table-column-index* 0
   "排版表格单元格时的列下标（动态绑定，只给路径用）。")
+(defvar *table-header-rows* 1
+  "当前表格的语义表头行数（由表格块的 :HEADER-ROWS 派生）。")
 (defvar *typeset-table-header-p* nil
-  "排版表格第一行（表头）单元格时为真。
+  "排版表格语义表头行的单元格时为真。
 
-样式层据此给文字加 `:table-header`（粗体/底色），绘制层也把第 0 行当表头。以前只有
-绘制层知道第 0 行是表头，文档里的表头文字没有加粗（聊天侧靠节点上的 :table-header
-属性，`.eikon` 表格没有）。")
+样式层据此给文字加 `:table-header`（粗体/底色），绘制层使用同一行盒标记。表头行数
+来自表格块的 :HEADER-ROWS；旧页面缺省为 1。")
 
 (defun %cell-natural-width (cell context)
   "单元格内容的自然宽（单行），行内对象也计入。
@@ -230,7 +231,7 @@ automatically.")
 相同的 %BOXES-FOR-NODES 路径（经 TYPESET-PARAGRAPH）按单行排出再取行宽，
 公式、交叉引用等对象的几何就与画出来的完全一致。"
   (let* ((metrics (typeset-context-metrics context))
-         (*typeset-table-header-p* (zerop *table-row-index*))
+         (*typeset-table-header-p* (< *table-row-index* *table-header-rows*))
          (base-path (child-path (child-path *typeset-path*
                                             *table-row-index*)
                                 *table-column-index*))
@@ -271,7 +272,7 @@ automatically.")
   (let* ((align (or (getf (doc:node-attributes cell) :align)
                     table-align
                     :left))
-         (*typeset-table-header-p* (zerop *table-row-index*))
+         (*typeset-table-header-p* (< *table-row-index* *table-header-rows*))
          (inner (max 1.0 (- width (* 2 +table-cell-padding-x+))))
          (base-path (child-path (child-path *typeset-path*
                                             *table-row-index*)
@@ -374,6 +375,8 @@ text-box：长题注排成一行、宽达几千像素，既不折行也被版面
 每个盒带 `PATH`（`#(表 行 单元格 …)`），命中/光标可以按路径回到 document。"
   (let* ((rows (%table-rows node))
          (table-aligns (getf (doc:node-attributes node) :aligns))
+         (header-rows (eikonal.document::table-header-rows node))
+         (*table-header-rows* header-rows)
          (columns (%table-columns rows context))
          (column-count (length columns))
          ;; 列**盒**宽 = 内容宽 + 两侧内边距；`COLUMNS` 仍报内容宽（调用方按内容量）。
@@ -462,6 +465,7 @@ text-box：长题注排成一行、宽达几千像素，既不折行也被版面
                                :x 0.0
                                :y y
                                :block-kind :table-row
+                               :table-header-p (< row-index header-rows)
                                :path (child-path *typeset-path* row-index))))
                  (push row-box row-boxes)
                  (incf y cell-height))))

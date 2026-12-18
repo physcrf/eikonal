@@ -159,6 +159,68 @@
     (is (eq t (cdr (assoc "head" seen :test #'equal))))
     (is (null (cdr (assoc "body" seen :test #'equal))))))
 
+(defun table-header-style-flags (table)
+  "每个单元格文字的 :table-header 标记，按行顺序。"
+  (let ((seen '()))
+    (layout-cache-clear)
+    (typeset-document
+     (eikonal.document:make-simple-document :nodes (list table))
+     (make-fixed-metrics)
+     :width 200
+     :style-context
+     (lambda (node start end attributes)
+       (declare (ignore start end))
+       (when (eq (eikonal.document:node-kind node) :text)
+         (push (cons (eikonal.document:node-text node)
+                     (getf attributes :table-header))
+               seen))
+       attributes))
+    (nreverse seen)))
+
+(defun table-row-boxes (table)
+  (let* ((layout (table-layout table 200))
+         (box (table-box layout)))
+    (remove-if-not
+     (lambda (child)
+       (and (typep child 'eikonal.typesetting:block-box)
+            (eq (eikonal.typesetting:block-box-kind child) :table-row)))
+     (eikonal.typesetting:vbox-children box))))
+
+(test table-header-rows-zero-marks-no-row
+  ":header-rows 0 时任何行的文字都不带 :table-header。"
+  (let* ((cell (lambda (text)
+                 (table-cell-row
+                  (eikonal.document:make-block
+                   :table-cell
+                   (list (eikonal.document:make-text-run text))))))
+         (table (eikonal.document:make-block
+                 :table (list (funcall cell "r0") (funcall cell "r1"))
+                 :attributes (list :header-rows 0)))
+         (flags (table-header-style-flags table)))
+    (is (null (cdr (assoc "r0" flags :test #'equal))))
+    (is (null (cdr (assoc "r1" flags :test #'equal))))))
+
+(test table-header-rows-two-marks-first-two
+  ":header-rows 2 时前两行是表头，第三行不是；行盒也带同一标记。"
+  (let* ((cell (lambda (text)
+                 (table-cell-row
+                  (eikonal.document:make-block
+                   :table-cell
+                   (list (eikonal.document:make-text-run text))))))
+         (table (eikonal.document:make-block
+                 :table (list (funcall cell "r0")
+                              (funcall cell "r1")
+                              (funcall cell "r2"))
+                 :attributes (list :header-rows 2)))
+         (flags (table-header-style-flags table)))
+    (is (eq t (cdr (assoc "r0" flags :test #'equal))))
+    (is (eq t (cdr (assoc "r1" flags :test #'equal))))
+    (is (null (cdr (assoc "r2" flags :test #'equal))))
+    (is (equal (mapcar (lambda (row)
+                         (eikonal.typesetting::block-box-table-header-p row))
+                       (table-row-boxes table))
+               '(t t nil)))))
+
 (test table-grid-centered-under-wide-caption
   "题注比网格宽时，网格在表块内水平居中。"
   (let* ((cell (eikonal.document:make-block

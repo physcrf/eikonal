@@ -632,11 +632,7 @@ between columns, :all also boxes the table."
          (rules (getf attributes :rules :none))
          (kinds (eikon-latex-table-rule-kinds rules))
          (spec (eikon-latex-tabular-spec columns aligns rules))
-         (header-p (or (getf attributes :header)
-                       (some (lambda (row)
-                               (getf (eikonal.document:node-attributes row)
-                                     :header))
-                             rows)))
+         (header-rows (eikonal.document::table-header-rows node))
          (top-p (or (eq rules :all) (member :top kinds)))
          (bottom-p (or (eq rules :all) (member :bottom kinds)))
          (between-rows-p (or (eq rules :rows)
@@ -672,11 +668,13 @@ between columns, :all also boxes the table."
                          out))
                (write-string " \\\\" out)
                (terpri out)
-               ;; :HEADER puts a rule under the first row; :ROWS/:ALL between
-               ;; every pair of rows (the last row has no rule below it).
+               ;; The rule under the semantic header block (:HEADER-ROWS)
+               ;; follows the same boundary as the display header rule;
+               ;; :ROWS/:ALL still put a rule between every pair of rows.
                (when (and (< row-index (1- (length rows)))
                           (or between-rows-p
-                              (and header-p (zerop row-index))))
+                              (and (plusp header-rows)
+                                   (= row-index (1- header-rows)))))
                  (format out "\\hline~%"))))
     (when bottom-p (format out "\\hline~%"))
     (format out "\\end{tabular}~%\\end{table}~%~%")))

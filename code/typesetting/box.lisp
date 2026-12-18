@@ -116,7 +116,9 @@ PATH 是块在 document 里的路径（`#(i j …)`；顶层是 `#(i)`）。嵌�
   (spacing-before 0 :type real)
   (spacing-after 0 :type real)
   (background nil)
-  (columns #() :type vector))
+  (columns #() :type vector)
+  ;; 表格行盒的语义表头标记（由 :HEADER-ROWS 派生；绘制/导出共享）。
+  (table-header-p nil :type boolean))
 
 (defun block-box-kind (box) (block-box-block-kind box))
 

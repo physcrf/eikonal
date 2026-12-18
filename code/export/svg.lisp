@@ -665,9 +665,8 @@ paint-boxes.lisp 的默认方法逐参相同），再把记录平移到位后输
 ;;; ---------------------------------------------------------------------------
 
 (defun svg-table-row-header-p (box)
-  (let ((path (ts:block-box-path box)))
-    (and (>= (length path) 2)
-         (zerop (aref path (1- (length path)))))))
+  (and (typep box 'ts:block-box)
+       (ts::block-box-table-header-p box)))
 
 (defmethod ts:paint-block-frame
     ((painter svg-painter) (box ts:block-box))

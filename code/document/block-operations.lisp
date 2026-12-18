@@ -28,6 +28,20 @@
   "TABLE 的 :TABLE-ROW 子块（保持顺序）。"
   (remove-if-not #'table-row-block-p (node-children table)))
 
+(defun table-header-rows (table)
+  "TABLE 的语义表头行数（非负整数）。
+
+`:HEADER-ROWS` 是规范属性；缺省时兼容旧的表级 `:HEADER` 布尔属性
+（T 为 1，NIL 为 0），否则默认 1。非法值按 1 解释。"
+  (let* ((attributes (node-attributes table))
+         (value (getf attributes :header-rows :missing)))
+    (cond
+      ((not (eq value :missing))
+       (if (and (integerp value) (not (minusp value))) value 1))
+      ((not (eq (getf attributes :header :missing) :missing))
+       (if (getf attributes :header) 1 0))
+      (t 1))))
+
 (defun table-row-cells (row)
   "ROW 的 :TABLE-CELL 子块（保持顺序）。"
   (remove-if-not #'table-cell-block-p (node-children row)))
@@ -53,12 +67,14 @@
   "一个空的 :TABLE-CELL 块；TEXT 给非空时只放一个 text-run。"
   (make-block :table-cell (list (make-text-run text))))
 
-(defun table-rebuild-with-rows (table rows &key aligns)
+(defun table-rebuild-with-rows (table rows &key aligns header-rows)
   "用 ROWS 重建 TABLE，保留属性并标 `:EDITED`；ALIGNS 给了就替换对齐向量。"
   (let ((attributes (list* :edited t
                            (%plist-without-key (node-attributes table) :edited))))
     (when aligns
       (setf attributes (%plist-set-key attributes :aligns aligns)))
+    (when (integerp header-rows)
+      (setf attributes (%plist-set-key attributes :header-rows header-rows)))
     (make-block :table rows :attributes attributes)))
 
 (defun table-replace (document table-index new-table)
@@ -86,6 +102,7 @@
       (table-location-or-error document cell)
     (declare (ignore column-index row))
     (let* ((rows (table-block-rows table))
+           (header-rows (table-header-rows table))
            (width (max 1 (length (table-row-cells (nth row-index rows)))))
            (new-row (make-block
                      :table-row
@@ -93,7 +110,15 @@
            (new-rows (append (subseq rows 0 (1+ row-index))
                              (list new-row)
                              (subseq rows (1+ row-index))))
-           (new-table (table-rebuild-with-rows table new-rows)))
+           ;; Inserting inside the header block (before its last row) adds a
+           ;; header row; after the last header row the new row is a data row.
+           (new-header-rows (if (< row-index (max 0 (1- header-rows)))
+                                (1+ header-rows)
+                                header-rows))
+           (new-table (table-rebuild-with-rows
+                       table new-rows
+                       :header-rows (when (> new-header-rows header-rows)
+                                      new-header-rows))))
       (table-replace document table-index new-table))))
 
 (defun table-insert-column-after (document cell)
@@ -127,17 +152,20 @@
       (table-replace document table-index new-table))))
 
 (defun table-delete-row-at (document cell)
-  "删掉 CELL 所在的表格行；表头行（第 0 行）拒绝删除。"
+  "删掉 CELL 所在的表格行；语义表头行拒绝删除。"
   (multiple-value-bind (table-index row-index column-index table row)
       (table-location-or-error document cell)
     (declare (ignore column-index row))
-    (when (zerop row-index)
-      (error "不能删表头行。"))
     (let* ((rows (table-block-rows table))
-           (new-rows (append (subseq rows 0 row-index)
-                             (subseq rows (1+ row-index))))
-           (new-table (table-rebuild-with-rows table new-rows)))
-      (table-replace document table-index new-table))))
+           (header-rows (table-header-rows table)))
+      (when (< row-index header-rows)
+        (error "不能删表头行。"))
+      (when (and (zerop header-rows) (= (length rows) 1))
+        (error "不能删掉表格最后一行。"))
+      (let* ((new-rows (append (subseq rows 0 row-index)
+                               (subseq rows (1+ row-index))))
+             (new-table (table-rebuild-with-rows table new-rows)))
+        (table-replace document table-index new-table)))))
 
 (defun table-delete-column-at (document cell)
   "删掉 CELL 所在的列；只剩一列时拒绝。"
@@ -171,13 +199,14 @@
         (table-replace document table-index new-table)))))
 
 (defun table-sort-rows-by (document cell)
-  "按 CELL 所在列的纯文本升序排数据行；表头行留在最上面。"
+  "按 CELL 所在列的纯文本升序排数据行；前 :HEADER-ROWS 行留在最上面。"
   (multiple-value-bind (table-index row-index column-index table row)
       (table-location-or-error document cell)
     (declare (ignore row-index row))
     (let* ((rows (table-block-rows table))
-           (data (rest rows))
-           (header (first rows)))
+           (header-count (min (table-header-rows table) (length rows)))
+           (header (subseq rows 0 header-count))
+           (data (subseq rows header-count)))
       (unless data
         (error "表格没有数据行可排序。"))
       (let* ((sorted (stable-sort (copy-list data) #'string-lessp
@@ -189,7 +218,7 @@
                                                  (nth column-index cells)))
                                                "")))))
              (new-table (table-rebuild-with-rows
-                         table (cons header sorted))))
+                         table (append header sorted))))
         (table-replace document table-index new-table)))))
 
 (defun code-block-with-language (block language)

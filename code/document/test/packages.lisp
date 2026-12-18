@@ -91,7 +91,12 @@
                 #:document-undo
                 #:document-redo
                 #:check-document-invariants
-                #:run-document-fuzz)
+                #:run-document-fuzz
+                #:table-block-rows
+                #:table-row-cells
+                #:table-insert-row-after
+                #:table-delete-row-at
+                #:table-sort-rows-by)
   (:export #:run-document-tests))
 
 (in-package #:eikonal.document.tests)

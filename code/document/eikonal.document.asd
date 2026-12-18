@@ -61,6 +61,7 @@
                 :components ((:file "packages")
                              (:file "protocol")
                              (:file "properties")
+                             (:file "table")
                              ;; CM3 T1: the gap algebra (valid/canonical/prev/
                              ;; next/atoms) checked over every shape.
                              (:file "gap")

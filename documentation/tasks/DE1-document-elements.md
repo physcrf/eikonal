@@ -1,6 +1,7 @@
 # DE1 generic 文档元素集
 
-> 状态：design；最后设计：2026-12-18。
+> 状态：in-progress；最后设计：2026-12-18；最后实施：2026-12-19。
+> 进度：DE1.1a 表头语义已实现（2026-12-19）；DE1.1b 题注统一/迁移与 DE1.2–DE1.4 未开工。
 > 范围：只考虑 `generic` style。`book` / `thesis` / `numeric` 以后从这份元素集
 > 继承，不在这里定义章、节称呼或学术专属编号。
 > 本文是要素设计，不是当前能力清单；已有行为以源码与
@@ -140,6 +141,10 @@ level 1–6，没有 `:part` / `:chapter` / `:section` 容器。front matter / b
 「第 0 行加粗/底色」和导出的表头横线都从这一属性派生，不再各自按位置猜。旧页面
 没有该属性时按 1 解释。
 
+实现补记（2026-12-19）：`:header-rows` 优先；缺省时兼容旧表级 `:header`
+（T→1、NIL→0），再缺省为 1；非法值按 1。文档表格操作、排版样式/CLIM/SVG 和
+LaTeX 导出都使用该语义，详见 §7。
+
 ### 3.6 扩展元素
 
 以下元素设计上独立，但不进 generic 核心：
@@ -184,7 +189,7 @@ level 1–6，没有 `:part` / `:chapter` / `:section` 容器。front matter / b
 
 | 切片 | 优先级 | 状态 | 出口 | 依赖 |
 | :--- | :--- | :--- | :--- | :--- |
-| DE1.1 题注统一与表头语义 | P0 | 未开工 | 图/表/代码共用可编辑 `:caption` 块；表有 `:header-rows`；旧属性/`figure-caption` 读出迁移；视图、TOC、引用、导出同源 | — |
+| DE1.1 题注统一与表头语义 | P0 | 进行中（2026-12-19 表头语义完成；题注统一/迁移待做） | 图/表/代码共用可编辑 `:caption` 块；表有 `:header-rows`；旧属性/`figure-caption` 读出迁移；视图、TOC、引用、导出同源 | — |
 | DE1.2 文前补齐 | P0 | 未开工 | `:subtitle` 字段、`:keywords` 内容块、标题页与标题带显示；不把词写成导言字符串 | — |
 | DE1.3 脚注 | P1 | 未开工 | 行内 `:footnote` 对象带可编辑正文子树；派生编号/注文区；连续视图与导出；禁止嵌套 | DE2.1 的展示槽运行（marker 可先用默认）；其余内容侧可先做 |
 | DE1.4 扩展元素 | P2 | 未开工 | 主题索引 / 术语表 / 定理环境按扩展 provider 单独立项，不并入 generic | DE1.1–DE1.3；DE2.1 的槽与构造器基础 |
@@ -199,3 +204,60 @@ level 1–6，没有 `:part` / `:chapter` / `:section` 容器。front matter / b
 
 **明确不做：** generic 的 chapter/part 容器、front/back matter 容器、把页眉页脚/
 分栏/分页做成文档块、把摘要或关键词写成导言字符串、在文档里保存自动编号。
+
+
+## 7. 实施记录（2026-12-19）：DE1.1a 表头语义
+
+DE1.1 先拆出可独立验证的表头语义 DE1.1a；题注统一/迁移记为 DE1.1b，尚未开工。
+DE1.1 的完整出口仍以 §6 为准，下面只记录已落地的表头部分。
+
+### 实现
+
+- 文档语义：`eikonal.document::table-header-rows` 读表块属性。`:HEADER-ROWS`
+  优先；缺省时兼容旧表级 `:HEADER`（T→1、NIL→0）；再缺省为 1；非法值按 1。
+  旧页面没有该属性仍按第一行表头解释。表格行盒/导出不再各自猜下标。
+- 文档表格操作（`code/document/block-operations.lisp`）：
+  - 在表头块内部插入行（插在最后一个表头行之前）时 `:header-rows` 加一；
+    插在最后表头行之后不增加；
+  - 删除行时所有语义表头行都拒绝删除；`:header-rows 0` 时第 0 行可删，但拒绝删掉
+    最后一行；
+  - 排序只排数据行，前 `:header-rows` 行保留在顶部；
+  - `table-rebuild-with-rows` 增加可选的 `:header-rows` 更新，重建时继续保留表格
+    其他属性。
+- 排版/样式（`code/typesetting/engine.lisp`、`box.lisp`、`engine-text.lisp`）：
+  - 排版表格时按 `:header-rows` 绑定表头行数，所有语义表头行的文字都带
+    `:table-header`；
+  - 行块盒新增内部 `table-header-p` 标记，由表格 `:header-rows` 计算。
+- 绘制/导出：
+  - CLIM 表格框用行盒标记画表头底色；表头下横线画在表头块与第一数据行之间，
+    表头行之间仍是普通分隔线；
+  - SVG 表头底色用同一行盒标记；
+  - LaTeX 导出在语义表头块后写表头 `\hline`；`:rules :rows/:all` 仍按原有边界
+    写横线。缺省 `:header-rows=1` 时，没有显式属性的表格也会写表头横线；旧显式
+    `:header nil` 仍可抑制（映射为 0）。
+- API：没有新增公开导出符号；`block-box` 只加了内部槽位，API surface 检查保持
+  通过（80 个导出，digest 不变）。
+
+### 验证
+
+- 新增/扩展测试：
+  - `code/document/test/table.lisp`：默认/旧 `:header`/非法值、插入、删除、排序；
+  - `code/typesetting/test/table.lisp`：`:header-rows` 0/2 的文字 `:table-header`
+    与行盒标记；
+  - `code/eikon/tests/check-eikon-book.lisp`：LaTeX 导出的表头横线（2/1/0/缺省）。
+- 结果：
+  - `make test`：document 套件 507/0、typesetting 套件 6418/0、核心检查 388/0、
+    API surface 32/0；
+  - `make typesetting-test`：6418/0；
+  - `check-eikon-book.lisp`：74/0；
+  - `check-eikon-format.lisp`：58/0。
+
+### 仍待（DE1.1 完整出口）
+
+- DE1.1b 题注统一：图/表/代码共用可编辑 `:caption` 子块（图当前是
+  `:figure-caption` 块）；旧表/代码 `:caption` 字符串属性和图的旧表示在读出时
+  迁移；写回只写规范块形式。
+- 题注进入视图、TOC、交叉引用和 LaTeX/PDF 导出的同源检查；题注块/前缀与 DE2.4
+  的共享协议冻结。
+- 表头语义的离屏 GUI frame 证据（本轮只覆盖纯层/导出与文档操作）；DE1.1 整体的
+  GUI 验收和作者效果确认。
