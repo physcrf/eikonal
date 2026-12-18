@@ -3,10 +3,11 @@
 > 状态：`in-progress`（2026-12-19；作者决策：CM 保持默认，MnSymbol 作为可选模式；
 > §2.2 的 special 绑定根因已修；§7 清点、§8 接入设计、§9 数据层、§10 第一片
 > simple/fallback、§11 第二片 big-op、§12 alphabet、§13 composite、§14 fence/radical、
-> §15 mode 公式属性/页面往返已实现：全部 110 个已用字形均有模式映射，`.eikon` 页面可
-> 持久化 mode 公式；mode probe 280/280、page probe 7/7、eikon format 58/0、make test
-> 388/0、typesetting 6412/0、math 678/0。剩余 9/8/6 光学设计与最终 PDF/源码/GUI 验收；
-> per-formula `:mnsymbol-p` 入口已实现，文档级 preamble/UI 切换与作者确认仍待）。
+> §15 mode 公式属性/页面往返、§16 离屏 GUI 验收已实现：全部 110 个已用字形均有模式
+> 映射，`.eikon` 页面可持久化 mode 公式，离屏 editor frame 样张 6/6；mode probe
+> 280/280、page probe 7/7、eikon format 58/0、make test 388/0、typesetting 6412/0、
+> math 678/0。剩余 9/8/6 光学设计与最终 PDF/源码语料验收；per-formula `:mnsymbol-p`
+> 入口已实现，文档级 preamble/UI 切换与作者确认仍待）。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -619,3 +620,25 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
 - 兼容性说明：mode 公式页面形式带 `:mnsymbol-p t`；不认识这个关键字的旧 reader 会把
   该公式调用变成占位（保留原 form），不会静默按错模式排版。文档级 preamble 开关或
   GUI 模式切换仍可作为后续公共入口设计；作者对整体模式和入口的确认仍待。
+
+
+## 16. 离屏 GUI 验收（2026-12-19）
+
+- 新增 [check-math-mnsymbol-gui.lisp](../../dev/probes/check-math-mnsymbol-gui.lisp)：
+  用 per-formula `:mnsymbol-p t` 构造 1 个 CM 公式和 3 个 mode 公式，保存成页面，
+  在离屏 editor frame 中打开、排版、截图并检查。
+- 覆盖的 mode 公式：
+  - `a+b=c, \sum_{i=1}^n a_i, \int_0^1 f(x)dx`（simple / big-op，与 CM 同公式对照）；
+  - `\left(\frac{a}{b}\right), \bigl[x\bigr], \sqrt{\frac{a}{b}},`
+    `\mathcal{A}+\mathcal{K}, x'`（定界符/根号/alphabet/prime）；
+  - `a \neq b, a\cdots b, a\mapsto b, a\longmapsto b, \iint f, a \lesssim b`
+    （composite 与 fallback）。
+- 结果：4 个公式、3 个 mode + 1 个 CM、缺字 0、截图写入；**6/6**。截图：
+  `.scratch/mf1-mnsymbol-gui.ppm`（1120×910；PNG 另存
+  `.scratch/mf1-mnsymbol-gui.png`）。样张中显示公式被 editor 编号为 (1)–(4)，
+  mode 公式的定界符、根号、alphabet、素数和复合字形均正常绘制，没有缺字占位。
+- 这一项提供 README 要求的真实窗口/离屏 frame 证据；之前的 mode/page 探针是纯层
+  证据。页面本身写的是 `:mnsymbol-p t`，所以同时验证了页面读入、公式创建、离屏排版
+  和绘制链。
+- 仍待：9/8/6 光学设计与最终 PDF/源码语料对照；文档级 preamble/UI 切换和作者效果
+  确认。
