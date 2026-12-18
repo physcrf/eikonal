@@ -193,7 +193,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   现有槽基础。
 - 排版层 `typeset-document-equation-label-map` 由 eikon 方法提供，布局用
   `:equation-label` 的展平字符串替代原本的 `(n)`。
-- LaTeX 导出仍用 `equation*` + `\tag{number}`；有效 label 偏离默认时显式报错。
+- LaTeX 导出仍用 `equation*` + `\tag{number}`；有效 label 偏离默认时改用
+  `\tag*{<转义后的有效 label>}`，保留 eikon 算出的括号/标点文本。
 
 ## 7.4 DE2.4 交叉引用 reference-label 槽
 
@@ -316,13 +317,13 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - 页面与 style 的标题显示覆盖、style `:levels` 覆盖的 LaTeX 导出均已显式报错；
   交叉引用 inline 样式已进入版面，仅余删除线/交叉引用视觉的作者确认。
 - 脚注 reference/text 两面 marker（含注文区）与列表 marker 的 inline 样式已进入
-  绘制；LaTeX 自定义列表标记（description）与自定义脚注标记（局部 thefootnote）
-  已支持；公式 label/图表前缀等的带样式 inline 绘制与公式自定义 marker 支持仍
-  待做（公式自定义 marker 导出仍显式报错）。
+  绘制；LaTeX 自定义列表（description）、脚注（局部 thefootnote）与公式
+  （`\tag*`）标记已支持；公式 label 的版面样式与图表前缀聚合等带样式 inline
+  绘制仍待做。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
   object-name/number/caption-prefix；列表 marker 与 caption-prefix 的 inline 样式
-  已进入版面，LaTeX 自定义列表标记已支持；公式 label/题注聚合等其余带样式
-  inline 绘制、LOF/LOT 新槽及脚注/公式自定义 marker 仍待做。
+  已进入版面，LaTeX 自定义列表/公式标记已支持；公式 label 版面样式、题注聚合等
+  其余带样式 inline 绘制与 LOF/LOT 新槽仍待做。
 - DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`，
   front-matter/metadata label 的 inline 样式已进入版面/标题页；独立只读快照/
   revision token 仍待做。

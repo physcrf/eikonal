@@ -306,19 +306,23 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
           (let* ((entry (eikon-export-entry-for-node node))
                  (number (and entry (cross-reference-entry-number entry)))
                  (label (eikon-export-target-label entry))
-                 (fragment (eikonal.math:formula->latex object)))
-            (when (and number
-                       *eikon-export-document*
-                       (typep *eikon-export-document* 'eikon-document))
-              (let ((effective
-                      (eikon-heading-label-string
-                       (eikon-equation-slot-value
-                        *eikon-export-document* node :equation-label))))
-                (unless (string= effective (format nil "(~a)" number))
-                  (error "LaTeX 导出暂不支持自定义公式标号：~s。" effective))))
+                 (fragment (eikonal.math:formula->latex object))
+                 (effective
+                   (and number
+                        *eikon-export-document*
+                        (typep *eikon-export-document* 'eikon-document)
+                        (eikon-heading-label-string
+                         (eikon-equation-slot-value
+                          *eikon-export-document* node :equation-label)))))
             (if (eikonal.typesetting:typeset-display-object-p object)
-                (format nil "\\begin{equation*}~@[\\tag{~a}~]~@[\\label{~a}~]~a\\end{equation*}"
-                        number label fragment)
+                (if (and effective
+                         (not (string= effective
+                                       (format nil "(~a)" number))))
+                    (format nil "\\begin{equation*}~@[\\tag*{~a}~]~@[\\label{~a}~]~a\\end{equation*}"
+                            (eikon-latex-escape effective)
+                            label fragment)
+                    (format nil "\\begin{equation*}~@[\\tag{~a}~]~@[\\label{~a}~]~a\\end{equation*}"
+                            number label fragment))
                 (format nil "\\(~a\\)" fragment))))
          ((typep object 'figure-object)
           (let* ((entry (eikon-export-entry-for-node node))

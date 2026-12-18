@@ -1090,7 +1090,7 @@
            (eikonal.display:display-type-error () t)))
        nil)
 
-(check "LaTeX 导出对自定义公式标号显式报不支持"
+(check "LaTeX 导出自定义公式标号使用 tag*"
        (let* ((path (write-file
                      (merge-pathnames "display-equation-export.eikon" *dir*)
                      (page-source
@@ -1098,16 +1098,14 @@
                       :requires '("eikonal.eikon" "eikonal.math")
                       :forms (list "(math (seq \"x\"))")
                       :functions
-                      '((:equation-label (lambda (ctx) "custom")))))))
-         (handler-case
-             (let ((document (eikonal.eikon:eikon-document-load path)))
-               (eikonal.eikon:eikon-export-latex
-                document
-                (merge-pathnames "latex-equation/" *dir*)
-                :basename "equation")
-               nil)
-           (error (condition)
-             (search "自定义公式标号" (princ-to-string condition)))))
+                      '((:equation-label (lambda (ctx) "custom"))))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (files (eikonal.eikon:eikon-export-latex
+                      document
+                      (merge-pathnames "latex-equation/" *dir*)
+                      :basename "equation"))
+              (latex (if files (read-file (first files)) "")))
+         (and files (search "\\tag*{custom}" latex)))
        nil)
 
 (check "front-matter label 槽页面覆盖进入版面"
