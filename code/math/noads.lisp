@@ -265,6 +265,34 @@ their sources write the names (<bbb-N>, <frak-A>), while Lisp upcases symbols."
   (or (assoc name table :test #'string=)
       (assoc name table :test #'string-equal)))
 
+(defun composite-noads (name entry)
+  "The noads for composite symbol NAME described by TABLE ENTRY.
+
+  ENTRY is (NAME component...), where a component is a (class family code)
+  char, (:kern width), or (:smash class family code).  A whole-symbol class in
+  *COMPOSITE-SYMBOL-CLASSES* wraps the components in one class noad."
+  (let* ((components
+           (loop for component in (rest entry)
+                 collect (cond
+                           ((eq (first component) :kern)
+                            (tex:new-kern (second component)))
+                           ((eq (first component) :smash)
+                            (let ((noad (char-noad (second component)
+                                                   (third component)
+                                                   (fourth component))))
+                              (setf (tex:n-smash noad) t)
+                              noad))
+                           (t
+                            (destructuring-bind (class family code) component
+                              (char-noad class family code))))))
+         (whole-class
+           (cdr (assoc name *composite-symbol-classes* :test #'string=))))
+    (if whole-class
+        (list (class-noad
+               whole-class
+               (tex:make-sub-mlist-field (link-noads components))))
+        components)))
+
 (defun symbol-noads (name)
   "The noads for a TeXmacs symbol name."
   ;; An ASCII spelling of a relation the tables know under another name (`<=` is
@@ -285,34 +313,17 @@ their sources write the names (<bbb-N>, <frak-A>), while Lisp upcases symbols."
      (let ((entry (or (gethash name *symbol-entries-by-name*)
                       (table-entry name *symbols*))))
        (cond
+         ((and *math-mnsymbol-p*
+               (gethash name *mnsymbol-composite-entries-by-name*))
+          (composite-noads
+           name (gethash name *mnsymbol-composite-entries-by-name*)))
          (entry
           (destructuring-bind (name unicode class family code) entry
             (declare (ignore name unicode))
             (list (char-noad class family code))))
          ((gethash name *composite-symbol-entries-by-name*)
-          (let* ((components
-                   (loop for component
-                           in (rest (gethash name *composite-symbol-entries-by-name*))
-                         collect (cond
-                                   ((eq (first component) :kern)
-                                    (tex:new-kern (second component)))
-                                   ((eq (first component) :smash)
-                                    (let ((noad (char-noad (second component)
-                                                           (third component)
-                                                           (fourth component))))
-                                      (setf (tex:n-smash noad) t)
-                                      noad))
-                                   (t
-                                    (destructuring-bind (class family code)
-                                        component
-                                      (char-noad class family code))))))
-                 (whole-class
-                   (cdr (assoc name *composite-symbol-classes* :test #'string=))))
-            (if whole-class
-                (list (class-noad
-                       whole-class
-                       (tex:make-sub-mlist-field (link-noads components))))
-                components)))
+          (composite-noads
+           name (gethash name *composite-symbol-entries-by-name*)))
          ((member name *limit-function-names* :test #'string-equal)
           (list (function-noad name t)))
          ((or (member name *function-names* :test #'string-equal)
@@ -356,7 +367,9 @@ their sources write the names (<bbb-N>, <frak-A>), while Lisp upcases symbols."
 OPERATOR-PATH, when given, is the operator cell path.  A multi-glyph operator
 (\\iint) is wrapped in one ord so the cell box covers every glyph and the
 scripts still attach to the last one."
-  (let ((entry (assoc name *big-operators* :test #'string=)))
+  (let ((entry (or (and *math-mnsymbol-p*
+                        (assoc name *mnsymbol-bigop-overrides* :test #'string=))
+                   (assoc name *big-operators* :test #'string=))))
     (cond
       (entry
        (destructuring-bind (name class family code limits multiplicity) entry

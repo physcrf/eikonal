@@ -47,6 +47,13 @@
                   (= (fourth entry) code)))
            chars))
 
+(defun count-char (chars name family code)
+  (count-if (lambda (entry)
+              (and (equal (second entry) name)
+                   (= (third entry) family)
+                   (= (fourth entry) code)))
+            chars))
+
 (defun mf-width (font code)
   (eikonal.math.typesetting::math-font-char-width font code))
 (defun mf-height (font code)
@@ -654,6 +661,223 @@
          (and font
               (equal (mf-metrics font 119974)
                      (eikonal.math::mnsymbol-glyph-metrics "MnSymbolS" 7 75)))))
+
+(let* ((formula (mode-formula "a \\neq b"))
+       (entry (find-char (box-chars formula) "cmsy" 2 54))
+       (font (and entry (first entry)))
+       (cm (cm-formula "a \\neq b"))
+       (cm-chars (box-chars cm))
+       (cm-entry (find-char cm-chars "cmsy" 2 54)))
+  (check "模式 \\neq 只有一个 cmsy54 组件"
+         (and entry
+              (null (find-char (box-chars formula) "cmr" 0 61))))
+  (check "模式 \\ne 别名同样得到单字形"
+         (let* ((ne (mode-formula "a \\ne b"))
+                (ne-entry (find-char (box-chars ne) "cmsy" 2 54)))
+           (and ne-entry
+                (null (find-char (box-chars ne) "cmr" 0 61)))))
+  (when font
+    (check "\\neq 映射到 MnSymbolD notequal"
+           (equal (gethash 54
+                           (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                            font))
+                  "mn10-D-120-notequal"))
+    (check "\\neq 度量是 MnSymbolD notequal 10pt"
+           (equal (mf-metrics font 54)
+                  (eikonal.math::mnsymbol-glyph-metrics
+                   "MnSymbolD" 10 120)))
+    (multiple-value-bind (entry px py)
+        (eikonal.math::outline-geometry font 54 1.0d0)
+      (declare (ignore px py))
+      (check "\\neq 的 CLIM 轮廓是 MnSymbolD"
+             (and entry (equal (first entry) "mn10-D-120-notequal")))))
+  (check "CM \\neq 仍是 cmr61 + cmsy54 复合"
+         (and (find-char cm-chars "cmr" 0 61) cm-entry))
+  (check "CM \\neq 的 cmsy54 映射为空"
+         (and cm-entry
+              (null (gethash 54
+                             (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                              (first cm-entry))))))
+  (check "完整模式 \\neq SVG 含 MnSymbolD notequal"
+         (search "data-glyph=\"mn10-D-120-notequal\""
+                 (eikonal.math.typesetting::render-to-svg
+                  (eikonal.math::formula-box formula))))
+  (check "模式 \\neq 公式 cell index 可构建"
+         (not (null (eikonal.math:formula-cell-index formula)))))
+
+(let* ((formula (mode-formula "a \\cdots b"))
+       (entry (find-char (box-chars formula) "cmsy" 2 127))
+       (font (and entry (first entry)))
+       (cm (cm-formula "a \\cdots b"))
+       (cm-chars (box-chars cm))
+       (dot (mode-formula "a \\cdot b"))
+       (dot-entry (find-char (box-chars dot) "cmsy" 2 1)))
+  (check "模式 \\cdots 只有一个 cmsy127 组件"
+         (and entry
+              (= 1 (count-char (box-chars formula) "cmsy" 2 127))
+              (zerop (count-char (box-chars formula) "cmsy" 2 1))))
+  (when font
+    (check "\\cdots 映射到 MnSymbolC uni22EF"
+           (equal (gethash 127
+                           (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                            font))
+                  "mn10-C-5-uni22EF"))
+    (check "\\cdots 度量是 MnSymbolC uni22EF 10pt"
+           (equal (mf-metrics font 127)
+                  (eikonal.math::mnsymbol-glyph-metrics
+                   "MnSymbolC" 10 5))))
+  (check "CM \\cdots 仍是三个 cmsy1"
+         (= 3 (count-char cm-chars "cmsy" 2 1)))
+  (check "模式 \\cdot 仍用 cmsy1 dotmath"
+         (and dot-entry
+              (equal (gethash 1
+                              (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               (first dot-entry)))
+                     "mn10-C-0-dotmath")))
+  (check "完整模式 \\cdots SVG 含 MnSymbolC uni22EF"
+         (search "data-glyph=\"mn10-C-5-uni22EF\""
+                 (eikonal.math.typesetting::render-to-svg
+                  (eikonal.math::formula-box formula))))
+  (check "模式 \\cdots 公式 cell index 可构建"
+         (not (null (eikonal.math:formula-cell-index formula)))))
+
+(let* ((formula (mode-formula "a \\mapsto b"))
+       (entry (find-char (box-chars formula) "cmsy" 2 126))
+       (font (and entry (first entry)))
+       (cm (cm-formula "a \\mapsto b"))
+       (cm-chars (box-chars cm))
+       (to (mode-formula "a \\to b"))
+       (to-entry (find-char (box-chars to) "cmsy" 2 33)))
+  (check "模式 \\mapsto 只有一个 cmsy126 组件"
+         (and entry
+              (zerop (count-char (box-chars formula) "cmsy" 2 33))))
+  (when font
+    (check "\\mapsto 映射到 MnSymbolA uni21A6"
+           (equal (gethash 126
+                           (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                            font))
+                  "mn10-A-40-uni21A6"))
+    (check "\\mapsto 度量是 MnSymbolA uni21A6 10pt"
+           (equal (mf-metrics font 126)
+                  (eikonal.math::mnsymbol-glyph-metrics
+                   "MnSymbolA" 10 40))))
+  (check "CM \\mapsto 仍有 cmsy55 + cmsy33"
+         (and (find-char cm-chars "cmsy" 2 55)
+              (find-char cm-chars "cmsy" 2 33)))
+  (check "模式 \\to 仍用 cmsy33 arrowright"
+         (and to-entry
+              (equal (gethash 33
+                              (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               (first to-entry)))
+                     "mn10-A-0-arrowright")))
+  (check "完整模式 \\mapsto SVG 含 MnSymbolA uni21A6"
+         (search "data-glyph=\"mn10-A-40-uni21A6\""
+                 (eikonal.math.typesetting::render-to-svg
+                  (eikonal.math::formula-box formula))))
+  (check "模式 \\mapsto 公式 cell index 可构建"
+         (not (null (eikonal.math:formula-cell-index formula)))))
+
+(let* ((formula (mode-formula "a \\longmapsto b"))
+       (chars (box-chars formula))
+       (left (find-char chars "cmsy" 2 125))
+       (right (find-char chars "cmsy" 2 33))
+       (left-font (and left (first left)))
+       (right-font (and right (first right)))
+       (cm (cm-formula "a \\longmapsto b"))
+       (cm-chars (box-chars cm)))
+  (check "模式 \\longmapsto 用 cmsy125 + cmsy33 且无 cmsy0"
+         (and left right
+              (zerop (count-char chars "cmsy" 2 0))))
+  (when left-font
+    (check "\\longmapsto 左组件映射到 leftfootline"
+           (equal (gethash 125
+                           (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                            left-font))
+                  "mn10-A-122-leftfootline"))
+    (check "\\longmapsto 左组件度量是 MnSymbolA leftfootline 10pt"
+           (equal (mf-metrics left-font 125)
+                  (eikonal.math::mnsymbol-glyph-metrics
+                   "MnSymbolA" 10 122))))
+  (when right-font
+    (check "\\longmapsto 右组件映射到 arrowright"
+           (equal (gethash 33
+                           (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                            right-font))
+                  "mn10-A-0-arrowright"))
+    (check "\\longmapsto 右组件度量是 MnSymbolA arrowright 10pt"
+           (equal (mf-metrics right-font 33)
+                  (eikonal.math::mnsymbol-glyph-metrics
+                   "MnSymbolA" 10 0))))
+  (check "CM \\longmapsto 仍有 cmsy55/cmsy0/cmsy33"
+         (and (find-char cm-chars "cmsy" 2 55)
+              (find-char cm-chars "cmsy" 2 0)
+              (find-char cm-chars "cmsy" 2 33)))
+  (check "模式 \\longmapsto 公式 cell index 可构建"
+         (not (null (eikonal.math:formula-cell-index formula)))))
+
+(let* ((formula (mode-formula "\\iint f"))
+       (inline (mode-formula "\\iint f" :style :inline))
+       (entry (bigop-entry formula))
+       (font (and entry (first entry)))
+       (inline-entry (bigop-entry inline))
+       (cm (cm-formula "\\iint f")))
+  (check "模式 display \\iint 只有单个 cmex84"
+         (and entry
+              (= 1 (count-char (box-chars formula) "cmex" 3 84))
+              (zerop (count-char (box-chars formula) "cmex" 3 90))))
+  (check "模式 inline \\iint 也使用单个 cmex84"
+         (and inline-entry
+              (= 1 (count-char (box-chars inline) "cmex" 3 84))))
+  (when font
+    (check "\\iint 映射到 MnSymbolF uni222C"
+           (equal (gethash 84
+                           (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                            font))
+                  "mn10-F-84-uni222C"))
+    (check "\\iint 度量是 MnSymbolF uni222C 10pt"
+           (equal (mf-metrics font 84)
+                  (eikonal.math::mnsymbol-glyph-metrics
+                   "MnSymbolF" 10 84)))
+    (check "模式 cmex84 不再有 84->92 larger variant"
+           (null (eikonal.math.typesetting::math-font-char-larger-variant
+                  font 84)))
+    (multiple-value-bind (entry px py)
+        (eikonal.math::outline-geometry font 84 1.0d0)
+      (declare (ignore px py))
+      (check "\\iint 的 CLIM 轮廓是 MnSymbolF"
+             (and entry (equal (first entry) "mn10-F-84-uni222C")))))
+  (check "CM display \\iint 仍是两个 cmex90 积分"
+         (= 2 (count-char (box-chars cm) "cmex" 3 90)))
+  (check "完整模式 \\iint SVG 含 MnSymbolF uni222C"
+         (search "data-glyph=\"mn10-F-84-uni222C\""
+                 (eikonal.math.typesetting::render-to-svg
+                  (eikonal.math::formula-box formula))))
+  (check "模式 \\iint 公式 cell index 可构建"
+         (not (null (eikonal.math:formula-cell-index formula)))))
+
+(let* ((formula (mode-formula "a \\neq b"))
+       (sibling (eikonal.math::formula-from-sibling
+                 formula (eikonal.math:latex-string->node "a \\cdots b")))
+       (sibling-entry (find-char (box-chars sibling) "cmsy" 2 127)))
+  (check "formula-from-sibling 复合公式仍走模式替换"
+         (and (eikonal.math::formula-mnsymbol-p sibling)
+              sibling-entry))
+  (eikonal.math:retypeset-formula
+   formula (eikonal.math:latex-string->node "a \\mapsto b"))
+  (check "retypeset-formula 复合公式仍走模式替换"
+         (and (eikonal.math::formula-mnsymbol-p formula)
+              (find-char (box-chars formula) "cmsy" 2 126)))
+  (let* ((form (make-load-form formula))
+         (loaded (handler-case (eval form)
+                   (error (condition)
+                     (format t "~&@@@ load-form 失败：~a~%" condition)
+                     nil)))
+         (entry (and loaded
+                     (find-char (box-chars loaded) "cmsy" 2 126))))
+    (check "make-load-form 复合公式读回后仍走模式替换"
+           (and loaded
+                (eikonal.math::formula-mnsymbol-p loaded)
+                entry))))
 
 (format t "~&@@@ ~d/~d checks passed~%" (- *checks* *failures*) *checks*)
 (finish-output)

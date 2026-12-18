@@ -594,13 +594,14 @@ Without SCALE the formula follows the text size of the stream it lands on."
          ;; The optional MnSymbol mode copies the same vector and installs its
          ;; own TFM metrics/outlines.
          (fonts (formula-fonts scale mnsymbol-p)))
-    (make-formula-from-box (math-formula-box node :style tex-style :fonts fonts)
-                           :scale scale :source node :ink ink
-                           :label (formula-normalize-label label)
-                           :number (formula-normalize-number number)
-                           :mnsymbol-p mnsymbol-p
-                           :style (formula-style-keyword tex-style)
-                           :identity identity)))
+    (let ((*math-mnsymbol-p* mnsymbol-p))
+      (make-formula-from-box (math-formula-box node :style tex-style :fonts fonts)
+                             :scale scale :source node :ink ink
+                             :label (formula-normalize-label label)
+                             :number (formula-normalize-number number)
+                             :mnsymbol-p mnsymbol-p
+                             :style (formula-style-keyword tex-style)
+                             :identity identity))))
 
 (defun math (expression &key scale ink (style :display) identity label number)
   "`.eikon` 里的公式构造器：`(math (seq #\\x #\\= 1))`。

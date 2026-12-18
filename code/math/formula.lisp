@@ -680,11 +680,13 @@ from TeXmacs markup keeps its original source, which this function does not pars
 The object identity is preserved, so a buffer item keeps its place.
 "
   (let* ((node (coerce-formula-node expression))
-         (box (math-formula-box node
-                                :style (formula-style-tex (formula-style formula))
-                                :fonts (formula-fonts
-                                        (formula-scale formula)
-                                        (formula-mnsymbol-p formula)))))
+         (mnsymbol-p (formula-mnsymbol-p formula))
+         (box (let ((*math-mnsymbol-p* mnsymbol-p))
+                (math-formula-box node
+                                  :style (formula-style-tex (formula-style formula))
+                                  :fonts (formula-fonts
+                                          (formula-scale formula)
+                                          mnsymbol-p)))))
     (setf (formula-box formula) box
           (formula-node formula) node
           (formula-expression-view formula) nil
@@ -727,12 +729,13 @@ on."
            (or environment
                (tex:make-env
                 :fonts (formula-fonts scale mnsymbol-p)))))
-    (make-formula-from-box (tex:typeset-math-tree math-tree environment)
-                           :scale scale
-                           :source math-tree
-                           :mnsymbol-p mnsymbol-p
-                           :style (formula-style-keyword
-                                   (tex:env-math-style environment)))))
+    (let ((*math-mnsymbol-p* mnsymbol-p))
+      (make-formula-from-box (tex:typeset-math-tree math-tree environment)
+                             :scale scale
+                             :source math-tree
+                             :mnsymbol-p mnsymbol-p
+                             :style (formula-style-keyword
+                                     (tex:env-math-style environment))))))
 
 (defun formula-size (formula &optional stream)
   "The formula's box as (values width ascent descent) in pixels.  Pass STREAM

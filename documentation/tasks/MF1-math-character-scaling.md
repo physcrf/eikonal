@@ -2,11 +2,11 @@
 
 > 状态：`in-progress`（2026-12-19；作者决策：CM 保持默认，MnSymbol 作为可选模式；
 > §2.2 的 special 绑定根因已修；§7 清点、§8 接入设计、§9 数据层、§10 第一片
-> simple/fallback、§11 第二片 big-op、§12 alphabet 已实现：模式 special 捕获、独立
-> 模式字体向量（含 cmex 副本）、TFM 度量/轮廓/SVG 接入、公式编辑与序列化保留；
-> 95/95 probe、make test 388/0、typesetting 6412/0、math 678/0。fence/radical/
-> composite 及 9/8/6 光学设计待做；§8 的公共入口与复合决策待作者确认，
-> `\mathcal` 已按建议接入（确认仍待））。
+> simple/fallback、§11 第二片 big-op、§12 alphabet、§13 composite 已实现：模式
+> special 捕获、独立模式字体向量（含 cmex 副本）、TFM 度量/轮廓/SVG 接入、复合字形
+> 模式内替换、公式编辑与序列化保留；137/137 probe、make test 388/0、typesetting
+> 6412/0、math 678/0。fence/radical 及 9/8/6 光学设计待做；§8 公共入口与决策待
+> 作者确认（`\mathcal` 与 composite 已按建议接入，确认仍待））。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -431,8 +431,8 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   - 加载验证：`eikonal.math` 系统加载后 simple=36、bigop=6、fence=11、radical=1、
     alphabet=12、paths=660；未改变任何默认 CM 行为。
 
-- 下一步：§10/§11/§12 已实现 simple/fallback、big-op 与 alphabet；后续依次接
-  fence/radical 链、composite 与 9/8/6 光学设计。
+- 下一步：§10–§13 已实现 simple/fallback、big-op、alphabet 与 composite；后续依次接
+  fence/radical 链与 9/8/6 光学设计。
 
 
 ## 10. 第一片实现：simple/fallback 模式（2026-12-19）
@@ -520,3 +520,35 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
 - 边界：§8.4 slice 4 的 composite 部分（`\neq`/`\cdots`/`\mapsto`/`\longmapsto`/
   `\iint`）仍待；fence/radical 链及 9/8/6 也待。`\mathcal` 是按 §8 建议先接入的，
   作者对“是否纳入”的公共决策仍待确认；若最终不纳入，可移除 alphabet 循环。
+
+
+## 13. composite 子片（2026-12-19）
+
+- 按 §8 建议，在模式内为 TeX 的多字形复合使用 MnSymbol 单字形或组合：
+  - `\neq`/`\ne`：cmsy 54 单字形 → MnSymbolD notequal 120；CM 仍是 cmr61+cmsy54。
+  - `\cdots`：私有 cmsy 127 单字形 → MnSymbolC uni22EF 5；CM 仍是三个 cmsy1。
+    `\cdot` 仍走 cmsy1 → MnSymbolC dotmath。
+  - `\mapsto`：私有 cmsy 126 → MnSymbolA uni21A6 40；CM 仍是 cmsy55+33。`\to`
+    仍走 cmsy33 → MnSymbolA arrowright。
+  - `\longmapsto`：私有 cmsy 125 leftfootline + joinrel kern（-109226）+ cmsy33
+    arrowright；不再有 cmsy0 relbar；CM 仍是 cmsy55+0+33。
+  - `\iint`：私有 cmex 84 → MnSymbolF uni222C 84；同时移除模式 cmex 84→92 的
+    larger-variant 链，让 display/inline 都用这一个字形；CM 仍是两个积分。
+  - 私有槽表 `*mnsymbol-mode-slot-map*`、模式复合表
+    `*mnsymbol-composite-symbols*`、big-op 覆盖表 `*mnsymbol-bigop-overrides*`。
+  - `symbol-noads` / `big-operator-noads` 在 `*math-mnsymbol-p*` 为真时使用模式表；
+    `make-math-formula` / `retypeset-formula` / `make-formula` 在排版时把捕获的模式
+    重新绑回 special，保证复制/重排/load-form 后的复合替换仍生效。
+- 私有 CM 槽的选择：cmsy 54 是 `\neq` 已有组件；cmsy 125–127 是 main_v1.tex 未使用
+  的 CM 花色符号槽，cmex 84 是 main_v1.tex 未使用的大算子槽；CM 默认映射不变。
+- 探针 [check-math-mnsymbol-mode.lisp](../../dev/probes/check-math-mnsymbol-mode.lisp)
+  **137/137**，新增：`\neq`/`\ne`、`\cdots`、`\mapsto`、`\longmapsto`、`\iint`
+  的 box 组件数量、映射、度量、CLIM/SVG、CM 复合仍保留、`\cdot`/`\to` 不误伤、
+  模式 cmex84 的 larger variant 清除、复合公式 cell index 可构建，以及
+  formula-from-sibling / retypeset-formula / make-load-form 后的复合替换仍生效。
+- 回归：`make test` 388/0；`make typesetting-test` 6412/0；
+  `asdf:test-system "eikonal.math"` 678/0。
+- 边界：fence/radical 链仍待；9/8/6 光学设计仍待。`\Longleftrightarrow` 已由 simple
+  的 cmsy40/41 组件覆盖；`\longrightarrow` 在源码中未使用，未做模式替换。
+  `\longmapsto` 的 joining 是 leftfootline+joinrel+arrowright 的近似，最终视觉/间距
+  验收留给 GUI/PDF 对比。
