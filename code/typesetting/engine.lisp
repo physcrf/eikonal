@@ -122,6 +122,8 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
         (:list (values 12.0 2.0 2.0 nil))
         (:list-item (values 12.0 2.0 2.0 nil))
         (:rule (values 0.0 8.0 8.0 nil))
+        ;; DE1.3 的连续视图注文区：派生块，不落盘；给每条注文一点上下间距。
+        (:footnote-entry (values 0.0 4.0 4.0 nil))
         (t (values 0.0 0.0 0.0 nil)))))
 
 (defun %split-table-row (text)

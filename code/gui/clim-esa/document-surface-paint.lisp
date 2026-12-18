@@ -945,6 +945,28 @@ content alone would reuse stale pixels."
     (%document-surface-record-paragraph-presentations
      pane line-index start end x draw-y)))
 
+(defun document-surface-paint-endnotes (pane layout draw-y clip-y0 clip-y1)
+  "Paint the read-only endnote area below the document projection.
+
+  The block is a derived display document, not part of LAYOUT; therefore it has
+  no document positions and cannot be edited.  It shares the pane's x origin and
+  is clipped with the same content viewport as the main layout."
+  (let ((endnotes (eikonal.editor.surface::document-surface-endnotes-layout pane)))
+    (when endnotes
+      (let* ((gap (ui-body-padding))
+             (origin-y (+ (eikonal.typesetting:layout-height layout) gap))
+             (x (eikonal.editor.surface:document-surface-content-origin-x pane)))
+        ;; Read-only projection: do not register presentation segments, so the
+        ;; note text/objects cannot be addressed through the main document.
+        (let ((*presentation-document* nil)
+              (*collect-presentation-segments-p* nil))
+          (eikonal.typesetting.clim:paint-typeset-layout
+           endnotes pane
+           :x x
+           :y (+ draw-y origin-y)
+           :clip-y0 (and clip-y0 (- clip-y0 origin-y))
+           :clip-y1 (and clip-y1 (- clip-y1 origin-y))))))))
+
 (defun document-surface-paint-title-band (pane draw-y)
   "画只读文档标题带（投影层，不是文档节点）。
 
@@ -1223,6 +1245,9 @@ content alone would reuse stale pixels."
                                               :baseline baseline)))
                                       (dolist (box (eikonal.typesetting:line-box-boxes line))
                                         (paint-document-item pane painter box)))))))))
+              ;; DE1.3：文末只读注文区画在正文之后、行号/presentation 记录之前。
+              (document-surface-paint-endnotes
+               pane layout draw-y clip-y0 clip-y1)
               ;; 行号画在正文之后、presentation 记录之前：它在 gutter 里，不会压到字。
               (paint-document-surface-line-numbers
                pane layout draw-y clip-y0 clip-y1)

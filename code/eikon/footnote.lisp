@@ -95,6 +95,34 @@ undo never see the numbers."
   (eikon-update-footnotes document)
   nil)
 
+(defun eikon-endnote-area-document (document footnotes)
+  "Build the read-only endnote-area projection for FOOTNOTES.
+
+The result is a fresh document that shares the author body nodes; it is only
+painted by the continuous view and never saved or inserted into DOCUMENT."
+  (let ((nodes (list (eikonal.document:make-block :rule nil))))
+    (dolist (footnote footnotes)
+      (push (eikonal.document:make-block
+             :footnote-entry
+             (cons (eikonal.document:make-text-run
+                    (concatenate 'string
+                                 (footnote-marker-text footnote) " "))
+                   (coerce (eikonal.document:document-nodes
+                            (footnote-body footnote))
+                           'list)))
+            nodes))
+    (make-eikon-document
+     :nodes (nreverse nodes)
+     :style (eikon-document-style document)
+     :style-name (eikon-document-style-name document)
+     :style-missing-p (eikon-document-style-missing-p document))))
+
+(defmethod eikonal.document:document-display-endnotes ((document eikon-document))
+  "The generic continuous view's derived endnote area, or NIL without footnotes."
+  (let ((footnotes (eikon-update-footnotes document)))
+    (when footnotes
+      (eikon-endnote-area-document document footnotes))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 文档对象协议
 ;;; ---------------------------------------------------------------------------

@@ -105,6 +105,25 @@
   (check "脚注页操作符是核心操作符"
          (and (eikonal.page:page-operator-p 'eikonal.eikon:footnote)
               (eq (eikonal.page:page-operator-provider 'eikonal.eikon:footnote) :core)))
+  (let* ((endnotes (eikonal.document:document-display-endnotes document))
+         (endnote-nodes (and endnotes
+                             (coerce (eikonal.document:document-nodes endnotes)
+                                     'list))))
+    (check "文末注文区是独立派生文档"
+           (and endnotes
+                (not (eq endnotes document))
+                (= (eikonal.document:document-node-count document) 2)
+                (equal (mapcar (lambda (node)
+                                 (and (typep node 'eikonal.document:block)
+                                      (eikonal.document:node-block-kind node)))
+                               endnote-nodes)
+                       '(:rule :footnote-entry :footnote-entry))))
+    (check "注文区条目用标记加正文且不递归"
+           (and (search "[1] first note second para"
+                        (eikonal.document:node-plain-text (second endnote-nodes)))
+                (search "[2] formula"
+                        (eikonal.document:node-plain-text (third endnote-nodes)))
+                (null (eikonal.document:document-display-endnotes endnotes)))))
   (eikonal.eikon:eikon-document-save document *saved*)
   (let* ((saved-text (read-file *saved*))
          (reloaded (eikonal.eikon:eikon-document-load *saved*))

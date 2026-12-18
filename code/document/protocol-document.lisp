@@ -43,6 +43,19 @@ the read half without being a DOCUMENT."))
     (declare (ignore document))
     nil))
 
+(defgeneric document-display-endnotes (document)
+  (:documentation
+   "A derived read-only endnote area for DOCUMENT, as a fresh document, or NIL.
+
+   The result is a display projection (for example the generic continuous view's
+   endnotes), not author content: it is never saved, inserted into DOCUMENT,
+   edited, numbered in DOCUMENT's counters or exposed by DOCUMENT's positions.
+   Providers return NIL when they have no such area.  The consumer typesets the
+   returned document as a separate read-only projection.")
+  (:method ((document t))
+    (declare (ignore document))
+    nil))
+
 (defgeneric document-prepare-display (document)
   (:documentation
    "Refresh derived display caches on DOCUMENT before layout/export.

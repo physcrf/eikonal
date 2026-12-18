@@ -168,6 +168,9 @@ UC1.4：goal 是 session cursor 的状态（`focus:cursor-goal`），pane 只投
                    :accessor eikonal.editor.surface::document-surface-title-band-key)
    (title-band-value :initform nil
                      :accessor eikonal.editor.surface::document-surface-title-band-value)
+   ;; DE1.3：文末只读注文区（由 document-display-endnotes 派生，不是文档节点）。
+   (endnotes-layout :initform nil
+                    :accessor eikonal.editor.surface::document-surface-endnotes-layout)
    ;; 聊天等专用外观的绘制钩子：正文之前画背景（气泡/卡片/表格框），正文之后画
    ;; 前景（右侧时间/图标）。默认 NIL = 不画，surface 仍是通用文档窗格。
    (background-painter :initform nil :accessor eikonal.editor.surface:document-surface-background-painter)

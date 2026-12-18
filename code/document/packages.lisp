@@ -111,6 +111,7 @@
    #:document-pathname
    #:document-display-title
    #:document-display-subtitle
+   #:document-display-endnotes
    #:document-prepare-display
    #:document-node-at
    #:document-nodes

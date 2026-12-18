@@ -597,8 +597,37 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                         ;; typeset-document 的缓存键：profile/epoch/字号/视图样式
                         ;; 任一变化都要重排，不能只靠窗格自己的缓存键。
                         :view-style-key font-key
-                        :paragraph-style (document-surface-paragraph-style pane))))))
+                        :paragraph-style (document-surface-paragraph-style pane)))))
+                   ;; DE1.3：连续视图在正文之后显示一块只读注文区。它是
+                   ;; DOCUMENT-DISPLAY-ENDNOTES 返回的派生文档；不进入正文 layout
+                   ;; 的行/位置，因此光标、选区、行号都碰不到它。
+                   (endnotes-document
+                     (with-noted-errors ()
+                       (eikonal.document:document-display-endnotes document)))
+                   (endnotes-layout
+                     (and endnotes-document
+                          (with-noted-errors ()
+                            (let ((eikonal.typesetting:*line-leading-ratio*
+                                   (document-surface-line-leading font-profile-name))
+                                  (eikonal.typesetting.clim:*heading-scale*
+                                   (ui-heading-scale))
+                                  (eikonal.typesetting:*typeset-hidden-node-p* nil)
+                                  (eikonal.typesetting:*typeset-hidden-key* nil)
+                                  (eikonal.typesetting:*typeset-section-numbers-p* nil)
+                                  (*document-first-line-indent-start* nil)
+                                  (*document-first-line-indent-chars* 0))
+                              (eikonal.typesetting:typeset-document
+                               endnotes-document metrics
+                               :width (or width 800)
+                               :style-context #'document-surface-style-context
+                               :line-break *document-surface-line-break*
+                               :justify *document-surface-justify-p*
+                               :cjk-spacing *document-surface-cjk-spacing-p*
+                               :equation-numbers nil
+                               :view-style-key font-key
+                               :paragraph-style nil))))))
               (setf (document-surface-pane-layout pane) layout
+                    (document-surface-endnotes-layout pane) endnotes-layout
                     ;; 软换行侧（:NEXT）不在重排时清：方向键的一次移动里，取旧光标矩形 /
                     ;; ensure-visible 都可能触发**首次**排版，清在这里会把刚算出的侧丢掉，
                     ;; 下一次按键又从上一行行尾起算 —— 边界位置连按 ↓ 原地不动
@@ -661,8 +690,16 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                                             (round (+ old-scroll (- new-y old-y))))))))))))
               layout)))))))
 
+(defun document-surface-endnotes-height (pane)
+  "正文之后只读注文区的高度（含与正文的间距）；没有给 0。"
+  (let ((layout (eikonal.editor.surface::document-surface-endnotes-layout pane)))
+    (if layout
+        (+ (ui-body-padding) (eikonal.typesetting:layout-height layout))
+        0)))
+
 (defun document-surface-content-height-for (layout &optional pane)
-  "内容可滚动高度：版面高 + 上下留白 + PANE 的只读文档标题带。"
+  "内容可滚动高度：版面高 + 上下留白 + 标题带 + 文末只读注文区。"
   (+ (eikonal.typesetting:layout-height layout)
      (* 2 (ui-body-padding))
-     (if pane (eikonal.editor.surface:document-surface-title-band-height pane) 0)))
+     (if pane (eikonal.editor.surface:document-surface-title-band-height pane) 0)
+     (if pane (eikonal.editor.surface::document-surface-endnotes-height pane) 0)))
