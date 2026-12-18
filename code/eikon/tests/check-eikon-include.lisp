@@ -243,6 +243,34 @@
   (check "生成块属性保留" (search ":depth 2" text)))
 
 ;;; ---------------------------------------------------------------------------
+;;; 4a. provider-registered generated block
+;;; ---------------------------------------------------------------------------
+
+(let* ((kind :test-generated)
+       (path (write-file (merge-pathnames "generated-extension.eikon" *dir*)
+                         (page "(block :test-generated '() :attributes '())")))
+       (document nil))
+  (eikonal.eikon:register-eikon-generated-block
+   kind
+   (lambda (document block)
+     (declare (ignore document block))
+     (list (eikonal.document:make-block
+            :paragraph
+            (list (eikonal.document:make-text-run "generated-extension"))))))
+  (setf document (eikonal.eikon:eikon-document-load path))
+  (let* ((block (first (nodes document)))
+         (saved (progn (eikonal.eikon:eikon-document-save document path)
+                       (read-file path))))
+    (check "注册的生成块生成器被调用"
+           (search "generated-extension" (node-text block)))
+    (check "注册的生成块保存只写声明"
+           (not (search "generated-extension" saved))))
+  (eikonal.eikon:unregister-eikon-generated-block kind)
+  (check "注销后生成块不再被认出"
+         (not (eikonal.eikon:eikon-generated-block-p
+               (first (nodes document))))))
+
+;;; ---------------------------------------------------------------------------
 ;;; 5. 标题骨架
 ;;; ---------------------------------------------------------------------------
 

@@ -29,12 +29,10 @@ P2 还没有视口/预算（P5），默认全部加载，保证「打开书就�
        (eq (eikonal.document:node-block-kind node) :include)))
 
 (defun eikon-generated-block-p (node)
-  "NODE 是生成块（`:toc` / `:title-page`）吗？"
+  "NODE 是生成块（内置或 provider 登记）吗？"
   (and (typep node 'eikonal.document:block)
-       (member (eikonal.document:node-block-kind node)
-               '(:toc :title-page :list-of-figures :list-of-tables :label-index
-                 :bibliography)
-               :test #'eq)))
+       (eikon-generated-block-kind-p
+        (eikonal.document:node-block-kind node))))
 
 (defun eikon-include-path (node)
   "INCLUDE 块声明的相对路径（字符串），没有 NIL。"
@@ -307,7 +305,8 @@ STACK 是加载栈（绝对路径字符串），同一路径已在栈里 → `:c
              (attributes (getf (rest element) :attributes))
              (children (getf (rest element) :children)))
         (cond
-          ((member kind '(:include :toc :title-page) :test #'eq)
+          ((or (eq kind :include)
+               (eikon-generated-block-kind-p kind))
            (api:make-block-page
             kind '()
             :attributes (%strip-include-runtime-attributes attributes)))

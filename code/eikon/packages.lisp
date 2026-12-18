@@ -174,6 +174,11 @@
    #:register-eikon-block-exporter
    #:unregister-eikon-block-exporter
    #:find-eikon-block-exporter
+   ;; DE1.4/EX1: provider-owned generated blocks.
+   #:register-eikon-generated-block
+   #:unregister-eikon-generated-block
+   #:find-eikon-generated-block
+   #:eikon-generated-block-kind-p
    #:eikon-export-latex
    #:eikon-export-pdf
    #:eikon-citation-keys-of-object

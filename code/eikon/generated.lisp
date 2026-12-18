@@ -462,7 +462,12 @@ title → subtitle → author → date → edition 顺序派生；每行返回 `
        (eikon-generated-block-content-value document block))
       (:bibliography
        (eikon-bibliography-content-value document block))
-      (t nil))))
+      (t
+       (let ((generator
+               (find-eikon-generated-block
+                (eikonal.document:node-block-kind block))))
+         (when generator
+           (funcall generator document block)))))))
 
 (defun %generated-children-text (children)
   (mapcar (lambda (child)

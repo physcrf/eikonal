@@ -1,6 +1,6 @@
 # DE1.4 扩展元素：主题索引、术语表、定理环境
 
-> 状态：in-progress（设计草案 + EX1 前两片，2026-12-19；其余协议与具体 provider 待作者确认）。
+> 状态：in-progress（设计草案 + EX1 前三片，2026-12-19；其余协议与具体 provider 待作者确认）。
 > 相关：[DE1 generic 文档元素集](DE1-document-elements.md) §3.6、
 > [扩展协议](../extension-protocol.md)、[DE2 展示槽](DE2-preamble-display-functions.md)。
 
@@ -150,3 +150,20 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
   eikon 检查与 GUI 探针通过（既有 `check-eikon-mode` 96/1）。
 - 尚待：生成块生成器分派、具体定理/索引/术语表 provider、作者对导出形态及扩展
   登记 API 的确认。
+
+## 11. 实施记录（2026-12-19）：EX1 第三片——生成块 provider 登记
+
+- 新增 `code/eikon/generated-hooks.lisp`：
+  `register-eikon-generated-block` / `unregister-eikon-generated-block` /
+  `find-eikon-generated-block`，生成器签名为 `(document block) -> children`。
+  `eikon-generated-block-kind-p` 同时识别内置与 provider 登记的 kind；
+  `eikon-generated-block-p` 和保存时的 children 剥离都改用这个判断。
+- `eikon-generated-block-children` 的内置 case 之后查 provider 生成器；未登记
+  未知 kind 仍返回 NIL。页面写盘对任何生成块 kind 只写声明，不再写 children。
+- 验证：`check-eikon-include.lisp` 增至 **52/0**。测试临时登记
+  `:test-generated` 生成器，确认页面载入时生成器被调用，保存文件不含生成正文，
+  注销后 kind 不再被认作生成块。`make test` 388/0、typesetting 6424/0、eikon
+  各检查与 GUI 探针、export/latex tests 15/0 通过（既有 `check-eikon-mode`
+  96/1）。
+- 尚待：具体定理/索引/术语表 provider 实现，以及作者对生成块 schema、导出形态和
+  扩展登记 API 的确认。

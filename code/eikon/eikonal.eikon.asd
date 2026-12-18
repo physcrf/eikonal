@@ -20,8 +20,9 @@
   :serial t
   :components ((:file "packages")
                (:file "style")
-               ;; DE1.4/EX1: provider-owned block export hooks.
+               ;; DE1.4/EX1: provider-owned block export/generation hooks.
                (:file "export-hooks")
+               (:file "generated-hooks")
                (:file "node")
                (:file "eikonal-document")
                ;; DE1.3: inline footnote with its content document.
