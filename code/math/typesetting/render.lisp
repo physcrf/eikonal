@@ -85,7 +85,7 @@
   ;; the slot number.
   '((0 . 8722) (1 . 8901) (2 . 215) (3 . #x2217) (4 . 247) (5 . 8900)
     (6 . 177) (7 . 8723) (8 . 8853) (9 . 8854) (10 . 8855) (11 . 8856)
-    (12 . 8857) (18 . 8725) (49 . 8734)
+    (12 . 8857) (18 . 8725) (49 . 8734) (54 . #x0338)
     ;; The fences whose *small* variant is a cmsy glyph -- the floor, ceiling,
     ;; brace and angle brackets, the bars, the up-down arrows, the backslash.
     ;; (The other fences are ASCII in cmr and need no entry.)  Without these the
@@ -257,6 +257,9 @@ CM 的一族字体共用槽位号：cmsy10 的 0x30 (48) 是 \\prime、0x79 (121
 
 (defparameter *cmsy-glyph-names*
   '((112 . "radical")
+    ;; \not is the combining long solidus (zero advance in cmsy10); drawing it
+    ;; as the combining glyph lets a \not= composite overlay the equals.
+    (54 . "uni0338")
     ;; 10pt 的角括号（cmsy 104/105）：文本字体里的 U+27E8 比 LM Math 的设计重一档，
     ;; 而长大的角括号（cmex 10/68/28/42、11/69/29/43）走的是 LM Math 的大设计——
     ;; 两边因此一个粗一个细（用户 2026-12-04：(5) 的尖括号比 (3,4) 的粗）。10pt 也
@@ -264,42 +267,179 @@ CM 的一族字体共用槽位号：cmsy10 的 0x30 (48) 是 \\prime、0x79 (121
     (104 . "uni27E8") (105 . "uni27E9"))
   "cmsy10 code -> Latin Modern Math glyph name.")
 
+(defparameter *cmsy-cm-outline-names*
+  '((34 . "cm-arrowup") (35 . "cm-arrowdown") (108 . "cm-arrowboth")
+    (42 . "cm-arrowdblup") (43 . "cm-arrowdbldown") (109 . "cm-arrowdblboth")
+    (102 . "cm-braceleft") (103 . "cm-braceright"))
+  "cmsy code -> Computer Modern cmsy outline base name (cmsy10/7/5).
+
+LaTeX's default \\uparrow/\\downarrow/\\{/\\} are the short CM cmsy designs;
+the ordinary cmsy fallback draws Latin Modern Math's single (tall/thin)
+design.  The entries in GLYPH-PATHS carry the optical suffix: \"\" (cmsy10),
+\"7\" (cmsy7), \"5\" (cmsy5).")
+
+(defun cm-outline-design-suffix (font)
+  "Optical suffix for the CM outline of FONT: \"\", \"7\" or \"5\".
+
+cmex has no 5pt design: TeX's scriptscript math font is cmex7 scaled to
+5pt, so that size uses the cmex7 outlines (suffix \"7\").  The cmex font
+objects carry design-size 10pt in every slot (the engine builds them from
+cmex10), so cmex selects its outline design by the actual font size.  Other
+families keep the design-size test: the digit family is a scaled copy whose
+size changed but whose CMR design (10/7/5) did not."
+  (let ((name (and (typep font 'math-font) (math-font-name font))))
+    (if (equal name "cmex")
+        (case (math-font-size font)
+          (458752 "7")
+          (327680 "7")
+          (t ""))
+        (case (math-font-design-size font)
+          (458752 "7")
+          (327680 "5")
+          (t "")))))
+
+(defun cm-text-glyph-name (font code)
+  "TFM CODE -> CM glyph name for FONT (cmmi/cmr/cmsy/cmex), or NIL."
+  (cdr (assoc code
+              (cdr (assoc font *cm-font-glyph-names* :test #'string=)))))
+
+(defun bold-unicode-target (unicode)
+  "Unicode b-* fallback -> (METRIC-FONT . CODE) from EIKONAL.MATH, or NIL.
+
+The table is loaded after this file (UNICODE.LISP is in EIKONAL.MATH), so the
+lookup is at call time, like SYMBOL-SLOT-GLYPH-UNICODE."
+  (let ((symbol (and (find-package "EIKONAL.MATH")
+                     (find-symbol "*BOLD-UNICODE-TARGETS*" "EIKONAL.MATH"))))
+    (and symbol (boundp symbol)
+         (gethash unicode (symbol-value symbol)))))
+
+(defun bold-math-glyph-name (font code)
+  "CM outline name for a b-* Unicode fallback CODE in CMR FONT, or NIL.
+
+The metric target (CMMIB vs CMBX, and its TFM code) comes from the same
+BOLD-UNICODE-TARGETS table that supplied the box metrics.  The outline suffix
+comes from FONT's design size, so a bold letter inside a script uses the
+cmmib7/cmbx7 design.  A b-* name with no target stays on the LM Math fallback."
+  (let ((target (bold-unicode-target code)))
+    (when target
+      (let* ((metric-font (car target))
+             (fcode (cdr target))
+             (font-name (ecase metric-font
+                          (:cmmib "cmmib")
+                          (:cmbx "cmbx")))
+             (base (cm-text-glyph-name font-name fcode))
+             (suffix (cm-outline-design-suffix font)))
+        (and base
+             (concatenate 'string "cm-" font-name "-" base suffix))))))
+
 (defun cm-glyph-name (font code)
   (let ((name (and (typep font 'math-font) (math-font-name font))))
-    (cond ((equal name "cmex") (cdr (assoc code *cmex-glyph-names*)))
-          ((equal name "cmsy") (cdr (assoc code *cmsy-glyph-names*)))
+    (cond ((equal name "cmex")
+           ;; CM's own cmex design for every slot, including the 10pt
+           ;; designs and the assembly pieces.  The LM Math table stays as a
+           ;; fallback for an unencoded slot.
+           (or (let* ((base (cm-text-glyph-name "cmex" code))
+                      (suffix (cm-outline-design-suffix font)))
+                 (and base
+                      (concatenate 'string "cm-cmex-" base suffix)))
+               (cdr (assoc code *cmex-glyph-names*))))
+          ((equal name "cmsy")
+           (or (let ((base (cdr (assoc code *cmsy-cm-outline-names*))))
+                 (and base
+                      (concatenate 'string base
+                                   (cm-outline-design-suffix font))))
+               ;; Every other cmsy glyph: CM's own design (relations,
+               ;; arrows, operators, the small radical, \mathcal ...).
+               (let* ((base (cm-text-glyph-name "cmsy" code))
+                      (suffix (cm-outline-design-suffix font)))
+                 (and base
+                      (concatenate 'string "cm-cmsy-" base suffix)))
+               (cdr (assoc code *cmsy-glyph-names*))))
           ;; \mathcal capitals: the cmr font carries the Unicode script
           ;; codepoint (see unicode.lisp); the glyph to draw is the cmsy10
-          ;; calligraphic design of the same letter.
-          ((equal name "cmr") (script-capital-glyph-name code))
+          ;; calligraphic design of the same letter.  Otherwise, the cmr
+          ;; digits are drawn from Computer Modern's own zero..nine designs.
+          ((equal name "cmr")
+           (or (script-capital-glyph-name code)
+               (bold-math-glyph-name font code)
+               (let* ((base (cm-text-glyph-name "cmr" code))
+                      (suffix (cm-outline-design-suffix font)))
+                 (and base
+                      (concatenate 'string "cm-cmr-" base suffix)))))
+          ;; cmmi letters: Computer Modern's math italic, not Latin Modern
+          ;; Math's cursive single design.
+          ((equal name "cmmi")
+           (let* ((base (cm-text-glyph-name "cmmi" code))
+                  (suffix (cm-outline-design-suffix font)))
+             (and base
+                  (concatenate 'string "cm-cmmi-" base suffix))))
           (t nil))))
 
+(defun cm-metric-outline-name-p (name)
+  "True when NAME's outline is a CM *text-design* outline drawn at the baseline.
+
+The cmmi/cmr/cmsy designs (the cmsy arrows/braces and the cmsy10 calligraphic
+capitals) are the fonts the eikonal character metrics come from; TeX draws
+such a glyph at its natural origin on the baseline, and its TFM h/d need not
+equal its ink box.  cmsy's minus, for example, has 5.83pt height and 0.83pt
+depth for a 0.4pt-thick bar centred on the math axis.
+
+cmex designs are deliberately NOT in this class: they are *hanging* designs.
+cmex10's bracketleftBig has h=11.5pt/d=6.5pt for an 18pt glyph whose ink runs
+from -17.59pt to +0.4pt; TeX gives the glyph a shift_amount.  Without that
+shift the bracket hangs 11pt below its box (the 2026-12-18 inl-2273 report).
+cmex is mapped into the box by SVG-DRAW-GLYPH-PATH / OUTLINE-GEOMETRY, and a
+Latin Modern Math fallback outline (summation.v1 etc.) is fitted to the box."
+  (and name
+       (not (search "cm-cmex-" name))
+       (or (search "cm-" name) (search "cal-" name))))
+
+(defun cm-outline-natural-origin-p (font code name)
+  "True when the outline NAME is drawn at its natural origin on the baseline.
+
+CM text designs (cmmi/cmr/cmsy, the cmsy arrows/braces and the calligraphic
+capitals) have TFM metrics that place the glyph at the baseline.  The cmex
+*big operators and wide accents* (codes 70-103) also have their metrics in the
+baseline-relative form: summationdisplay's h/d are 1pt/15pt for an ink box
+-14pt..0, so its 1pt bottom margin is part of TeX's design.
+
+The other cmex designs (delimiters, radicals, extensible pieces) are hanging:
+their box is the delimiter/radical box, not the glyph's baseline extents.
+SVG-DRAW-GLYPH-PATH and FORMULA-DRAW's OUTLINE-GEOMETRY map the ink into that
+box; drawing them at the baseline would hang them far below it."
+  (and (stringp name)
+       (or (cm-metric-outline-name-p name)
+           (and (search "cm-cmex-" name)
+                (typep font 'math-font)
+                (<= 70 code 103)))))
+
 (defun svg-draw-glyph-path (ctx x y font code w h d)
-  "Draw the glyph CM-CODE as an outline, mapping its ink box onto the CM char
-box (x .. x+w horizontally, -d .. +h vertically). TeX's own shift_amount
-(for a hanging cmex design) then places it exactly as in pdftex."
+  "Draw the glyph CM-CODE as an outline at the TeX box origin.
+
+A CM-metric outline keeps its natural origin at the baseline; a Latin Modern
+Math fallback outline has its ink box mapped onto the CM char box (x .. x+w,
+-d .. +h) instead."
   (let ((entry (assoc (cm-glyph-name font code) *math-glyph-paths*
                       :test #'string=)))
     (when entry
       (destructuring-bind (name adv (gx0 gy0 gx1 gy1) . dstr) entry
-        (declare (ignore name))
         (declare (ignore adv w))
         (let* ((scale (svg-scale ctx))
-               ;; One font unit = size/1000 sp (natural size, as TeX draws it:
-               ;; glyph origin at the box origin). Only the vertical placement
-               ;; needs compensating, because CM's cmex/cmex-like symbols are
-               ;; "hanging" designs while Latin Modern Math centres them on the
-               ;; axis; mapping the ink's bottom onto the box depth restores
-               ;; cmex placement, and TeX's own shift_amount then finishes it.
+               ;; One font unit = size/1000 sp (natural size, as TeX draws it).
                (unit (/ (float (math-font-size font) 1d0) 1000.0d0))
-               (ty (- (- d) (* gy0 unit))))
+               ;; CM outlines sit at their own origin; only LM Math outlines
+               ;; are repositioned so their ink bottom lands on the box depth.
+               (ty (if (cm-outline-natural-origin-p font code name)
+                       0
+                       (- (- d) (* gy0 unit)))))
           (format (svg-out ctx)
-                  "<g transform=\"translate(~F,~F) scale(~F,~F)\"><path d=\"~A\"/></g>~%"
+                  "<g transform=\"translate(~F,~F) scale(~F,~F)\"><path d=\"~A\" data-glyph=\"~A\"/></g>~%"
                   (* x scale)
                   (- (* (+ y ty) scale))
                   (* unit scale)
                   (- (* unit scale))
-                  dstr)
+                  dstr
+                  name)
           t)))))
 
 (defun svg-font-name (font)

@@ -304,18 +304,19 @@ it to the box the script/fraction/accent code builds from the field."
                     (text (string char)))))
 
 (defun prime-mark-field (marks path path-p)
-  "The prime mark as a field addressable at PATH, drawn in text style.
+  "The prime mark as a field addressable at PATH, with no absolute style.
 
 The old code typeset a synthetic `(style :text (var \"prime\"))` node, whose
-content got the synthetic path (PATH 1).  That path is not a node path (PATH is
-the marks string), so FORMULA-SOURCE-PATHS leaked an address the editor could
-not resolve.  Build the field directly and stamp every noad with the one cell
-path; the text style is applied by a STYLED noad around the field."
+content got the synthetic path (PATH 1), and then wrapped the field in an
+absolute STYLED noad.  The field is attached as the base's superscript, so the
+mlist's own sup_style selection already picks script for a text base and
+scriptscript for a script base.  Forcing an absolute script style made a prime
+inside a script context (e.g. the lower limit \\sum_{\\zeta',k}) stay at script
+size and pushed the sum's depth down; leaving the field unstyled lets the
+enclosing superscript choose the right size at every level."
   (let* ((noads (loop for node in (prime-mark-nodes marks)
                       append (math-noads node path path-p)))
-         (inner (tex:make-sub-mlist-field (link-noads noads)))
-         (field (tex:make-sub-mlist-field
-                 (link-noads (list (tex:styled-noad inner tex:text-style))))))
+         (field (tex:make-sub-mlist-field (link-noads noads))))
     (when (and path-p path)
       (setf (tex:field-source field) path))
     field))
@@ -438,31 +439,42 @@ path; the text style is applied by a STYLED noad around the field."
          (fixed (fourth arguments))
          (left (tex:left-noad (fence-delimiter (first arguments))))
          (right (tex:right-noad (fence-delimiter (third arguments)))))
-    ;; N-INFO 1 = 固定尺寸定界符：mlist 第二遍不拿内容高度给它定大小。
+    ;; N-INFO T 是旧的最小固定字形；数字是 \big@size 的倍数
+    ;; （1 / 3/2 / 2 / 5/2 对应 \big / \Big / \bigg / \Bigg）。
     (when fixed
-      (setf (tex:n-info left) 1
-            (tex:n-info right) 1))
+      (setf (tex:n-info left) fixed
+            (tex:n-info right) fixed))
     (append (list left)
             (typeset-argument arguments 1 path path-p)
             (list right))))
 
 (defmethod typeset-node ((node math-left-delimiter) &optional path path-p)
-  (let ((arguments (node-arguments node)))
-    (append (list (tex:left-noad (fence-delimiter (first arguments))))
+  (let* ((arguments (node-arguments node))
+         (delimiter (tex:left-noad (fence-delimiter (first arguments)))))
+    (when (third arguments)
+      (setf (tex:n-info delimiter) (third arguments)))
+    (append (list delimiter)
             (if (second arguments)
                 (typeset-argument arguments 1 path path-p)
                 nil))))
 
 (defmethod typeset-node ((node math-right-delimiter) &optional path path-p)
-  (let ((arguments (node-arguments node)))
+  (let* ((arguments (node-arguments node))
+         (delimiter (tex:right-noad (fence-delimiter (first arguments)))))
+    (when (third arguments)
+      (setf (tex:n-info delimiter) (third arguments)))
     (append (if (second arguments)
                 (typeset-argument arguments 1 path path-p)
                 nil)
-            (list (tex:right-noad (fence-delimiter (first arguments)))))))
+            (list delimiter))))
 
 (defmethod typeset-node ((node math-mid) &optional path path-p)
   (declare (ignore path path-p))
-  (list (tex:mid-noad (fence-delimiter (first (node-arguments node))))))
+  (let* ((arguments (node-arguments node))
+         (noad (tex:mid-noad (fence-delimiter (first arguments)))))
+    (when (second arguments)
+      (setf (tex:n-info noad) (second arguments)))
+    (list noad)))
 
 (defmethod typeset-node ((node math-spacing) &optional path path-p)
   (declare (ignore path path-p))
@@ -548,7 +560,10 @@ to a neighbour (user 2026-11-26: formula (7)'s navigation)."
                               (math-noads cell
                                           (and path-p
                                                (append path (list r c)))
-                                          path-p)))))))
+                                          path-p))))
+         ;; AMS matrices are plain arrays: textstyle cells, strut + baselineskip,
+         ;; no extra row pad.
+         :cell-style :inline :colsep 1.0 :vertical :baseline :jot 0)))
 
 (defmethod typeset-node ((node math-grid-cell) &optional path path-p)
   "A spanning cell is transparent to typesetting; the array handles the span.
@@ -566,6 +581,11 @@ working and the content path gains one level: (1+r c 0)."
          (rules (getf attributes :rules :none))
          (colsep (getf attributes :colsep 0.5))
          (rowsep (getf attributes :rowsep 0.5))
+         (vertical (getf attributes :vertical :pad))
+         (jot (getf attributes :jot 0))
+         (baseline-skip (getf attributes :baseline-skip))
+         (strut-height (getf attributes :strut-height))
+         (strut-depth (getf attributes :strut-depth))
          (spans nil))
     (unless (every (lambda (align) (member align '(:left :center :right)))
                    alignments)
@@ -599,6 +619,10 @@ working and the content path gains one level: (1+r c 0)."
            :align alignments
            :cell-style cell-style
            :rules rules :colsep colsep :rowsep rowsep
+           :vertical vertical :jot jot
+           :baseline-skip baseline-skip
+           :strut-height strut-height
+           :strut-depth strut-depth
            :spans (nreverse spans)))))
 
 ;;; ---------------------------------------------------------------------------
@@ -614,6 +638,15 @@ working and the content path gains one level: (1+r c 0)."
 
 (defmethod typeset-node ((node math-boxed) &optional path path-p)
   (list (tex:boxed-noad (typeset-arg-field (node-arguments node) 0 path path-p))))
+
+(defmethod typeset-node ((node math-hphantom) &optional path path-p)
+  (list (tex:phantom-noad (typeset-arg-field (node-arguments node) 0 path path-p))))
+
+(defmethod typeset-node ((node math-vphantom) &optional path path-p)
+  (list (tex:vphantom-noad (typeset-arg-field (node-arguments node) 0 path path-p))))
+
+(defmethod typeset-node ((node math-smash) &optional path path-p)
+  (list (tex:smash-noad (typeset-arg-field (node-arguments node) 0 path path-p))))
 
 (defmethod typeset-node ((node math-cancel) &optional path path-p)
   (list (tex:cancel-noad (typeset-arg-field (node-arguments node) 0 path path-p))))

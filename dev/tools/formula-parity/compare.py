@@ -28,7 +28,7 @@ except ImportError:  # pragma: no cover
     sys.exit("需要 Pillow 与 numpy")
 
 HERE = Path(__file__).resolve().parent
-EIK = HERE / "output" / "eikonal"
+EIKON = HERE / "output" / "eikonal"
 WORK = HERE / "output" / "work"
 DPI = 600
 PT = 72.0 / DPI
@@ -78,12 +78,12 @@ def tex_png(name, formula):
     return WORK / f"{name}.png"
 
 
-def eik_png(name):
-    run(["rsvg-convert", "-f", "pdf", "-o", str(WORK / f"{name}-eik.pdf"),
-         str(EIK / f"{name}.svg")], cwd=WORK)
+def eikon_png(name):
+    run(["rsvg-convert", "-f", "pdf", "-o", str(WORK / f"{name}-eikon.pdf"),
+         str(EIKON / f"{name}.svg")], cwd=WORK)
     run(["pdftoppm", "-png", "-r", str(DPI), "-singlefile",
-         f"{name}-eik.pdf", f"{name}-eik"], cwd=WORK)
-    return WORK / f"{name}-eik.png"
+         f"{name}-eikon.pdf", f"{name}-eikon"], cwd=WORK)
+    return WORK / f"{name}-eikon.png"
 
 
 def bbox(path):
@@ -122,12 +122,12 @@ def main():
     for tool in ("pdflatex", "pdftoppm", "rsvg-convert"):
         if not shutil.which(tool):
             sys.exit(f"缺少 {tool}")
-    if not EIK.exists():
-        sys.exit(f"先跑 export-formulas.lisp（没有 {EIK}）")
+    if not EIKON.exists():
+        sys.exit(f"先跑 export-formulas.lisp（没有 {EIKON}）")
     rows = []
     for name, formula in FORMULAS.items():
         try:
-            tp, ep = tex_png(name, formula), eik_png(name)
+            tp, ep = tex_png(name, formula), eikon_png(name)
         except subprocess.CalledProcessError as error:
             print(f"{name:12s} FAILED {error}")
             continue

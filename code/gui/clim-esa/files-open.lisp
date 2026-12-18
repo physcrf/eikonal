@@ -288,6 +288,9 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
     (unless path
       (display-message "没有这个路径：~a" input)
       (return-from open-path nil))
+    ;; 打开/切到另一个页面之前，先把当前页的光标与滚动记下来；重新打开这个文件时
+    ;; 直接回到这里（见 PAGE-POSITION.LISP）。
+    (note-current-page-position frame)
     ;; 从 dired/临时页打开一个**文件**：先关掉临时页，恢复原来的 session 和布局，
     ;; 否则文件会顶掉临时页，但临时页状态还挂着，下一次 Esc 又把文件换回去。
     ;;

@@ -448,4 +448,36 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
                     (if (eq kind :table) "表" "代码"))
                 caption)))))
 
+(defun %figure-caption-label (entry document)
+  "图条目的题注前缀（FIG. 1. / 图 1 / …）。"
+  (and entry
+       (cross-reference-caption-label
+        entry (and document (ignore-errors (eikon-document-style document))))))
+
+(defmethod eikonal.typesetting:typeset-block-prefix
+    ((node eikonal.document:block) context)
+  "图片题注块的生成前缀：题注块自己只存文字，前缀由父 figure block 的图号派生。"
+  (let ((parent eikonal.typesetting:*typeset-parent-block*))
+    (when (and (figure-caption-block-p node)
+               (figure-block-p parent)
+               (eq (figure-block-caption-node parent) node))
+      (let* ((document (eikonal.typesetting:typeset-context-document context))
+             (index (and document (eikon-cross-reference-index document)))
+             (entry (and index (cross-reference-entry-by-node index parent)))
+             (label (%figure-caption-label entry document)))
+        (when label
+          (if (plusp (length (eikonal.document:node-rendered-text node)))
+              (concatenate 'string label "  ")
+              label))))))
+
+(defmethod eikonal.typesetting:typeset-block-paragraph-style
+    ((node eikonal.document:block) paragraph context)
+  "图片块里的图片段落居中；块级段落不走文档级 paragraph-style，所以走这个口。"
+  (declare (ignore context))
+  (when (and (figure-block-p node)
+             (listp paragraph)
+             (= (length paragraph) 1)
+             (eq (eikonal.document:node-kind (first paragraph)) :inline-object))
+    (list :align :center :after 4.0)))
+
 (eikonal.page:define-page-operator 'xref :provider :eikonal.eikon)

@@ -504,6 +504,45 @@ EIKONAL_UI_SCALE 显式指定），桌面缩放只是用来按比值跟随系统
 按新比例重算的常量（例如 +CHAT-ICON-BOX+、鲸鱼方框）会比正文大一圈
 （用户 2026-12-15 报「聊天面板图标/鲸鱼尾巴突然变大」）。")
 
+(defvar *scale-poll-latest* nil
+  "后台探测到的最新桌面缩放；NIL 表示还没测过。
+
+桌面缩放要起 xrdb/gsettings 子进程（本机实测一次约 120ms）。以前这段在 frame
+线程的定时事件里同步跑，每 5 秒就卡一下；现在放到后台线程，定时事件只读这里。")
+
+(defvar *scale-poll-worker-running* nil)
+(defvar *scale-poll-worker-lock*
+  (eikonal.clim.sys:make-lock "eikonal scale poll")
+  "护 *SCALE-POLL-LATEST* 与 *SCALE-POLL-WORKER-RUNNING*。")
+
+(defun %scale-poll-worker-run ()
+  "在后台线程探测一次桌面缩放并发布结果；不碰任何 GUI/排版状态。"
+  (let ((scale (ignore-errors (desktop-scale-factor))))
+    (when (and (realp scale) (plusp scale))
+      (eikonal.clim.sys:with-lock-held (*scale-poll-worker-lock*)
+        (setf *scale-poll-latest* scale)))))
+
+(defun %scale-poll-kick ()
+  "启动一次后台桌面缩放探测（同一时刻最多一个）；绝不阻塞 frame 线程。"
+  (let ((start nil))
+    (eikonal.clim.sys:with-lock-held (*scale-poll-worker-lock*)
+      (unless *scale-poll-worker-running*
+        (setf *scale-poll-worker-running* t
+              start t)))
+    (when start
+      (handler-case
+          (eikonal.clim.sys:make-process
+           (lambda ()
+             (unwind-protect
+                  (%scale-poll-worker-run)
+               (eikonal.clim.sys:with-lock-held (*scale-poll-worker-lock*)
+                 (setf *scale-poll-worker-running* nil))))
+           :name "eikonal scale poll")
+        (error ()
+          (eikonal.clim.sys:with-lock-held (*scale-poll-worker-lock*)
+            (setf *scale-poll-worker-running* nil)))))
+    nil))
+
 (defun scale-poll-schedule (frame)
   "给 FRAME 排下一次缩放宽高轮询；重复排由调用方保证幂等（每 tick 只排一颗）。"
   (when (typep frame 'eikonal)
@@ -514,37 +553,49 @@ EIKONAL_UI_SCALE 显式指定），桌面缩放只是用来按比值跟随系统
                       :sheet (eikonal.clim:frame-top-level-sheet frame))
        +scale-poll-seconds+))))
 
-(defun maybe-refresh-ui-scale ()
-  "读一次桌面缩放；连续两次读到同一新值才按比例刷新 `*UI-SCALE*`。
+(defun %scale-poll-apply (scale)
+  "把一个桌面缩放读数按原有防抖规则应用到 `*UI-SCALE*`。
 
-返回应用的 scale，没动作给 NIL。故意不直接比较 `desktop-scale-factor` 的缓存，
-缓存只负责少起子进程，防抖状态在这里。第一次调用只记录桌面缩放基线，不改变
-`*UI-SCALE*` —— 默认的 0.7 不是桌面缩放，不该被轮询一上来就改成 1.125。"
-  (let ((scale (ignore-errors (desktop-scale-factor))))
-    (when (and (realp scale) (plusp scale))
-      (cond
-        ((null *scale-poll-baseline*)
-         (setf *scale-poll-baseline* scale)
-         nil)
-        ((ignore-errors (= scale *scale-poll-baseline*))
-         ;; 回到/停在基线：没应用完的候选作废。
-         (setf *scale-poll-pending* nil)
-         nil)
-        ((and *scale-poll-pending*
-              (ignore-errors (= scale (car *scale-poll-pending*))))
-         (let ((count (1+ (cdr *scale-poll-pending*))))
-           (if (>= count +scale-poll-stable-count+)
-               (let ((target (and (numberp *ui-scale*) (plusp *ui-scale*)
-                                  (* *ui-scale* (/ scale *scale-poll-baseline*)))))
-                 (setf *scale-poll-pending* nil
-                       *scale-poll-baseline* scale)
-                 (and target (refresh-ui-scale target)))
-               (progn
-                 (setf *scale-poll-pending* (cons scale count))
-                 nil))))
-        (t
-         (setf *scale-poll-pending* (cons scale 1))
-         nil)))))
+返回应用的 scale，没动作给 NIL。第一次调用只记录基线，不改变 `*UI-SCALE*` ——
+默认的 0.7 不是桌面缩放，不该被轮询一上来就改成 1.125。"
+  (when (and (realp scale) (plusp scale))
+    (cond
+      ((null *scale-poll-baseline*)
+       (setf *scale-poll-baseline* scale)
+       nil)
+      ((ignore-errors (= scale *scale-poll-baseline*))
+       ;; 回到/停在基线：没应用完的候选作废。
+       (setf *scale-poll-pending* nil)
+       nil)
+      ((and *scale-poll-pending*
+            (ignore-errors (= scale (car *scale-poll-pending*))))
+       (let ((count (1+ (cdr *scale-poll-pending*))))
+         (if (>= count +scale-poll-stable-count+)
+             (let ((target (and (numberp *ui-scale*) (plusp *ui-scale*)
+                                (* *ui-scale* (/ scale *scale-poll-baseline*)))))
+               (setf *scale-poll-pending* nil
+                     *scale-poll-baseline* scale)
+               (and target (refresh-ui-scale target)))
+             (progn
+               (setf *scale-poll-pending* (cons scale count))
+               nil))))
+      (t
+       (setf *scale-poll-pending* (cons scale 1))
+       nil))))
+
+(defun maybe-refresh-ui-scale ()
+  "现场读一次桌面缩放并按防抖规则应用。
+
+这是给测试/直接调用者的同步入口；运行中的 5s 轮询走后台探测
+（`%SCALE-POLL-KICK`）和 `MAYBE-REFRESH-UI-SCALE-FROM-LATEST`，不在 frame 线程
+起 xrdb/gsettings 子进程。"
+  (%scale-poll-apply (ignore-errors (desktop-scale-factor))))
+
+(defun maybe-refresh-ui-scale-from-latest ()
+  "应用后台线程最近一次桌面缩放读数；不读桌面、不起子进程。"
+  (let ((scale (eikonal.clim.sys:with-lock-held (*scale-poll-worker-lock*)
+                 *scale-poll-latest*)))
+    (%scale-poll-apply scale)))
 
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event scale-poll-event))
@@ -552,7 +603,10 @@ EIKONAL_UI_SCALE 显式指定），桌面缩放只是用来按比值跟随系统
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (and (typep frame 'eikonal)
                (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
-      (maybe-refresh-ui-scale)))
+      ;; 探测在后台线程；本事件只应用上一拍的结果，避免 frame 线程每 5s 起一次
+      ;; xrdb/gsettings 子进程（本机实测一次约 120ms，期间按键/鼠标都排在后面）。
+      (%scale-poll-kick)
+      (maybe-refresh-ui-scale-from-latest)))
   ;; 总是排下一颗：frame 暂时 :inactive 也要继续看（恢复时才有正确字号）。
   (scale-poll-schedule (ignore-errors (eikonal.clim:pane-frame sheet))))
 

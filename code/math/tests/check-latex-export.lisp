@@ -33,6 +33,7 @@
 (check-latex "数字" "42" (eikonal.math:seq 42))
 (check-latex "文本转义" "\\text{a\\_b}" (eikonal.math:text "a_b"))
 (check-latex "upright" "\\mathrm{d}" (eikonal.math:upright "d"))
+(check-latex "hphantom" "\\hphantom{x}" (eikonal.math:hphantom #\x))
 
 ;;; 顺序、关系、中缀
 (check-latex "seq 拼接" "\\alpha+\\beta"
@@ -155,6 +156,7 @@
                      'eikonal.math::math-neg
                      'eikonal.math::math-not
                      'eikonal.math::math-boxed
+                     'eikonal.math::math-hphantom
                      'eikonal.math::math-cancel
                      'eikonal.math::math-overline
                      'eikonal.math::math-underline

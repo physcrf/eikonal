@@ -1,6 +1,6 @@
 # 第一次试用
 
-> 状态：current；最后核对：2026-12-17。目标：用 10 分钟走一遍最常用的路。发现问题
+> 状态：current；最后核对：2026-12-18。目标：用 10 分钟走一遍最常用的路。发现问题
 > 带「文件、按键、期望/实际」三样即可，不需要先读架构文档。
 
 ## 1. 启动
@@ -24,7 +24,6 @@ frame 起来了，`timeout` 退出码 124 是预期的。
    在 `$XDG_CACHE_HOME/eikonal/autosave/`（通常 `~/.cache/eikonal/autosave/`）。
 5. **恢复**：`M-x recover-autosave`：文本快照装成 `<文件名> [autosave]` 缓冲区；tree
    快照写成 `autosave/recovered/…` sidecar，再开独立 document frame；原文件不动。
-6. **旧 `.eik`**：按纯文本打开，不解析；要恢复成页面请改名 `.eikon`。
 
 ## 3. 已知边界
 

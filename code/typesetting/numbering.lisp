@@ -27,6 +27,23 @@ HEADINGS / EQUATIONS 的 key 是编号生效的节点（heading block / display 
                  (getf (doc:node-attributes node) :heading-level))))
     (if (and (integerp raw) (<= 1 raw 6)) raw 1)))
 
+(defun %appendix-heading-p (node)
+  "Whether NODE is the heading that starts the document's appendix.
+
+The switch is a heading attribute, `:appendix t`: the first heading carrying
+it begins appendix numbering (A, A.1, B, …).  Later markers are harmless; only
+the first switch changes the mode."
+  (not (null (getf (doc:node-attributes node) :appendix))))
+
+(defun %appendix-letter (number)
+  "The appendix letter for NUMBER ≥ 1: A, B, …, Z, AA, AB, …"
+  (let ((letters '()))
+    (loop while (plusp number)
+          do (push (code-char (+ (char-code #\A) (mod (1- number) 26)))
+                   letters)
+             (setf number (floor (1- number) 26)))
+    (coerce letters 'string)))
+
 (defun %numbering-from-nodes (nodes &key (sections t) (equations t))
   "Compute a DOCUMENT-NUMBERING over NODES, descending into loaded includes.
 
@@ -35,26 +52,41 @@ a formula nested in a normal block keeps its block position and is not counted.
 An :INCLUDE block is structural, though: its children are the included page's
 top-level nodes, so they are walked in document order exactly as if they were
 spliced in.  That is what makes TOC / layout / reference numbers agree for
-multi-chapter books (XR1 X1)."
+multi-chapter books (XR1 X1).
+
+The first heading carrying `:appendix t` switches the mode (LaTeX's \\appendix):
+its level is reset and its counter becomes a letter, deeper levels keep numeric
+parts (`A.1`).  Levels above the switch retain their counters, so a marker on a
+subsection still shows the enclosing chapter number."
   (let ((headings (make-hash-table :test #'eq))
         (levels (make-hash-table :test #'eq))
         (heading-order '())
         (equation-table (make-hash-table :test #'eq))
         (equation-order '())
         (counters (make-array 6 :initial-element 0))
-        (equation-counter 0))
+        (equation-counter 0)
+        (appendix-level nil))
     (labels ((visit (node)
                (cond
                  ((and sections
                        (eq (doc:node-kind node) :block)
                        (eq (doc:node-block-kind node) :heading))
                   (let ((level (%heading-level node)))
+                    (when (and (null appendix-level)
+                               (%appendix-heading-p node))
+                      (setf appendix-level level)
+                      (loop for index from (1- level) below 6
+                            do (setf (aref counters index) 0)))
                     (incf (aref counters (1- level)))
                     (loop for index from level below 6
                           do (setf (aref counters index) 0))
-                    (let ((number (format nil "~{~d~^.~}"
+                    (let ((number (format nil "~{~a~^.~}"
                                           (loop for index below level
-                                                collect (max 1 (aref counters index))))))
+                                                for value = (max 1 (aref counters index))
+                                                collect (if (and appendix-level
+                                                                 (= (1+ index) appendix-level))
+                                                            (%appendix-letter value)
+                                                            value)))))
                       (setf (gethash node headings) number
                             (gethash node levels) level)
                       (push (cons node number) heading-order))))

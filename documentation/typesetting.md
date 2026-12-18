@@ -182,9 +182,12 @@ layout-page-at-y pages y
 quote/code/list 已有默认缩进/间距；code 用 `background :code` 标记。只读渲染由
 `paint-block-frame` 画代码卡/引用/表格；`block-box` 带 document 路径，表格排 cell
 box。表格节点/单元格/光标见 [tables.md](tables.md)；这里只写排版：`columns` 由
-`%table-column-widths` 按每列最宽内容填，超宽时 `%typeset-table-block` 按可用宽压缩
-列盒、单元格折行；表头 `:TABLE-HEADER` 只在显示层映射成粗体。尚无手动列宽调整/
-合并。
+`%table-columns` 按每列最宽单元格的自然宽填（含公式等行内对象），超宽时
+`%typeset-table-block` 按可用宽压缩列盒、单元格折行；表头 `:TABLE-HEADER` 只在
+显示层映射成粗体。块题注（`:caption`）按可用宽折行；表格外框只围网格、不围题注。
+表格框按行画表头底色、交替行淡底纹和行间细分隔线，不画单元格网格线；表格块
+在文档里与 display 公式/图片一样居中，网格在块内再按题注宽度水平居中。
+尚无手动列宽调整/合并。
 
 ## 10. 文档编号与题注
 
@@ -197,6 +200,13 @@ box。表格节点/单元格/光标见 [tables.md](tables.md)；这里只写排�
 - `typeset-context` 带 `document`/`numbering`，供行内对象在排版期解析引用文字。
 - `typeset-block-caption` 是块题注扩展点（默认 NIL）：返回字符串时核心在块上方画一行
   题注并计入块高（表/代码共用 `%block-caption-line`）。
+- `typeset-block-prefix` 是块首行生成前缀扩展点（默认 NIL）：返回字符串时核心在断行前
+  预留它的宽度，再把前缀作为非文档盒插到首行（eikon 的 figure caption 用它画
+  `FIG. 1.`）。嵌套块排版时 `*typeset-parent-block*` 绑成父块，题注块借此从 figure
+  块取派生图号。
+- `typeset-block-paragraph-style` 是块内单段的样式扩展点（默认 NIL）：返回
+  `(:align :center/:right :after 像素)` 时核心只对内容盒做对齐并计入段后距；figure
+  块靠它让图片居中。块内段落不走文档级 `paragraph-style` 回调，这就是块内的补充口。
 - `inline-object-typeset-box` 的可选 `:document`/`:numbering`/`:metrics` 键让引用、
   图、citation 在排版期拿到文档图与文字度量。
 - `typeset-document-prepare` 是 layout 前的可选钩子：eikon 用它按索引重算

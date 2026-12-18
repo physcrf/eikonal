@@ -676,23 +676,16 @@ The object identity is preserved, so a buffer item keeps its place.
 "
   (let* ((node (coerce-formula-node expression))
          (box (math-formula-box node
-                                :style (formula-style-tex (formula-style formula)))))
+                                :style (formula-style-tex (formula-style formula))
+                                :fonts (if (formula-scale formula)
+                                           (cm-fonts-unscaled-digits)
+                                           (cm-fonts)))))
     (setf (formula-box formula) box
           (formula-node formula) node
           (formula-expression-view formula) nil
           (formula-cell-index-cache formula) nil
           (formula-cell-paths-cache formula) nil)
     formula))
-
-(defparameter *math-x-height-scale* 1.2
-  "公式字号相对所在正文的放大倍数：让数学小写字母与正文 x 高一致。
-
-正文族（:PROSE：Noto Sans CJK SC 的 x 高 543/1000 em，用户配置的 HarmonyOS
-Sans SC 519/1000）比 Computer Modern / Latin Modern Math 的数学斜体（x 高
-431/1000 em）高出一截，同样名义字号下公式小写字母显得偏小。LaTeX 里正文是
-CM Roman、数学是 CM Math Italic，两者 x 高相同，PDF 里一样大。519/431 ≈ 1.2
-取自 HarmonyOS Sans SC 与 latinmodern-math.otf 实测：用户 2026-12-17 对比
-LaTeX PDF 报“数学公式字体应该更大一点，小写字母与正文同等大小”。")
 
 (defun formula-scale-for-stream (stream)
   "The scale that draws a formula at the size of STREAM's own text.
@@ -701,8 +694,10 @@ The engine's design size is 10pt = 655360 scaled points and DRAW-CHAR asks CLIM
 for a font of SCALE * <that> units, so a stream whose text style has size S
 wants SCALE = S/655360 times *MATH-X-HEIGHT-SCALE*: math fonts have a smaller
 x-height than the body face at the same nominal size, and the lowercase letters
-should end up as tall as the text around them.  Streams that do not answer for
-their text style get the default."
+should end up as tall as the text around them.  Decimal digits do not share that
+x-height factor: the digit family in CM-FONTS is pre-scaled by
+*MATH-DIGIT-SCALE* / *MATH-X-HEIGHT-SCALE*, so they end up at body digit height.
+Streams that do not answer for their text style get the default."
   (let ((size (ignore-errors
                 (eikonal.clim:text-style-size (eikonal.clim:medium-text-style stream)))))
     (if (numberp size)
@@ -722,7 +717,12 @@ there is one, otherwise STREAM's text size, otherwise +DEFAULT-FORMULA-SCALE+."
 TREE-CHAR / MAKE-SUPERSCRIPT-TREE / MAKE-FRACTION-TREE), drawn at SCALE pixels
 per scaled point - or, without SCALE, at the text size of the stream it is drawn
 on."
-  (let ((environment (or environment (tex:make-env :fonts (cm-fonts)))))
+  (let ((environment
+          (or environment
+              (tex:make-env
+               :fonts (if scale
+                          (cm-fonts-unscaled-digits)
+                          (cm-fonts))))))
     (make-formula-from-box (tex:typeset-math-tree math-tree environment)
                            :scale scale
                            :source math-tree
@@ -1157,9 +1157,9 @@ while the formula drew another one inside itself (user 2026-11-23)."
 (defun formula-grid-boxes (box)
   "Every grid box inside BOX, outermost first, as (BOX LEFT BASELINE SOURCE).
 
-LAYOUT-GRID records an array's inner boundaries in the box it returns (N-GRID)
-and pads that box by half a colsep on every side, so the overlay draws the frame
-and the inner lines the layout actually chose.  Deriving them from glyph ink
+LAYOUT-GRID records an array's inner boundaries in the box it returns (N-GRID);
+the historical :PAD arrays also pad that box by half a colsep on every side, so
+the overlay draws the frame and the inner lines the layout actually chose.  Deriving them from glyph ink
 instead ran the line through the subscript of `G_12', through the big brace and
 one pixel from the inner cases glyphs (user 2026-12-05, equation (6)).  LEFT and
 BASELINE follow FORMULA-SOURCE-BOX-RECT's convention, relative to BOX; SOURCE is
@@ -1488,10 +1488,16 @@ the ascent we reported; the structural editor draws its caret from it."
       (draw-formula-array-grid stream object box x formula-top scale caret-path))
     (when visible
       (draw-formula-selection stream object box x formula-top scale state))
-    (if ink
-        (eikonal.clim:with-drawing-options (stream :ink ink)
-          (draw-tex-box stream box x y scale))
-        (draw-tex-box stream box x y scale))
+    ;; A stream-scale formula is typeset with CM-FONTS, whose digit family is
+    ;; pre-scaled to *MATH-DIGIT-SCALE*; the plus/minus glyphs stay at the full
+    ;; *MATH-X-HEIGHT-SCALE* design, so shrink them to the digit ratio.  An
+    ;; explicit-SCALE formula keeps the unscaled digit fonts and is left alone.
+    (let ((*operator-glyph-size-factor*
+           (and (null (formula-scale object)) *math-operator-scale*)))
+      (if ink
+          (eikonal.clim:with-drawing-options (stream :ink ink)
+            (draw-tex-box stream box x y scale))
+          (draw-tex-box stream box x y scale)))
     (when visible
       (multiple-value-bind (width ascent-here descent)
           (formula-size object stream)

@@ -222,7 +222,8 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
   (case (getf frame :type)
     (:start
      (chat:chat-session-clear-live-reasoning session)
-     (chat:chat-session-clear-live-answer session))
+     (chat:chat-session-clear-live-answer session)
+     (chat:chat-session-clear-tool-wait session))
     (:chunk
      (let ((chunk (getf frame :chunk)))
        (case (getf chunk :type)
@@ -253,21 +254,73 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
 tool/result……），每条都重算一遍行投影是浪费；事件只当「有变化」的信号，真正把新行交给
 面板按这个间隔合并一次。收尾那一次无条件补，所以不会漏最后几条。")
 
-(defun watch-turn-events (agent session flush)
+(defun make-tool-wait-tracker (session)
+  "Return an event callback that mirrors tool calls into SESSION's wait slot.
+
+The model's reasoning for a step is finished by the time the harness appends
+`:tool/call'; the live pane must stop showing it and say which tool is running
+instead.  Pending calls are keyed by call id so a parallel batch reports the
+newest still-running tool and clears only when the last one returns."
+  (let ((lock (bt:make-lock "eikonal harness tool wait"))
+        (pending (make-hash-table :test #'equal))
+        (order '()))
+    (lambda (event)
+      (let ((type (eikonal.harness.api.values:event-type event))
+            (data (eikonal.harness.api.values:event-data event)))
+        (case type
+          (:tool/call
+           (let* ((id (getf data :call-id))
+                  (name (getf data :name))
+                  (arguments (getf data :arguments))
+                  (preview (and (stringp arguments)
+                                (chat:chat-tool-arguments-preview arguments))))
+             (when (and (stringp name) (plusp (length name)))
+               (bt:with-lock-held (lock)
+                 (when id
+                   (setf (gethash id pending) (list :name name :preview preview))
+                   (pushnew id order :test #'equal)))
+               (chat:chat-session-clear-live-reasoning session)
+               (chat:chat-session-clear-live-answer session)
+               (chat:chat-session-note-tool-wait session name :preview preview))))
+          (:tool/result
+           (let* ((message (getf data :message))
+                  (id (getf message :tool-call-id))
+                  (next nil))
+             (bt:with-lock-held (lock)
+               (when id
+                 (remhash id pending)
+                 (setf order (delete id order :test #'equal)))
+               (setf next (loop for pending-id in order
+                                for pending-entry = (gethash pending-id pending)
+                                when pending-entry
+                                  return pending-entry)))
+             (if next
+                 (chat:chat-session-note-tool-wait
+                  session (getf next :name) :preview (getf next :preview))
+                 (chat:chat-session-clear-tool-wait session)))))
+        nil))))
+
+(defun watch-turn-events (agent session flush &key on-event force-event-p)
   "订阅 AGENT 那本会话的 `session/event`，每来一条就叫一次 FLUSH；返回 disposer 或 NIL。
 
 挂法与思考分片监听（WATCH-LIVE-REASONING）相同：在 agent 自己的 scope 上注册，别的
 agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可能有子 agent / 别的会话。
-挂不上（没有 agent-loop、scope 已不在）返回 NIL，调用方回落到轮询。"
+挂不上（没有 agent-loop、scope 已不在）返回 NIL，调用方回落到轮询。
+
+FORCE-EVENT-P 给了就先把 EVENT 交给它；返回真时这次 FLUSH 不走 0.1 秒合并间隔。
+工具调用行必须在工具开始跑之前就交给面板，否则长工具跑的那段时间里面板上只会有
+上一段思考——这就是把 :tool/call 强制刷出来的地方。"
   (ignore-errors
     (let ((target (eikonal.harness.api.values:agent-session agent)))
       (eikonal.harness.api:on-event
        (eikonal.harness.api.values:agent-ctx agent)
        :session/event
        (lambda (subject event)
-         (declare (ignore event))
          (when (eq subject target)
-           (funcall flush)))))))
+           (when on-event
+             (funcall on-event event))
+           (funcall flush (and force-event-p
+                               (funcall force-event-p event)))))))))
 
 (defun run-turn-streaming (agent session prompt since on-message
                             &key max-steps max-tokens max-wall-ms
@@ -293,7 +346,10 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
 可重入锁，`emitted` 的读—发—写整段在锁里。
 
 顺带在 agent 的 scope 上挂一个思考分片监听（见 WATCH-LIVE-REASONING）：面板因此在模型
-思考的那几十秒里也看得到内容，而不是等整步落盘。"
+思考的那几十秒里也看得到内容，而不是等整步落盘。工具执行期间另由
+`MAKE-TOOL-WAIT-TRACKER` 把工具名写进会话的等待槽（见
+CHAT-SESSION-NOTE-TOOL-WAIT）：实时思考框改显示工具名和参数预览（命令、路径、
+lisp-eval 的 form 等）。"
   ;; LET*：FLUSH 的初值要看见前面绑的 EMITTED / MESSAGES / LAST-FLUSH，并在调用时
   ;; SETF 它们；用 LET 的话闭包建在绑定之外，运行时报「EMITTED is unbound」。
   (let* ((emitted 0)
@@ -309,6 +365,7 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
          (poller-thread nil)
          (flush-lock (bt:make-recursive-lock "eikonal harness turn flush"))
          (live-watch (watch-live-reasoning agent session))
+         (tool-wait-tracker (make-tool-wait-tracker session))
          (flush (lambda (&optional force)
                   (let ((thread (bt:current-thread)))
                     ;; 只在回合线程/回落轮询线程上做投影（见本函数文档字符串）。
@@ -347,7 +404,13 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
                                     (setf messages (append messages emitted-now))))))))))))))
     (unwind-protect
          (let ((watch (watch-turn-events
-                       agent session (lambda () (funcall flush))))
+                       agent session (lambda (&optional force)
+                                       (funcall flush force))
+                       :on-event tool-wait-tracker
+                       :force-event-p
+                       (lambda (event)
+                         (eq (eikonal.harness.api.values:event-type event)
+                             :tool/call))))
                (poller nil))
            (unless watch
              (setf poller
@@ -378,7 +441,8 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
       (when live-watch (ignore-errors (funcall live-watch)))
       ;; 回合收尾兜底：最后那段思考/回答若没等到落盘（出错 / 被打断），实时框也要收掉。
       (chat:chat-session-clear-live-reasoning session)
-      (chat:chat-session-clear-live-answer session))
+      (chat:chat-session-clear-live-answer session)
+      (chat:chat-session-clear-tool-wait session))
     (values result emitted messages)))
 
 
@@ -452,7 +516,9 @@ EMIT-TURN-ROWS）：面板照它挑图标与标题（见 CHAT-MESSAGE-DISPLAY-CA
                              :kind :tool-call
                              ;; 工具名带给面板：它照名字挑图标与标题
                              ;; （见 CHAT-MESSAGE-DISPLAY-CATEGORY）。
-                             :tool-name (or tool-name (getf row :name))))
+                             :tool-name (or tool-name (getf row :name))
+                             ;; 过程行的实时计时从这条消息出现在面板上开始。
+                             :live-start (get-internal-real-time)))
     (:tool-result
      (chat:make-chat-message :assistant (%display-compile-text (getf row :text))
                              :kind :tool-result

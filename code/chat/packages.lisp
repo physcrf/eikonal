@@ -48,6 +48,11 @@
    #:chat-icon-category
    #:chat-icon-ink
    #:make-chat-icon
+   #:chat-live-tool-timer
+   #:chat-live-tool-timer-seconds
+   #:chat-live-tool-timer-ink
+   #:*chat-transcript-running*
+   #:chat-message-live-timer-p
    #:chat-process-category
    #:chat-process-title
    #:chat-process-header-nodes
@@ -161,6 +166,7 @@
    #:chat-transcript-items
    #:chat-message-fold-key
    #:chat-process-group-summary
+   #:chat-tool-arguments-preview
    ;; 过程串：折叠时一行总账（次数；用时归底部状态行），展开才逐条列；空消息不占行。
    #:*group-expanded-p*
    #:chat-group-summary-node
@@ -180,11 +186,18 @@
    #:chat-session-live-reasoning
    #:chat-session-note-live-reasoning
    #:chat-session-clear-live-reasoning
+   #:chat-session-live-reasoning-start
    #:chat-register-live-updated-hook
    ;; 模型此刻正在生成的回答正文（`:text-delta`；与思考对称，见 CHAT.LISP）。
    #:chat-session-live-answer
    #:chat-session-note-live-answer
    #:chat-session-clear-live-answer
+   ;; 正在执行的工具名与参数预览（`:tool/call` 起、`:tool/result` 止）：实时思考框
+   ;; 在工具执行期间显示它，而不是停在上一段思考上。
+   #:chat-session-waiting-tool
+   #:chat-session-waiting-tool-preview
+   #:chat-session-note-tool-wait
+   #:chat-session-clear-tool-wait
    ;; 这一回合收到过多少片实时数据（看门狗的活动进度；见 CHAT.LISP）
    #:chat-session-activity
    #:chat-session-note-activity

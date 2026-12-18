@@ -1,6 +1,6 @@
 # 从零重建 runbook
 
-> 状态：current；最后核对：2026-12-17。换一台 Linux 机器（或三个月后的自己）照着能重建、
+> 状态：current；最后核对：2026-12-18。换一台 Linux 机器（或三个月后的自己）照着能重建、
 > 启动、验证、恢复。命令都在本 checkout 里；不是门禁，是顺序。默认后端 SDL3
 > （>= 3.4.2），SDL2 仅作显式回退。锁点见 `dev/deps.sexp`。
 
@@ -99,10 +99,19 @@ checkout <commit>`，`dev/fresh-checkout.sh` 复核干净构建。**没有发布
 | 构建产物 | `<checkout>/_eikonal-fasl/`、`../eikonal.harness/_harness-fasl/` |
 | 自动保存 | `$EIKONAL_AUTOSAVE_DIR` 或 `$XDG_CACHE_HOME/eikonal/autosave/` |
 | 用户状态（会话/历史/配置） | `$EIKONAL_STATE_DIR` 或 `~/.eikonal.d/` |
+| 页面位置（最近 200 个页面） | 状态目录的 `page-positions.sexp` |
+| 窗口位置/大小与聊天列宽 | `config.lisp` 的 `;;; eikonal-window-position:` 注释行 |
 | 临时文件/诊断日志 | `/tmp/eikonal/`（`$TMPDIR` 优先）；日志在 `logs/` 下 |
 | 跨重启开发状态（source-checkpoints/agent-eval-sessions） | `~/.eikonal.d/` |
 | 包安装 | `~/.eikonal.d/packages/`（`auto-load.sexp` 决定启动模式） |
 | core | 由 `dev/make-core.lisp` 生成；只给 headless |
+
+页面位置由 [code/gui/clim-esa/page-position.lisp](../code/gui/clim-esa/page-position.lisp)
+在离开页面或退出时记录，按文件真实路径记光标与滚动；
+打开或切回页面时恢复，光标不在视口内时以光标为准，文件改动导致位置不合法则退回文档
+起点。位置文件损坏/读不出来只丢恢复位置，不挡打开；写不进去只警告（下次打开回到默认
+位置）。窗口位置、窗口大小和聊天列宽写进
+`config.lisp` 的同一行注释，只在退出时更新，写失败只警告。
 
 ## 8. 换机器恢复演练
 

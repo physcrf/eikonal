@@ -90,8 +90,8 @@ switches to the cmex variant outlines."
          (tall-counts (svg-element-counts (render-to-svg tall))))
     (is (> (n-height tall) (n-height short)))
     (is (> (n-width tall) (n-width short)))
-    (is (= 0 (cdr (assoc :path short-counts))) "small fence uses text glyphs")
-    (is (>= (cdr (assoc :path tall-counts)) 2) "both fences grew to variants")
+    (is (>= (cdr (assoc :glyph short-counts)) 3) "small fence uses cmr glyphs")
+    (is (>= (cdr (assoc :design tall-counts)) 2) "both fences grew to cmex variants")
     (is (= 1 (count-nodes tall :rule)))))
 
 (test formula-left-right-delcodes
@@ -114,7 +114,7 @@ adds no width.  Codes are plain TeX's \\mathaccent\"705E / \"705F / \"707E."
     (dolist (box (list hat dot tilde))
       (is (> (n-height box) (n-height x)))
       (is (= (n-width box) (n-width x)))
-      (is (= 2 (cdr (assoc :text (svg-element-counts (render-to-svg box)))))))
+      (is (= 2 (cdr (assoc :glyph (svg-element-counts (render-to-svg box)))))))
     (is (> (n-height hat) (n-height dot)) "a hat is taller than a dot")))
 
 (test formula-script-size-does-not-leak
@@ -151,7 +151,7 @@ level is taller and wider than the previous one."
                             (make-superscript-tree (tree-char 1 122) (tree-char 0 50)))))))
     (is (< (n-width s1) (n-width s2) (n-width s3)))
     (is (< (n-height s1) (n-height s2) (n-height s3)))
-    (is (= 4 (cdr (assoc :text (svg-element-counts (render-to-svg s3))))))))
+    (is (= 4 (cdr (assoc :glyph (svg-element-counts (render-to-svg s3))))))))
 
 (test formula-style-conditional-spacing
   "a-b in display style gets the two medium spaces; in script style the whole
@@ -216,7 +216,7 @@ is no space before the comma (ord->punct is 0 in tex.web's table)."
                                   (list (tree-char 1 103) (tree-char 1 104) (tree-char 1 105)))))))
     (is (> (n-height 3x3) (n-height 2x2)))
     (is (> (n-width 3x3) (n-width 2x2)))
-    (is (= 9 (cdr (assoc :text (svg-element-counts (render-to-svg 3x3))))))))
+    (is (= 9 (cdr (assoc :glyph (svg-element-counts (render-to-svg 3x3))))))))
 
 (test formula-binomial-with-fractions
   "\\binom of two \\over's: still an \\atop (no rule of its own) with the two
@@ -229,11 +229,11 @@ fixed-size delimiters, but taller than \\binom nk."
     (is (= 2 (count-nodes fracs :rule))
         "only the two inner \\over rules; \\atop itself contributes none")
     (is (> (n-height fracs) (n-height plain)))
-    (is (>= (cdr (assoc :path (svg-element-counts (render-to-svg fracs)))) 2))))
+    (is (>= (cdr (assoc :design (svg-element-counts (render-to-svg fracs)))) 2))))
 
 (test formula-quadratic
   "x = (-b +- \\sqrt{b^2-4ac}) / 2a: the fraction rule and the radical rule,
-one radical outline path, and 13 glyphs."
+the small radical drawn from cmsy, and 14 glyphs."
   (let* ((radicand (mseq (math-tree-to-mlist (make-superscript-tree (tree-char 1 98)
                                                                     (tree-char 0 50)))
                          (mbin 2 0) (mchr 0 52) (mchr 1 97) (mchr 1 99)))
@@ -242,6 +242,6 @@ one radical outline path, and 13 glyphs."
          (box (typeset-mlist (mseq (mchr 1 120) (mrel 0 61) (mfrac num den))))
          (counts (svg-element-counts (render-to-svg box))))
     (is (= 2 (cdr (assoc :rect counts))) "fraction rule + radical rule")
-    (is (= 1 (cdr (assoc :path counts))) "the radical sign")
-    (is (= 13 (cdr (assoc :text counts))))
+    (is (= 1 (svg-design-count (render-to-svg box) "cm-cmsy-radical")) "the radical sign")
+    (is (= 14 (cdr (assoc :glyph counts))))
     (is (svg-well-formed-p (render-to-svg box)))))

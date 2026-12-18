@@ -10,8 +10,10 @@ The metrics come from the real TFMs, through tftopl, so nothing here is guessed:
 
     CHARWD R 0.777781  ->  round(0.777781 * design-size-in-sp)
 
-with the design sizes plain TeX uses (10pt = 655360sp, 7pt = 458752sp,
-5pt = 327680sp).  That is exactly the convention of the engine's own tables
+with the design sizes the math fonts use (10pt = 655360sp, 7pt = 458752sp,
+5pt = 327680sp).  Family 3 (cmex) uses cmex7 at 7pt/5pt, as LaTeX's default
+math fonts do; the other families use the 10/7/5pt designs.  That is the
+convention of the engine's own tables
 (cmr7 char 0: 0.706353 * 458752 = 324040, which is what mock-font.lisp says).
 
 Usage:  python3 generate-cm-metrics.py --out ../code/math/cm-metrics.lisp
@@ -34,14 +36,28 @@ FONTS = [
     ("cmr", 1, "cmr7", 458752),
     ("cmmi", 1, "cmmi7", 458752),
     ("cmsy", 1, "cmsy7", 458752),
-    ("cmex", 1, "cmex10", 655360),      # plain TeX: scriptfont3 = textfont3
+    # LaTeX default (the MF2 baseline) uses cmex7 for the script slot and
+    # cmex7 scaled to 5pt for scriptscript, not plain TeX's cmex10 slot.
+    ("cmex", 1, "cmex7", 458752),
     ("cmr", 2, "cmr5", 327680),
     ("cmmi", 2, "cmmi5", 327680),
     ("cmsy", 2, "cmsy5", 327680),
-    ("cmex", 2, "cmex10", 655360),
+    ("cmex", 2, "cmex7", 327680),
 ]
 
 FAMILY = {"cmr": 0, "cmmi": 1, "cmsy": 2, "cmex": 3}
+
+# The bold math faces are not font-vector families: the b-* Unicode fallback
+# glyphs are still drawn from Latin Modern Math, but their box dimensions have
+# to come from the bold TFMs.  These tables are metric sources only.
+BOLD_FONTS = [
+    ("cmmib", 0, "cmmib10", 655360),
+    ("cmmib", 1, "cmmib7", 458752),
+    ("cmmib", 2, "cmmib5", 327680),
+    ("cmbx", 0, "cmbx10", 655360),
+    ("cmbx", 1, "cmbx7", 458752),
+    ("cmbx", 2, "cmbx5", 327680),
+]
 
 
 def to_pl(tfm):
@@ -113,6 +129,18 @@ def build():
     return slots
 
 
+def build_bold():
+    """-> {font-name: {size-code: [(code width height depth italic), ...]}}."""
+    fonts = {"cmmib": {}, "cmbx": {}}
+    for name, size_code, tfm, design in BOLD_FONTS:
+        characters = parse_characters(to_pl(tfm))
+        fonts[name][size_code] = sorted(
+            (code, round(width * design), round(height * design),
+             round(depth * design), round(italic * design))
+            for code, width, height, depth, italic, _, _ in characters)
+    return fonts
+
+
 def emit(slots, out):
     out.write(";;;; cm-metrics.lisp -- GENERATED, do not edit by hand.\n")
     out.write(";;;;\n")
@@ -131,7 +159,9 @@ def emit(slots, out):
     out.write(";;;; the engine needs it to *pick* a character: *CM-LARGER-VARIANTS*\n")
     out.write(";;;; (the NEXTLARGER chain -- one design of a delimiter at several\n")
     out.write(";;;; sizes) and *CM-EXTENSIBLE* (the pieces an extensible delimiter is\n")
-    out.write(";;;; assembled from).  Both are (slot -> entries), like *CM-METRICS*.\n\n")
+    out.write(";;;; assembled from).  Both are (slot -> entries), like *CM-METRICS*.\n")
+    out.write(";;;; CMMIB/CMBX metric sources for the b-* Unicode fallback glyphs are\n")
+    out.write(";;;; emitted after those tables.\n\n")
     out.write("(cl:in-package #:eikonal.math)\n\n")
     out.write("(defparameter *cm-metrics*\n  '(\n")
     for slot in sorted(slots):
@@ -183,6 +213,23 @@ def emit_variants(out, slots):
     out.write("    ))\n")
 
 
+def emit_bold(out, fonts):
+    for name in ("cmmib", "cmbx"):
+        out.write("\n(defparameter *%s-metrics*\n" % name)
+        out.write("  ;; size-code -> (code width height depth italic), in scaled points.\n")
+        out.write("  ;; Metric source for the b-* Unicode fallback glyphs; the glyph\n")
+        out.write("  ;; outlines themselves are still drawn from Latin Modern Math.\n")
+        out.write("  '(\n")
+        for size_code in sorted(fonts[name]):
+            entries = fonts[name][size_code]
+            out.write("    (%d\n" % size_code)
+            for index, (code, width, height, depth, italic) in enumerate(entries):
+                out.write("     (%d %d %d %d %d)%s\n"
+                          % (code, width, height, depth, italic,
+                             ")" if index == len(entries) - 1 else ""))
+        out.write("    ))\n")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=None)
@@ -190,6 +237,7 @@ def main():
     slots = build()
     stream = open(args.out, "w", encoding="utf-8") if args.out else sys.stdout
     emit(slots, stream)
+    emit_bold(stream, build_bold())
     if args.out:
         stream.close()
 

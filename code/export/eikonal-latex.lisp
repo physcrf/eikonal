@@ -32,6 +32,9 @@ Set this to \"pdflatex\" for an ASCII-only document if XeLaTeX is unavailable.")
 
 导出前先统一生成/复制 assets，再写 .tex；缺文件或转换失败就中止，不留半坏 .tex。")
 
+(defvar *eikon-latex-appendix-emitted-p* nil
+  "本份导出是否已经写过 \\appendix；整份文档只写一次。")
+
 (defun eikon-latex-image-objects (document)
   "DOCUMENT 里的 figure 与裸 image-object，按文档顺序去重。"
   (let ((seen '())
@@ -457,6 +460,53 @@ to the target's anchor."
                  (getf (eikonal.document:node-attributes node) :heading-level))))
     (if (and (integerp raw) (<= 1 raw 6)) raw 1)))
 
+(defun eikon-latex-inline-nodes (nodes)
+  "Render a block's children inline (used for the editable figure caption)."
+  (with-output-to-string (out)
+    (dolist (node nodes)
+      (case (eikonal.document:node-kind node)
+        (:text (write-string (eikon-latex-inline-text node) out))
+        (:line-break (write-string "\\\\ " out))
+        (:inline-object (write-string (eikon-latex-inline-text node) out))
+        (:block (write-string (eikon-latex-blocks (list node) nil) out))
+        (t (write-string (eikon-latex-inline-text node) out))))))
+
+(defun eikon-latex-figure-image (node)
+  "The image child of a figure block, or NIL."
+  (dolist (child (eikonal.document:node-children node))
+    (when (eq (eikonal.document:node-kind child) :inline-object)
+      (let ((object (eikonal.document:node-object child)))
+        (cond
+          ((typep object 'figure-object) (return (figure-image object)))
+          ((typep object 'eikonal.image:image-object) (return object)))))))
+
+(defun eikon-latex-figure-caption (entry caption-block)
+  "Generated caption label + the caption block's inline LaTeX content."
+  (let* ((style (and *eikon-export-document*
+                     (ignore-errors
+                       (eikon-document-style *eikon-export-document*))))
+         (label (and entry (cross-reference-caption-label entry style)))
+         (caption (and caption-block
+                       (eikon-latex-inline-nodes
+                        (coerce (eikonal.document:node-children caption-block)
+                                'list)))))
+    (cond
+      ((and label caption (plusp (length caption)))
+       (format nil "~a  ~a" label caption))
+      (label label)
+      (caption caption)
+      (t nil))))
+
+(defun eikon-latex-emit-appendix (out node)
+  "Write \\appendix before NODE when it starts the appendix.
+
+Only the first marked heading switches LaTeX into appendix numbering; later
+headings (and duplicate markers) stay inside the same appendix sequence."
+  (when (and (getf (eikonal.document:node-attributes node) :appendix)
+             (not *eikon-latex-appendix-emitted-p*))
+    (format out "\\appendix~%~%")
+    (setf *eikon-latex-appendix-emitted-p* t)))
+
 (defun eikon-latex-block (out node book-p skip-first-p)
   "Render one block to *STANDARD-OUTPUT*; SKIP-FIRST-P is called before a
 level-1 heading and may return true to suppress it (external chapter title)."
@@ -466,11 +516,13 @@ level-1 heading and may return true to suppress it (external chapter title)."
        (let ((level (eikon-heading-level node)))
          (if (and (= level 1) (funcall skip-first-p))
              nil
-             (let ((label (eikon-export-entry-label node)))
-               (format out "\\~a{~a}~@[\\label{~a}~]~%~%"
-                       (eikon-latex-level-command level book-p)
-                       (eikon-latex-escape (eikonal.document:node-rendered-text node))
-                       label)))))
+             (progn
+               (eikon-latex-emit-appendix out node)
+               (let ((label (eikon-export-entry-label node)))
+                 (format out "\\~a{~a}~@[\\label{~a}~]~%~%"
+                         (eikon-latex-level-command level book-p)
+                         (eikon-latex-escape (eikonal.document:node-rendered-text node))
+                         label))))))
       (:paragraph
        (write-string
         (eikon-latex-blocks (coerce (eikonal.document:node-children node) 'list)
@@ -491,6 +543,23 @@ level-1 heading and may return true to suppress it (external chapter title)."
        (format out "\\begin{itemize}\\item ~a\\end{itemize}~%"
                (eikon-latex-blocks
                 (coerce (eikonal.document:node-children node) 'list) book-p)))
+      (:figure
+       (let* ((entry (eikon-export-entry-for-node node))
+              (image (eikon-latex-figure-image node))
+              (caption (eikon-latex-figure-caption
+                        entry (figure-block-caption-node node)))
+              (label (eikon-export-target-label entry)))
+         (if image
+             (format out "\\begin{figure}[htbp]~%\\centering~%\\includegraphics~@[[~a]~]{~a}~@[\\caption*{~a}~]~@[\\label{~a}~]~%\\end{figure}~%~%"
+                     (eikon-latex-includegraphics-options
+                      image :default-width 0.8)
+                     (eikon-latex-escape (eikon-latex-image-path image))
+                     caption
+                     label)
+             (format out "%% [figure without image]~%~a~%~%"
+                     (eikon-latex-blocks
+                      (coerce (eikonal.document:node-children node) 'list)
+                      book-p)))))
       (:table
        (eikon-latex-table out node book-p))
       (:bibliography
@@ -633,6 +702,7 @@ ASCII 通道）。CITATIONS 是 :HYPERLINK（XR1 默认）或 :CITE。
     (error ":citations 要是 :hyperlink 或 :cite，得到 ~s。" citations))
   (let* ((*eikon-export-document* document)
          (*eikon-export-index* (eikon-cross-reference-index document))
+         (*eikon-latex-appendix-emitted-p* nil)
          (class (eikon-latex-style-class document))
          (book-p (string-equal class "book"))
          (engine (eikon-latex-engine-keyword engine))
@@ -674,6 +744,12 @@ ASCII 通道）。CITATIONS 是 :HYPERLINK（XR1 默认）或 :CITE。
                                                :external-format :utf-8)
                        ;; SKIP-FIRST-HEADING suppresses the heading node, so its
                        ;; label has to be emitted on the manual \\chapter here.
+                       (when (and first-heading
+                                  (getf (eikonal.document:node-attributes first-heading)
+                                        :appendix)
+                                  (not *eikon-latex-appendix-emitted-p*))
+                         (format out "\\appendix~%~%")
+                         (setf *eikon-latex-appendix-emitted-p* t))
                        (format out "\\chapter{~a}~@[\\label{~a}~]~%~%"
                                (eikon-latex-escape title)
                                first-label)

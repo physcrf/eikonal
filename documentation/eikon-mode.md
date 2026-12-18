@@ -1,6 +1,6 @@
 # eikon 模式（`.eikon` 全量文档）
 
-> 状态：current；最后核对：2026-12-17。实现：`../code/eikon/`（core，系统名
+> 状态：current；最后核对：2026-12-18。实现：`../code/eikon/`（core，系统名
 > `eikonal.eikon` 保留）；核心只提供 document / session / 页面 codec 框架与文档格式注册表。
 
 ## 0. 一句话
@@ -73,8 +73,7 @@ document 模型的两种 codec，差异在 mode / capabilities / view。
 整段显示源码，投影与保存写回源码），页面默认只读。写：节点 → 页面元素 → 可运行形式；
 `:requires` 从内容推导，遇未登记操作符写盘报错；对象用 `make-load-form`；块是 `:block`
 页面元素；只认 `:version 1`；导言 `:read-only t` 进 session 只读门；页面出现占位也默认
-只读；同目录临时文件 + rename，保留权限位与符号链接。**旧 `.eik` 已退役**：不登记为文档
-格式、无 legacy 分支；按普通纯文本打开，改名 `.eikon` 才按页面读。
+只读；同目录临时文件 + rename，保留权限位与符号链接。
 
 ## 2. 注册与分派
 
@@ -113,6 +112,12 @@ serializer、form-function、`define-file-type ("eikon")`。打开/保存按后�
 `heading-set-level` 改级别后重新编号，`C-c TAB` 折叠/展开章节。数学模式边界见
 math-mode.md。
 
+**附录**：标题块带 `:appendix t` 属性即标出附录开头（取第一个这样的标题，等价于
+LaTeX 的 `\appendix`）。从它起，该级标题改用字母编号（A、B、…，超过 Z 接 AA），
+下级写成 `A.1`、`A.2`；正文编号不受影响。`M-x heading-toggle-appendix` 在当前标题上
+切换这个属性。LaTeX 导入把 `\appendix` 记到紧随其后的第一个标题上，导出时只在第一个
+带该属性的标题前写一次 `\appendix`。附录不改变公式/图/表的编号（与 LaTeX 默认一致）。
+
 `C-m` / `C-M` 是同一插入路径（`EIKONAL.MATH:INSERT-FORMULA-AT-CARET`）的两个样式：
 `:inline` / `:display`；都是 `inline-object` 节点并直接进入输入，只在 eikon 模式的
 document surface 生效。公式里定界符默认自动配对（`(` `[` `{` `|`，含全角）；`/` 与 `\`
@@ -131,7 +136,7 @@ insert/type/delete/last。`M-x eikon-save-as` 另存为新的 `.eikon`；
 内容真相是 tree document；保存后更新路径与落盘页面快照；「改没改」看撤销历史位置（保存
 时的栈顶/编辑数/对象 epoch / revision），不在热路径重算整份页面形式。只读来源三档：导言
 `:read-only t`（`tree-document-read-only-p`）、文件权限（`chmod -w`）、页面出现占位。另存
-成功后清只读 header。旧 `.eik` 不进入这套分派。
+成功后清只读 header。
 
 ## 6. 规模
 
@@ -199,8 +204,7 @@ style 的 `:page` 是页面级排版属性表。目前支持 `:paragraph-first-i
 `eikonal.eikon` 子系统：`code/eikon/tests/` 的 `check-eikon-format` / `check-eikon-mode` /
 `check-eikon-surface` / `check-sketch`、`check-eikon-cross-reference`；核心：
 `dev/checks/` 的 `check-document-model` / `check-document-transaction` /
-`check-document-paths` / `check-api-surface`。`.eik` 不再有注册格式、不是 document 文件、
-不自动进 `eikon-mode`；审计以脚本输出为准。
+`check-document-paths` / `check-api-surface`。审计以脚本输出为准。
 
 相关：[document-model.md](document-model.md)（节点/事务/位置）、
 [document-contract.md](document-contract.md)（写路径与唯一真相）、
@@ -214,7 +218,10 @@ style 的 `:page` 是页面级排版属性表。目前支持 `:paragraph-first-i
 `(block :bibliography '())`、`(block :list-of-figures '())`。引用按目标 identity 解析；
 label 是保存句柄（保存前按目标种类物化为 `auto/<kind>-N`）；编号/题注/图表目录由
 `eikonal.eikon` 引用索引在排版时派生，不写进页面；`relink-cross-references` 在打开/include
-加载后补齐 identity。citation 归 ebib，eikon 只安装 numeric/author-year 显示 provider；
+加载后补齐 identity。图在内存里是一个 `:figure` 块：图片 child + 可编辑的
+`:figure-caption` 文本块；旧 `(figure … :caption "…")` 读入时展开成它，纯文字题注保存时
+仍折回旧写法。题注里的图号前缀（`FIG. 1.` / `图 1`）是排版生成的 line prefix，不是
+题注文字；题注块含行内对象/样式时写盘保留块形式，避免丢内容。citation 归 ebib，eikon 只安装 numeric/author-year 显示 provider；
 条目身份是 `(book database, key)`，`cite/<key>` 只是引用句柄。公式与标题/图/块共用
 `eikonal.document` 的 id 空间；公式跨节点替换仍复制 `formula-identity`；
 `document-numbering` 穿过已加载 `:include` 子页顶层；figure 不消耗公式号，只有

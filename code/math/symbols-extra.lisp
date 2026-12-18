@@ -21,7 +21,18 @@
     ("updownarrow" #x2195 :rel 2 108)
     ("Uparrow"     #x21D1 :rel 2 42)
     ("Downarrow"   #x21D3 :rel 2 43)
-    ("Updownarrow" #x21D5 :rel 2 109))
+    ("Updownarrow" #x21D5 :rel 2 109)
+    ;; Plain \|/\Vert/\vert are mathord bars in CM cmsy, not the literal
+    ;; letters "vert"; the \| command resolves to the name Vert.
+    ("Vert"        #x2016 :ord 2 107)
+    ("vert"        #x2223 :ord 2 106)
+    ("|"           #x007C :ord 2 106)
+    ("lbrace"      #x007B :open 2 102)
+    ("rbrace"      #x007D :close 2 103)
+    ;; The plain \langle/\rangle are CM cmsy glyphs with Open/Close classes;
+    ;; leaving them to the Unicode fallback made them both wider and shallower.
+    ("langle"      #x27E8 :open 2 104)
+    ("rangle"      #x27E9 :close 2 105))
   "补进 *SYMBOLS* 的算符：(name unicode class family code)。
 
 槽位与 *FENCES* 的「小号」一致：uparrow 2/34、downarrow 2/35、updownarrow 2/108、

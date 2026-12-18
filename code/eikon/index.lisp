@@ -70,8 +70,12 @@ label.  Labels are serialization handles, not runtime truth."
 
 (defun cross-reference-node-caption (node)
   "Best-effort caption/plain text for a block NODE."
-  (or (getf (eikonal.document:node-attributes node) :caption)
-      (ignore-errors (eikonal.document:node-rendered-text node))))
+  (if (figure-block-p node)
+      ;; 图块的孩子里还有图片和题注块；题注条目只能取题注，不能把图片的 alt/渲染文字
+      ;; 也拼进 list-of-figures。
+      (figure-block-caption-text node)
+      (or (getf (eikonal.document:node-attributes node) :caption)
+          (ignore-errors (eikonal.document:node-rendered-text node)))))
 
 (defun %cross-reference-style-token (style)
   (when style
@@ -168,6 +172,7 @@ chapters; a blanket CLRHASH restarted them every chapter."
       (:heading :section)
       (:table :table)
       (:code :code)
+      (:figure :figure)
       (:include :include)
       (t :block))))
 
@@ -181,6 +186,9 @@ the block has a :CAPTION (XR1 §3.3) and the style declares :CROSS-REFERENCES."
     ((:table :code)
      (when (getf (eikonal.document:node-attributes node) :caption)
        (cross-reference-next-number kind)))
+    (:figure
+     ;; 图和旧 figure-object 一样始终占一个图号；没有题注的图也要有号。
+     (cross-reference-next-number kind))
     (t nil)))
 
 (defun %cross-reference-entry-for-node (node path numbering)

@@ -27,9 +27,10 @@
 #   EIKONAL_CORE=0 ./run.sh --core    # 关掉 core，走源码
 #   EIKONAL_CORE=/path ./run.sh --core # 换一个 core 文件
 #   EIKONAL_USERINIT=1 ./run.sh       # 保留读 ~/.sbclrc（默认 --no-userinit，由 bootstrap 加载 quicklisp）
-#   EIKONAL_DYNAMIC_SPACE_MB=8192 ./run.sh  # 源码模式的 SBCL 堆（默认 4096；--core 不传）
+#   EIKONAL_DYNAMIC_SPACE_MB=12288 ./run.sh # 源码模式的 SBCL 堆（默认 8192；--core 不传）
 #                                      # SBCL 默认只有 1GB；长会话（聊天历史/大页面/反复导出）
-#                                      # 会顶到 1GB 后在任何一次分配（例如 SDL 帧拷贝）里闪退。
+#                                      # 会顶到上限后在任何一次分配里闪退。4GB 在 2026-12-17 又
+#                                      # 被一个 2600+ 条消息的长会话 + 转录重画顶满，所以默认抬到 8GB。
 #   EIKONAL_UI_SCALE=auto ./run.sh     # 按桌面缩放（Xft.dpi / GNOME text-scale / GDK_SCALE）自动挑比例，并按屏幕大小封顶
 #   EIKONAL_UI_SCALE=1.0 ./run.sh      # 整套界面按比例缩放。不设 = 0.7（字号 18、窗口 1120x910）；
 #                                      # 0.8 = 21px / 1280x1040；1.0 = 原来的 26px / 1600x1300。
@@ -326,14 +327,14 @@ userinit_flag=--no-userinit
 if [ "${EIKONAL_USERINIT:-0}" = 1 ]; then userinit_flag=; fi
 
 # 顺序：runtime 选项（--core / --dynamic-space-size）必须在 Lisp 选项之前。
-# 源码模式给 4GB 堆（默认）；core 自带堆大小，传 --dynamic-space-size 可能不兼容，
+# 源码模式给 8GB 堆（默认）；core 自带堆大小，传 --dynamic-space-size 可能不兼容，
 # 所以 --core 模式不传。EIKONAL_DYNAMIC_SPACE_MB 可覆盖。
 if [ "${1:-}" = "--core" ]; then
   exec sbcl "$@" $userinit_flag --non-interactive \
        --eval '(declaim (sb-ext:muffle-conditions sb-ext:compiler-note))' \
        --load "$here/run.lisp"
 else
-  exec sbcl --dynamic-space-size "${EIKONAL_DYNAMIC_SPACE_MB:-4096}" "$@" \
+  exec sbcl --dynamic-space-size "${EIKONAL_DYNAMIC_SPACE_MB:-8192}" "$@" \
        $userinit_flag --non-interactive \
        --eval '(declaim (sb-ext:muffle-conditions sb-ext:compiler-note))' \
        --load "$here/run.lisp"

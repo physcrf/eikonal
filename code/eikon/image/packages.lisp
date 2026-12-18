@@ -98,6 +98,7 @@
    #:parse-drawing
    #:drawing->svg
    #:drawing-source->svg
+   #:invalidate-drawing-render-cache
    #:drawing-error
    #:drawing-error-message
    #:+drawing-max-source-bytes+

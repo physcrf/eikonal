@@ -242,6 +242,29 @@ SOURCE 是字符串/路径名（按路径延迟解码），或一个 `(unsigned-
           *image-pattern-cache-bytes* 0)
     count))
 
+(defvar *drawing-render-generation* 0
+  "DSL 绘图渲染实现（含数学字体配置）的代际，缓存键带上它。
+
+渲染代码在运行中被重载时，DSL 的 SVG 输出可能变了，而源码字符串没变；没有这个
+代际，旧 pattern 会一直留在对象和共享缓存里，只能重启编辑器才能清掉。
+INVALIDATE-DRAWING-RENDER-CACHE 递增它；下次绘制时旧代际的 drawing 自动重算。")
+
+(defvar *drawing-math-font-family* :unknown
+  "图里 :font-family \"math\" 解析出的族名；渲染代码重载时由下面的失效函数重置。")
+
+(defun invalidate-drawing-render-cache ()
+  "DSL 渲染实现或字体配置变了：递增代际并清掉共享/工具缓存。
+
+不清对象自己的 %PATTERN：由 IMAGE-OBJECT-PATTERN 在下次绘制时按代际发现过期并
+REFRESH，所以调用方只要让窗格重画（Api:REFRESH-CURRENT-PANE）即可，不必重启。
+返回新的代际。"
+  (incf *drawing-render-generation*)
+  (clear-image-pattern-cache)
+  (setf *drawing-math-font-family* :unknown
+        *svg-tool-state* :unknown
+        *svg-fontconfig-file* :unknown)
+  *drawing-render-generation*)
+
 (defun %image-cache-key (path &optional variant)
   (list (namestring path) (ignore-errors (file-write-date path)) variant))
 
@@ -503,7 +526,9 @@ SVG/PDF/DSL 不是 PNG，直接 NIL；避免把源码字符串当路径去打开
             (or (and index
                      (aref (image-animation-frames animation) index))
                 (%pattern object))))
-        (or (%pattern object) (image-object-pattern object)))))
+        ;; 走 IMAGE-OBJECT-PATTERN 而不是直接取 %PATTERN：DSL 绘图缓存要能按
+        ;; 渲染代际发现过期（见 *DRAWING-RENDER-GENERATION*）。
+        (image-object-pattern object))))
 
 (defun image-object-animation-next-delay (object)
   "OBJECT 到下一帧还有多少秒；暂停/播完/关闭动画给 NIL。"
@@ -838,8 +863,18 @@ REFRESH-IMAGE-OBJECT so a file that appears later is found on the next attempt.
     (setf (image-object-failure-reason object) "没有可用的图片解码器"))
   (%pattern object))
 
+(defun %drawing-pattern-stale-p (object)
+  "OBJECT 是按旧 DSL 渲染代际解出的 drawing pattern？"
+  (and (eq (image-object-format object) :dsl)
+       (%pattern-tried-p object)
+       (let ((key (%cache-key object)))
+         (and key
+              (not (eql (fourth key) *drawing-render-generation*))))))
+
 (defun image-object-pattern (object)
   "OBJECT 解码后的 CLIM pattern；解码不了给 NIL，并把原因记在 FAILURE-REASON。"
+  (when (%drawing-pattern-stale-p object)
+    (refresh-image-object object))
   (unless (%pattern-tried-p object)
     (%decode-image-object object))
   (%pattern object))
@@ -1017,13 +1052,31 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
           (values width height 0))
         (values +placeholder-width+ +placeholder-height+ 0))))
 
+(defparameter *auto-async-image-formats* '(:pdf :dsl :svg)
+  "GUI 里第一次画就自动放到后台解码的向量格式。
+
+PDF 页栅格化和 DSL/SVG 绘图渲染实测都能到半秒以上（2026-12-17 main_v2 的
+PDF 图 660ms、DSL 图 585ms），而且整页录制阶段会提前碰到屏外的图：同步解码
+会让一次滚轮换页卡住整秒。先占位、后台解完再重画，滚动就不等它。
+
+导出（SVG/PNG/PDF）走非 output-recording stream，不会进这里，仍同步解完再画。")
+
+(defun %auto-async-image-p (object stream)
+  "OBJECT 在 STREAM 上是否应该自动进入后台解码。"
+  (or (image-object-apng-source-p object)
+      (and (eikonal.clim:output-recording-stream-p stream)
+           (member (image-object-format object)
+                   *auto-async-image-formats* :test #'eq))))
+
 (defmethod api:draw-inline-object ((object image-object) stream x y ascent)
   ;; APNG 解码比静态 PNG 重：第一次画之前先扫头，认出 APNG 就自动走异步，
   ;; 先用 IHDR 的尺寸占位，后台解完再重画。普通静态图片仍走原来的同步路径。
+  ;; 2026-12-17：PDF/DSL/SVG 在 GUI 里也自动异步——整页录制会预解屏外的图，
+  ;; 同步解会让换页卡住半秒到一秒。导出流不受影响。
   (when (and (null (%pattern object))
              (null (%pattern-tried-p object))
              (not (image-object-async-p object))
-             (image-object-apng-source-p object))
+             (%auto-async-image-p object stream))
     (setf (image-object-async-p object) t))
   ;; 异步对象：没解码就启动线程并画占位（版面尺寸已由文件头给出），解完会重画。
   (when (and (image-object-async-p object)
@@ -1045,13 +1098,17 @@ Useful after the file appears, changes, or a bitmap reader is loaded.
           (if (and (= width (eikonal.clim:pattern-width pattern))
                    (= height (eikonal.clim:pattern-height pattern)))
               (eikonal.clim:draw-pattern* stream pattern x (- y ascent))
-              (eikonal.clim:with-drawing-options
-                  (stream :transformation
-                          (eikonal.clim:make-scaling-transformation*
-                           (/ width (eikonal.clim:pattern-width pattern))
-                           (/ height (eikonal.clim:pattern-height pattern))
-                           x (- y ascent)))
-                (eikonal.clim:draw-pattern* stream pattern x (- y ascent)))))
+              ;; MEDIUM-DRAW-PATTERN* 的变换坐标实现会先变换 x/y、再把 medium
+              ;; 恢复成 identity；pattern 自身不会随 :TRANSFORMATION 缩放，结果
+              ;; 图片总以原生像素尺寸画在目标框左上角。必须把 pattern 包成
+              ;; transformed-pattern，再在目标位置、identity 变换下画。
+              (let* ((scale-x (/ width (eikonal.clim:pattern-width pattern)))
+                     (scale-y (/ height (eikonal.clim:pattern-height pattern)))
+                     (scaled (eikonal.clim:transform-region
+                              (eikonal.clim:make-scaling-transformation*
+                               scale-x scale-y 0 0)
+                              pattern)))
+                (eikonal.clim:draw-pattern* stream scaled x (- y ascent)))))
         (progn
           (multiple-value-bind (width height)
               (let ((natural (multiple-value-list

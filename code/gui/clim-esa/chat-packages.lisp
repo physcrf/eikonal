@@ -21,6 +21,10 @@
                 #:draw-inline-object
                 #:inline-object-metrics
                 #:inline-object-presentation-type
+                #:animated-inline-object-p
+                #:animated-inline-object-frame-token
+                #:animated-inline-object-next-delay
+                #:animated-inline-object-tick
                 #:frame-chat-status-cache
                 #:frame-chat-transcript-surface-session
                 #:frame-chat-transcript-document

@@ -25,13 +25,22 @@
                 (eikonal.clim:event-queue-empty-p queue))))))
 
 (defun %chat-live-refresh-defer (frame seconds state)
-  "把补拍排上（只排一次），返回 NIL —— 这一帧不画。"
-  (unless (and state (cdr state))
-    (when state (setf (cdr state) t))
-    (with-noted-errors ()
-      (eikonal.clim.extensions:schedule-event
-       (eikonal.clim:frame-top-level-sheet frame)
-       (make-instance 'chat-live-refresh-tick-event
-                      :sheet (eikonal.clim:frame-top-level-sheet frame))
-       seconds)))
+  "把补拍排上（只排一次），返回 NIL —— 这一帧不画。
+
+STATE 是调用方读到的 `*CHAT-LIVE-REFRESH-TIMES*` 里那格 `(上次时刻 . 已排补拍)`。
+还没画过时它可能是 NIL；这里补一格，免得同一段忙碌里每个分片各排一颗补拍
+定时器（每颗到点还会再排下一颗，frame 线程会被这串钟占着）。"
+  (let ((cell (or state
+                  (gethash frame *chat-live-refresh-times*))))
+    (unless cell
+      (setf cell (cons (get-internal-real-time) nil)
+            (gethash frame *chat-live-refresh-times*) cell))
+    (unless (cdr cell)
+      (setf (cdr cell) t)
+      (with-noted-errors ()
+        (eikonal.clim.extensions:schedule-event
+         (eikonal.clim:frame-top-level-sheet frame)
+         (make-instance 'chat-live-refresh-tick-event
+                        :sheet (eikonal.clim:frame-top-level-sheet frame))
+         seconds))))
   nil)

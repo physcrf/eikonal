@@ -10,7 +10,7 @@
 ;;;   * 读一个路径时按格式的 reader 造 document。
 ;;;
 ;;; `.eikon` / `eikon-mode` 由 `eikonal.eikon` 包注册；没有该包时 `.eikon` 就是普通
-;;; 文本，核心构建不依赖它。旧 `.eik` 后缀已退役，不再由任何包登记。
+;;; 文本，核心构建不依赖它。
 (cl:in-package #:eikonal.file-io)
 
 ;; TREE-DOCUMENT-GUARD.LISP 在本文件之后加载；L8 的落盘基线要用它数字节。
@@ -62,9 +62,7 @@ READER 收 PATH，返回一个 TREE-DOCUMENT；WRITER 收 DOCUMENT 与 STREAM；
 
 同时把每个后缀登记成 FILE-IO 的 `:DOCUMENT` 外部表示，于是打开/保存分派仍走同一张
 表。必需 READER 与 WRITER；SERIALIZER 给 line view 的只读源码，FORM-FUNCTION 给
-「改没改」比较（缺省用 WRITER 写出的字符串比较，代价高但可用）。
-
-`:LEGACY` 参数已删（2026-11-14 退役 `.eik` 时就不再用）：再传会按未知关键字报错。"
+「改没改」比较（缺省用 WRITER 写出的字符串比较，代价高但可用）。"
   (unless (and reader writer)
     (error "文档格式 ~a 需要 reader 与 writer。" name))
   (let* ((types (mapcar (lambda (type)

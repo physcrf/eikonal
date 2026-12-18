@@ -142,6 +142,7 @@
                      'eikonal.math::math-neg
                      'eikonal.math::math-not
                      'eikonal.math::math-boxed
+                     'eikonal.math::math-hphantom
                      'eikonal.math::math-cancel
                      'eikonal.math::math-overline
                      'eikonal.math::math-underline

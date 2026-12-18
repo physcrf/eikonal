@@ -428,8 +428,15 @@ in font units with y up."
 (defparameter *outline-path-cache* (make-hash-table :test #'equal)
   "Glyph name -> its parsed segments.  The table they come from is read-only.")
 
-(defparameter *outline-design-cache* (make-hash-table :test #'equalp)
+(defparameter *outline-design-cache* (make-hash-table :test #'equal)
   "Glyph name + pixel scale -> its local outline geometry.
+
+The test must be EQUAL, not EQUALP: the key holds the glyph name as a string,
+and EQUALP compares strings case-insensitively.  That made `cm-cmmi-m` and
+`cm-cmmi-M` -- and cmex's parenleftbig / parenleftBig / parenleftBigg --
+the same cache entry, so an uppercase letter or a larger delimiter was drawn
+with whichever case was cached first (2026-12-18: a whole corpus export drew
+M as m).
 
 The outline paths are vector shapes; building the polygon/XOR region on every
 paint is expensive (a page of \\mathcal glyphs repainted on each caret move).
@@ -525,73 +532,260 @@ rasterizer, so a glyph's curved edges come out antialiased."
    (eikonal.clim:region-difference region-a region-b)
    (eikonal.clim:region-difference region-b region-a)))
 
-(defun outline-design-for (name pixel-x pixel-y)
-  "Return (MULTI . DESIGN) for NAME at local origin (0,0).
+(defstruct (outline-design (:constructor make-outline-design (polygons)))
+  "The cached local geometry of one outline glyph at one pixel scale.
 
-DESIGN is either a polygon point list (single contour) or a region built from
-the symmetric difference of several contours.  The caller translates it to the
-glyph's position; the geometry itself is independent of that translation."
+POLYGONS is the list of contours, each a flat (x1 y1 x2 y2 ...) list.  For a
+multi-contour glyph the symmetric difference of the contours (even-odd holes)
+is kept in REGION-CACHE; PIECE-CACHE is its one-time decomposition into
+disjoint polygon coordinate lists.  Render streams fill all contours in one
+output record (see OUTLINE-CONTOURS-OUTPUT-RECORD); other streams draw the
+cached pieces through the caller's stream, so MAP-OVER-REGION-SET-REGIONS is
+not re-run on every paint."
+  polygons
+  (region-cache nil)
+  (region-computed-p nil)
+  (piece-cache nil)
+  (pieces-computed-p nil))
+
+(defun outline-design-for (name pixel-x pixel-y)
+  "Return the OUTLINE-DESIGN for NAME at local origin (0,0).
+
+The design holds the glyph's contour polygons; the region form and its polygon
+pieces are built lazily from them.  The caller translates it to the glyph's
+position; the geometry itself is independent of that translation."
   (let* ((key (list name pixel-x pixel-y))
          (cached (gethash key *outline-design-cache*)))
     (unless cached
-      (let* ((polygons (outline-polygons (outline-segments name)
-                                         0 0 pixel-x pixel-y))
-             (multi (rest polygons))
-             (design (cond ((null polygons) nil)
-                           (multi
-                            (reduce #'region-xor
-                                    (mapcar #'eikonal.clim:make-polygon* polygons)))
-                           (t (first polygons)))))
+      (let ((polygons (outline-polygons (outline-segments name)
+                                        0 0 pixel-x pixel-y)))
         (when (> (hash-table-count *outline-design-cache*)
                  *outline-design-cache-limit*)
           (clrhash *outline-design-cache*))
-        (setf cached (cons (and multi t) design)
+        (setf cached (make-outline-design polygons)
               (gethash key *outline-design-cache*) cached)))
     cached))
+
+(defun outline-design-region (design)
+  "DESIGN's glyph as one region (even-odd holes), built once on demand."
+  (unless (outline-design-region-computed-p design)
+    (let ((polygons (outline-design-polygons design)))
+      (setf (outline-design-region-cache design)
+            (cond ((null polygons) nil)
+                  ((rest polygons)
+                   (reduce #'region-xor
+                           (mapcar #'eikonal.clim:make-polygon* polygons)))
+                  (t (first polygons)))
+            (outline-design-region-computed-p design) t)))
+  (outline-design-region-cache design))
+
+(defun outline-region-piece-coordinates (region)
+  "REGION's polygon pieces as flat coordinate lists, or NIL if unsupported.
+
+The region built by REGION-XOR consists of polygons and (possibly nested)
+unions; collect the polygons once so the paint path can call
+MEDIUM-DRAW-POLYGON* on the caller's stream without re-running the region map
+every time."
+  (let ((pieces '()))
+    (labels ((walk (part)
+               (cond
+                 ((typep part 'eikonal.clim:standard-polygon)
+                  (let ((coords '()))
+                    (eikonal.clim:map-over-polygon-coordinates
+                     (lambda (x y) (push x coords) (push y coords))
+                     part)
+                    (push (nreverse coords) pieces)))
+                 ((typep part 'eikonal.clim:standard-region-union)
+                  (dolist (sub (eikonal.clim:region-set-regions part))
+                    (walk sub)))
+                 (t (return-from outline-region-piece-coordinates nil)))))
+      (cond ((null region) nil)
+            (t (walk region) (nreverse pieces))))))
+
+(defun outline-design-pieces (design)
+  "DESIGN's fill pieces as flat coordinate lists, or NIL when unavailable.
+
+A single-contour glyph is its own piece.  A multi-contour glyph is decomposed
+once from its even-odd region; if the region has a shape other than polygons,
+the caller falls back to DRAW-DESIGN on the region."
+  (unless (outline-design-pieces-computed-p design)
+    (setf (outline-design-piece-cache design)
+          (let ((polygons (outline-design-polygons design)))
+            (cond ((null polygons) nil)
+                  ((rest polygons)
+                   (outline-region-piece-coordinates
+                    (outline-design-region design)))
+                  (t (list (first polygons)))))
+          (outline-design-pieces-computed-p design) t))
+  (outline-design-piece-cache design))
+
+;;; ---------------------------------------------------------------------------
+;;; Filling a whole glyph through the caller's stream
+;;; ---------------------------------------------------------------------------
+;;;
+;;; A glyph may have several contours.  Filling them one at a time through
+;;; MEDIUM-DRAW-POLYGON* is both slow (the glyph gets decomposed/transformed once
+;;; per piece) and, for even-odd region pieces, visibly seamed.  This operation
+;;; records the contour list in one output record and, on the render medium,
+;;; fills all contours in one AA pass (the font's nonzero winding rule).
+
+(defgeneric medium-draw-polygon-contours* (medium polygon-seqs))
+
+(defclass outline-contours-output-record
+    (eikonal.clim:standard-displayed-output-record
+     eikonal.clim:graphics-displayed-output-record)
+  ((contours :initarg :contours
+             :reader outline-contours-output-record-contours)))
+
+(eikonal.clim.internals::defrecord-predicate outline-contours-output-record (contours)
+  (if-supplied (contours)
+    (equalp (slot-value record 'contours) contours)))
+
+(defun outline-contours-bounds (contours)
+  "Bounding rectangle of all coordinate sequences in CONTOURS."
+  (let (x1 y1 x2 y2)
+    (dolist (seq contours)
+      (loop for index from 0 below (length seq) by 2
+            for x = (aref seq index)
+            for y = (aref seq (1+ index))
+            do (setf x1 (if x1 (min x1 x) x)
+                     x2 (if x2 (max x2 x) x)
+                     y1 (if y1 (min y1 y) y)
+                     y2 (if y2 (max y2 y) y))))
+    (values (or x1 0) (or y1 0) (or x2 0) (or y2 0))))
+
+(defun outline-coerce-contours (contours)
+  (mapcar (lambda (seq)
+            (if (vectorp seq) seq (coerce seq 'vector)))
+          contours))
+
+(defmethod medium-draw-polygon-contours* :around
+    ((medium eikonal.clim.backend:transform-coordinates-mixin) polygon-seqs)
+  (let* ((transform (eikonal.clim:medium-transformation medium))
+         (identity (eikonal.clim:identity-transformation-p transform))
+         (contours (outline-coerce-contours polygon-seqs)))
+    (if identity
+        (call-next-method medium contours)
+        (let* ((transformed
+                 (mapcar (lambda (seq)
+                           (eikonal.clim.internals::transform-positions transform seq))
+                         contours))
+               (old (eikonal.clim:medium-transformation medium)))
+          (setf (eikonal.clim:medium-transformation medium)
+                eikonal.clim:+identity-transformation+)
+          (unwind-protect
+               (call-next-method medium transformed)
+            (setf (eikonal.clim:medium-transformation medium) old))))))
+
+(defmethod medium-draw-polygon-contours* :around
+    ((stream eikonal.clim:output-recording-stream) polygon-seqs)
+  (cond
+    ((eikonal.clim:stream-recording-p stream)
+     (let* ((transform (eikonal.clim:medium-transformation stream))
+            (contours (outline-coerce-contours polygon-seqs))
+            (transformed
+              (if (eikonal.clim:identity-transformation-p transform)
+                  contours
+                  (mapcar (lambda (seq)
+                            (eikonal.clim.internals::transform-positions transform seq))
+                          contours)))
+            (record (make-instance 'outline-contours-output-record
+                                   :stream stream
+                                   :contours transformed)))
+       (multiple-value-bind (x1 y1 x2 y2) (outline-contours-bounds transformed)
+         (setf (eikonal.clim:rectangle-edges* record)
+               (values x1 y1 x2 y2)))
+       (eikonal.clim:stream-add-output-record stream record)))
+    ((eikonal.clim:stream-drawing-p stream)
+     (call-next-method))))
+
+(defmethod eikonal.clim:replay-output-record
+    ((record outline-contours-output-record) stream
+     &optional region x-offset y-offset)
+  (declare (ignore region))
+  (eikonal.clim:with-sheet-medium (medium stream)
+    (eikonal.clim:with-translation (medium x-offset y-offset)
+      (medium-draw-polygon-contours*
+       stream (outline-contours-output-record-contours record)))))
+
+(defmethod medium-draw-polygon-contours*
+    ((sheet eikonal.clim:sheet) polygon-seqs)
+  (eikonal.clim:with-sheet-medium (medium sheet)
+    (medium-draw-polygon-contours* medium polygon-seqs)))
+
+(defmethod medium-draw-polygon-contours*
+    ((medium eikonal.clim.render:render-medium-mixin) polygon-seqs)
+  (let ((paths
+          (loop for seq in polygon-seqs
+                for path = (eikonal.clim.render::make-path
+                            (aref seq 0) (aref seq 1))
+                do (loop for index from 2 below (length seq) by 2
+                         do (eikonal.clim.render::line-to path
+                                                          (aref seq index)
+                                                          (aref seq (1+ index))))
+                   (eikonal.clim.render::close-path path)
+                collect path)))
+    (eikonal.clim.render::%medium-fill-paths medium paths)))
+
+(defmethod medium-draw-polygon-contours*
+    ((medium eikonal.clim:medium) polygon-seqs)
+  "Even-odd fallback for a medium without a multi-contour fill primitive."
+  (let* ((polygons
+           (mapcar (lambda (seq)
+                     (eikonal.clim:make-polygon*
+                      (if (vectorp seq) seq (coerce seq 'list))))
+                   polygon-seqs))
+         (region (cond ((null polygons) nil)
+                       ((rest polygons)
+                        (reduce #'region-xor polygons))
+                       (t (first polygons)))))
+    (when region
+      (eikonal.clim:draw-design medium region :filled t))))
+
+(defun outline-render-target-p (stream)
+  "True when STREAM ultimately paints on a render backend."
+  (or (typep stream 'eikonal.clim.render:render-medium-mixin)
+      (let ((port (ignore-errors (eikonal.clim:port stream))))
+        (typep port 'eikonal.clim.render:render-port-mixin))))
 
 (defun cmex-outline-name (font code)
   "The outline to draw FONT's CODE with, or NIL if this glyph has none.
 
-Only cmex is looked at, and that is not a detail: the table is keyed by *cmex*
-slot, and slot 105 is the bracket there while it is the letter i in cmr -- the
-first version asked any font and drew the i of \\sin as a bracket.  A glyph CM
-has no grown design for is left to the text font as well: LM's ladders for the
-bars and the slashes do not line up with CM's 12/18/24/30pt (divides.v1 is
-12.02pt and slash.v1 is 13.10pt), so there is no size to match them by.
+The mapping is per family because the code spaces are not shared: cmex slot
+105 is a bracket while it is the letter i in cmr.  cmex and cmsy use the full
+CM tables in EIKONAL.MATH.TYPESETTING (with the cmex7 / cmsy7 / cmsy5 optical
+suffixes) and fall back to the Latin Modern Math designs only for an unencoded
+slot.  cmr and cmmi use CM's own outlines too; the \\mathcal capitals are
+cmsy10's calligraphic letters while the other cmr codes use cmr designs.
 
-The \\mathcal capitals are the exception on the cmr side: the cmr font carries
-their Unicode script codepoint, but the design LaTeX draws is cmsy10's
-calligraphic letter (see SCRIPT-CAPITAL-GLYPH-NAME in
-EIKONAL.MATH.TYPESETTING), so they are drawn as their CM outline."
+OUTLINE-GEOMETRY draws LM Math fallback designs fitted to the box, but a CM
+design (CM-METRIC-OUTLINE-NAME-P) at its natural origin on the baseline."
   (let ((font-name (tex:math-font-name font)))
     (cond
-      ((equal font-name "cmex")
-       (cdr (assoc code *cmex-outline-glyph-names*)))
-      ;; cmsy has a few shapes for which the text font is visibly wrong: the
-      ;; 10pt radical was drawn short and its bar detached, and the relations
-      ;; (\leq, \approx ...) did not match LM Math's own designs.
-      ((equal font-name "cmsy")
-       (cdr (assoc code eikonal.math.typesetting::*cmsy-glyph-names*)))
+      ((member font-name '("cmex" "cmsy") :test #'string=)
+       ;; The typesetting renderer's mapping knows the CM design for every
+       ;; cmsy/cmex slot (and the optical suffix cmex7 / cmsy7 / cmsy5).
+       ;; The LM Math tables remain as a fallback for an unencoded slot.
+       (or (eikonal.math.typesetting::cm-glyph-name font code)
+           (if (equal font-name "cmex")
+               (cdr (assoc code *cmex-outline-glyph-names*))
+               (cdr (assoc code eikonal.math.typesetting::*cmsy-glyph-names*)))))
       ((equal font-name "cmr")
-       (eikonal.math.typesetting::script-capital-glyph-name code)))))
+       (or (eikonal.math.typesetting::script-capital-glyph-name code)
+           (eikonal.math.typesetting::bold-math-glyph-name font code)
+           (let* ((base (eikonal.math.typesetting::cm-text-glyph-name "cmr" code))
+                  (suffix (eikonal.math.typesetting::cm-outline-design-suffix font)))
+             (and base (concatenate 'string "cm-cmr-" base suffix)))))
+      ((equal font-name "cmmi")
+       (let* ((base (eikonal.math.typesetting::cm-text-glyph-name "cmmi" code))
+              (suffix (eikonal.math.typesetting::cm-outline-design-suffix font)))
+         (and base (concatenate 'string "cm-cmmi-" base suffix)))))))
 
 (defparameter *draw-trace* nil
   "When true, DRAW-CHAR prints the size and the baseline it picks for a glyph
 that is drawn scaled.  Bound from the REPL when a glyph does not look right.
 Defined before DRAW-GLYPH-OUTLINE, which reads it - defining it after the
 function made the compiler treat it as an undefined variable.")
-
-(defparameter *operator-glyph-size-factor* nil
-  "Non-NIL when DRAW-CHAR shrinks the arithmetic operator glyphs (+, −, ±, ∓)
-by this factor.
-
-The stream formula's scale carries *MATH-X-HEIGHT-SCALE* (1.2) so lowercase
-letters match the prose x-height; the digits come from a family pre-scaled by
-*MATH-DIGIT-SCALE*/*MATH-X-HEIGHT-SCALE*, but +/−/±/∓ still come from the 10pt
-cmr/cmsy designs full size and look bigger than the digits beside them (user
-2026-12-17).  Bound to *MATH-OPERATOR-SCALE* while a stream-scale formula is
-drawn; an explicit-SCALE formula keeps the unscaled digit fonts and leaves
-this NIL.")
 
 (defparameter *operator-glyphs*
   '(("cmr" . #x2B)                            ; +
@@ -627,7 +821,14 @@ is 417 units, cmex 2 is 4.167pt), so the old fit was natural there anyway."
              (ink-top (fourth ink-box))
              (depth (tex:char-depth-of font code))
              ;; TeX's y grows upwards and its reference point is the baseline.
-             (origin-y (+ baseline (* scale depth) (* pixel-y ink-bottom))))
+             ;; A CM-metric outline (the PFB design the TFM came from) is drawn
+             ;; at its natural origin on the baseline.  Only a Latin Modern
+             ;; Math fallback outline is repositioned so its ink bottom lands
+             ;; on the box depth.
+             (origin-y (if (eikonal.math.typesetting::cm-outline-natural-origin-p
+                            font code name)
+                           baseline
+                           (+ baseline (* scale depth) (* pixel-y ink-bottom)))))
         (when *draw-trace*
           (format t "~&@@@OUTLINE ~a code=~a outline=~a box extent=~a bottom=~a ~
 ink top/bottom=~a/~a~%"
@@ -636,27 +837,36 @@ ink top/bottom=~a/~a~%"
                   (+ baseline (* depth scale))
                   (- origin-y (* ink-top pixel-y))
                   (- origin-y (* ink-bottom pixel-y))))
-        ;; A circled operator is not one outline but several: \bigoplus is a
-        ;; disc with four arm-shaped holes cut out, \bigodot a ring with the
-        ;; dot sitting in the hole.  Drawing the contours one at a time fills
-        ;; the holes in -- the black circle the user saw -- and joining them
-        ;; into one polygon runs odd-even edges between them, blackening whole
-        ;; areas.  What the design means is the *symmetric difference* of the
-        ;; contour-bounded regions (a point is painted when an odd number of
-        ;; contours enclose it), which REGION-XOR builds out of region algebra
-        ;; so that the rasterizer fills it -- with antialiasing, which the old
-        ;; hand-written scanline fill did not have.  A single-contour glyph
-        ;; (a fence, a radical, a union) goes through DRAW-POLYGON* unchanged.
+        ;; A glyph can have several contours: an outer contour with holes
+        ;; (o, e, A, \bigoplus) or overlapping strokes.  A single contour is
+        ;; one polygon.  Multiple contours use the even-odd region (symmetric
+        ;; difference), decomposed ONCE into polygon pieces; each paint draws
+        ;; those pieces through the caller's own stream with
+        ;; MEDIUM-DRAW-POLYGON*.
+        ;; That removes the per-paint MAP-OVER-REGION-SET-REGIONS walk while
+        ;; staying on the stream's recording/presentation path (filling the
+        ;; medium directly bypassed that path and lost formula ink on the
+        ;; first frame).
         ;;
         ;; The outline geometry is cached at the local origin; only the
         ;; translation changes per paint (mathcal glyphs used to rebuild the
         ;; polygon/XOR region dozens of times per page).
         (let ((design (outline-design-for name pixel-x pixel-y)))
-          (when (cdr design)
+          (when (outline-design-polygons design)
             (eikonal.clim:with-translation (stream x origin-y)
-              (if (car design)
-                  (eikonal.clim:draw-design stream (cdr design) :filled t)
-                  (eikonal.clim:draw-polygon* stream (cdr design) :filled t)))))
+              (if (outline-render-target-p stream)
+                  (medium-draw-polygon-contours*
+                   stream (outline-design-polygons design))
+                  (let ((pieces (outline-design-pieces design)))
+                    (if pieces
+                        (dolist (piece pieces)
+                          (eikonal.clim:medium-draw-polygon* stream piece t t))
+                        (if (rest (outline-design-polygons design))
+                            (eikonal.clim:draw-design
+                             stream (outline-design-region design) :filled t)
+                            (eikonal.clim:draw-polygon*
+                             stream (first (outline-design-polygons design))
+                             :filled t))))))))
         t))))
 
 (defun outline-geometry (font code scale)
@@ -683,9 +893,14 @@ and matrix parentheses too small."
              (depth (tex:char-depth-of font code))
              (natural (* unit scale))
              (natural-height (* natural (- (fourth ink-box) (second ink-box))))
-             (fit (if (plusp natural-height)
-                      (/ (* scale (+ height depth)) natural-height)
-                      1.0d0)))
+             ;; A CM-metric outline is not fitted vertically: its TFM box is
+             ;; the design's own metrics (cmex's large designs already fill
+             ;; it; cmsy's minus is deliberately a thin bar inside a tall box).
+             (fit (if (or (eikonal.math.typesetting::cm-outline-natural-origin-p
+                              font code name)
+                          (not (plusp natural-height)))
+                      1.0d0
+                      (/ (* scale (+ height depth)) natural-height))))
         (values entry natural (* natural fit))))))
 
 (defparameter *prime-shear* 0.16
@@ -899,10 +1114,12 @@ scale=~s h=~a d=~a extent=~a design=~a style=~a~%"
 (defun draw-box-in-ink (stream box x baseline scale)
   "Draw BOX, honouring an INK attached to the box by a :COLOR noad."
   (let ((ink (tex:n-ink box)))
-    (if ink
-        (eikonal.clim:with-drawing-options (stream :ink ink)
-          (draw-tex-box stream box x baseline scale))
-        (draw-tex-box stream box x baseline scale))))
+    (cond
+      ((eq ink :phantom) nil)
+      (ink
+       (eikonal.clim:with-drawing-options (stream :ink ink)
+         (draw-tex-box stream box x baseline scale)))
+      (t (draw-tex-box stream box x baseline scale)))))
 
 (defun draw-wide-char (stream x baseline font code scale width)
   "Draw a glyph stretched horizontally to WIDTH (a :WIDE-CHAR node)."
@@ -995,7 +1212,8 @@ top edge, which is HEIGHT above it, and walk down."
 
 (defun draw-tex-box (stream box x baseline scale)
   "Draw BOX with its reference point at (X, BASELINE), in pixels."
-  (case (tex:n-type box)
-    (:hlist (draw-hlist stream box x baseline scale))
-    (:vlist (draw-vlist stream box x baseline scale))
-    (t nil)))
+  (unless (eq (tex:n-ink box) :phantom)
+    (case (tex:n-type box)
+      (:hlist (draw-hlist stream box x baseline scale))
+      (:vlist (draw-vlist stream box x baseline scale))
+      (t nil))))

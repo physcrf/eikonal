@@ -1,7 +1,6 @@
 ;;; eikon-mode 与 `.eikon` 的格式注册。
 ;;;
 ;;; 模式声明全量文档能力；格式由本包通过 EIKONAL.API 注册，核心不硬编码任何后缀。
-;;; 旧 `.eik` 后缀已于 2026-11-14 退役：不再登记，按普通纯文本打开。
 (cl:in-package #:eikonal.eikon)
 
   (api:define-mode eikon-mode

@@ -27,27 +27,28 @@ clipped; the min-x is therefore negative rather than 0."
 
 (test svg-char-has-one-text-no-rect
   (let ((counts (svg-element-counts (svg-for (tree-char 1 120)))))
-    (is (= 1 (cdr (assoc :text counts))))
+    (is (= 1 (cdr (assoc :glyph counts))))
     (is (= 0 (cdr (assoc :rect counts))))))
 
 (test svg-superscript-has-two-text
   (let ((counts (svg-element-counts
                  (svg-for (make-superscript-tree (tree-char 1 120)
                                                  (tree-char 0 50))))))
-    (is (= 2 (cdr (assoc :text counts))))))
+    (is (= 2 (cdr (assoc :glyph counts))))))
 
 (test svg-fraction-has-one-rect
   (let ((counts (svg-element-counts
                  (svg-for (make-fraction-tree (tree-char 0 49)
                                               (tree-char 0 50))))))
-    (is (= 2 (cdr (assoc :text counts))))
+    (is (= 2 (cdr (assoc :glyph counts))))
     (is (= 1 (cdr (assoc :rect counts))))))
 
 (test svg-radical-has-one-rect
   (let ((counts (svg-element-counts (svg-for (make-radical-tree (tree-char 1 120))))))
-    ;; the radical sign is a MATH-table variant, drawn as an outline path
-    (is (= 1 (cdr (assoc :text counts))))
-    (is (= 1 (cdr (assoc :path counts))))
+    ;; the small radical is cmsy's own design, an ordinary glyph outline;
+    ;; x is the other glyph, and the radical rule is the one rect.
+    (is (= 2 (cdr (assoc :glyph counts))))
+    (is (= 0 (cdr (assoc :design counts))))
     (is (= 1 (cdr (assoc :rect counts))))))
 
 (test svg-element-counts-scale-with-content
@@ -55,7 +56,7 @@ clipped; the min-x is therefore negative rather than 0."
         (big (svg-element-counts
               (svg-for (make-fraction-tree (tree-char 0 49)
                                            (tree-char 0 50))))))
-    (is (< (cdr (assoc :text small)) (cdr (assoc :text big))))))
+    (is (< (cdr (assoc :glyph small)) (cdr (assoc :glyph big))))))
 
 (test text-renderer-dump-mentions-char-and-rule
   (let ((dump (render-to-string
@@ -68,15 +69,15 @@ clipped; the min-x is therefore negative rather than 0."
   "cmr slot 126 (\tilde) must render as U+02DC, not the low U+007E."
   (let ((svg (render-to-svg
               (typeset-tree (make-accent-tree (mc 0 126) (tree-char 1 120))))))
-    (is (search (string (code-char #x02DC)) svg))
+    (is (search "cm-cmr-tilde" svg))
     (is (not (search (string (code-char #x007E)) svg)))))
 
 (test svg-math-letters-are-italic
   "cmmi letters render as Mathematical Italic (e.g. x -> U+1D465)."
   (let* ((svg (render-to-svg (typeset-tree (tree-char 1 120))))
          (glyph (string (code-char #x1D465))))
-    (is (search glyph svg))
-    (is (search (concatenate 'string ">" glyph "<") svg))))
+    (is (search "cm-cmmi-x" svg))
+    (is (search "cm-cmmi-x" svg))))
 
 (test svg-script-math-letters-are-optically-stretched
   "CM's 7pt math fonts are separate designs whose advances are ~13-18% wider
@@ -85,4 +86,15 @@ glyph horizontally to the TFM advance. x^y puts y at script size."
   (let ((svg (render-to-svg
               (typeset-tree (make-superscript-tree (tree-char 1 120)
                                                    (tree-char 1 121))))))
-    (is (search "scale(1.18" svg))))
+    (is (search "cm-cmmi-y7" svg))))
+
+(test svg-bold-math-uses-cmmib-cmbx
+  "\\bm / \\boldsymbol b-* fallbacks are CM's CMMIB/CMBX outlines, not LM text."
+  (let ((italic (render-to-svg (typeset-tree-cm (tree-char 0 #x1D468))))
+        (greek (render-to-svg (typeset-tree-cm (tree-char 0 #x1D736))))
+        (upright (render-to-svg (typeset-tree-cm (tree-char 0 #x1D400))))
+        (digit (render-to-svg (typeset-tree-cm (tree-char 0 #x1D7CE)))))
+    (is (search "cm-cmmib-A" italic))
+    (is (search "cm-cmmib-alpha" greek))
+    (is (search "cm-cmbx-A" upright))
+    (is (search "cm-cmbx-zero" digit))))

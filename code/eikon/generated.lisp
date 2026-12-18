@@ -33,26 +33,78 @@
                (push (api:make-line-break) children)))
     (nreverse children)))
 
+(defun %style-label-string-format (label)
+  "Copy LABEL with its ~d/~D directives rewritten as ~a.
+
+Used when appendix counters are letters: the style's decoration ("第 ~d 章",
+"~d.~d") stays, but the arguments are strings."
+  (with-output-to-string (out)
+    (loop with index = 0
+          with length = (length label)
+          while (< index length)
+          do (let ((character (char label index)))
+               (cond
+                 ((not (char= character #\~))
+                  (write-char character out)
+                  (incf index))
+                 ((>= (1+ index) length)
+                  (write-char character out)
+                  (incf index))
+                 ((char= (char label (1+ index)) #\~)
+                  (write-string "~~" out)
+                  (incf index 2))
+                 (t
+                  (let ((cursor (1+ index)))
+                    (loop while (and (< cursor length)
+                                     (find (char label cursor)
+                                           "0123456789,:@'#"))
+                          do (incf cursor))
+                    (cond
+                      ((>= cursor length)
+                       (write-string (subseq label index) out)
+                       (setf index length))
+                      ((member (char label cursor) '(#\d #\D))
+                       (write-string "~a" out)
+                       (setf index (1+ cursor)))
+                      (t
+                       (write-string (subseq label index (1+ cursor)) out)
+                       (setf index (1+ cursor)))))))))))
+
 (defun eikon-style-heading-label (style counters level)
   "按 STYLE 的层级 :LABEL 给 LEVEL 的编号文字（COUNTERS 是 0 起计数器向量）。"
   (let* ((entry (assoc level (eikon-style-levels style)))
          (label (and entry (getf (rest entry) :label))))
     (and label
-         (apply #'format nil label
-                (loop for index from 0 below level
-                      collect (aref counters index))))))
+         (let ((arguments (loop for index from 0 below level
+                                collect (aref counters index))))
+           ;; Appendix numbers are letters ("A", "A.1").  A style whose :LABEL
+           ;; uses ~a can still decorate those; one using ~d cannot format a
+           ;; letter, so fall back to the bare dotted number instead of
+           ;; signalling a format error.
+           (cond
+             ((every #'integerp arguments)
+              (apply #'format nil label arguments))
+             (t
+              (apply #'format nil (%style-label-string-format label)
+                     (mapcar (lambda (argument)
+                               (if (integerp argument)
+                                   (princ-to-string argument)
+                                   argument))
+                             arguments))))))))
 
 (defun eikon-toc-counters (raw-number)
   "把 DOCUMENT-NUMBERING 的原始编号串（\"2.1\"）拆成 0 起计数器向量。
 
 TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBERING，这里只把
-\"2.1\" 还原成 [2 1] 供 style 的 :label 格式串使用。"
+\"2.1\" 还原成 [2 1] 供 style 的 :label 格式串使用。附录的字母段（\"A\"
+或 \"A.1\" 里的 \"A\"）保留为字符串。"
   (let ((counters (make-array 6 :initial-element 0))
         (index 0))
     (dolist (part (uiop:split-string (or raw-number "1") :separator "."))
       (when (< index 6)
         (setf (aref counters index)
-              (or (parse-integer part :junk-allowed t) 0))
+              (or (parse-integer part :junk-allowed t)
+                  (if (plusp (length part)) part 0)))
         (incf index)))
     counters))
 

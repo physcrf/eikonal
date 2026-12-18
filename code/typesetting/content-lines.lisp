@@ -154,7 +154,14 @@ BLOCK-BOX-Y 叠放。
      (let ((top (+ y (line-box-y box))))
        (funcall function box x top)
        (dolist (child (line-box-boxes box))
-         (%walk-line-boxes child x top function))))
+         ;; 结构盒（block-box / vbox / hbox）的坐标相对父行，自己的 X 不在子盒里；
+         ;; 绘制时 `LINE-BOX-CHILD-PAINTER` 会给它们加上 `BOX-X`，遍历也要加。叶子
+         ;; 文字/对象盒的 X 由停靠几何自己加，不能在这里加（会双倍）。
+         (%walk-line-boxes child
+                           (if (or (typep child 'vbox) (typep child 'hbox))
+                               (+ x (box-x child))
+                               x)
+                           top function))))
     (block-box
      (dolist (child (vbox-children box))
        (%walk-line-boxes child

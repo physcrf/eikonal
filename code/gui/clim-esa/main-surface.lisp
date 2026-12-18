@@ -296,19 +296,36 @@ here gives packages one exported entry point (E5) without exposing the slots."
 返回 session（没换成给 NIL）。"
   (let ((pane (main-surface-current-pane frame)))
     (when pane
+      ;; 离开当前页前把它现在的位置记下来；下次再打开 / 切回来时从这里恢复。
+      (eikonal.editor.base:note-current-page-position frame)
       (let* ((mode (base:buffer-mode buffer))
              (editable (and (document-main-mode-p mode)
                             (not (base:buffer-read-only-p buffer))))
              (session (if editable
                           (base:make-buffer-document-session buffer :mode mode)
-                          (eikonal.editor.surface:make-read-only-session buffer)))
-             (caret (if editable
-                        (multiple-value-bind (caret selection scroll)
-                            (buffer-view-state-snapshot buffer pane)
-                          (declare (ignore selection scroll))
-                          caret)
-                        (doc:make-document-position 0 0))))
-        (main-surface-put-session frame session :caret caret :scroll 0)
+                          (eikonal.editor.surface:make-read-only-session buffer))))
+        (if editable
+            (multiple-value-bind (restored-caret restored-scroll)
+                (eikonal.editor.base:restore-page-position
+                 buffer :path (base:buffer-filepath buffer))
+              (if restored-caret
+                  (progn
+                    ;; buffer point 也要摆过去：line view 与 buffer-view-state-snapshot
+                    ;; 读的是 buffer 自己的 point，不能只有 document surface 的光标回来了。
+                    (multiple-value-bind (line column)
+                        (document-position-line-column buffer restored-caret)
+                      (edit:move-cursor-to-line (edit:point buffer) line column))
+                    (main-surface-put-session frame session
+                                              :caret restored-caret
+                                              :scroll (or restored-scroll 0)))
+                  (multiple-value-bind (caret selection scroll)
+                      (buffer-view-state-snapshot buffer pane)
+                    (declare (ignore selection scroll))
+                    (main-surface-put-session frame session
+                                              :caret caret :scroll 0))))
+            (main-surface-put-session frame session
+                                      :caret (doc:make-document-position 0 0)
+                                      :scroll 0))
         (setf (frame-main-surface-session frame) session
               (frame-main-surface-line-view-p frame) nil
               (frame-main-surface-original-session frame) nil)
@@ -415,11 +432,15 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                          :backend :tree
                          :read-only (or (base:tree-document-read-only-p document)
                                         (not (file-writable-p path))))))
-          (apply-view-state-to-session
-           session
-           (or (eikonal.buffer:document-position-caret-start document)
-               (doc:make-document-position 0 0))
-           nil 0)
+          (multiple-value-bind (restored-caret restored-scroll)
+              (eikonal.editor.base:restore-page-position document :path path)
+            (apply-view-state-to-session
+             session
+             (or restored-caret
+                 (eikonal.buffer:document-position-caret-start document)
+                 (doc:make-document-position 0 0))
+             nil
+             (or restored-scroll 0)))
           (let* ((surface (install-main-document-surface
                            frame (editor-window frame) session
                            :tree-document document)))
@@ -427,6 +448,18 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
             ;; 停到最左的编号字符「1」上，而不是文字开头（用户 2026-12-15）。
             (when (and surface (document-surface-request-starting-prefix surface))
               (eikonal.clim:redisplay-frame-pane frame surface :force-p t))
+            ;; 上次的滚动量在新版面上可能让光标落在视口外；以光标位置为准，滚回来。
+            ;; 只有滚动量真的变了才补一拍重画（正常恢复时这一拍什么也不做）。
+            (when surface
+              (with-noted-errors ()
+                (let* ((state (base:session-view-state session))
+                       (before (and state (base:view-state-scroll state))))
+                  (document-surface-ensure-caret-visible surface)
+                  (when (and state before
+                             (not (eql (round before)
+                                       (round (base:view-state-scroll state)))))
+                    (eikonal.clim:redisplay-frame-pane
+                     frame surface :force-p t)))))
             (if surface
                 (progn
                   (display-message
@@ -518,4 +551,3 @@ T8b-2a：不再创建 text-pane、不再复制源码镜像缓冲区 —— line 
                       :command-table main-document-surface-table)
     ()
   "用户入口：从主编辑区的 document surface 回到 line view。")
-

@@ -119,6 +119,41 @@ NIL 全都不要。未知角色按「要」处理。"
 (defun make-chat-icon (category &key ink)
   (make-instance 'chat-icon-object :category category :ink ink))
 
+(defclass chat-live-tool-timer ()
+  ((start :initarg :start :reader chat-live-tool-timer-start)
+   ;; 过程行整行是次要信息的灰时，计时也跟它同色；NIL 让 GUI 用正文墨。
+   (ink :initarg :ink :initform nil :reader chat-live-tool-timer-ink))
+  (:documentation
+   "正在运行的过程行上的实时计时（工具调用或临时思考行）。START 是
+GET-INTERNAL-REAL-TIME 的读数；动画由
+文档表面的行内对象时钟驱动，不重建整张转录。"))
+
+(defun make-chat-live-tool-timer (start &key ink)
+  (make-instance 'chat-live-tool-timer :start start :ink ink))
+
+(defun chat-live-tool-timer-seconds (timer)
+  "TIMER 已经跑了多少秒。"
+  (max 0
+       (/ (- (get-internal-real-time) (chat-live-tool-timer-start timer))
+          (float internal-time-units-per-second))))
+
+(defvar *chat-transcript-running* nil
+  "投影转录时绑成真：会话正在跑回合。过程行据此决定要不要给正在跑的过程行
+（工具调用或临时思考占位）挂计时。")
+
+(defun chat-message-live-timer-p (message)
+  "MESSAGE 是不是一条**正在跑的过程行**（折叠行上该挂实时计时）。
+
+跑着的回合里，带 `LIVE-START` 的过程消息才计时：还没合并结果的工具调用，以及投影
+临时造出来的实时思考占位行。合并了结果、思考落成消息或回合收尾后，这条消息就换成
+不带 `LIVE-START` 的正式版本，计时对象跟着这次的投影消失。"
+  (and *chat-transcript-running*
+       (not (null (chat-message-live-start message)))
+       (let ((kind (chat-message-kind message)))
+         (or (not (eq kind :tool-call))
+             (and (null (chat-message-merged-result message))
+                  (null (chat-message-duration message)))))))
+
 (defun chat-process-category (message)
   "过程消息该用哪一档图标。"
   (let ((kind (chat-message-kind message))
@@ -185,7 +220,10 @@ NIL 全都不要。未知角色按「要」处理。"
     last))
 
 (defparameter +chat-tool-preview-keys+
-  '("command" "path" "file_path" "file" "pattern" "query" "url" "description")
+  '("command" "path" "file_path" "file"
+    ;; Lisp 工具族（lisp-eval / lisp-load / lisp-source / lisp-inspect / lisp-build）：
+    ;; 表单一节（form / forms）、ASDF 系统（system）、查询目标（name）、无参 op。
+    "form" "forms" "pattern" "query" "url" "system" "name" "description" "op")
   "工具调用参数里适合当摘要的键，按优先级。")
 
 (defun chat-json-string-value (text key)
@@ -220,7 +258,13 @@ NIL 全都不要。未知角色按「要」处理。"
 以前这里对 `:tool-call` 一律不给摘要（怕把 JSON 摊开），结果工具正在跑的那几秒里
 折叠行只剩一个工具名，看上去是空的，等结果回来才「填满」（用户 2026-11-04 报
 「bash 后面是空的，隔一会之后之前填充满」）。"
-  (let ((text (chat-message-text message)))
+  (chat-tool-arguments-preview (chat-message-text message)))
+
+(defun chat-tool-arguments-preview (arguments)
+  "从工具调用参数 JSON 里抽一行摘要（`command` / `path` / `form` / `system` …）；没有可用键给 NIL。
+
+ 实时思考框在工具执行期间也用它来显示 bash 的命令、lisp-eval 的 form 等。"
+  (let ((text arguments))
     (when (and text (plusp (length text)))
       (loop for key in +chat-tool-preview-keys+
             for value = (chat-json-string-value text key)
@@ -280,7 +324,11 @@ SUMMARY 为真才带摘要：折叠起来时才需要它替正文说话；展开
 摘要是「里面写了什么」，同色同粗会把两件事混成一句（用户 2026-11-02 要求照 dsh web：
 思考后面接正文第一行，边界处省略）。"
   (let* ((title (chat-process-title message))
-         (summary (and summary (chat-process-summary message :live live))))
+         (summary (and summary (chat-process-summary message :live live)))
+         (timer (and (chat-message-live-timer-p message)
+                     (make-chat-live-tool-timer
+                      (chat-message-live-start message)
+                      :ink (or *meta-ink* (chat-fold-ink))))))
     (append
      (list (eikonal.document:make-inline-object
             (make-chat-icon (chat-process-category message)
@@ -288,8 +336,9 @@ SUMMARY 为真才带摘要：折叠起来时才需要它替正文说话；展开
                             ;; （用户 2026-12-15：「思考的折叠框前面不用加黑加粗」。）
                             :ink (or *meta-ink* (chat-fold-ink))))
            (eikonal.document:make-text-run
-            ;; 过程行不再带每一步的耗时（用户 2026-11-02 要求）：用时只在过程串那一行
-            ;; 报总数（见 CHAT-GROUP-SUMMARY-NODE）。
+            ;; 已完成的过程行不带静态耗时（用户 2026-11-02 要求）：完成后的每步耗时
+            ;; 只在过程串那一行报总数（见 CHAT-GROUP-SUMMARY-NODE）；正在跑的行另有
+            ;; 行内实时计时对象，见 CHAT-MESSAGE-LIVE-TIMER-P。
             (format nil " ~a" title)
             ;; 标题不加粗（用户 2026-12-15：折叠框前面不用加黑加粗）；折叠起来整行是
             ;; 次要信息的灰，展开后标题仍是过程标题，墨色一起走灰。
@@ -297,4 +346,7 @@ SUMMARY 为真才带摘要：折叠起来时才需要它替正文说话；展开
      (when summary
        (list (eikonal.document:make-text-run
               (format nil " · ~a" summary)
-              :attributes (when *meta-ink* (list :ink *meta-ink*))))))))
+              :attributes (when *meta-ink* (list :ink *meta-ink*)))))
+     (when timer
+       (list (eikonal.document:make-text-run " ")
+             (eikonal.document:make-inline-object timer))))))

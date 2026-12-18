@@ -43,6 +43,37 @@ blocks with a :caption attribute.")
     (declare (ignore node context))
     nil))
 
+(defgeneric typeset-block-prefix (node context)
+  (:documentation
+   "Generated first-line prefix for a block (section numbers, figure caption label),
+or NIL.  The core inserts it as a non-document box and reserves its width before
+wrapping.")
+  (:method (node context)
+    (declare (ignore node context))
+    nil))
+
+(defgeneric typeset-block-paragraph-style (node paragraph context)
+  (:documentation
+   "Optional paragraph style for one paragraph inside a block: an alignment and
+after-gap plist, or NIL.  Block children do not go through the document-level
+paragraph-style callback, so extensions that need centered display objects or
+extra spacing inside a block answer here.")
+  (:method (node paragraph context)
+    (declare (ignore node paragraph context))
+    nil))
+
+(defun %shift-line-boxes-x (line dx)
+  "Only shift LINE's content boxes horizontally.
+
+A nested line is painted inside its parent block's vbox, which adds the line's own
+X once; a block paragraph therefore has to shift its boxes, not the line, for
+alignment.  Equation-number boxes stay at the right margin."
+  (when (and dx (plusp dx))
+    (dolist (box (line-box-boxes line))
+      (unless (eq (box-source box) :equation-number)
+        (incf (box-x box) dx))))
+  line)
+
 (defgeneric typeset-display-object-p (object)
   (:documentation
    "对象是否要求独占一行并居中（display 公式等）。
@@ -128,6 +159,10 @@ PARAGRAPHS 是 %PARAGRAPHS 的返回值（V4 起是 vector，每段是节点 lis
 (defvar *typeset-path* #()
   "排版时当前块在 document 里的路径；嵌套块按层追加（UD1 3.1）。")
 
+(defvar *typeset-parent-block* nil
+  "排版嵌套块时，当前块的直接父块；没有父块（顶层块）时是 NIL。
+题注块靠它找到所属 figure block，再解析生成的图号前缀。")
+
 (defvar *typeset-section-numbers-p* nil
   "When true, heading blocks get generated section numbers (\"1 \", \"1.1 \").")
 
@@ -159,8 +194,10 @@ automatically.")
   "PARENT 路径后追加一层子节点下标。"
   (concatenate 'vector parent (vector index)))
 
-(defparameter +table-cell-padding+ 6.0
-  "表格单元格左右/上下内边距（像素）。")
+(defparameter +table-cell-padding-x+ 10.0
+  "表格单元格左右内边距（像素）。现代卡片表格留白大一点，文字不顶框。")
+(defparameter +table-cell-padding-y+ 8.0
+  "表格单元格上下内边距（像素）。")
 
 (defun %table-rows (node)
   (remove-if-not (lambda (child)
@@ -174,24 +211,57 @@ automatically.")
                         (eq (doc:node-block-kind child) :table-cell)))
                  (doc:node-children row)))
 
-(defun %table-columns (rows context)
-  "每列的内容宽：所有行里该列最宽单元格的文本宽。"
-  (let ((widths (make-array 0 :adjustable t :fill-pointer 0))
-        (metrics (typeset-context-metrics context)))
-    (dolist (row rows)
-      (loop for cell in (%row-cells row)
-            for column from 0
-            for text = (doc:node-plain-text cell)
-            for width = (max 0.0 (nth-value 0 (measure-run metrics nil text)))
-            do (if (< column (length widths))
-                   (setf (aref widths column) (max (aref widths column) width))
-                   (vector-push-extend width widths))))
-    (coerce widths 'vector)))
-
 (defvar *table-row-index* 0
   "排版表格单元格时的行下标（动态绑定，只给路径用）。")
 (defvar *table-column-index* 0
   "排版表格单元格时的列下标（动态绑定，只给路径用）。")
+(defvar *typeset-table-header-p* nil
+  "排版表格第一行（表头）单元格时为真。
+
+样式层据此给文字加 `:table-header`（粗体/底色），绘制层也把第 0 行当表头。以前只有
+绘制层知道第 0 行是表头，文档里的表头文字没有加粗（聊天侧靠节点上的 :table-header
+属性，`.eikon` 表格没有）。")
+
+(defun %cell-natural-width (cell context)
+  "单元格内容的自然宽（单行），行内对象也计入。
+
+以前只按 NODE-PLAIN-TEXT 量文字，公式等 inline-object 的纯文本投影是空串，
+所以含公式的单元格会被量成很窄，公式跨过列线压到隔壁列。这里用与正式排版
+相同的 %BOXES-FOR-NODES 路径（经 TYPESET-PARAGRAPH）按单行排出再取行宽，
+公式、交叉引用等对象的几何就与画出来的完全一致。"
+  (let* ((metrics (typeset-context-metrics context))
+         (*typeset-table-header-p* (zerop *table-row-index*))
+         (base-path (child-path (child-path *typeset-path*
+                                            *table-row-index*)
+                                *table-column-index*))
+         (lines (typeset-paragraph
+                 (doc:node-children cell)
+                 metrics
+                 most-positive-fixnum
+                 :base-path base-path
+                 :style-context (typeset-context-style-context context)
+                 :boundaries (typeset-context-boundaries context)
+                 :line-break (typeset-context-line-break context)
+                 :document (typeset-context-document context)
+                 :numbering (typeset-context-numbering context)
+                 :position-document nil)))
+    (reduce #'max lines :key #'line-box-width :initial-value 0.0)))
+
+(defun %table-columns (rows context)
+  "每列的内容宽：所有行里该列最宽单元格的自然宽（含公式等行内对象）。"
+  (let ((widths (make-array 0 :adjustable t :fill-pointer 0)))
+    (loop for row in rows
+          for row-index from 0
+          do (loop for cell in (%row-cells row)
+                   for column from 0
+                   for width = (let ((*table-row-index* row-index)
+                                     (*table-column-index* column))
+                                 (%cell-natural-width cell context))
+                   do (if (< column (length widths))
+                          (setf (aref widths column)
+                                (max (aref widths column) width))
+                          (vector-push-extend width widths))))
+    (coerce widths 'vector)))
 
 (defun %cell-line-boxes (cell context width &optional table-align)
   "单元格里的一行一盒；在 WIDTH 内按对齐方式摆放。
@@ -201,7 +271,8 @@ automatically.")
   (let* ((align (or (getf (doc:node-attributes cell) :align)
                     table-align
                     :left))
-         (inner (max 1.0 (- width (* 2 +table-cell-padding+))))
+         (*typeset-table-header-p* (zerop *table-row-index*))
+         (inner (max 1.0 (- width (* 2 +table-cell-padding-x+))))
          (base-path (child-path (child-path *typeset-path*
                                             *table-row-index*)
                                 *table-column-index*))
@@ -212,7 +283,10 @@ automatically.")
                      :base-path base-path
                      :style-context (typeset-context-style-context context)
                      :boundaries (typeset-context-boundaries context)
-                     :line-break (typeset-context-line-break context))
+                     :line-break (typeset-context-line-break context)
+                     :document (typeset-context-document context)
+                     :numbering (typeset-context-numbering context)
+                     :position-document nil)
                     ;; 空单元格也必须有一行：否则它唯一的缝隙（容器尾隙）没有
                     ;; content-line，LAYOUT-STOP-GEOMETRY 返回 NIL —— 光标进空表格
                     ;; 单元格时没有几何。尾隙的路径是 cell path + [0]，和
@@ -221,18 +295,19 @@ automatically.")
                            (typeset-context-metrics context)
                            (aref base-path 0)
                            (child-path base-path 0)))))
-         (y +table-cell-padding+))
+         (y +table-cell-padding-y+))
     (dolist (line lines)
       (let* ((natural (line-box-width line))
              (slack (max 0.0 (- inner natural)))
              (dx (case align
-                   (:right (+ +table-cell-padding+ slack))
-                   (:center (+ +table-cell-padding+ (/ slack 2)))
-                   (t +table-cell-padding+))))
+                   (:right (+ +table-cell-padding-x+ slack))
+                   (:center (+ +table-cell-padding-x+ (/ slack 2)))
+                   (t +table-cell-padding-x+))))
         (setf (line-box-y line) y)
-        (dolist (box (line-box-boxes line))
-          (incf (box-x box) dx))
-        (incf (box-x line) dx)
+        ;; 单元格是块盒，绘制时父块已经加了一次 LINE 自己的 X，再逐盒加 X。
+        ;; 这里只能移内容盒；以前 LINE 和内容盒都加 DX，内边距/居中/右对齐全部
+        ;; 变成两倍：文字贴着右框线、表头越界（2026-12-17 用户截图）。
+        (%shift-line-boxes-x line dx)
         (incf y (+ (line-box-height line) 2.0))))
     lines))
 
@@ -270,21 +345,28 @@ automatically.")
                       scaled slack)))
              nil))))))
 
-(defun %block-caption-line (node context)
-  "The caption line for NODE, or NIL.  Shared by normal blocks and tables."
+(defun %block-caption-lines (node context)
+  "The caption lines for NODE, or NIL.  Shared by normal blocks and tables.
+
+题注是生成的文本（`:caption` 属性），按可用宽折行。以前整段题注放进一个
+text-box：长题注排成一行、宽达几千像素，既不折行也被版面右侧裁掉，还把
+整个 table block 撑到页面外（用户 2026-12-17 的报告）。每个盒的 NODE-INDEX
+仍是 -1，表示它不落在任何文档位置上。"
   (let ((caption (typeset-block-caption node context)))
     (when caption
-      (let ((text-box (%make-text-box (typeset-context-metrics context)
-                                      nil 0 (length caption) caption -1 nil)))
-        (make-line-box
-         :boxes (list text-box)
-         :path *typeset-path*
-         :width (box-width text-box)
-         :height (box-height text-box)
-         :ascent (box-height text-box)
-         :descent (box-depth text-box)
-         :node-first 0 :node-last 0
-         :y 0)))))
+      (let* ((metrics (typeset-context-metrics context))
+             (text (doc:make-text-run caption))
+             (boxes (%text-boxes-range text metrics nil -1 0
+                                       (length caption) nil))
+             (lines (%wrap-boxes boxes
+                                 (max 1.0 (typeset-context-width context))
+                                 metrics))
+             (y 0.0))
+        (dolist (line lines)
+          (setf (line-box-path line) *typeset-path*
+                (line-box-y line) y)
+          (incf y (line-box-height line)))
+        lines))))
 
 (defun %typeset-table-block (node context)
   "树里的 `:TABLE` 块：行 → 单元格盒，列宽按内容量、按 :ALIGN 对齐。
@@ -297,14 +379,14 @@ automatically.")
          ;; 列**盒**宽 = 内容宽 + 两侧内边距；`COLUMNS` 仍报内容宽（调用方按内容量）。
          (natural-widths (map '(vector real)
                               (lambda (width)
-                                (+ width (* 2 +table-cell-padding+)))
+                                (+ width (* 2 +table-cell-padding-x+)))
                               columns))
          (available (typeset-context-width context))
          ;; 压缩列宽也不能压到连一个宽字符都放不下：单个字符比行宽还宽时断行器
          ;; 无法再拆（会原地递归）。最小列盒 = 两侧 padding + 一个宽字符。
          (metrics (typeset-context-metrics context))
          (min-column-width
-           (+ (* 2 +table-cell-padding+)
+           (+ (* 2 +table-cell-padding-x+)
               (max 8.0
                    (or (nth-value 0 (measure-run metrics nil "0")) 8.0)
                    (or (nth-value 0 (measure-run metrics nil "字")) 8.0))))
@@ -346,13 +428,13 @@ automatically.")
                                       ;; 上内边距 + 各行（行间 2px）+ 下内边距：**末尾
                                       ;; 没有那一份行间**，所以减回 2。以前直接
                                       ;; sum(h+2)+padding，底部只剩 2px，整行看着偏上。
-                                      (+ +table-cell-padding+
+                                      (+ +table-cell-padding-y+
                                          (reduce #'+ lines
                                                  :key (lambda (line)
                                                         (+ (line-box-height line) 2.0)))
                                          -2.0
-                                         +table-cell-padding+)
-                                      (* 2 +table-cell-padding+))
+                                         +table-cell-padding-y+)
+                                      (* 2 +table-cell-padding-y+))
                      do (let ((cell-box (make-block-box
                                          :children lines
                                          :width width
@@ -384,26 +466,30 @@ automatically.")
                  (push row-box row-boxes)
                  (incf y cell-height))))
     (let* ((rows (nreverse row-boxes))
-           (caption-line (%block-caption-line node context)))
-      (if caption-line
-          (progn
-            (dolist (row rows)
-              (incf (block-box-y row) (line-box-height caption-line)))
-            (make-block-box
-             :children (cons caption-line rows)
-             :width (max total-width (line-box-width caption-line))
-             :height (+ y (line-box-height caption-line))
-             :depth 0.0
-             :block-kind :table
-             :columns columns
-             :path *typeset-path*))
-          (make-block-box :children rows
-                          :width total-width
-                          :height y
-                          :depth 0.0
-                          :block-kind :table
-                          :columns columns
-                          :path *typeset-path*)))))
+           (caption-lines (%block-caption-lines node context))
+           (caption-height
+             (reduce #'+ caption-lines :key #'line-box-height
+                        :initial-value 0.0))
+           (caption-width
+             (reduce #'max caption-lines :key #'line-box-width
+                        :initial-value 0.0))
+           (block-width (max total-width caption-width))
+           ;; 题注/可用宽比表格网格宽时，网格在块内水平居中（题注仍从左侧起排）。
+           ;; 网格本身的居中偏移记在行盒的 X 上；绘制/命中/光标都按盒子的 X 链走。
+           (margin (max 0.0 (/ (- block-width total-width) 2.0))))
+      (when (plusp margin)
+        (dolist (row rows)
+          (incf (box-x row) margin)))
+      (when caption-lines
+        (dolist (row rows)
+          (incf (block-box-y row) caption-height)))
+      (make-block-box :children (append caption-lines rows)
+                      :width block-width
+                      :height (+ y caption-height)
+                      :depth 0.0
+                      :block-kind :table
+                      :columns columns
+                      :path *typeset-path*))))
 
 (defun %block-child-paragraph (child context base)
   "把一个**嵌套块**排成一行盒：调 TYPESET-NODE 递归，包装成 line-box。"
@@ -466,6 +552,15 @@ surface 的 `DOCUMENT-SURFACE-CARET-PREFIX` 里，用 `LAYOUT-PATH-LINE-PREFIX` 
          (kind (doc:node-block-kind node))
          (attributes (doc:node-attributes node))
          (paragraphs (%paragraphs children))
+         ;; 生成的块前缀（如 figure 题注的 FIG. 1.）在断行前先量宽，第一段让出它；
+         ;; 否则前缀后插，长题注会在右边溢出。
+         (prefix (typeset-block-prefix node context))
+         (prefix-width (if prefix
+                           (or (nth-value 0 (measure-run
+                                             (typeset-context-metrics context)
+                                             nil prefix))
+                               0.0)
+                           0.0))
          ;; 列表项的圆点/任务框也占**行内宽度**：它插在内层文字前面。内层可用宽要先
          ;; 让出它，否则文字按「可用宽 - indent」排满、圆点再挤在前面一行里，右沿就冲
          ;; 出可用宽（实测 1090 的版面上列表项右沿到 1102 —— 4~19px，用户 2026-12-08
@@ -512,50 +607,81 @@ surface 的 `DOCUMENT-SURFACE-CARET-PREFIX` 里，用 `LAYOUT-PATH-LINE-PREFIX` 
       ;; 行距（2026-11-16 GUI 审查 §2.1/§2.3）。
       (incf y before)
       (loop for paragraph across paragraphs
+            for paragraph-index from 0
             do (let* ((empty (typep paragraph 'empty-paragraph))
-               (base (if empty
-                         (empty-paragraph-index paragraph)
-                         (gethash (first paragraph) child-indices 0)))
-               (paragraph-lines
-                 (cond
-                   (empty
-                    (list (make-empty-line-box
-                           (typeset-context-metrics context)
-                           (empty-paragraph-index paragraph)
-                           (child-path *typeset-path* base))))
-                   ((and (= (length paragraph) 1)
-                         (eq (doc:node-kind (first paragraph)) :block))
-                    (let ((*typeset-path* (child-path *typeset-path* base)))
-                      (list (%block-child-paragraph (first paragraph) context base))))
-                   (t
-                    (typeset-paragraph
-                     paragraph
-                     (typeset-context-metrics context)
-                     ;; **可用宽要扣掉块的横向缩进**：代码卡左边留 8px、引用条 12px，
-                     ;; 行随后整体右移 INDENT。不扣的话行宽仍是整幅宽，右边缘就冲出
-                     ;; 可用宽（实测宽 300 的版面上代码块到 304，右边被窗格裁掉）。
-                     ;; 列表项的圆点（MARKER-WIDTH）同理先让出来：它是插在文字前面的盒。
-                     (max 1.0 (- (typeset-context-width context) indent marker-width
-                                     (* 2 card-padding)))
-                     :style-context (typeset-context-style-context context)
-                     :boundaries (typeset-context-boundaries context)
-                     :line-break (typeset-context-line-break context)
-                     :justify (typeset-context-justify context)
-                     :base-index base
-                     :base-path *typeset-path*))))
-               (count (length paragraph-lines))
-               (index 0))
-          (dolist (line paragraph-lines)
-            (let ((cloned (%clone-line line y
-                                       (and (typeset-context-justify context)
-                                            (< (incf index) count)
-                                            (typeset-context-width context)))))
-              ;; 块缩进是横向的：引用条/代码卡左缘之外才排文字（2026-11-16 审查 §2.7）。
-              (when (plusp indent)
-                (%shift-line-x cloned indent))
-              (push cloned lines)
-              (incf y (line-box-height line))
-              (setf width (max width (line-box-width cloned)))))))
+                      (base (if empty
+                                (empty-paragraph-index paragraph)
+                                (gethash (first paragraph) child-indices 0)))
+                      (paragraph-style
+                        (typeset-block-paragraph-style node paragraph context))
+                      (paragraph-align (getf paragraph-style :align))
+                      (paragraph-after (or (getf paragraph-style :after) 0.0))
+                      ;; **可用宽要扣掉块的横向缩进**：代码卡左边留 8px、引用条 12px，
+                      ;; 行随后整体右移 INDENT。不扣的话行宽仍是整幅宽，右边缘就冲出
+                      ;; 可用宽（实测宽 300 的版面上代码块到 304，右边被窗格裁掉）。
+                      ;; 列表项的圆点（MARKER-WIDTH）同理先让出来：它是插在文字前面的盒。
+                      ;; 生成的块前缀只在第一段占宽。
+                      (paragraph-width
+                        (max 1.0 (- (typeset-context-width context)
+                                    indent marker-width
+                                    (* 2 card-padding)
+                                    (if (zerop paragraph-index) prefix-width 0.0))))
+                      (paragraph-lines
+                        (cond
+                          (empty
+                           (list (make-empty-line-box
+                                  (typeset-context-metrics context)
+                                  (empty-paragraph-index paragraph)
+                                  (child-path *typeset-path* base))))
+                          ((and (= (length paragraph) 1)
+                                (eq (doc:node-kind (first paragraph)) :block))
+                           (let ((*typeset-path* (child-path *typeset-path* base))
+                                 (*typeset-parent-block* node))
+                             (list (%block-child-paragraph (first paragraph) context base))))
+                          (t
+                           (typeset-paragraph
+                            paragraph
+                            (typeset-context-metrics context)
+                            paragraph-width
+                            :style-context (typeset-context-style-context context)
+                            :boundaries (typeset-context-boundaries context)
+                            :line-break (typeset-context-line-break context)
+                            :justify (typeset-context-justify context)
+                            :base-index base
+                            :base-path *typeset-path*
+                            :document (typeset-context-document context)
+                            :numbering (typeset-context-numbering context)
+                            :position-document nil))))
+                      (count (length paragraph-lines))
+                      (index 0))
+                 (when (member paragraph-align '(:center :right))
+                   ;; 居中的块内段落（figure 的图片）要让块盒占满可用宽；否则外层拿
+                   ;; 线宽当块宽，居中位移会落到块盒外面。
+                   (setf width (max width (typeset-context-width context))))
+                 (dolist (line paragraph-lines)
+                   (let* ((cloned (%clone-line line y
+                                               (and (typeset-context-justify context)
+                                                    (< (incf index) count)
+                                                    (typeset-context-width context))))
+                          (line-width (line-box-width cloned))
+                          (align-shift
+                            (cond
+                              ((eq paragraph-align :center)
+                               (/ (- paragraph-width line-width) 2))
+                              ((eq paragraph-align :right)
+                               (- paragraph-width line-width))
+                              (t 0.0))))
+                     ;; 块缩进是横向的：引用条/代码卡左缘之外才排文字（2026-11-16 审查 §2.7）。
+                     (when (plusp indent)
+                       (%shift-line-x cloned indent))
+                     ;; 块内对齐只移内容盒；行自己的 X 由父块 vbox 在绘制时再加一次。
+                     (when (plusp align-shift)
+                       (%shift-line-boxes-x cloned align-shift))
+                     (push cloned lines)
+                     (incf y (line-box-height line))
+                     (setf width (max width (line-box-width cloned)))))
+                 (when (plusp paragraph-after)
+                   (incf y paragraph-after))))
       (incf y after)
       (let* ((ordered (nreverse lines)))
         ;; 选择框卡片：行间留呼吸，中文密排时不互相压字（DO1.2）。
@@ -602,15 +728,39 @@ surface 的 `DOCUMENT-SURFACE-CARET-PREFIX` 里，用 `LAYOUT-PATH-LINE-PREFIX` 
                :style (getf style-plist :text-style)
                :context style-plist)
               (setf width (max width (line-box-width first-line))))))
-        (let ((caption-line (and ordered (%block-caption-line node context))))
-          (when caption-line
+        ;; Generated first-line prefix from the block protocol (e.g. figure caption
+        ;; label).  It is a non-document box: caret positions cannot land inside it.
+        (when (and prefix ordered)
+          (let* ((first-line (first ordered))
+                 (text-node (find-if (lambda (child)
+                                       (eq (doc:node-kind child) :text))
+                                     children))
+                 (style-plist
+                   (and text-node
+                        (%context-for context text-node 0 0
+                                      (length (doc:node-text text-node))))))
+            (%prefix-block-line
+             first-line prefix (typeset-context-metrics context)
+             0 *typeset-path*
+             :style (getf style-plist :text-style)
+             :context style-plist)
+            (setf width (max width (line-box-width first-line)))))
+        (let* ((caption-lines (and ordered (%block-caption-lines node context)))
+               (caption-height
+                 (reduce #'+ caption-lines :key #'line-box-height
+                            :initial-value 0.0)))
+          (when caption-lines
             (when (plusp indent)
-              (%shift-line-x caption-line indent))
+              (dolist (line caption-lines)
+                (%shift-line-x line indent)))
             (dolist (line ordered)
-              (incf (line-box-y line) (line-box-height caption-line)))
-            (incf y (line-box-height caption-line))
-            (setf ordered (cons caption-line ordered)
-                  width (max width (line-box-width caption-line)))))
+              (incf (line-box-y line) caption-height))
+            (incf y caption-height)
+            (setf ordered (append caption-lines ordered)
+                  width (max width
+                             (reduce #'max caption-lines
+                                     :key #'line-box-width
+                                     :initial-value 0.0)))))
         (when (plusp card-padding)
           ;; 内边距是块内容整体让出的空间：行右移/下移 PADDING，块宽高各加 2P。
           (dolist (line ordered)

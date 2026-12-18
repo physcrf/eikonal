@@ -40,6 +40,9 @@ TIMESTAMP 是这条消息的发送时间（GET-UNIVERSAL-TIME 的读数，可读
   (error-p nil :read-only t :type boolean)
   (final-p nil :read-only t :type boolean)
   (duration nil :type (or null real))
+  ;; 工具调用开始执行的**本机时间**（内部时间单位）。只在这次内存里的消息上有效，
+  ;; 不落盘：实时思考框和过程行的计时靠它；落盘的耗时看 DURATION。
+  (live-start nil :type (or null real))
   ;; 这条消息的**发送时间**（GET-UNIVERSAL-TIME 的读数）。面板拿它给你的每条消息在正文
   ;; **下面**画一行 `HH:MM`（见 GUI 的 CHAT-DRAW-USER-MESSAGE）；落盘会 round-trip（见
   ;; STORE.LISP），重启之后时间还在。旧会话、以及手工按位置造出来的消息是 NIL —— 那时
@@ -67,7 +70,7 @@ TIMESTAMP 是这条消息的发送时间（GET-UNIVERSAL-TIME 的读数，可读
 (defun make-chat-message (role text &key (kind :text) error-p
                                        (final-p (and (eq role :assistant)
                                                      (eq kind :text)))
-                                       duration tool-name
+                                       duration tool-name live-start
                                        (timestamp (get-universal-time)))
   "造一条消息。ROLE 是 `:user` / `:assistant` / `:system`。
 
@@ -92,11 +95,12 @@ TOOL-NAME 是工具调用/结果用的那个工具名（可缺，NIL = 不知道
   (check-type error-p boolean)
   (check-type final-p boolean)
   (check-type duration (or null real))
+  (check-type live-start (or null real))
   (check-type tool-name (or null string))
   (check-type timestamp (or null integer))
   (%make-chat-message :role role :text text :kind kind :error-p error-p
                       :final-p final-p :duration duration :%tool-name tool-name
-                      :timestamp timestamp))
+                      :live-start live-start :timestamp timestamp))
 
 (defun %chat-message-tool-name (message)
   "读 CHAT-MESSAGE 的工具名那格（结构槽 CHAT-MESSAGE-%TOOL-NAME 的包装）。

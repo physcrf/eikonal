@@ -1,6 +1,6 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-12-17。只写**当前架构、边界与取舍**。能力状态见
+> 状态：current；最后核对：2026-12-18。只写**当前架构、边界与取舍**。能力状态见
 > README.md，document 模型见 [document-model.md](document-model.md)，扩展做法见
 > [extending.md](extending.md)，验证口径见 [no-gates.md](no-gates.md)（不设门禁）。
 
@@ -190,8 +190,8 @@ kind 由对应子系统加载时登记。
 
 元素是字符串、`:line`、块与对象；对象写成构造函数名加参数，由 CL `make-load-form` 给出，
 构造器须在页面白名单登记。读页面只在白名单内解释，缺 provider / 未登记 / 运行时失败都变
-`placeholder-object`，不执行任意代码；写端从内容推导 `requires`。旧 `.eik` 后缀已退役，
-按普通纯文本打开。页面算符是字符原子，没有 relation/infix 分组；`big` 无 body，上下限走
+`placeholder-object`，不执行任意代码；写端从内容推导 `requires`。页面算符是字符原子，
+没有 relation/infix 分组；`big` 无 body，上下限走
 `sub`/`sup`，积分体是 `seq` 兄弟。没有 quoted-list 兼容层，见
 [eikon-mode.md](eikon-mode.md)。
 

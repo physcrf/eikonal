@@ -15,9 +15,11 @@
 (declaim (ftype (function (t) t) editor-window window-buffer))
 ;; 窗口位置（WINDOW-POSITION.LISP）比这个文件后加载（ASDF 顺序：gui → … →
 ;; window-position），而 EIKONAL 要读/写它 —— 先说一声，免得编译时当成没这个函数。
-(declaim (ftype (function () t) read-window-position read-chat-column-width))
-(declaim (ftype (function (t) t) restore-window-position-at-startup))
+(declaim (ftype (function () t) read-window-position read-window-size read-chat-column-width))
+(declaim (ftype (function (t) t) restore-window-position-at-startup restore-window-size-at-startup))
 (declaim (ftype (function () t) flush-window-position))
+;; 页面位置（PAGE-POSITION.LISP）同样比 GUI-COMMANDS 后加载；退出时兜底写一次。
+(declaim (ftype (function (&optional t) t) flush-page-positions))
 
 (defparameter *window-width* (round (* +window-base-width+ *ui-scale*)))
 

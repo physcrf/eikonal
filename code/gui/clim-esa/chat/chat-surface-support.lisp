@@ -169,7 +169,11 @@
                    (ignore-errors
                      (hash-table-count (eikonal.fold::fold-state-table state)))))
             (ignore-errors (round (eikonal.clim:bounding-rectangle-height pane)))
-            (chat-transcript-surface-follow-p pane)))))
+            (chat-transcript-surface-follow-p pane)
+            ;; 实时思考开始时转录末尾会多一条带计时的“思考”占位行；内容指纹要认得它，
+            ;; 否则实时框已经展开、窗格高度没变时这次刷新会被当成“内容没变”跳过。
+            (ignore-errors
+              (eikonal.chat:chat-session-live-reasoning-start session))))))
 
 (defun chat-transcript-content-changed-p (frame)
   "内容指纹与上一次真正重排过的不同就回答 T。"
@@ -183,14 +187,15 @@
       (setf (gethash frame *chat-transcript-content-keys*) key)))
   frame)
 
-(defun refresh-chat-transcript (frame &key follow force-follow full)
+(defun refresh-chat-transcript (frame &key follow force-follow full immediate)
   "重画聊天 surface（并更新 `C-c C-t` 的纯文本镜像）。
 
 FOLLOW 是流式刷新的跟底请求：只有光标还在文档末尾时才重新打开跟底（读历史时
 别把视图拽走）。FORCE-FOLLOW 是显式「回到最新」（切换会话、助手提问、命令）：先把
 光标移到文档末尾再跟底，避免视图贴底而光标留在原处。FULL 为真时先丢掉转录 document
 缓存，从会话消息重新建整棵树 —— 流式期间拆开的代码围栏已经写进缓存文档，只重画
-不会重新分块。"
+不会重新分块。IMMEDIATE 为真时跳过输入让路/间隔限流（用户刚发出去的消息必须立刻
+出现），内容指纹没变时仍不重画。"
   ;; 先清「已排队」标记，再决定画不画：读命令名期间跳过重画时也得把标记放下，
   ;; 否则后面每一次流式刷新都以为还有一条在排队，再也不会排新的（实时框就此冻住）。
   (eikonal.clim.sys:with-lock-held ((frame-chat-ui-lock frame))
@@ -200,11 +205,12 @@ FOLLOW 是流式刷新的跟底请求：只有光标还在文档末尾时才重�
     (return-from refresh-chat-transcript frame))
   ;; 流式限流（用户 2026-12-11「弹出选择框，卡顿太严重，按了很多键隔很久才开始发应」）：
   ;; 以前一条流式记录就整段重画一次，真窗口量到**一次 87ms**（1679 条 record），分片
-  ;; 比这密 → frame 线程被占满，按键全排在后面。现在按 max(60ms, 2×上次耗时) 合并，
-  ;; 人刚打字/移光标时保底 250ms；被限下来的那一帧由已经在跑的那口钟补画
+  ;; 比这密 → frame 线程被占满，按键全排在后面。现在按 max(60ms, 4×上次耗时) 合并；
+  ;; 人刚编辑/移光标时整帧让路，停手后由那口钟补画
   ;; （CHAT-TRANSCRIPT-REFRESH-FLUSH，见 CHAT-LIVE-REFRESH.LISP）。
-  ;; 显式刷新照旧立刻画：FULL（切会话、回合收尾要重分块）与 FORCE-FOLLOW（回到最新）。
-  (unless (or full force-follow)
+  ;; 显式刷新照旧立刻画：FULL（切会话、回合收尾要重分块）、FORCE-FOLLOW（回到最新）
+  ;; 与 IMMEDIATE（用户刚发出去的那条消息必须马上出现，不能等编辑让路窗口过去）。
+  (unless (or full force-follow immediate)
     (unless (chat-transcript-refresh-due-p frame (get-internal-real-time))
       (return-from refresh-chat-transcript frame)))
   ;; **内容没变就不再整段重排**：一次整段刷新在 frame 线程上约 200ms（投影 ≈89ms +

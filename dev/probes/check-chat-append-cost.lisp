@@ -61,7 +61,7 @@
           (eikonal.chat:chat-append-message
            session :assistant
            (format nil "message ~d with enough body text to wrap onto a second line in the chat column" i)))
-        (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
+        (eikonal.editor.chat:refresh-chat-transcript frame :follow t :immediate t)
         (sleep 0.2)
         (push (probe-refresh-append
                frame session
@@ -70,7 +70,7 @@
                                (eikonal.chat:chat-append-message
                                 session :assistant "append at 50")
                                (let ((eikonal.editor.surface::*document-surface-refresh-instrumentation* t))
-                                 (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
+                                 (eikonal.editor.chat:refresh-chat-transcript frame :follow t :immediate t)
                                  (list (probe-ms start)
                                        eikonal.editor.surface::*document-surface-last-layout-ms*
                                        eikonal.editor.surface::*document-surface-last-clear-ms*
@@ -81,7 +81,7 @@
           (eikonal.chat:chat-append-message
            session :assistant
            (format nil "bulk ~d with enough body text to wrap onto a second line in the chat column" i)))
-        (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
+        (eikonal.editor.chat:refresh-chat-transcript frame :follow t :immediate t)
         (sleep 0.3)
         (push (probe-refresh-append
                frame session
@@ -90,7 +90,7 @@
                                (eikonal.chat:chat-append-message
                                 session :assistant "append at 200")
                                (let ((eikonal.editor.surface::*document-surface-refresh-instrumentation* t))
-                                 (eikonal.editor.chat:refresh-chat-transcript frame :follow t)
+                                 (eikonal.editor.chat:refresh-chat-transcript frame :follow t :immediate t)
                                  (list (probe-ms start)
                                        eikonal.editor.surface::*document-surface-last-layout-ms*
                                        eikonal.editor.surface::*document-surface-last-clear-ms*

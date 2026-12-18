@@ -54,6 +54,57 @@ IMG1：figure 不再只认路径/字节，PDF/SVG/DSL 的 image-object 都能进
   (make-figure source :caption caption :label label
                        :width width :max-width max-width))
 
+;;; ---------------------------------------------------------------------------
+;;; 可编辑题注：旧 figure-object ↔ figure block
+;;; ---------------------------------------------------------------------------
+
+(defmethod figure-object-node ((object figure-object))
+  "旧页面的 figure-object 展开成图片块：图片节点 + 可编辑的题注文本块。"
+  (make-figure-block-node (figure-image object)
+                          (figure-label object)
+                          (figure-caption object)))
+
+(defun %figure-block-page-caption (caption-block)
+  "把题注块页面元素的纯文字孩子拼成字符串；有样式/行内对象就返回 NIL。"
+  (let ((pieces '()))
+    (dolist (child (getf (rest caption-block) :children))
+      (cond
+        ((stringp child) (push child pieces))
+        ((eq child :line) (push (string #\Newline) pieces))
+        (t (return-from %figure-block-page-caption nil))))
+    (apply #'concatenate 'string (nreverse pieces))))
+
+(defun %figure-block-page-label-only-p (attributes)
+  "图片块的属性只有 :LABEL（或没有）；别的属性不能折回旧 figure-object。"
+  (loop for (key value) on attributes by #'cddr
+        always (and (eq key :label)
+                    (or (null value) (stringp value)))))
+
+(defmethod figure-block-page-object ((kind (eql :figure)) element)
+  "纯文字题注的 figure block 页面元素 → 旧式 figure-object；不适合就给 NIL。
+
+写端借此保留旧页面的 `(figure … :caption "…")` 写法。题注里有样式、行内对象、
+换行以外的块等不能塞进字符串的内容时，返回 NIL，写端继续写块形式。"
+  (when (and (eikonal.page:block-page-element-p element)
+             (eq (getf (rest element) :kind) :figure))
+    (let ((children (getf (rest element) :children))
+          (attributes (getf (rest element) :attributes)))
+      (when (and (= (length children) 2)
+                 (%figure-block-page-label-only-p attributes))
+        (let ((image (first children))
+              (caption-block (second children))
+              (label (getf attributes :label)))
+          (when (and (typep image 'eikonal.image:image-object)
+                     (eikonal.page:block-page-element-p caption-block)
+                     (eq (getf (rest caption-block) :kind) :figure-caption)
+                     (null (getf (rest caption-block) :attributes)))
+            (let ((caption (%figure-block-page-caption caption-block)))
+              (when caption
+                (make-instance 'figure-object
+                               :image image
+                               :caption caption
+                               :label (cross-reference-normalize-label label))))))))))
+
 (defmethod print-object ((object figure-object) stream)
   (print-unreadable-object (object stream :type t)
     (format stream "~@[~a ~]\"~a\""
@@ -92,26 +143,43 @@ IMG1：figure 不再只认路径/字节，PDF/SVG/DSL 的 image-object 都能进
 ;;; Rendering
 ;;; ---------------------------------------------------------------------------
 
+(defun %figure-caption-entry (object document index)
+  "OBJECT（旧 figure-object 或新 figure block）在索引里的条目。"
+  (let ((index (or index (and document (eikon-cross-reference-index document)))))
+    (and index
+         (cond
+           ((typep object 'figure-object)
+            (cross-reference-entry-by-identity
+             index (eikonal.document:document-object-identity object)))
+           ((figure-block-p object)
+            (cross-reference-entry-by-node index object))))))
+
+(defun %figure-caption-text (object)
+  "OBJECT 的题注内容（不含编号/前缀）。"
+  (cond
+    ((typep object 'figure-object) (figure-caption object))
+    ((figure-block-p object) (or (figure-block-caption-text object) ""))
+    (t "")))
+
 (defun figure-resolved-caption (object &key document index)
   "题注文字：编号由索引派生（图 2.1），没有索引时退化为纯题注。
 
+OBJECT 可以是旧式 figure-object，也可以是含可编辑题注块的 figure block。
 题注前缀可来自 style 的 :CROSS-REFERENCES 图项 :CAPTION-FORMAT（~a 处填编号），
 例如 numeric 的 \"FIG. ~a.\"；没有时用 CROSS-REFERENCE-DISPLAY-LABEL。"
   (let* ((index (or index (and document (eikon-cross-reference-index document))))
-         (entry (and index
-                     (cross-reference-entry-by-identity
-                      index (eikonal.document:document-object-identity object)))))
-    (let ((caption (figure-caption object)))
-      (cond
-        (entry
-         (let* ((style (and document
-                            (ignore-errors (eikon-document-style document))))
-                (label (cross-reference-caption-label entry style)))
-           (if (plusp (length caption))
-               (format nil "~a  ~a" label caption)
-               label)))
-        ((plusp (length caption)) caption)
-        (t "")))))
+         (entry (%figure-caption-entry object document index))
+         (caption (%figure-caption-text object)))
+    (cond
+      (entry
+       (let* ((style (and document
+                          (ignore-errors (eikon-document-style document))))
+              (label (cross-reference-caption-label entry style)))
+         (if (plusp (length caption))
+             (format nil "~a  ~a" label caption)
+             label)))
+      ((plusp (length caption)) caption)
+      (t ""))))
 
 (defun figure-caption-metrics (object stream metrics)
   "Values (CAPTION WIDTH ASCENT DESCENT), measured by METRICS or STREAM."

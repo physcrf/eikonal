@@ -46,6 +46,46 @@
   "把标题设成指定级别。"
   (change-heading-level heading 0 (max 1 (min 6 level))))
 
+(defun heading-starts-appendix-p (block)
+  "Whether BLOCK carries the `:appendix t` start marker."
+  (not (null (getf (doc:node-attributes block) :appendix))))
+
+(defun heading-with-appendix (block value)
+  "Clone heading BLOCK with the appendix start marker set or removed."
+  (let* ((attributes (if value
+                         (plist-set-key (doc:node-attributes block)
+                                        :appendix t)
+                         (plist-without-key (doc:node-attributes block)
+                                            :appendix)))
+         (attributes (mark-block-attributes-edited attributes)))
+    (doc:make-block :heading (doc:node-children block) :attributes attributes)))
+
+(defun toggle-heading-appendix (block)
+  "Toggle BLOCK's appendix start marker, replacing it in the document."
+  (multiple-value-bind (frame pane session) (structure-edit-target)
+    (declare (ignore frame))
+    (let* ((document (base:session-document session))
+           (index (top-level-block-index document block)))
+      (unless index
+        (error "这个标题不在文档顶层；先选父块。"))
+      (let* ((new-value (not (heading-starts-appendix-p block)))
+             (new-block (heading-with-appendix block new-value)))
+        (replace-top-level-block document index new-block session)
+        (refresh-after-structure-edit pane)
+        (display-message
+         (if new-value
+             "这个标题现在开始附录（字母编号）。"
+             "已取消附录标记。"))
+        new-block))))
+
+(define-user-command (heading-toggle-appendix :name "Toggle appendix start"
+                       :command-table global-table
+                       :safety :write :approval :never :undo-group t
+                       :agent-callable :yes)
+    ((heading 'heading :prompt "单击一个标题"))
+  "把这个标题设为附录开头（编号改字母），或取消它。"
+  (toggle-heading-appendix heading))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 列表项缩进
 ;;; ---------------------------------------------------------------------------

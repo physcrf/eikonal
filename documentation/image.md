@@ -1,6 +1,6 @@
 # 图片支持（eikonal.image）
 
-> 状态：current；最后核对：2026-12-17。当前能力与已知缺口以 README.md 为准。
+> 状态：current；最后核对：2026-12-18。当前能力与已知缺口以 README.md 为准。
 
 ## 0. 一句话
 
@@ -29,6 +29,7 @@
   家族 / XPM；SVG 走 `rsvg-convert`；PDF 归 `eikonal.pdf`；DSL 绘图归 `dsl.lisp`。SVG 只
   解析根元素固有尺寸与 `viewBox`，按目标像素宽栅格化，缺工具/失败画占位。
 - 大图异步解码已落地（`image-object-start-async-decode`）；APNG 绘制路径自动走异步。
+  GUI 的整页录制里 PDF/DSL/SVG 也自动异步（先占位、后台解码），导出流仍同步解码。
 
 | 层 | 默认加载 | 作用 |
 | :--- | :--- | :--- |
@@ -79,6 +80,10 @@
   动画最多 2000 帧、64MiB；超预算退回静态首帧。播放时钟/暂停状态按已解码动画共享，不进
   文档或缓存键。
 - **失败缓存**：缺 reader/工具时记住失败，避免每次重绘重试；`reload-image` 清掉。
+- **DSL 渲染实现重载**：缓存键含 `*drawing-render-generation*`。热加载绘图渲染代码
+  后运行 `reload-all-drawings`（或调 `invalidate-drawing-render-cache`）：递增代际、
+  清工具/字体缓存，已解码绘图在下次绘制时自动重算。单个绘图用
+  `reload-drawing-at-point`；改绘图源码本来就会按源码哈希失效，无需重启。
 - **重绘触发**：普通重绘都会走对象绘制；异步解码完成后后台线程请编辑器重画一次。
 
 ## 6. 播放与命令

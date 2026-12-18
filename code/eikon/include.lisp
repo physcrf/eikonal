@@ -300,20 +300,40 @@ STACK 是加载栈（绝对路径字符串），同一路径已在栈里 → `:c
                    (incf count))))
     count))
 
-(defun eikon-save-elements (elements)
-  "写盘前的页面元素：include/生成块只留声明，children 不落盘，运行时属性剥掉。"
-  (mapcar
-   (lambda (element)
-     (if (and (consp element) (eq (first element) :block))
-         (let ((kind (getf (rest element) :kind)))
-           (if (member kind '(:include :toc :title-page) :test #'eq)
+(defun %eikon-save-element (element)
+  "递归处理一个页面元素：图块能折回旧 figure-object 就折，否则保留块形式。"
+  (if (and (consp element) (eq (first element) :block))
+      (let* ((kind (getf (rest element) :kind))
+             (attributes (getf (rest element) :attributes))
+             (children (getf (rest element) :children)))
+        (cond
+          ((member kind '(:include :toc :title-page) :test #'eq)
+           (api:make-block-page
+            kind '()
+            :attributes (%strip-include-runtime-attributes attributes)))
+          ((eq kind :figure)
+           (or (figure-block-page-object kind element)
                (api:make-block-page
-                kind '()
-                :attributes (%strip-include-runtime-attributes
-                             (getf (rest element) :attributes)))
-               element))
-         element))
-   elements))
+                kind
+                (%eikon-save-elements children)
+                :attributes attributes)))
+          (t
+           (api:make-block-page
+            kind
+            (%eikon-save-elements children)
+            :attributes attributes))))
+      element))
+
+(defun %eikon-save-elements (elements)
+  "把一串页面元素逐个过 %EIKON-SAVE-ELEMENT；块孩子递归处理。"
+  (mapcar #'%eikon-save-element elements))
+
+(defun eikon-save-elements (elements)
+  "写盘前的页面元素：include/生成块只留声明，children 不落盘，运行时属性剥掉。
+
+嵌套块也递归：图块里的题注是纯文字时折回 figure-object，保留旧页面的
+`(figure … :caption "…")` 写法；有行内对象/样式时留着块形式。"
+  (%eikon-save-elements elements))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 标题骨架

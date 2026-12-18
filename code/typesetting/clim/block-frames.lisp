@@ -4,7 +4,8 @@
 ;;; 画在子盒下面）。颜色走 theme face，与聊天同一套名字：
 ;;;
 ;;;   :code     → `chat-code` 背景 + `chat-code-border` 边框
-;;;   :table    → `chat-table-border` 外框、表头行 `chat-table-header`、左侧强调条
+;;;   :table    → `chat-table-border` 外框、表头行 `chat-table-header`、交替行
+;;;               `surface-1` 底纹、行间 `border-subtle` 分隔线（没有左侧强调条）
 ;;;   :quote    → 左侧强调条 `chat-table-accent`
 ;;;
 ;;; 聊天目前仍用自己的绘制（Stage 3.3 再迁过来）；这份先给编辑器/预览的块盒用，
@@ -112,12 +113,6 @@
              :line-thickness 1 :ink ink)))
       (eikonal.clim:draw-rectangle* stream x1 y1 x2 y2 :filled nil
                                     :line-thickness 1 :ink ink)))
-
-(defun %table-row-header-p (box)
-  "表头行：路径 `#(表 行)` 的行下标是 0。"
-  (let ((path (eikonal.typesetting:block-box-path box)))
-    (and (>= (length path) 2)
-         (zerop (aref path (1- (length path)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 选择框装饰（GM1.2）：pill / 序号徽标 / 推荐 chip
@@ -423,34 +418,75 @@
                                       :ink (block-frame-ink
                                             :chat-table-border :foreground
                                             (eikonal.clim:make-gray-color 0.78))))))
-        (:table-cell
-         ;; DO1.4：单元格右边/下边各一条细线，替掉字符网格；文字仍是 text-run。
-         (let ((ink (block-frame-ink :chat-table-border :foreground
-                                     (eikonal.clim:make-gray-color 0.82))))
-           (eikonal.clim:draw-line* stream x2 y1 x2 y2
-                                    :line-thickness 1 :ink ink)
-           (eikonal.clim:draw-line* stream x1 y2 x2 y2
-                                    :line-thickness 1 :ink ink)))
-        (:table-row
-         (when (%table-row-header-p box)
-           (eikonal.clim:draw-rectangle*
-            stream x1 y1 x2 y2 :filled t
-            :ink (block-frame-ink :chat-table-header :background
-                                  (eikonal.clim:make-gray-color 0.95)))))
+        ;; 表格：所有表内装饰都在表格块这一层按行画（底色 → 分隔线 → 强调条 →
+        ;; 外框），单元格/行不再各自画网格。现代卡片式只保留行间细分隔线，不用
+        ;; 竖线把文字切成格子；表头圆角底色 + 交替行淡底纹，读长表更轻松。
+        ;; 注意外框必须最后画：行底色不能盖掉边框。
         (:table
-         ;; 左侧淡强调条 + 外框（外框最后画，别被表头底色盖住）。
-         (when (> (- y2 y1) (* 2 radius))
-           (multiple-value-bind (top bottom)
-               (%block-frame-clip-y-range (+ y1 radius) (- y2 radius))
-             (when top
-               (eikonal.clim:draw-rectangle*
-                stream (+ x1 1) top (+ x1 3) bottom
-                :filled t
-                :ink (block-frame-ink :chat-table-accent :foreground
-                                      (eikonal.clim:make-rgb-color 0.72 0.79 0.91))))))
-         (%block-frame-stroke-rounded
-          stream x1 y1 x2 y2 radius
-          (block-frame-ink :chat-table-border :foreground
-                           (eikonal.clim:make-gray-color 0.78))))
+         (let* ((rows (remove-if-not
+                       (lambda (child)
+                         (and (typep child 'eikonal.typesetting:block-box)
+                              (eq (eikonal.typesetting:block-box-kind child)
+                                  :table-row)))
+                       (eikonal.typesetting:vbox-children box)))
+                (first-row (first rows))
+                ;; 题注是表块的一行（生成文本，不在单元格里），但外框/强调条只应
+                ;; 围住表格本身：行盒的 Y 已经含题注高度，取第一行网格盒的 Y/宽。
+                ;; 网格在表块内居中时，行盒自带 X 偏移，外框也要跟着它走。
+                (table-y1 (if first-row
+                              (+ y1 (eikonal.typesetting:block-box-y first-row))
+                              y1))
+                (table-x1 (if first-row
+                              (+ x (eikonal.typesetting:box-x first-row))
+                              x1))
+                (table-x2 (if first-row
+                              (+ table-x1
+                                 (eikonal.typesetting:box-width first-row))
+                              x2))
+                (header-ink (block-frame-ink :chat-table-header :background
+                                             (eikonal.clim:make-gray-color 0.95)))
+                (stripe-ink (block-frame-ink :surface-1 :background
+                                             (eikonal.clim:make-gray-color 0.97)))
+                (rule-ink (block-frame-ink :border-subtle :foreground
+                                           (eikonal.clim:make-gray-color 0.88)))
+                (header-rule-ink (block-frame-ink :chat-table-border :foreground
+                                                  (eikonal.clim:make-gray-color 0.78))))
+           (loop for row in rows
+                 for index from 0
+                 for row-y1 = (+ y1 (eikonal.typesetting:block-box-y row))
+                 for row-y2 = (+ row-y1 (eikonal.typesetting:box-height row))
+                 for row-x1 = (+ x (eikonal.typesetting:box-x row))
+                 for row-x2 = (+ row-x1 (eikonal.typesetting:box-width row))
+                 do (cond
+                      ((zerop index)
+                       (when (%block-frame-intersects-band-p row-y1 row-y2)
+                         ;; 表头带跟随外框的上圆角；下缘保持平直。
+                         (%block-frame-fill-rounded
+                          stream row-x1 row-y1 row-x2 row-y2 radius header-ink)
+                         (when (and (plusp radius)
+                                    (> (- row-y2 row-y1) radius)
+                                    (%block-frame-intersects-band-p
+                                     (+ row-y1 radius) row-y2))
+                           (eikonal.clim:draw-rectangle*
+                            stream row-x1 (+ row-y1 radius) row-x2 row-y2
+                            :filled t :ink header-ink))))
+                      ((oddp index)
+                       (when (%block-frame-intersects-band-p row-y1 row-y2)
+                         (eikonal.clim:draw-rectangle*
+                          stream row-x1 row-y1 row-x2 row-y2
+                          :filled t :ink stripe-ink))))
+                 ;; 行间细分隔线；最后一行底下由外框收边。
+                 (when (and (< (1+ index) (length rows))
+                            (%block-frame-line-in-band-p row-y2))
+                   (eikonal.clim:draw-line*
+                    stream row-x1 row-y2 row-x2 row-y2
+                    :line-thickness 1
+                    :ink (if (zerop index) header-rule-ink rule-ink))))
+           ;; 外框（最后画，别被表头底色盖住）。表格不再画左侧强调条：左边那条
+           ;; 额外的竖线看着像多出来的一条边（用户 2026-12-17）。
+           (%block-frame-stroke-rounded
+            stream table-x1 table-y1 table-x2 y2 radius
+            (block-frame-ink :chat-table-border :foreground
+                             (eikonal.clim:make-gray-color 0.78)))))
         (t nil)))
     box))

@@ -254,6 +254,12 @@ UC1.4：goal 是 session cursor 的状态（`focus:cursor-goal`），pane 只投
    ;; 欠下的帧会被后续光标局部重画「盖过去」，插入的字永远不上屏。
    (refresh-pending-p :initform nil
                       :accessor eikonal.editor.surface:document-surface-refresh-pending-p)
+   ;; 滚轮连发时，队列里还有后续事件的那几步只改模型、不落帧（见
+   ;; DOCUMENT-SURFACE-SCROLL-PENDING-P）。这时屏上还停在最后画过的那一帧，
+   ;; 而模型滚动量已经往前走了；下一次真正落帧要用 retained content 的记录滚动量
+   ;; 当像素搬运的起点。只在这个窗口里为真，普通滚动/直接 display 不受影响。
+   (scroll-paint-skipped-p :initform nil
+                           :accessor eikonal.editor.surface::document-surface-scroll-paint-skipped-p)
    ;; CG4.1：retained content。缓存键覆盖 revision/edit epoch/宽度/折叠/光标/选区；
    ;; 键没变时 `DOCUMENT-SURFACE-REDRAW` 只擦介质并按滚动偏移 replay history，
    ;; 不再 WINDOW-CLEAR + 重录整帧（滚动是主要收益）。

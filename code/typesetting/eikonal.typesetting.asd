@@ -35,10 +35,12 @@
                              (:file "snapshots")
                              (:file "incremental")
                              (:file "line-break")
+                             (:file "table")
                              (:file "query")
                              (:file "line-index")
                              (:file "lazy")
                              (:file "pages")
+                             (:file "numbering")
                              ;; CM3 T2: line positions, content-line index,
                              ;; stop geometry and pixel hit tests.
                              (:file "content-lines")

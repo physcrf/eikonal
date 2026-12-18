@@ -278,7 +278,10 @@
   ;; 又不占位。高度/深度与 10pt 括号一致。
   (98 182045 491520 163840 0) (99 182045 491520 163840 0)
   (100 182045 491520 163840 0) (101 182045 491520 163840 0)
-  (102 254863 491520 163840 0) (103 254863 491520 163840 0)
+  ;; cmsy10 TFM: braceleft/braceright are 5pt wide.  The old table carried
+  ;; the cmsy7 width (254863 = 3.889pt) in the 10pt slot, making every plain
+  ;; \{ ... \} 6.4% too narrow.
+  (102 327681 491520 163840 0) (103 327681 491520 163840 0)
   (104 254863 491520 163840 0) (105 254863 491520 163840 0)
   (106 182045 491520 163840 0) (107 182045 491520 0 0)
   (126 509726 455111 84953 0)
@@ -361,9 +364,12 @@
     (2 (make-cm-font family "cmsy" *cm-ss-size*     *cmsy5-chars* *cmsy-params-2*))))
 
 (defun make-cmex-font (family &optional size-code)
-  ;; plain TeX：\scriptfont3=\textfont3=cmex10（fam3 三个尺寸都是 cmex10）。
-  (declare (ignore size-code))
-  (let ((font (make-cm-font family "cmex" *cm-text-size* nil *cmex-params*)))
+  ;; The engine factory starts from cmex10 (scaled 0.7/0.5).  INSTALL-CM-METRICS
+  ;; then replaces the script/scriptscript slots with the generated cmex7
+  ;; metrics (cmex7@7pt / cmex7 scaled to 5pt), matching LaTeX's default and
+  ;; the MF2 baseline.  \scriptstyle\sum is 8.403pt there.
+  (let* ((scale (case (or size-code 0) (0 1) (1 7/10) (2 1/2)))
+         (font (make-cm-font family "cmex" *cm-text-size* nil *cmex-params*)))
     ;; 真实 cmex10 度量：0/1 = \big( / \big)（w=300375 h=26213 d=760226）。
     (math-font-set-char font 0 300375 26213 760226 0)
     (math-font-set-char font 1 300375 26213 760226 0)
@@ -438,7 +444,9 @@
     (math-font-set-larger-variant font 114 115)
     (math-font-set-larger-variant font 115 116)
     (math-font-set-extensible-parts font 116 118 0 116 117)
-    font))
+    (if (= scale 1)
+        font
+        (copy-math-font font :scale scale))))
 
 ;;; Compatibility aliases removed (Phase 9): the real factories make-cmr-font
 ;;; / make-cmmi-font / make-cmsy-font / make-cmex-font are exported directly.
@@ -449,10 +457,35 @@
            (math-font-params src))
   dest)
 
+(defun install-digit-fonts (fonts &key (scale 1))
+  "把 FONTS 的数字 family 槽位（12–14）换成 cmr10/7/5 按 SCALE 缩放的副本。
+
+数字的字符度量、字号都乘 SCALE；字体名仍是 \"cmr\"，所以绘制层继续用
+Latin Modern Roman 的 10/7/5pt 光学设计。SCALE 1 是原样副本（显式 SCALE
+公式用），eikonal.math 的 CM-FONTS 用 *MATH-DIGIT-SCALE* /
+*MATH-X-HEIGHT-SCALE* 得到正文数字高度。"
+  (loop for size-code below 3
+        for source = (aref fonts (* 4 size-code))
+        for slot = (math-font-slot *math-digit-family* size-code)
+        do (setf (aref fonts slot)
+                 (copy-math-font source
+                                 :family *math-digit-family*
+                                 :scale scale)))
+  (let ((text (aref fonts (math-font-slot *math-digit-family* 0))))
+    (dotimes (size-code 3)
+      (setf (math-font-ten-point
+             (aref fonts (math-font-slot *math-digit-family* size-code)))
+            text)))
+  fonts)
+
 (defun make-default-fonts ()
   "16 槽位字体向量：index = family + 4×size-code（0–3 text / 4–7 script /
-8–11 scriptscript）。math-font-for 按此选取；槽位 2（cmsy10）仍是
-「math 主字体」的兼容入口。"
+8–11 scriptscript；12–14 不是 TeX family 槽位，留给数字专用 family 4）。
+math-font-for 按此选取；槽位 2（cmsy10）仍是「math 主字体」的兼容入口。
+
+数字 family 的初始字体是 cmr10/7/5 的原样副本（SCALE 1）；eikonal.math 的
+CM-FONTS 会把它们换成按正文数字高度标定过的副本，而显式 SCALE 的公式继续
+用这里的原样副本。"
   (let ((fonts (make-array 16 :initial-element nil)))
     (setf (aref fonts 0) (make-cmr-font 0 0)
           (aref fonts 1) (make-cmmi-font 1 0)
@@ -468,9 +501,10 @@
           (aref fonts 11) (make-cmex-font 3 2))
     ;; Point every script/scriptscript font at its family's text-size font so
     ;; the renderer can compensate for Latin Modern Math having one design.
-    (dotimes (i 16)
+    (dotimes (i 12)
       (when (aref fonts i)
         (setf (math-font-ten-point (aref fonts i))
               (aref fonts (mod i 4)))))
+    (install-digit-fonts fonts)
     (copy-math-pars (aref fonts 2) (aref fonts 3))
     fonts))

@@ -63,7 +63,7 @@
   '(seq num text uprt plus minus times divide frac binom radical
     sub sup lsub lsup lscripts lprime rprime big op lim app
     accent wide wide* fence delim left right mid spc style color with row
-    matrix array-form array* grid-cell neg negate boxed cancel overline underline overbrace
+    matrix array-form array* grid-cell neg negate boxed hphantom vphantom smash cancel overline underline overbrace
     underbrace factorial above below empty ldelim
     pmod pmatrix bmatrix vmatrix bmatrix* grid cases aligned overset underset
     stackrel))

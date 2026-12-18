@@ -17,7 +17,11 @@ ABS 坐标与 `PAINT-TYPESET-LAYOUT` 的规则一致：行盒把 Y 加上，块/
              (typecase box
                (line-box
                 (dolist (child (line-box-boxes box))
-                  (walk child x (+ y (line-box-y box)) box)))
+                  (walk child
+                        (if (or (typep child 'vbox) (typep child 'hbox))
+                            (+ x (box-x child))
+                            x)
+                        (+ y (line-box-y box)) box)))
                (block-box
                 (dolist (child (vbox-children box))
                   (walk child
@@ -333,9 +337,14 @@ STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
                    ((line-box-p child)
                     (let ((row-top (+ top (line-box-y child))))
                       (when (hit-p row-top child)
-                        (funcall function child (+ x (box-x child)) row-top line)
-                        (dolist (leaf (line-box-boxes child))
-                          (walk-leaf leaf (+ x (box-x child)) row-top child)))))
+                        (let ((line-x (+ x (box-x child))))
+                          (funcall function child line-x row-top line)
+                          (dolist (leaf (line-box-boxes child))
+                            (walk-leaf leaf
+                                       (if (or (typep leaf 'vbox) (typep leaf 'hbox))
+                                           (+ line-x (box-x leaf))
+                                           line-x)
+                                       row-top child))))))
                    (t
                     (walk-leaf child (+ x (box-x child))
                                (+ top (block-box-y child)) line))))))
@@ -349,8 +358,12 @@ STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
                    ;; (BOX-X CHILD)，调用方再加一次，第一个字之后的矩形全部右移
                    ;; 一个盒宽（用户 2026-11-30 报选区「一些蓝一些不蓝」）。
                    (if (block-box-p child)
-                       (walk-block child 0 top nil)
-                       (walk-leaf child 0 top line)))))))
+                       (walk-block child (box-x child) top nil)
+                       (walk-leaf child
+                                  (if (or (typep child 'vbox) (typep child 'hbox))
+                                      (box-x child)
+                                      0)
+                                  top line)))))))
     (loop for line across (layout-lines layout)
           do (walk-top-line line))
     layout))

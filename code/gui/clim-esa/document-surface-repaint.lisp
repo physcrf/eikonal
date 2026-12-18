@@ -193,8 +193,40 @@ CLIP 带仍按旧语义收窄到区的纵向范围，让 DISPLAY 只走那几行
          (equal (document-surface-content-cache-key pane window-start)
                 (document-surface-content-record-key pane)))))
 
+(defun document-surface-content-same-p (pane)
+  "正文/布局是否仍与 retained history 匹配（忽略记录的页窗口位置）。
+
+**滚轮不再在页边界重建历史**。页窗口只决定最初录了哪一截；跨过页尾时屏幕仍然
+由“像素搬运 + 露出带直接 display”维护，不需要历史覆盖新视口。所以判断能不能
+继续 blit 只看内容键（revision/edit epoch/宽度/折叠/字体/行数/只读/标题），
+不再要求当前页窗口等于录制时的窗口。内容一变（编辑、重排、隐藏、换字体）立刻
+失配，照旧走整块重录；历史没覆盖视口的情况由 EXPOSE/点击路径兜底（见
+`HANDLE-REPAINT` 与 `DOCUMENT-SURFACE-NOTE-PRESS`）。"
+  (let ((recorded (document-surface-content-record-key pane)))
+    (and (document-surface-content-record-p pane)
+         (consp recorded)
+         (equal (document-surface-content-cache-key pane (second recorded))
+                recorded))))
+
+(defun document-surface-history-covers-viewport-p (pane)
+  "Retained history 是否仍完整覆盖当前视口（内容坐标）。
+
+视口的上沿是 pane y=0，对应的内容 y 比 SCROLL 小一个上留白/标题带；只比较
+`[SCROLL, SCROLL+PANE-HEIGHT]` 会漏掉顶留白里的那一两行。"
+  (let ((start (document-surface-content-window-start pane))
+        (height (document-surface-content-window-height pane))
+        (scroll (document-surface-scroll-value pane))
+        (pane-height (or (with-noted-errors ()
+                           (round (eikonal.clim:bounding-rectangle-height pane)))
+                         0)))
+    (and (document-surface-content-record-p pane)
+         (realp start) (realp height) (plusp pane-height)
+         (<= start (document-surface-pane-y->content-y 0 scroll pane))
+         (<= (document-surface-pane-y->content-y pane-height scroll pane)
+             (+ start height)))))
+
 (defun document-surface-blit-scroll (pane old-rect new-rect old-scroll new-scroll)
-  "页内滚动的快路：先搬像素，只重画露出来的边和旧光标留下的那块。
+  "滚动的快路：小步先搬像素，只重画露出来的边和旧光标留下的那块。
 
 按住方向键滚过整屏时，整块重画/整页 replay 实测 ~90ms/步；代码盒/长对话里
 这一步几乎全在把可见区的字重画一遍。页没换、内容没变时，先把窗格像素按滚动
@@ -205,9 +237,12 @@ OLD-RECT/NEW-RECT 是光标重画要一并覆盖的旧/新光标矩形：光标�
 普通滚轮滚动没有光标矩形要补，传 NIL —— 此时只重画露出的窄条，光标位置随正文
 一起平移。
 
-只接受最窄的情形：无选区、无浮层、没有别的 decoration、页仍在同一 retained
-window 里，且要重画的带足够窄；否则返回 NIL 让调用方整块刷新。指针在窗格内
-也可以走（走完会同步滚动条 thumb，见末尾）。
+只接受这些情形：无浮层、没有别的 decoration（选区/光标允许）、正文/布局没变；
+否则返回 NIL 让调用方整块刷新。小步走像素搬运 + 露出带；**跨页、大跳或带太宽
+时改为整窗直接从 layout 重画**，不重建 retained page。露出带本来就不依赖
+retained history，历史只是随着滚动平移；等出现 expose/点击等需要历史或
+presentation 的事件时再重建（见 HANDLE-REPAINT / DOCUMENT-SURFACE-NOTE-PRESS）。
+指针在窗格内也可以走（走完会同步滚动条 thumb，见末尾）。
 不依赖 BACKGROUND-PAINTER：主编辑区没有背景层时，擦底后的露出带由 DISPLAY 自己
 画正文；聊天转录只是多了一层气泡/卡片背景。"
   (let* ((width (round (eikonal.clim:bounding-rectangle-width pane)))
@@ -215,10 +250,9 @@ window 里，且要重画的带足够窄；否则返回 NIL 让调用方整块�
          (delta (- new-scroll old-scroll)))
     (when (and (integerp old-scroll) (integerp new-scroll)
                (not (zerop delta))
-               (< (abs delta) height)
                (plusp width) (plusp height)
                (eql old-scroll (document-surface-content-record-scroll pane))
-               (document-surface-retained-page-p pane)
+               (document-surface-content-same-p pane)
                (null (document-surface-overlay-painter pane))
                (every (lambda (decoration)
                         (member (eikonal.clim:decoration-role decoration)
@@ -244,48 +278,72 @@ window 里，且要重画的带足够窄；否则返回 NIL 让调用方整块�
                                                     (max exposed-y2 dest-y2)
                                                     exposed-y2)
                                                2))))
-               (band-height (- band-y2 band-y1)))
-          (when (and (plusp band-height)
-                     (<= band-height (max 80 (* 4 distance))))
-            (handler-case
-                (progn
-                  (document-surface-with-paint-lock (pane)
-                    (let ((*document-surface-clip-band* nil))
-                      (eikonal.clim:with-output-buffered (pane)
-                        ;; 先按滚动差搬像素：内容向上（DELTA>0）从上面搬下来，反之从下面搬上去。
-                        (if (plusp delta)
-                            (eikonal.clim:copy-area pane 0 delta width (- height delta) 0 0)
-                            (eikonal.clim:copy-area pane 0 0 width (- height distance) 0 distance))
-                        (document-surface-translate-content pane new-scroll)
-                        (document-surface-sync-chrome-records pane)
-                        (let ((region (eikonal.clim:make-bounding-rectangle
-                                       0 band-y1 width band-y2)))
-                          (document-surface-erase-region pane region)
-                          (let ((*document-surface-clip-band* (cons band-y1 band-y2)))
-                            (eikonal.clim:with-drawing-clip (pane region)
-                              (eikonal.clim:with-output-recording-options
-                                  (pane :record nil :draw t)
+               (band-height (- band-y2 band-y1))
+               (narrow-band-p (and (< distance height)
+                                   (plusp band-height)
+                                   (<= band-height (max 80 (* 4 distance))))))
+          (handler-case
+              (progn
+                (document-surface-with-paint-lock (pane)
+                  (let ((*document-surface-clip-band* nil))
+                    (eikonal.clim:with-output-buffered (pane)
+                      (if narrow-band-p
+                          (progn
+                            ;; 先按滚动差搬像素：内容向上（DELTA>0）从上面搬下来，反之从下面搬上去。
+                            (if (plusp delta)
+                                (eikonal.clim:copy-area pane 0 delta width (- height delta) 0 0)
+                                (eikonal.clim:copy-area pane 0 0 width (- height distance) 0 distance))
+                            (document-surface-translate-content pane new-scroll)
+                            (document-surface-sync-chrome-records pane)
+                            (let ((region (eikonal.clim:make-bounding-rectangle
+                                           0 band-y1 width band-y2)))
+                              (document-surface-erase-region pane region)
+                              (let ((*document-surface-clip-band* (cons band-y1 band-y2)))
+                                ;; **先关录制，再设裁剪**：WITH-DRAWING-CLIP 把裁剪设在
+                                ;; 当前 sheet-medium 上；录制开着时那是 record context
+                                ;; 的 medium，随后 :record nil 切到 sheet 自己的 medium
+                                ;; 就没有裁剪了 —— 大图/块记录每步仍画整幅，滚轮卡顿。
+                                ;; （用户 2026-12-17 报延迟还在；实测 image fill 的
+                                ;; clip 是整窗而不是 45px 露出带。）
+                                (eikonal.clim:with-output-recording-options
+                                    (pane :record nil :draw t)
+                                  (eikonal.clim:with-drawing-clip (pane region)
+                                    (document-surface-display
+                                     (eikonal.clim:pane-frame pane) pane))))))
+                          ;; 大跳（滚轮连发时中间步被跳过，最后一步的 delta 可能 ≥ 窗格高）
+                          ;; 或带太宽：搬不了像素，但**不需要整页重录**。整窗直接从 layout
+                          ;; 画一遍（不碰 history），历史只跟着平移；跨页时这就避开了整页
+                          ;; 重建/整页 replay 的那几百毫秒。内容没变（上面的 CONTENT-SAME-P
+                          ;; 已检查），所以 pixels 等价于 replay。
+                          (progn
+                            (document-surface-translate-content pane new-scroll)
+                            (document-surface-sync-chrome-records pane)
+                            (eikonal.clim:with-output-recording-options
+                                (pane :record nil :draw t)
+                              (eikonal.clim:with-drawing-clip
+                                  (pane (eikonal.clim:sheet-region pane) :intersect nil)
+                                (document-surface-erase-region pane)
                                 (document-surface-display
                                  (eikonal.clim:pane-frame pane) pane)))))
-                        (%document-surface-paint-decoration-layers
-                         pane :under nil :over t)
-                        (document-surface-paint-overlay-live pane)
-                        (setf (document-surface-content-chrome-key pane)
-                              (document-surface-chrome-cache-key pane)
-                              (document-surface-refresh-pending-p pane) nil
-                              (document-surface-caret-repaint-deferred-p pane) nil)
-                        (eikonal.clim.render:note-sheet-region-painted
-                         pane (eikonal.clim:sheet-region pane)))))
-                  ;; 指针在窗格里时滚动条可见；快路只搬了正文像素，滚条 thumb 的
-                  ;; 位置要跟着滚动量走（它不在正文输出记录里，不能靠 translate）。
-                  (when (eikonal.editor.surface:document-surface-pointer-inside-p pane)
-                    (when (fboundp 'document-surface-update-scrollbar-value)
-                      (document-surface-update-scrollbar-value pane)))
-                  t)
-              (error ()
-                ;; 半途失败：退回整块刷新，别让窗格停在半新半旧的像素上。
-                (document-surface-refresh pane)
-                t))))))))
+                      (%document-surface-paint-decoration-layers
+                       pane :under nil :over t)
+                      (document-surface-paint-overlay-live pane)
+                      (setf (document-surface-content-chrome-key pane)
+                            (document-surface-chrome-cache-key pane)
+                            (document-surface-refresh-pending-p pane) nil
+                            (document-surface-caret-repaint-deferred-p pane) nil)
+                      (eikonal.clim.render:note-sheet-region-painted
+                       pane (eikonal.clim:sheet-region pane)))))
+                ;; 指针在窗格里时滚动条可见；快路只搬了正文像素，滚条 thumb 的
+                ;; 位置要跟着滚动量走（它不在正文输出记录里，不能靠 translate）。
+                (when (eikonal.editor.surface:document-surface-pointer-inside-p pane)
+                  (when (fboundp 'document-surface-update-scrollbar-value)
+                    (document-surface-update-scrollbar-value pane)))
+                t)
+            (error ()
+              ;; 半途失败：退回整块刷新，别让窗格停在半新半旧的像素上。
+              (document-surface-refresh pane)
+              t)))))))
 
 (defun document-surface-repaint-caret-move (pane old-position old-rect old-scroll)
   "光标从 OLD-POSITION（屏幕上 OLD-RECT）移动之后重画。

@@ -53,7 +53,8 @@
                                     (tree-char 0 41)))
          (box (typeset-tree tree))
          (svg (render-to-svg box)))
-    (is (>= (cdr (assoc :text (svg-element-counts svg))) 3))))
+    ;; All three are CM glyph outlines now: ( x ).
+    (is (>= (cdr (assoc :glyph (svg-element-counts svg))) 3))))
 
 (test B7-null-delimiter-sides
   "\\left. x \\right): the null side still contributes nulldelimiterspace."
@@ -149,7 +150,8 @@ pdftex \\scriptstyle\\left(x\\right): W 706790, H 344064, D 114688;
 (test B13-invalid-font-slot-is-an-error
   "Family and size code are checked before indexing the font vector; a bad size
 code used to aref past the 16-slot vector."
-  (signals error (math-font-for (fonts-default) 4 0))
+  ;; Family 4 现在是数字专用 family（合法）；越界用 family 5。
+  (signals error (math-font-for (fonts-default) 5 0))
   (signals error (math-font-for (fonts-default) 0 3)))
 
 (test B14-scripted-fence-group

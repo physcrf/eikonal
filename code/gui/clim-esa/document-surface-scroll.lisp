@@ -17,6 +17,21 @@
     (declare (ignore pane))
     nil))
 
+(defun document-surface-note-user-activity (pane)
+  "记下用户刚在这个 surface 上操作过（滚轮/翻页/拖选/点击）。
+
+聊天流式刷新和转录区整段重画都看 `FRAME-CHAT-CARET-ACTIVITY-AT` 让路；以前只有
+移光标/打字会更新它，鼠标滚轮或拖选期间整段重画会插到滚轮事件前面（用户
+2026-12-17 报「思考时鼠标滚轮不跟手」）。"
+  (let ((frame (with-noted-errors ()
+                 (eikonal.clim:pane-frame pane))))
+    (when (typep frame 'eikonal)
+      (setf (frame-chat-caret-activity-at frame) (get-internal-real-time)))))
+
+(defmethod document-surface-view-scrolled :after ((pane document-surface-pane))
+  "用户滚轮/翻页/拖滚动条之后，给聊天刷新留出让路窗口。"
+  (document-surface-note-user-activity pane))
+
 (defun document-surface-view-height (pane)
   "窗格的可视高度（像素）；量不出来给 0。
 
@@ -75,23 +90,44 @@
     (when state
       ;; 取整：滚动条拖动是按比例算出来的，浮点滚动量会让文字落在半像素上（发虚）。
       (let* ((old-scroll (base:view-state-scroll state))
+             ;; **像素搬运的起点是屏上那一帧，不是模型里的滚动量**：滚轮连发时
+             ;; `DOCUMENT-SURFACE-SCROLL-PENDING-P' 会让前面的几步只改模型、不落帧
+             ;; 并置 `SCROLL-PAINT-SKIPPED-P'；最后一步的 OLD-SCROLL 因此指向一个
+             ;; 从没画过的位置 —— BLIT 的「记录滚动量 == old-scroll」检查必然失配，
+             ;; 每串滚轮最后一步都退回整块刷新（用户 2026-12-17 报滚动时经常先空白
+             ;; 再出内容）。只有这个窗口才改用 retained content 的记录滚动量当起点；
+             ;; 别的路径（直接 display 跟底等）仍用模型值，免得把陈旧记录当屏幕真相。
+             (painted-scroll (if (and (document-surface-scroll-paint-skipped-p pane)
+                                      (document-surface-content-record-p pane))
+                                 (document-surface-content-record-scroll pane)
+                                 old-scroll))
              (new (max 0 (min (round (document-surface-scroll-limit pane))
-                              (round position)))))
+                              (round position))))
+             (blitted nil))
         (setf (base:view-state-scroll state) new)
-        (unless (document-surface-scroll-pending-p pane)
-          ;; 鼠标滚轮是单步 45px；原来每步都整块重录页面再 replay，main_v2.eikon
-          ;; 实测 ~100ms/步。页仍在同一 retained window 时走像素搬运快路（只重画
-          ;; 露出的窄条），跨页/大跳/有浮层时 `BLIT-SCROLL` 自己返回 NIL，仍退
-          ;; 回整块刷新。传 NIL 是告诉它「没有旧/新光标矩形要一起重画」：滚轮只
-          ;; 改滚动量，光标在同一文档位置，像素已随正文搬走。
-          (unless (and (eikonal.clim:sheet-grafted-p pane)
-                       (fboundp 'document-surface-blit-scroll)
-                       (document-surface-blit-scroll
-                        pane nil nil old-scroll new))
-            (document-surface-refresh pane)))
+        (if (document-surface-scroll-pending-p pane)
+            (setf (document-surface-scroll-paint-skipped-p pane) t)
+            (progn
+              ;; 鼠标滚轮是单步 45px；原来每步都整块重录页面再 replay，main_v2.eikon
+              ;; 实测 ~100ms/步。页仍在同一 retained window 时走像素搬运快路（只重画
+              ;; 露出的窄条），跨页/大跳/有浮层时 `BLIT-SCROLL` 自己返回 NIL，仍退
+              ;; 回整块刷新。传 NIL 是告诉它「没有旧/新光标矩形要一起重画」：滚轮只
+              ;; 改滚动量，光标在同一文档位置，像素已随正文搬走。
+              (setf blitted
+                    (and (eikonal.clim:sheet-grafted-p pane)
+                         (fboundp 'document-surface-blit-scroll)
+                         (document-surface-blit-scroll
+                          pane nil nil painted-scroll new)))
+              (unless blitted
+                (document-surface-refresh pane))
+              (setf (document-surface-scroll-paint-skipped-p pane) nil)))
         (document-surface-view-scrolled pane)
-        (when (fboundp 'document-surface-sync-scrollbar-gadget)
-          (document-surface-sync-scrollbar-gadget pane))
+        ;; blit 快路已经在同一页内把 thumb 的 value 更新了（`UPDATE-SCROLLBAR-
+        ;; VALUE'）；再整套 SYNC 会 move/resize/raise-sheet，指针在窗格里时这是
+        ;; 每步十几到三十毫秒的白开销。整块刷新/待处理翻滚才需要重新定位几何。
+        (unless blitted
+          (when (fboundp 'document-surface-sync-scrollbar-gadget)
+            (document-surface-sync-scrollbar-gadget pane)))
         ;; 重画会按当时的窗格高度再夹一次；返回真正生效的值，而不是夹之前的猜测。
         (base:view-state-scroll state)))))
 

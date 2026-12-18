@@ -186,7 +186,12 @@ cell 的行）；几何是唯一真相，所以命中回退到「canonical gap �
                            (return))
                          (setf position
                                (eikonal.buffer:document-position-character-next
-                                document position)))))))
+                                document position))
+                         ;; 行尾可能是块边界（如图片后接题注块），
+                         ;; CHARACTER-NEXT 到不了该位置，会一路扫到文档尾；
+                         ;; 一旦越过 END 就不再是本行的字符位置，立即停。
+                         (when (and position (doc:position< end position))
+                           (return)))))))
         (and best (%document-focus-view-cursor-at document best))))))
 
 (defmethod eikonal.focus:view-cursor-at-point ((view document-focus-view)

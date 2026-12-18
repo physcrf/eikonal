@@ -324,6 +324,9 @@
                ;; surface 上的正则查询替换（从 isearch 拆出，ratchet）。
                (:file "isearch-regexp-session")
                (:file "isearch-query-replace")
+               ;; 页面位置（关掉时记光标/滚动，再次打开时恢复）：见 page-position.lisp。
+               ;; 要早于 main-surface：打开 tree 文档与切换缓冲区时都从这里取位置。
+               (:file "page-position")
                ;; Phase F：主编辑区 ↔ document surface 的 view state 迁移与切窗格。
                (:file "main-surface")
                (:file "main-surface-commands")

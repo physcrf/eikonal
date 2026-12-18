@@ -26,6 +26,19 @@
 (defparameter +chat-live-max-chars+ 2000
   "最多折多少字符（从末尾取）：思考可能几千字，小窗格只显示最新的几行，不必全折。")
 
+(defparameter +chat-live-hide-grace-seconds+ 6.0
+  "实时正文清空后，小窗格先保留多久（秒）再收起。
+
+回合里每完成一步都会先清空实时正文，下一步思考很快又填回来。若每次都立刻收起、
+再展开，聊天列高度会反复变化，转录区每步都要整块重排/重画（2600 条消息实测
+显示 ~430ms、隐藏 ~260ms，用户 2026-12-17 报「思考时依然卡顿」）。留一个宽限期
+让相邻步骤的思考共用同一个展开状态；长工具调用超过宽限期后仍把空间还给转录区。")
+
+(defvar *chat-live-hide-at* (make-hash-table :test #'eq)
+  "FRAME -> 实时小窗格保留到什么时候（内部时间单位）；最后一个实时正文清空后计时。")
+
+(declaim (ftype (function (t t) t) chat-live-schedule-hide-check))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 窗格
 ;;; ---------------------------------------------------------------------------
@@ -48,11 +61,12 @@
   (:documentation
    "聊天列里实时思考/回答的那块小窗格：固定四行，显示最新几行，不参与转录区的版面。
 
-没有内容（或回合没在跑）时 COMPOSE-SPACE 报 0 高，整块从聊天列里消失，空间还给
-转录区；有内容时展开成 +CHAT-LIVE-HEIGHT+。"))
+有内容时展开成 +CHAT-LIVE-HEIGHT+；回合没在跑时 COMPOSE-SPACE 报 0 高，整块从
+聊天列里消失，空间还给转录区。实时正文刚清空时还会保留
++CHAT-LIVE-HIDE-GRACE-SECONDS+ 秒，避免相邻步骤反复收起/展开导致转录区每步重排。"))
 
 (defmethod eikonal.clim:compose-space ((pane chat-live-pane) &key width height)
-  "有实时内容就报固定高度，否则 0 —— 空窗格不占地方。"
+  "展开着就报固定高度，否则 0 —— 空窗格（过了宽限期）不占地方。"
   (declare (ignore width height))
   (multiple-value-bind (current-width)
       (eikonal.clim:bounding-rectangle-size pane)
@@ -72,23 +86,51 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun chat-live-text (session)
-  "小窗格该显示的实时正文；返回 (VALUES 文本 :ANSWER / :REASONING)，都没有给 NIL。"
-  (let ((answer (eikonal.chat:chat-session-live-answer session))
+  "小窗格该显示的内容；返回 (VALUES 文本 :TOOL / :ANSWER / :REASONING)，都没有给 NIL。
+
+工具执行期间先显示工具名和参数预览（bash 就是命令），这样长 bash 的时候思考框
+不是在等一段思考，而是直接交代现在跑的哪条命令。"
+  (let ((tool (eikonal.chat:chat-session-waiting-tool session))
+        (preview (eikonal.chat:chat-session-waiting-tool-preview session))
+        (answer (eikonal.chat:chat-session-live-answer session))
         (reasoning (eikonal.chat:chat-session-live-reasoning session)))
     (cond
+      (tool (values (if preview (format nil "~a · ~a" tool preview) tool) :tool))
       ((and answer (plusp (length answer))) (values answer :answer))
       ((and reasoning (plusp (length reasoning))) (values reasoning :reasoning))
       (t (values nil nil)))))
 
 (defun chat-live-active-p (frame)
-  "现在是不是该展开实时小窗格：回合跑着、而且确实有实时正文。"
+  "现在是不是该展开实时小窗格：回合跑着，而且确实有实时正文。
+
+正文刚清空时在 `+CHAT-LIVE-HIDE-GRACE-SECONDS+` 内仍算展开，并把收起检查排在
+宽限期到点；这样工具步骤之间的空档不会反复改变聊天列高度。"
   (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
-    (and session
-         (eq (eikonal.chat:chat-session-state session) :running)
-         (multiple-value-bind (text kind)
-             (chat-live-text session)
-           (declare (ignore kind))
-           (and text (plusp (length text)))))))
+    (if (and session
+             (eq (eikonal.chat:chat-session-state session) :running))
+        (multiple-value-bind (text kind)
+            (chat-live-text session)
+          (declare (ignore kind))
+          (if (and text (plusp (length text)))
+              (progn
+                (setf (gethash frame *chat-live-hide-at*)
+                      (+ (get-internal-real-time)
+                         (round (* +chat-live-hide-grace-seconds+
+                                   internal-time-units-per-second))))
+                t)
+              (let ((deadline (gethash frame *chat-live-hide-at*)))
+                (if (and deadline (< (get-internal-real-time) deadline))
+                    (progn
+                      (when (fboundp 'chat-live-schedule-hide-check)
+                        (with-noted-errors ()
+                          (chat-live-schedule-hide-check frame deadline)))
+                      t)
+                    (progn
+                      (remhash frame *chat-live-hide-at*)
+                      nil)))))
+        (progn
+          (remhash frame *chat-live-hide-at*)
+          nil))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 显示：把最新的几行折好、贴着底边画
@@ -208,7 +250,7 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
                      (ascent (eikonal.clim:text-style-ascent style pane))
                      (top (- pane-height +chat-live-gap+
                              (* count (ui-ai-line-height))))
-                     (ink (if (eq kind :reasoning)
+                     (ink (if (member kind '(:reasoning :tool))
                               (eikonal.editor.chat:chat-meta-ink)
                               eikonal.clim:+black+)))
                 (when (plusp count)
@@ -231,7 +273,7 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
 ;;; ---------------------------------------------------------------------------
 
 ;; 转录区的刷新在本文件之后（CHAT-SURFACE-SUPPORT.LISP）；显隐要从那边同步进来。
-(declaim (ftype (function (t &key (:follow t) (:force-follow t) (:full t)) t) eikonal.editor.chat:refresh-chat-transcript))
+(declaim (ftype (function (t &key (:follow t) (:force-follow t) (:full t) (:immediate t)) t) eikonal.editor.chat:refresh-chat-transcript))
 
 (defvar *chat-live-relayout-guard* nil
   "从转录区刷新里同步显隐时绑成 T：重排由调用方接在后面重画，不再递归刷新一次。")

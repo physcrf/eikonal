@@ -62,9 +62,9 @@
                          drawn-ratio ink-ratio)))))))
 
 (let ((cmex (aref (eikonal.math:cm-fonts) 3)))
-  (probe-outline-case cmex 90 "integral.v1" "display \\int")
-  (probe-outline-case cmex 82 "integral" "text \\int")
-  (probe-outline-case cmex 73 "contourintegral.v1" "display \\oint"))
+  (probe-outline-case cmex 90 "cm-cmex-integraldisplay" "display \\int")
+  (probe-outline-case cmex 82 "cm-cmex-integraltext" "text \\int")
+  (probe-outline-case cmex 73 "cm-cmex-contintegraldisplay" "display \\oint"))
 
 (format t "~&@@@ ~d/~d checks passed~%" (- *checks* *failures*) *checks*)
 (finish-output)

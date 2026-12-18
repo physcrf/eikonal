@@ -38,9 +38,10 @@
     (labels ((walk (directory)
                (dolist (sub (uiop:subdirectories directory))
                  (let ((name (car (last (pathname-directory sub)))))
-                   (unless (member name '("dist" ".git" "_eikonal-fasl"
-                                          ".mutation-fasl" ".mutation-worktree")
-                                   :test #'string-equal)
+                   (unless (or (member name '("dist" ".git" "_eikonal-fasl"
+                                            ".mutation-fasl" ".mutation-worktree")
+                                     :test #'string-equal)
+                             (uiop:string-prefix-p ".mutation-worktree" name))
                      (when (directory (merge-pathnames "*.asd" sub))
                        (pushnew sub result :test #'equal))
                      (walk sub))))))

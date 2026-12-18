@@ -189,6 +189,63 @@ see the test sessions under the real state directory."
   (signals error
     (chat-session-pathname (make-chat-session :id "workspace"))))
 
+;;; --- waiting tool ----------------------------------------------------------
+
+(test tool-wait-state-clears-and-notifies
+  (let ((session (make-chat-session :anchor (uiop:temporary-directory)))
+        (seen '()))
+    (let ((eikonal.chat::*chat-live-updated-hook*
+            (lambda (ignored-session kind)
+              (declare (ignore ignored-session))
+              (push kind seen))))
+      (is (null (eikonal.chat:chat-session-waiting-tool session)))
+      (is (null (eikonal.chat:chat-session-waiting-tool-preview session)))
+      (is (equal "bash" (eikonal.chat:chat-session-note-tool-wait
+                         session "bash" :preview "ls -la")))
+      (is (equal "bash" (eikonal.chat:chat-session-waiting-tool session)))
+      (is (equal "ls -la" (eikonal.chat:chat-session-waiting-tool-preview session)))
+      ;; Repeating the same tool name and preview does not notify again.
+      (is (equal "bash" (eikonal.chat:chat-session-note-tool-wait
+                         session "bash" :preview "ls -la")))
+      ;; A different command for the next pending bash call does notify (live pane text
+      ;; must switch to the new command).
+      (is (equal "bash" (eikonal.chat:chat-session-note-tool-wait
+                         session "bash" :preview "pwd")))
+      (is (equal "pwd" (eikonal.chat:chat-session-waiting-tool-preview session)))
+      (is (null (eikonal.chat:chat-session-clear-tool-wait session)))
+      (is (null (eikonal.chat:chat-session-waiting-tool session)))
+      (is (null (eikonal.chat:chat-session-waiting-tool-preview session)))
+      (is (equal '(:tool-wait :tool-wait :clear-tool-wait) (nreverse seen))))))
+
+(test live-reasoning-start-tracks-current-step
+  (let ((session (make-chat-session :anchor (uiop:temporary-directory))))
+    (is (null (eikonal.chat:chat-session-live-reasoning-start session)))
+    (eikonal.chat:chat-session-note-live-reasoning session "thinking")
+    (let ((start (eikonal.chat:chat-session-live-reasoning-start session)))
+      (is (integerp start))
+      ;; More chunks of the same reasoning step keep the same start time.
+      (eikonal.chat:chat-session-note-live-reasoning session " more")
+      (is (eql start (eikonal.chat:chat-session-live-reasoning-start session))))
+    ;; Once answer text starts streaming, the thinking step's timer ends.
+    (eikonal.chat:chat-session-note-live-answer session "answer")
+    (is (null (eikonal.chat:chat-session-live-reasoning-start session)))
+    (eikonal.chat:chat-session-clear-live-reasoning session)
+    (is (null (eikonal.chat:chat-session-live-reasoning-start session)))))
+
+(test tool-argument-preview-covers-lisp-tools
+  (is (equal "(+ 1 2)"
+             (eikonal.chat:chat-tool-arguments-preview
+              "{\"op\":\"eval\",\"form\":\"(+ 1 2)\",\"package\":\"CL-USER\"}")))
+  (is (equal "eikonal"
+             (eikonal.chat:chat-tool-arguments-preview
+              "{\"op\":\"load-system\",\"system\":\"eikonal\"}")))
+  (is (equal "foo"
+             (eikonal.chat:chat-tool-arguments-preview
+              "{\"op\":\"describe\",\"name\":\"foo\"}")))
+  (is (equal "state"
+             (eikonal.chat:chat-tool-arguments-preview
+              "{\"op\":\"state\"}"))))
+
 ;;; --- runner ----------------------------------------------------------------
 
 (defun run-chat-store-tests ()

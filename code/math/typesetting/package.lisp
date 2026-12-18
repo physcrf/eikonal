@@ -32,7 +32,7 @@
    #:+param-x-height+ #:+param-quad+
    #:+script-space+ #:+null-delimiter-space+
    #:+delimiter-factor+ #:+delimiter-shortfall+
-   #:*font-param-count* #:*math-family-count* #:tex-half
+   #:*font-param-count* #:*math-family-count* #:*math-digit-family* #:tex-half
 
    ;; === math style (tex.web display/text/script/scriptscript) ===
    #:display-style #:cramped-display-style #:text-style #:cramped-text-style
@@ -58,9 +58,9 @@
    #:math-font-skew-char #:math-font-default-rule-thickness
    #:math-font-axis-height #:math-font-x-height #:math-font-math-quad
    #:math-font-mu-width #:math-font-size #:math-font-design-size
-   #:math-font-for #:math-font-get-next-larger
+   #:math-font-for #:math-font-slot #:math-font-get-next-larger
    #:make-cmr-font #:make-cmmi-font #:make-cmsy-font #:make-cmex-font
-   #:copy-math-pars #:make-default-fonts
+   #:copy-math-pars #:copy-math-font #:install-digit-fonts #:make-default-fonts
 
    ;; === nodes (tex.web memory_word) ===
    #:node #:node-p #:make-glue-spec
@@ -71,7 +71,7 @@
    #:n-nucleus #:n-supscr #:n-subscr
    #:n-thickness #:n-numerator #:n-denominator
    #:n-left-delimiter #:n-right-delimiter #:n-accent-chr #:n-matrix-align #:n-ink #:n-source #:n-grid
-   #:n-new-hlist
+   #:n-new-hlist #:n-smash
    #:+null-flag+ #:is-running
    #:+normal+ #:+fil+ #:+fill+ #:+filll+
    #:+glue-normal+ #:+stretching+ #:+shrinking+
@@ -100,7 +100,7 @@
    #:punct-noad #:inner-noad
    #:make-fraction-noad #:make-radical-noad #:make-accent-noad
    #:left-noad #:right-noad #:mid-noad #:stack-noad #:neg-noad #:prescript-noad
-   #:brace-noad #:styled-noad #:color-noad #:boxed-noad #:wide-noad #:wide-char-node #:cancel-line-node #:cancel-noad
+   #:brace-noad #:styled-noad #:color-noad #:boxed-noad #:phantom-noad #:vphantom-noad #:smash-noad #:wide-noad #:wide-char-node #:cancel-line-node #:cancel-noad
    #:make-over-noad #:make-under-noad #:make-vcenter-noad #:make-matrix-noad
 
    ;; === packing (tex.web hpack / vpackage) ===

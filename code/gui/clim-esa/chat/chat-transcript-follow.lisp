@@ -68,15 +68,20 @@
       (let ((available (with-noted-errors () (eikonal.editor.surface:document-surface-wrap-width pane))))
         (if (null available)
             text
-            (let* ((prefix (format nil " ~a~@[  ~,1fs~] · "
-                                   (eikonal.chat::chat-process-title message)
-                                   (eikonal.chat:chat-message-duration message)))
-                   (width (lambda (string)
+            (let* ((width (lambda (string)
                             (or (with-noted-errors ()
                                   (eikonal.clim:stream-string-width pane string))
                                 0)))
+                   (live-timer (eikonal.chat:chat-message-live-timer-p message))
+                   (timer-width (if live-timer
+                                    (+ (or (chat-live-tool-timer-width pane) 0)
+                                       (funcall width " "))
+                                    0))
+                   (prefix (format nil " ~a~@[  ~,1fs~] · "
+                                   (eikonal.chat::chat-process-title message)
+                                   (eikonal.chat:chat-message-duration message)))
                    ;; 图标与行尾留一点余量，免得最后一个字正好压到边界上。
-                   (room (- available (funcall width prefix) 28)))
+                   (room (- available (funcall width prefix) timer-width 28)))
               (if (or (<= room 0) (<= (funcall width text) room))
                   text
                   (let ((low 0) (high (length text)))
@@ -87,14 +92,30 @@
                                  (setf high (1- middle))))
                     (concatenate 'string (subseq text 0 (max 1 (1- low))) "…"))))))))
 
+(defun chat-live-thinking-row-nodes (start)
+  "投影里的临时「思考」行：表头 + 实时计时，正文在底部 CHAT-LIVE-PANE 里滚。
+
+START 是实时思考开始的内核时间。这个行不写进会话消息表，所以不占消息下标；它只在
+思考进行中出现在转录末尾；回答正文一开始流、或一步落成正式“思考”消息时随投影
+一起消失。"
+  (let ((message (eikonal.chat:make-chat-message
+                  :assistant ""
+                  :kind :reasoning
+                  :live-start start)))
+    (append (eikonal.chat:chat-process-header-nodes
+             message :summary nil :collapsed t)
+            (list (doc:make-line-break)
+                  (doc:make-line-break)))))
+
 (defun chat-session-document-for-display (session &key pane flat document extra-nodes
-                                                    (live t) live-only)
+                                                    (live t) live-only live-thinking)
   "把「面板怎么看会话」这几个绑定套上再投影：折叠状态、次要信息墨色、摘要截断宽度。
 
 **绑定只能有一处**：投影出来的节点把这些都烤进属性里（见 %MESSAGE-NODE-KEY），
 两个入口（主面板、聊天 document 窗口）各绑一份迟早会漂。PANE 给了就按它的宽度截摘要。
 LIVE / LIVE-ONLY 原样传给 `EIKONAL.CHAT:CHAT-SESSION-DOCUMENT`（主面板传 :LIVE NIL，
-实时正文交给 CHAT-LIVE-PANE）。"
+实时正文交给 CHAT-LIVE-PANE）。LIVE-THINKING 为真时，思考进行中再在末尾追加一条
+带实时计时的“思考”占位行；正文不在转录里（见 CHAT-LIVE-THINKING-ROW-NODES）。"
   (let* ((editor-session
            (and pane (eikonal.editor.surface:document-surface-session pane)))
          (fold-state
@@ -114,6 +135,9 @@ LIVE / LIVE-ONLY 原样传给 `EIKONAL.CHAT:CHAT-SESSION-DOCUMENT`（主面板�
             #'eikonal.editor.chat:chat-message-expanded-p)
           (eikonal.chat:*group-expanded-p* group-expanded-p)
           (eikonal.chat:*meta-ink* (chat-meta-ink))
+          (eikonal.chat:*chat-transcript-running*
+            (and session
+                 (eq (eikonal.chat:chat-session-state session) :running)))
           ;; 投影不是编辑：它先删掉变过的那条消息的节点再补回来，中间那一下的「外部编辑
           ;; 夹取」会把转录区光标拽到那条消息开头（= 对话最上面）。见
           ;; EIKONAL.BASE:*CLAMP-SESSION-CARETS-P*。
@@ -122,10 +146,18 @@ LIVE / LIVE-ONLY 原样传给 `EIKONAL.CHAT:CHAT-SESSION-DOCUMENT`（主面板�
             (and pane
                  (lambda (message text)
                    (chat-fit-process-summary pane message text)))))
-      (eikonal.chat:chat-session-document session
-                                          :flat flat :document document
-                                          :extra-nodes extra-nodes
-                                          :live live :live-only live-only))))
+      (let* ((reasoning-start
+               (and live-thinking session
+                    (eq (eikonal.chat:chat-session-state session) :running)
+                    (eikonal.chat:chat-session-live-reasoning-start session)))
+             (extra (if reasoning-start
+                        (append extra-nodes
+                                (chat-live-thinking-row-nodes reasoning-start))
+                        extra-nodes)))
+        (eikonal.chat:chat-session-document session
+                                            :flat flat :document document
+                                            :extra-nodes extra
+                                            :live live :live-only live-only)))))
 
 (defun chat-transcript-surface-document (frame)
   "主聊天 surface 要显示的 document：会话消息（**摊平**投影）+ 这一问的选择框。
@@ -133,9 +165,11 @@ LIVE / LIVE-ONLY 原样传给 `EIKONAL.CHAT:CHAT-SESSION-DOCUMENT`（主面板�
 摊平投影（`CHAT-SESSION-DOCUMENT :FLAT T`）让光标/选区/搜索落到字符上；消息归属由
 `:MESSAGE` 属性反查（`CHAT-FLAT-MESSAGE-AT-POSITION`）。
 
-**不含实时思考/回答**（`:LIVE NIL`）：那两块由聊天列里的 CHAT-LIVE-PANE 显示（见
-CHAT-LIVE-PANE.LISP）。留在转录 document 里的话，每片分片都会改 revision、整篇重排
-60~80ms，流式期间打字/移光标全排在它后面。"
+**不含实时思考/回答的正文**（`:LIVE NIL`）：正文由聊天列里的 CHAT-LIVE-PANE 显示
+（见 CHAT-LIVE-PANE.LISP）。留在转录 document 里的话，每片分片都会改 revision、整篇
+重排 60~80ms，流式期间打字/移光标全排在它后面。思考进行中时转录末尾只追加一条
+**带实时计时的“思考”占位行**（没有正文，正文仍在实时框里滚动），一步落成正式消息
+就随投影一起消失。"
   (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame)))
          (pane (and session (frame-chat-transcript-surface-pane frame)))
          (cached (and session
@@ -150,7 +184,8 @@ CHAT-LIVE-PANE.LISP）。留在转录 document 里的话，每片分片都会改
                :pane pane
                :flat t
                :document cached
-               :live nil)))
+               :live nil
+               :live-thinking t)))
         (setf (frame-chat-transcript-document frame) document
               (frame-chat-transcript-document-session frame) session)
         ;; 跟底 = 「视图贴最新一条」+「光标在末尾」。投影让文档在光标下面长出来时，光标

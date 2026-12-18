@@ -338,8 +338,6 @@
   图里的字应该可以用数学字体）。文案里的数学字母用 Unicode 数学区字符
   （𝑡、𝐺、𝛾 …），普通 ASCII 在数学字体里是直立体。")
 
-(defvar *drawing-math-font-family* :unknown)
-
 (defun drawing-math-font-family ()
   "图里 :font-family \"math\" 用的族名：优先 eikon 文档数学引擎自带的 Latin
   Modern Math（页面公式就是它画的），没带就退回系统里已装的数学字体，一个都没有
@@ -455,7 +453,9 @@
          natural-width natural-height
          (image-object-width object)
          (image-object-max-width object))
-      (let ((key (list :dsl (%fnv1a-64-string source) target-width)))
+      ;; 代际进键：源码没变但渲染实现变了（例如 math 字体/发射器），旧键不可复用。
+      (let ((key (list :dsl (%fnv1a-64-string source) target-width
+                       *drawing-render-generation*)))
         (setf (%cache-key object) key)
         (or (cached-image-pattern-by-key key)
             (cache-image-pattern-by-key
@@ -545,6 +545,15 @@
           (refresh-image-object object)
           (api:refresh-current-pane eikonal.clim:*application-frame*)
           object))))
+
+(api:define-user-command (reload-all-drawings
+                           :name "Reload all code drawings"
+                           :command-table api:global-table) ()
+  "渲染代码/字体配置热更新后，清缓存并重画当前窗格里的所有代码绘图（不重启）。"
+  (invalidate-drawing-render-cache)
+  (api:refresh-current-pane eikonal.clim:*application-frame*)
+  (eikonal.clim.esa.minibuffer:display-message "已重载代码绘图。")
+  t)
 
 (defun make-drawing (source &key width max-width alt)
   "用内置 DSL 源码 SOURCE 造一张绘图对象；不 eval 源码。

@@ -41,18 +41,25 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
   ;; dsh 后端也已经被 run.lisp 加载并登记好了 —— 这时 DEFAULT-CHAT-BACKEND 才是 harness，恢复
   ;; 出来的会话才接得上真后端。文件不在/读不动都当没有，不挡启动。
   (eikonal.chat:chat-store-load)
-  ;; 上次退出时窗口在屏幕上的位置（见 window-position.lisp）：分两道摆。先交给 frame 的
-  ;; 几何槽 `:LEFT` / `:TOP`，让窗口**显示时就靠近**目标位置；再由窗口位置那一层在窗口
-  ;; 显示出来后精确摆一次。只走几何槽会被窗口管理器按标题栏加一道偏移，每重启一次就往下漂
-  ;; 一点；只等显示出来再摆则窗口会先从窗口管理器的默认位置跳过去。两道都做，起点近、
-  ;; 终点准。没有上次的位置（第一次开、或文件读不回来）就什么都不做，照旧由窗口管理器摆。
-  (let ((position (read-window-position)))
+  ;; 上次退出时窗口在屏幕上的位置与大小（见 window-position.lisp）：位置分两道摆。
+  ;; 先交给 frame 的几何槽 `:LEFT` / `:TOP`（以及 `:WIDTH` / `:HEIGHT`），让窗口
+  ;; **显示时就靠近**目标；再由窗口位置那一层在窗口显示出来后精确摆一次。只走几何槽会被
+  ;; 窗口管理器按标题栏加一道偏移，每重启一次就往下漂一点；只等显示出来再摆则窗口会先从
+  ;; 窗口管理器的默认位置跳过去。两道都做，起点近、终点准。大小同时记进布局用的全局量，
+  ;; 第一次排版就按它来。没有上次的位置（第一次开、或文件读不回来）就什么都不做，照旧
+  ;; 由窗口管理器摆。
+  (let* ((position (read-window-position))
+         (size (read-window-size)))
     (restore-window-position-at-startup position)
-    (let ((frame (if position
-                     (eikonal.clim:make-application-frame 'eikonal
-                                                          :left (first position)
-                                                          :top (second position))
-                     (eikonal.clim:make-application-frame 'eikonal))))
+    (restore-window-size-at-startup size)
+    (let* ((geometry (append (when position
+                               (list :left (first position)
+                                     :top (second position)))
+                             (when size
+                               (list :width (first size)
+                                     :height (second size)))))
+           (frame (apply #'eikonal.clim:make-application-frame
+                         'eikonal geometry)))
       ;; 上次拖出来的聊天列宽：在 ADOPT-FRAME 之前设好（那边会按它 SYNC-PANE-WIDTHS），
       ;; 否则第一帧先按默认 392 排、之后再跳一下。
       ;; TX1.3：frame 的编辑入口绑定到创建它的线程。
@@ -88,6 +95,7 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                  (when (fboundp 'eikonal.editor.platform:unregister-eval-frame)
                    (eikonal.editor.platform:unregister-eval-frame frame))
                  (flush-window-position)
+                 (flush-page-positions frame)
                  (when (fboundp 'eikonal.editor.platform:stop-eval-socket)
                    (eikonal.editor.platform:stop-eval-socket))
                  (eikonal.chat:shutdown-chat))))

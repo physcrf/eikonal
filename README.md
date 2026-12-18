@@ -16,6 +16,10 @@ document 模型。
 - 当前设计/使用文档在 `documentation/`，入口是
   [`documentation/README.md`](documentation/README.md)；归档/历史、任务日志、变更记录与
   迁移说明查 git 历史。事实以源码、包清单与实际探针输出为准。
+- 页面位置按文件保存：离开或退出页面时记下光标（优先）与滚动，重新打开时直接回到
+  上次位置；最多保留最近 200 个页面。
+- 窗口位置、窗口大小和聊天列宽在退出时写到 `~/.eikonal.d/config.lisp` 的
+  `;;; eikonal-window-position:` 注释行，下次启动恢复；读不到就由窗口管理器摆放。
 
 ## 运行
 
@@ -31,6 +35,7 @@ EIKONAL_PACKAGES=0 ./run.sh      # 关闭启动自动加载同级包
 EIKONAL_CHAT=0 ./run.sh          # 不加载聊天后端
 EIKONAL_HIDPI=1 ./run.sh         # SDL3 原生 HiDPI（2x 显示器）
 EIKONAL_HIDPI_SCALE=2.0 ./run.sh # 1x 显示器上强制 2x 图像（测试/调试）
+EIKONAL_DYNAMIC_SPACE_MB=12288 ./run.sh # 源码模式 SBCL 堆（默认 8192；长会话可再调大）
 ```
 
 默认状态目录 `~/.eikonal.d/`；测试或临时开发用

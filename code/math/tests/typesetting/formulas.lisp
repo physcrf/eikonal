@@ -61,8 +61,8 @@
     (is (= 0 (count-nodes box :rule)))          ; \atop: no fraction rule
     (let ((counts (svg-element-counts svg)))
       ;; n and k are text; the two big parentheses are variant outlines
-      (is (>= (cdr (assoc :text counts)) 2))
-      (is (>= (cdr (assoc :path counts)) 2)))))
+      (is (>= (cdr (assoc :glyph counts)) 2))
+      (is (>= (cdr (assoc :design counts)) 2)))))
 
 (test formula-delimited-fraction
   (let* ((inner (make-fraction-tree (tree-char 0 49) (tree-char 0 50)))
@@ -78,4 +78,4 @@
          (svg (render-to-svg box)))
     (is (plusp (n-width box)))
     (is (svg-well-formed-p svg))
-    (is (= 4 (cdr (assoc :text (svg-element-counts svg)))))))
+    (is (= 4 (cdr (assoc :glyph (svg-element-counts svg)))))))

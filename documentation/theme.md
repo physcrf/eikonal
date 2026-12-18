@@ -17,8 +17,8 @@
 | setting | `defsetting` / `custom-theme-set-settings` | `:body-font-size`、`:line-leading`、`:bottom-bar-height` | `app-value-resolved`（`code/appearance/`） |
 | spec | 组件段列表 / 图标几何设置 | `:info-bar-segments`、`:ai-status-segments`、`:status-bar-icon-size` | 底栏/顶栏绘制、聊天卡片 |
 
-用户目录 `~/.eikonal.d/themes/` 里的主题是真源；`config.lisp` 只放 API key、窗口位置
-这类进程/环境配置。可直接加载的浅色 face + setting 快照见
+用户目录 `~/.eikonal.d/themes/` 里的主题是真源；`config.lisp` 只放 API key、窗口位置/
+大小与聊天列宽这类进程/环境配置。可直接加载的浅色 face + setting 快照见
 `examples/eikonal-default-theme.lisp`。
 
 ## 1. 目标与边界

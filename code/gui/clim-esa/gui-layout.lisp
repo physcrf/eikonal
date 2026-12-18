@@ -4,6 +4,9 @@
 ;;; 本文件不再定义 pane 类，只留 frame 的启动/布局辅助。
 (cl:in-package #:eikonal.editor.base)
 
+;; PAGE-POSITION.LISP（files 系统，较晚加载）在启动 session 造好后恢复上次位置。
+(declaim (ftype (function (t &key (:path t)) t) restore-session-page-position))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 通用的外层“视口槽”
 ;;; ---------------------------------------------------------------------------
@@ -48,21 +51,26 @@
                                   :backend :tree
                                   :read-only (or (base:tree-document-read-only-p document)
                                                  (not (file-writable-p path))))))
+                   (restore-session-page-position session :path path)
                    (setf *startup-file-opened-p* t)
                    session)
                  (let* ((object (base:make-object path :kind :file))
-                        (buffer (make-file-buffer object)))
+                        (buffer (make-file-buffer object))
+                        (session (base:make-buffer-document-session
+                                  buffer :mode (base:buffer-mode buffer))))
+                   (restore-session-page-position session :path path)
                    (setf *startup-file-opened-p* t)
-                   (base:make-buffer-document-session
-                    buffer :mode (base:buffer-mode buffer)))))
+                   session)))
          (error ()
            ;; 坏页面/空页面：退回普通文件缓冲区（内容仍可读），最后才是 scratch。
            (handler-case
                (let* ((object (base:make-object path :kind :file))
-                      (buffer (make-file-buffer object)))
+                      (buffer (make-file-buffer object))
+                      (session (base:make-buffer-document-session
+                                buffer :mode (base:buffer-mode buffer))))
+                 (restore-session-page-position session :path path)
                  (setf *startup-file-opened-p* t)
-                 (base:make-buffer-document-session
-                  buffer :mode (base:buffer-mode buffer)))
+                 session)
              (error ()
                (let ((buffer (base:make-scratch-buffer :mode (default-scratch-mode))))
                  (setf (eikonal.clim.esa.utils:name buffer) (file-namestring path)
@@ -172,7 +180,7 @@ history。懒建；active pane 是唯一 active context。")
    (chat-overlays :accessor frame-chat-overlays :initform '()
                    :documentation "聊天区浮层栈（最上层在前）；见 OVERLAY-LAYER.LISP。")
    (chat-live-reasoning-seen :accessor frame-chat-live-reasoning-seen :initform nil
-                             :documentation "上一拍看到的实时思考/回答正文，用来只在变了时重画。")
+                             :documentation "上一拍看到的实时思考/回答正文长度与思考开始时间；只在变了时重画，思考起止时还要补转录的临时思考行。")
    ;; 实时思考/回答的独立小窗格（见 CHAT-LIVE-PANE.LISP）：流式期间只重画它，
    ;; 转录区的 document 不再每片都重投影、整篇重排。
    (chat-live-pane :accessor frame-chat-live-pane :initform nil
@@ -186,7 +194,7 @@ history。懒建；active pane 是唯一 active context。")
    (chat-live-refresh-queued :accessor frame-chat-live-refresh-queued :initform nil
                              :documentation "是不是已经排了一次实时小窗格重画。")
    (chat-caret-activity-at :accessor frame-chat-caret-activity-at :initform 0
-                           :documentation "聊天输入框/对话区最后一次编辑或移光标的时刻（内部时间单位）。流式刷新据此临时让路。")
+                           :documentation "任意 surface 最后一次用户操作（编辑/移光标/滚轮/翻页/拖选/点击）的时刻（内部时间单位）。流式刷新和转录区整段重画据此临时让路。")
    ;; 主聊天 surface 的 document 与它所属的会话：刷新时原地同步节点，让未变的消息
    ;; 复用同一批节点对象（版面段落缓存因此能命中）。
    (chat-transcript-document :accessor frame-chat-transcript-document :initform nil)

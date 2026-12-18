@@ -87,12 +87,16 @@
   ((%attributes :initarg :attributes :initform nil
                 :reader math-array-attributes
                 :documentation "阵列格式 plist：:rules / :colsep / :rowsep /
-:cell-style（见 ARRAY*）。旧 ARRAY-FORM 页面没有这个槽值，写回仍是 ARRAY-FORM。")))
+:cell-style，可选 :vertical / :jot（见 ARRAY*）。旧 ARRAY-FORM
+页面没有这个槽值，写回仍是 ARRAY-FORM。")))
 (defclass math-row (math-node) ())
 
 (defclass math-neg (math-node) ())
 (defclass math-not (math-node) ())
 (defclass math-boxed (math-node) ())
+(defclass math-hphantom (math-node) ())
+(defclass math-vphantom (math-node) ())
+(defclass math-smash (math-node) ())
 (defclass math-cancel (math-node) ())
 (defclass math-overline (math-node) ())
 (defclass math-underline (math-node) ())
@@ -194,6 +198,9 @@
                 (math-neg . "NEG")
                 (math-not . "NOT")
                 (math-boxed . "BOXED")
+                (math-hphantom . "HPHANTOM")
+                (math-vphantom . "VPHANTOM")
+                (math-smash . "SMASH")
                 (math-cancel . "CANCEL")
                 (math-overline . "OVER")
                 (math-underline . "UNDER")
@@ -561,16 +568,30 @@ MC1c 起它同时服务 list 与节点形态，head 大小写不敏感。这里�
                                 (list left (ensure-formula-node content) right fixed)
                                 (list left (ensure-formula-node content) right))))
 
-(defun left (kind &optional content)
+(defun left (kind &optional content size)
+  "A left delimiter; optional SIZE marks a fixed \\big/\\Big-style size.
+
+SIZE is a multiple of TeX's \\big@size (1, 3/2, 2, 5/2).  The delimiter is a
+standalone noad -- it does not own the content up to a matching right, which
+is what lets \\bigl...\\bigr pair across rows of an array."
   (make-instance 'math-left-delimiter
-                 :arguments (list kind (%optional-node content))))
+                 :arguments (append (list kind (%optional-node content))
+                                    (when size (list size)))))
 
-(defun right (kind &optional content)
+(defun right (kind &optional content size)
   (make-instance 'math-right-delimiter
-                 :arguments (list kind (%optional-node content))))
+                 :arguments (append (list kind (%optional-node content))
+                                    (when size (list size)))))
 
-(defun mid (kind)
-  (make-instance 'math-mid :arguments (list kind)))
+(defun mid (kind &optional size)
+  "A middle delimiter; optional SIZE marks a plain \\big/\\Big (an ord atom).
+
+Without SIZE this is \\middle, sized by the enclosing fence group.  With SIZE
+it is the undirected \\big/\\Big command, which TeX makes an Ord atom (unlike
+\\bigl/\\bigr, whose directional forms are Open/Close)."
+  (make-instance 'math-mid
+                 :arguments (append (list kind)
+                                    (when size (list size)))))
 
 (defun spacing (kind)
   "间距原子（页面写 `(spc :thin)`）。"
@@ -631,7 +652,9 @@ MC1c 起它同时服务 list 与节点形态，head 大小写不敏感。这里�
                                             r)
                                           rows))))
 
-(defparameter +math-array-attribute-keys+ '(:rules :colsep :rowsep :cell-style)
+(defparameter +math-array-attribute-keys+
+  '(:rules :colsep :rowsep :cell-style :vertical :jot :baseline-skip
+    :strut-height :strut-depth)
   "ARRAY* 认识的格式键；未知键直接报错，不静默丢。")
 
 (defparameter +math-array-rule-kinds+
@@ -640,7 +663,9 @@ MC1c 起它同时服务 list 与节点形态，head 大小写不敏感。这里�
   "规则线词汇：:ROWS / :COLUMNS / :ALL 是快捷值，列表里用其余单个关键字。")
 
 (defun normalize-math-array-attributes
-    (attributes &key (rules :none) (colsep 0.5) (rowsep 0.5) (cell-style :display))
+    (attributes &key (rules :none) (colsep 0.5) (rowsep 0.5)
+                       (cell-style :display) vertical jot baseline-skip
+                       strut-height strut-depth)
   "Validate and normalize an array's format plist.
 Returns a fresh plist with all four keys, so the page form is self-describing."
   (when attributes
@@ -653,7 +678,9 @@ Returns a fresh plist with all four keys, so the page form is self-describing."
   (let ((rules (or (getf attributes :rules) rules))
         (colsep (or (getf attributes :colsep) colsep))
         (rowsep (or (getf attributes :rowsep) rowsep))
-        (cell-style (or (getf attributes :cell-style) cell-style)))
+        (cell-style (or (getf attributes :cell-style) cell-style))
+        (vertical (or (getf attributes :vertical) vertical))
+        (jot (or (getf attributes :jot) jot)))
     (unless (or (member rules '(:none :rows :columns :all))
                 (and (listp rules)
                      (every (lambda (kind)
@@ -667,8 +694,25 @@ Returns a fresh plist with all four keys, so the page form is self-describing."
         (error "阵列的 ~a 必须是非负实数，收到 ~s。" (car pair) (cdr pair))))
     (unless (member cell-style '(:display :inline))
       (error "阵列的 :cell-style 只能是 :display / :inline，收到 ~s。" cell-style))
-    (list :rules (if (listp rules) (remove-duplicates rules) rules)
-          :colsep colsep :rowsep rowsep :cell-style cell-style)))
+    (when (and vertical (not (member vertical '(:pad :baseline :cases))))
+      (error "阵列的 :vertical 只能是 :pad / :baseline / :cases，收到 ~s。" vertical))
+    (when (and jot (not (and (realp jot) (not (minusp jot)))))
+      (error "阵列的 :jot 必须是非负实数，收到 ~s。" jot))
+    (when (and baseline-skip
+               (not (and (realp baseline-skip) (plusp baseline-skip))))
+      (error "阵列的 :baseline-skip 必须是正实数，收到 ~s。" baseline-skip))
+    (dolist (pair (list (cons :strut-height strut-height)
+                        (cons :strut-depth strut-depth)))
+      (let ((value (cdr pair)))
+        (when (and value (not (and (realp value) (not (minusp value)))))
+          (error "阵列的 ~a 必须是非负实数，收到 ~s。" (car pair) value))))
+    (append (list :rules (if (listp rules) (remove-duplicates rules) rules)
+                  :colsep colsep :rowsep rowsep :cell-style cell-style)
+            (when vertical (list :vertical vertical))
+            (when jot (list :jot jot))
+            (when baseline-skip (list :baseline-skip baseline-skip))
+            (when strut-height (list :strut-height strut-height))
+            (when strut-depth (list :strut-depth strut-depth)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; AT1.4：带跨度的阵列格
@@ -696,14 +740,18 @@ packing pass, so it is rejected instead of rendering a wrong table."
                  :span (list :col-span col-span :row-span 1)))
 
 (defun array* (alignments rows
-               &key (rules :none) (colsep 0.5) (rowsep 0.5) (cell-style :display))
+               &key (rules :none) (colsep 0.5) (rowsep 0.5)
+                    (cell-style :display) vertical jot baseline-skip
+                    strut-height strut-depth)
   "A math array with format attributes (AT1.2).
 
 ALIGNMENTS is the same (:left/:center/:right …) list ARRAY-FORM takes; ROWS is
 a list of (row …).  RULES is :none/:rows/:columns/:all or a list of :top
 :bottom :header :between-rows :between-columns; COLSEP/ROWSEP are multiples of
 a quad (0.5 keeps today's quad/2); CELL-STYLE is :display (the current
-behaviour: inherit the outer style) or :inline (LaTeX array's \textstyle)."
+behaviour: inherit the outer style) or :inline (LaTeX array's \textstyle).
+VERTICAL :PAD keeps the historical padding model; :BASELINE adds a strut and
+TeX interline glue.  JOT is the extra baseline gap in quad units."
   (unless (listp alignments)
     (error "array* 的 ALIGNMENTS 必须是列表，收到 ~s。" alignments))
   (unless (and (listp rows) (every (lambda (r) (typep r 'math-row)) rows))
@@ -712,7 +760,11 @@ behaviour: inherit the outer style) or :inline (LaTeX array's \textstyle)."
                  :arguments (cons (copy-list alignments) (copy-list rows))
                  :attributes (normalize-math-array-attributes
                               nil :rules rules :colsep colsep
-                                   :rowsep rowsep :cell-style cell-style)))
+                                   :rowsep rowsep :cell-style cell-style
+                                   :vertical vertical :jot jot
+                                   :baseline-skip baseline-skip
+                                   :strut-height strut-height
+                                   :strut-depth strut-depth)))
 
 ;;; Unary wrappers
 
@@ -724,6 +776,15 @@ behaviour: inherit the outer style) or :inline (LaTeX array's \textstyle)."
 
 (defun boxed (content)
   (make-instance 'math-boxed :arguments (list (ensure-formula-node content))))
+
+(defun hphantom (content)
+  (make-instance 'math-hphantom :arguments (list (ensure-formula-node content))))
+
+(defun vphantom (content)
+  (make-instance 'math-vphantom :arguments (list (ensure-formula-node content))))
+
+(defun smash (content)
+  (make-instance 'math-smash :arguments (list (ensure-formula-node content))))
 
 (defun cancel (content)
   (make-instance 'math-cancel :arguments (list (ensure-formula-node content))))
@@ -805,7 +866,11 @@ LABEL 是公式标签；拒绝花括号/反斜杠与空白，避免写进 LaTeX 
 (`\\left\\{ … \\right.`), where the right side is TeX's null delimiter.  A
 symmetric `(fence :brace …)` would draw a second brace on the right, which is
 not what a case split means."
-  (delim "lbrace" (apply #'array-form '(:left :left) rows) "."))
+  ;; LaTeX's cases uses \arraystretch 1.2: its row strut is 20% taller.
+  (delim "lbrace" (array* '(:left :left) rows
+                          :cell-style :inline
+                          :colsep 1.0
+                          :vertical :cases :jot 0) "."))
 
 (defun aligned (&rest rows)
   (apply #'array-form '(:right :left) rows))
@@ -881,6 +946,9 @@ frac/sqrt/script/fence/big 这些真正分组的结构保留嵌套。"
 (define-node-form math-row row)
 (define-node-form math-neg neg)
 (define-node-form math-boxed boxed)
+(define-node-form math-hphantom hphantom)
+(define-node-form math-vphantom vphantom)
+(define-node-form math-smash smash)
 (define-node-form math-cancel cancel)
 (define-node-form math-overline overline)
 (define-node-form math-underline underline)
@@ -1188,12 +1256,17 @@ MC1d 会给变量一个持久包；在那之前，视图符号必须落在旧代
                      (third arguments))
                (when (fourth arguments) (list (fourth arguments))))))
     (math-left-delimiter
-     (list 'left (first (node-arguments node))
-           (%view (second (node-arguments node)))))
+     (let ((arguments (node-arguments node)))
+       (append (list 'left (first arguments) (%view (second arguments)))
+               (when (third arguments) (list (third arguments))))))
     (math-right-delimiter
-     (list 'right (first (node-arguments node))
-           (%view (second (node-arguments node)))))
-    (math-mid (list 'mid (first (node-arguments node))))
+     (let ((arguments (node-arguments node)))
+       (append (list 'right (first arguments) (%view (second arguments)))
+               (when (third arguments) (list (third arguments))))))
+    (math-mid
+     (let ((arguments (node-arguments node)))
+       (append (list 'mid (first arguments))
+               (when (second arguments) (list (second arguments))))))
     (math-spacing (list 'spacing (first (node-arguments node))))
     (math-style (list 'style (first (node-arguments node))
                       (%view (second (node-arguments node)))))
@@ -1212,6 +1285,9 @@ MC1d 会给变量一个持久包；在那之前，视图符号必须落在旧代
     (math-neg (list 'neg (%view (first (node-arguments node)))))
     (math-not (list 'not (%view (first (node-arguments node)))))
     (math-boxed (list 'boxed (%view (first (node-arguments node)))))
+    (math-hphantom (list 'hphantom (%view (first (node-arguments node)))))
+    (math-vphantom (list 'vphantom (%view (first (node-arguments node)))))
+    (math-smash (list 'smash (%view (first (node-arguments node)))))
     (math-cancel (list 'cancel (%view (first (node-arguments node)))))
     (math-overline (list 'over (%view (first (node-arguments node)))))
     (math-underline (list 'under (%view (first (node-arguments node)))))
@@ -1266,7 +1342,7 @@ helper）。排版层不再有 `(case (car expr))` 的 head 分派。"))
                   frac binom radical sub sup lsub lsup lscripts lprime rprime
                   big op lim app accent wide wide* fence delim
                   left right mid spc style color with row matrix array-form array* grid-cell
-                  neg negate boxed cancel overline underline overbrace underbrace
+                  neg negate boxed hphantom vphantom smash cancel overline underline overbrace underbrace
                   factorial above below empty ldelim ref
                   pmod pmatrix bmatrix vmatrix bmatrix* grid cases aligned
                   overset underset stackrel))

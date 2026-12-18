@@ -43,14 +43,16 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
            (float internal-time-units-per-second))))
 
 (defparameter +chat-live-refresh-caret-busy-window+ 0.4
-  "最后一次编辑/移光标之后，流式刷新让路多久（秒），任何窗格都算。
+  "最后一次用户操作（编辑/移光标/滚轮/翻页/拖选/点击）之后，流式刷新让路多久（秒），任何窗格都算。
 
 只让这一小段：手停下来 0.4 秒就恢复 60ms 的高频刷新，实时思考不会长期变成 4 帧/秒，
 也不必等焦点离开某块窗格。")
 
 (defun chat-caret-busy-p (frame)
-  "FRAME 上是不是刚有人编辑或移过光标（任何 surface，见 `CHAT-INPUT-AFTER-EDIT` 与
-`DOCUMENT-SURFACE-CARET-MOVED` 的默认方法）。"
+  "FRAME 上是不是刚有人操作过（编辑/移光标/滚轮/翻页/拖选/点击；任何 surface）。
+
+活动时间戳由 `DOCUMENT-SURFACE-NOTE-USER-ACTIVITY`、`CHAT-INPUT-AFTER-EDIT` 等写入；
+鼠标操作也算，不能让整段重排插在滚轮/拖选事件前面。"
   (let ((at (with-noted-errors () (frame-chat-caret-activity-at frame))))
     (and at
          (plusp at)
@@ -87,6 +89,16 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
 
 (defvar *chat-live-refresh-times* (make-hash-table :test #'eq)
   "FRAME -> (上次刷新时刻 . 是否已经排了补拍)。")
+
+(defun chat-live-schedule-hide-check (frame deadline)
+  "在实时小窗格的宽限期 DEADLINE 到点时排一拍刷新，让空窗格收起。
+
+不另起一套定时器：复用实时刷新的补拍链，人还在动时它会继续让路，停手后再收起。"
+  (let* ((now (get-internal-real-time))
+         (seconds (max 0.01 (/ (- deadline now)
+                               (float internal-time-units-per-second))))
+         (state (gethash frame *chat-live-refresh-times*)))
+    (%chat-live-refresh-defer frame seconds state)))
 
 (defun chat-live-refresh-due-p (frame now)
   "现在允许整段重画吗；不允许就把补拍排上。"
@@ -179,7 +191,9 @@ COM-CHAT-REFRESH-LIVE」。不清的话，一次「还不到点」的限流会�
 (defun append-chat-transcript-message (frame message)
   "刚追加了一条消息：刷新；读者还在末尾时跟底，读历史时别把视图拽走。"
   (declare (ignore message))
-  (eikonal.editor.chat:refresh-chat-transcript frame :follow t))
+  ;; 这是用户刚按回车交出来的那条：即使他刚打完字（CHAT-CARET-BUSY-P 为真），也要
+  ;; 立刻出现在转录区；让路只该让给自动的流式/消息提交刷新。
+  (eikonal.editor.chat:refresh-chat-transcript frame :follow t :immediate t))
 
 (defun refresh-live-reasoning (frame)
   "实时思考/回答变了：重画聊天列里的实时小窗格。
@@ -246,8 +260,8 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
 ;;; **87ms**（1679 条 record）。分片比 87ms 密，frame 线程就被占满，按键全排在后面。
 ;;;
 ;;; 这里给它同一套算法，但**用另一张表**：转录区一次 87ms、实时窗格一次 4ms，混在
-;;; 一起算出来的间隔会把两边都算错。间隔 = max(60ms, 2 × 上次耗时)，人刚打字/移光标
-;;; 时保底 250ms。被限下来的那一帧记成 pending，由已经在跑的那口钟顺手补画
+;;; 一起算出来的间隔会把两边都算错。间隔 = max(60ms, 4 × 上次耗时)；人刚编辑/移
+;;; 光标时整帧让路，停手后再补画。被限下来的那一帧记成 pending，由已经在跑的那口钟顺手补画
 ;;; （`CHAT-LIVE-REFRESH-TICK`），所以不必另起一套定时器；回合收尾的 :FULL 刷新是
 ;;; 显式的，永远立刻画，最后一段不会丢。
 
@@ -270,7 +284,7 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
 (defun chat-transcript-refresh-interval (frame)
   "转录区现在该用的最短重画间隔（秒）。
 
-纯策略：max(60ms, 2 × 上次耗时)，人刚动过光标/打过字时保底 250ms，上限 2s。
+纯策略：max(60ms, 4 × 上次耗时)，人刚动过光标/打过字时保底 250ms，上限 2s。
 和 `CHAT-LIVE-REFRESH-INTERVAL' 分开算 —— 两边的单次耗时差一个数量级。"
   (let* ((state (gethash frame *chat-transcript-refresh-state*))
          (duration (or (second state) 0.0))
@@ -284,6 +298,36 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
   "有没有被限下来、还没补画的那一帧。"
   (third (gethash frame *chat-transcript-refresh-state*)))
 
+(defun chat-transcript-refresh-defer (frame &key busy-p)
+  "把这一帧记成 pending，并按剩余间隔排一颗补拍时钟。
+
+BUSY-P 为真时（人正在编辑/移光标）只等让路窗口过去再看，不按整段重画间隔等：
+用户很可能停手 0.4 秒后就恢复 60ms 级别的实时刷新。
+
+补拍走 `CHAT-LIVE-REFRESH-TICK` 那口钟（它本来就会在空闲时调用
+`CHAT-TRANSCRIPT-REFRESH-FLUSH`），不另起一套定时器；`%CHAT-LIVE-REFRESH-DEFER`
+只排一颗，避免每个流式分片各排一颗。"
+  (let* ((state (gethash frame *chat-transcript-refresh-state*))
+         (now (get-internal-real-time))
+         (first (first state))
+         (interval (* (chat-transcript-refresh-interval frame)
+                      internal-time-units-per-second))
+         (remaining (cond
+                      ((null first) 0)
+                      ((>= (- now first) interval) 0)
+                      (t (- interval (- now first)))))
+         (delay (if busy-p
+                    +chat-live-refresh-caret-busy-interval+
+                    (max 0.05
+                         (/ remaining
+                            (float internal-time-units-per-second))))))
+    (setf (gethash frame *chat-transcript-refresh-state*)
+          (list first (second state) t))
+    (%chat-live-refresh-defer
+     frame delay
+     (gethash frame *chat-live-refresh-times*))
+    nil))
+
 (defun note-chat-transcript-refresh-duration (frame start)
   "记一次整段重画的耗时（秒），并清掉 pending（这一帧已经画了）。"
   (let ((seconds (/ (- (get-internal-real-time) start)
@@ -292,17 +336,23 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
           (list (get-internal-real-time) seconds nil))))
 
 (defun chat-transcript-refresh-due-p (frame now)
-  "现在允许整段重画转录区吗；不允许就把这一帧记成 pending 并回答 NIL。"
+  "现在允许整段重画转录区吗；不允许就把这一帧记成 pending 并回答 NIL。
+
+人刚在编辑/移光标/滚轮/翻页/拖选时先让路：整段重画一次 100~300ms，按键/鼠标全排在后面
+（用户 2026-12-17 报「思考的时候在编辑面板操作卡顿」）。停手之后由补拍时钟
+把 pending 那帧画出来；FULL / FORCE-FOLLOW 的显式刷新不经过这里，照旧立刻画。"
   (let* ((state (gethash frame *chat-transcript-refresh-state*))
          (interval (* (chat-transcript-refresh-interval frame)
                       internal-time-units-per-second)))
     (cond
+      ((chat-caret-busy-p frame)
+       (chat-transcript-refresh-defer frame :busy-p t)
+       nil)
       ((or (null state) (null (first state)) (>= (- now (first state)) interval))
        (setf (gethash frame *chat-transcript-refresh-state*)
              (list now (second state) nil))
        t)
-      (t (setf (gethash frame *chat-transcript-refresh-state*)
-               (list (first state) (second state) t))
+      (t (chat-transcript-refresh-defer frame)
          nil))))
 
 (defun chat-transcript-refresh-flush (frame)

@@ -125,7 +125,8 @@
     ("bar" . :bar) ("dot" . :dot) ("ddot" . :ddot) ("vec" . :vec)))
 
 (defparameter +latex-import-wrappers+
-  '(("boxed" . boxed) ("cancel" . cancel)
+  '(("boxed" . boxed) ("hphantom" . hphantom) ("vphantom" . vphantom)
+    ("smash" . smash) ("cancel" . cancel)
     ("overline" . overline) ("underline" . underline)
     ("overbrace" . overbrace) ("underbrace" . underbrace)
     ("not" . negate)))
@@ -142,6 +143,18 @@
 (defparameter +latex-import-limit-names+
   '("lim" "liminf" "limsup" "max" "min" "sup" "inf" "gcd"))
 
+(defparameter +latex-import-big-delimiter-sizes+
+  '(("big" . 1) ("Big" . 3/2) ("bigg" . 2) ("Bigg" . 5/2))
+  "\\big 等定界符尺寸命令。大小写有意义，不能先做 downcase。")
+
+(defparameter +latex-import-big-left-names+
+  '(("bigl" . 1) ("Bigl" . 3/2) ("biggl" . 2) ("Biggl" . 5/2))
+  "\\bigl 等带方向的左侧尺寸命令。")
+
+(defparameter +latex-import-big-right-names+
+  '(("bigr" . 1) ("Bigr" . 3/2) ("biggr" . 2) ("Biggr" . 5/2))
+  "\\bigr 等带方向的右侧尺寸命令。")
+
 (defun %latex-import-symbol-name (name)
   "LaTeX 命令名 -> 我们的符号名；不是符号给 NIL。
 
@@ -149,6 +162,7 @@
 先按原样查，查不到再退回小写别名（\\le、\\to、\\vert…）。"
   (let ((down (string-downcase name)))
     (cond
+      ((string= name "|") "Vert")          ; \| is \Vert (double vertical line)
       ((known-symbol-p name) name)
       ((member down '("le" "leq") :test #'string=) "leq")
       ((member down '("ge" "geq") :test #'string=) "geq")
@@ -192,7 +206,11 @@
              (%parse-argument parser)))
       ;; 分式 / 根号 / 二项式
       ((member down '("frac" "dfrac" "tfrac") :test #'string=)
-       (frac (%parse-argument parser) (%parse-argument parser)))
+       (let ((fraction (frac (%parse-argument parser)
+                            (%parse-argument parser))))
+         (cond ((string= down "dfrac") (style :display fraction))
+               ((string= down "tfrac") (style :text fraction))
+               (t fraction))))
       ((string= down "binom") (binom (%parse-argument parser) (%parse-argument parser)))
       ((string= down "sqrt")
        (let ((index (%read-optional-group parser)))
@@ -202,6 +220,27 @@
       ((string= down "ref")
        (ref (%latex-unescape-text (%read-raw-group parser))))
       ((string= down "text") (text (%latex-unescape-text (%read-raw-group parser))))
+      ;; physics 包最常用的几个宏；只实现 main_v1.tex 实际用到的语义。
+      ((string= down "dd") (upright "d"))
+      ((string= name "Tr") (op "Tr"))
+      ((string= down "ket")
+       (delim "|" (%parse-argument parser) "rangle"))
+      ((string= down "bra")
+       (delim "langle" (%parse-argument parser) "|"))
+      ((string= down "mel")
+       ;; physics' \mel is \matrixelement's normal form:
+       ;;   \vphantom{#2}\left\langle #1\middle\vert\smash{#2}\middle\vert#3\right\rangle
+       ;; The smashes keep the middle operator out of the fence-height
+       ;; calculation (only the bra and ket size the brackets), while the
+       ;; leading vphantom restores the operator's height to the surrounding
+       ;; line box.  Both pieces are needed for the exact physics layout.
+       (let* ((bra (%parse-argument parser))
+              (operator (%parse-argument parser))
+              (ket (%parse-argument parser)))
+         (seq (vphantom operator)
+              (delim "langle"
+                     (seq bra (mid "|") (smash operator) (mid "|") ket)
+                     "rangle"))))
       ((member down '("mathrm" "mathsf" "mathtt" "operatorname")
                :test #'string=)
        (let ((content (%latex-unescape-text (%read-raw-group parser))))
@@ -243,6 +282,18 @@
        (mid (%read-delimiter-name parser)))
       ((string= down "right")
        (%latex-error parser "\\right 没有对应的 \\left"))
+      ((cdr (assoc name +latex-import-big-left-names+ :test #'string=))
+       (%parse-big-left parser
+                        (cdr (assoc name +latex-import-big-left-names+
+                                    :test #'string=))))
+      ((cdr (assoc name +latex-import-big-right-names+ :test #'string=))
+       (%parse-big-right parser
+                         (cdr (assoc name +latex-import-big-right-names+
+                                     :test #'string=))))
+      ((cdr (assoc name +latex-import-big-delimiter-sizes+ :test #'string=))
+       (%parse-big-command parser
+                           (cdr (assoc name +latex-import-big-delimiter-sizes+
+                                       :test #'string=))))
       ;; 矩阵/数组
       ((string= down "begin") (%parse-environment parser))
       ((string= down "end") (%latex-error parser "没有匹配的 \\end"))
@@ -252,7 +303,15 @@
       ((member down +latex-import-limit-names+ :test #'string=)
        (lim down))
       ((member down +latex-function-names+ :test #'string-equal)
-       (app down))
+       (if (string= down "exp")
+           ;; physics redefines \exp with \opbraces: the following plain
+           ;; [..]/(..) group is auto-sized with \left/\right, like LaTeX's
+           ;; \exp[\sum...] in the paper.  \exp\Big[...] keeps the explicit
+           ;; size (the next token is a command, not a bare delimiter).
+           (let ((head (app down))
+                 (braced (%parse-exp-braces parser)))
+             (if braced (seq head braced) head))
+           (app down)))
       ;; 空格
       ((string= name ",") (spacing :thin))
       ((string= name ":") (spacing :medium))
@@ -263,14 +322,37 @@
       ((string= down "qquad") (spacing :qquad))
       ;; 字面字符
       ((member down '("{" "}" "%" "$" "&" "#" "_") :test #'string=)
-       (ldelim (cond ((string= down "{") "{")
-                     ((string= down "}") "}")
-                     (t down))))
+       ;; \{ and \} are the math symbols lbrace/rbrace (small CM cmsy), not
+       ;; literal text braces; \left\{ uses %READ-DELIMITER-NAME instead.
+       (if (member down '("{" "}") :test #'string=)
+           (%symbol-latex-atom (if (string= down "{") "lbrace" "rbrace"))
+           (ldelim down)))
       (t
        (let ((symbol (%latex-import-symbol-name name)))
          (cond
            (symbol (%symbol-latex-atom symbol))
            (t (%latex-error parser "不认识的命令 \\~a" name))))))))
+
+(defun %parse-exp-braces (parser)
+  "Parse the plain bracket group after physics' \\exp, if present.
+The physics package wraps \\exp with \\opbraces, which turns a following
+[bracketed] or (parenthesized) group into an auto-sized fence."
+  (%skip-space parser)
+  (let ((open (%peek parser)))
+    (when (member open '(#\[ #\())
+      (%advance parser)
+      (let ((close (if (eql open #\[) #\] #\)))
+            (items '()))
+        (loop
+          (%skip-space parser)
+          (cond
+            ((%eof-p parser) (%latex-error parser "\\exp 的定界符没有闭合"))
+            ((eql (%peek parser) close) (%advance parser) (return))
+            ((eql (%peek parser) #\}) (%latex-error parser "\\exp 的定界符里遇到 }"))
+            (t (let ((node (%parse-atom parser)))
+                 (when (and node (not (eq node :skip)))
+                   (push (%parse-postfix parser node) items))))))
+        (delim (string open) (%items->node (nreverse items)) (string close))))))
 
 (defun %parse-delimited (parser)
   "\\left<d> ... \\right<d>（可含 \\middle）。"
@@ -288,6 +370,38 @@
     (%read-command-name parser)              ; \right
     (let ((right (%read-delimiter-name parser)))
       (delim left (%items->node (nreverse items)) right))))
+
+(defun %opening-delimiter-p (name)
+  (member name '("(" "[" "|" "lbrace" "langle" "lfloor" "lceil" "lvert" "vert")
+                 :test #'string=))
+
+(defun %closing-delimiter-p (name)
+  (member name '(")" "]" "|" "rbrace" "rangle" "rfloor" "rceil" "rvert"
+                 "vert" "Vert")
+                 :test #'string=))
+
+(defun %parse-big-left (parser size)
+  "\\bigl<d>：一个独立的定界符 noad；内容不必在同一个行里。"
+  (let ((delimiter (%read-delimiter-name parser)))
+    (unless (%opening-delimiter-p delimiter)
+      (%latex-error parser "~s 不是开定界符" delimiter))
+    (left delimiter nil size)))
+
+(defun %parse-big-right (parser size)
+  "\\bigr<d>：一个独立的定界符 noad；可以和 \\bigl 跨行配对。"
+  (let ((delimiter (%read-delimiter-name parser)))
+    (unless (%closing-delimiter-p delimiter)
+      (%latex-error parser "~s 不是闭定界符" delimiter))
+    (right delimiter nil size)))
+
+(defun %parse-big-command (parser size)
+  "\\big<d> / \\Big<d>：无方向的固定尺寸定界符，TeX 把它当 Ord 原子。
+
+Directional \\bigl/\\bigr are Open/Close; the plain command must not be turned
+into a left/right fence noad, or the following spacing (op-open vs op-ord,
+open-bin vs ord-bin) is wrong."
+  (let ((delimiter (%read-delimiter-name parser)))
+    (mid delimiter size)))
 
 (defun %read-delimiter-name (parser)
   "读一个定界符 token，返回我们的节点名（\"\"=空定界符）。"
@@ -334,7 +448,27 @@
       ((string= name "Vmatrix") (fence :double-bar (apply #'matrix rows)))
       ((string= name "array") (apply #'array-form (or alignments '(:left)) rows))
       ((string= name "cases") (apply #'cases rows))
-      ((string= name "aligned") (apply #'aligned rows))
+      ((string= name "aligned")
+       (array* '(:right :left) rows :vertical :baseline :jot 0.3))
+      ;; amsmath 的三个常用数学环境：gathered 是居中单列，split 是一个
+      ;; equation 内的多行对齐，smallmatrix 是矩阵的 script 尺寸版本。
+      ((string= name "gathered")
+       (array* '(:center) rows :vertical :baseline :jot 0.3))
+      ((string= name "split")
+       (array* '(:right :left) rows :vertical :baseline :jot 0.3))
+      ((string= name "smallmatrix")
+       ;; AMS smallmatrix cells are scriptstyle (not the textstyle cells a
+       ;; normal matrix uses), with the script baselineskip of an array.
+       (let ((ncols (reduce #'max rows
+                            :key (lambda (row) (length (node-arguments row)))
+                            :initial-value 1)))
+         (style :script
+                (array* (make-list ncols :initial-element :center)
+                        rows
+                        :cell-style :display
+                        :vertical :baseline :jot 0
+                        :baseline-skip 0.7526
+                        :strut-height 0 :strut-depth 0))))
       (t (%latex-error parser "不认识的数学环境 ~a" name)))))
 
 (defun %parse-environment-rows (parser name)
@@ -407,25 +541,50 @@
     (loop while (and (%peek parser) (digit-char-p (%peek parser)))
           do (%advance parser))
     (when (and (eql (%peek parser) #\.)
+               (%peek parser 1)
                (digit-char-p (%peek parser 1)))
       (%advance parser)
       (loop while (and (%peek parser) (digit-char-p (%peek parser)))
             do (%advance parser)))
     (let ((text (subseq (latex-parser-string parser) start
                         (latex-parser-position parser))))
-      (num (if (find #\. text)
-               (read-from-string text)
-               (parse-integer text))))))
+      (cond
+        ((find #\. text)
+         (let ((number (read-from-string text)))
+           (if (string= text (princ-to-string number))
+               (num number)
+               ;; Preserve deliberate trailing/leading zeroes as individual
+               ;; math atoms.  A Lisp float would print 4.30 as "4.3".
+               (apply #'seq
+                      (loop for char across text
+                            collect (if (char= char #\.)
+                                        (ensure-formula-node #\.)
+                                        (num (digit-char-p char))))))))
+        ;; A leading-zero run is a sequence of distinct digit atoms in TeX
+        ;; (e.g. the |00> basis label), not the integer 0: parsing it as a
+        ;; number would drop the zero and narrow the formula.
+        ((and (> (length text) 1) (char= (char text 0) #\0))
+         (apply #'seq
+                (loop for char across text
+                      collect (num (digit-char-p char)))))
+        (t (num (parse-integer text)))))))
 
 (defun %parse-argument (parser)
   "命令参数：{...} 解析成数学序列，否则读一个原子。"
   (%skip-space parser)
   (if (eql (%peek parser) #\{)
       (%parse-group parser)
-      (let ((node (%parse-atom parser)))
-        (if (or (null node) (eq node :skip))
-            (%latex-error parser "缺少命令参数")
-            node))))
+      ;; TeX macro arguments are single tokens.  A bare "12" after \frac is
+      ;; therefore 1 and 2, not the number twelve; scripts and other command
+      ;; arguments have the same rule.  Only the digit run is special: the
+      ;; rest of an unbraced argument is already one atom in this parser.
+      (let ((char (%peek parser)))
+        (if (and char (digit-char-p char))
+            (progn (%advance parser) (num (digit-char-p char)))
+            (let ((node (%parse-atom parser)))
+              (if (or (null node) (eq node :skip))
+                  (%latex-error parser "缺少命令参数")
+                  node))))))
 
 (defun %items->node (items)
   "单元素直接返回，空给 (empty)，多元素包 seq。"

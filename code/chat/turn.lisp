@@ -70,6 +70,7 @@ behaviour of returning NIL so the GUI can keep the input text."))
                 (chat-session-interrupt-requested-p session) nil)
           (chat-session-clear-live-reasoning session)
           (chat-session-clear-live-answer session)
+          (chat-session-clear-tool-wait session)
           ;; 上一回合若异常收尾时还挂着「正等用户回答」，新回合不能带着它（见那个槽的注释）。
           (chat-session-note-awaiting-user session nil)))
       ;; 状态已经转成 :RUNNING，立刻落一次盘：编辑器若在回合中途被杀，盘上留下的就是
@@ -333,6 +334,7 @@ NIL，也就是**不起**（照 dsh web：卡住的请求交给传输层的 stre
       ;; 免得被打断 / 出错时那个框一直挂在面板最下面）。
       (chat-session-clear-live-reasoning session)
       (chat-session-clear-live-answer session)
+      (chat-session-clear-tool-wait session)
       ;; 「正等用户回答」的记号同理：正常由问人那一层在答完时放下（见 QUESTIONS.LISP），
       ;; 这里兜底，免得异常收尾把记号留给下一个回合、让看门狗一直不报停滞。
       (chat-session-note-awaiting-user session nil)
@@ -356,6 +358,7 @@ NIL，也就是**不起**（照 dsh web：卡住的请求交给传输层的 stre
     (setf (chat-session-state session) :idle)
     (chat-session-clear-live-reasoning session)
     (chat-session-clear-live-answer session)
+    (chat-session-clear-tool-wait session)
     (chat-session-note-awaiting-user session nil)
     (chat-store-save))
   session)

@@ -173,12 +173,53 @@ function names, and is what keeps \\sin upright next to italic variables."
           while pos do (incf count) (setf start (+ pos (length needle))))
     count))
 
+(defun svg-data-glyph-names (svg)
+  "All DATA-GLYPH values in SVG, in order."
+  (let ((acc nil) (start 0) (needle "data-glyph=\""))
+    (loop for pos = (search needle svg :start2 start)
+          while pos do
+            (let* ((name-start (+ pos (length needle)))
+                   (name-end (position #\" svg :start name-start)))
+              (if name-end
+                  (progn (push (subseq svg name-start name-end) acc)
+                         (setf start (1+ name-end)))
+                  (return))))
+    (nreverse acc)))
+
+(defun svg-glyph-name-p (name)
+  "True when NAME is an ordinary glyph outline, not a big design.
+Letters, digits, ordinary cmsy symbols (relations, operators, the small
+radical), arrows, braces and calligraphic capitals are glyph runs; cmex
+summation/radical size variants, extensible pieces and cm-cmmi/cmr designs
+larger than the text size are designs."
+  (or (some (lambda (prefix) (and (>= (length name) (length prefix))
+                                  (string= prefix name :end2 (length prefix))))
+            '("cm-cmmi-" "cm-cmr-" "cm-cmsy-" "cm-cmmib-" "cm-cmbx-"
+              "cm-arrow" "cm-brace" "cal-"))
+      (member name '("uni27E8" "uni27E9" "uni0338") :test #'string=)))
+
+(defun svg-design-count (svg prefix)
+  "Count design outlines whose DATA-GLYPH name starts with PREFIX."
+  (count-if (lambda (name)
+              (and (>= (length name) (length prefix))
+                   (string= prefix name :end2 (length prefix))))
+            (svg-data-glyph-names svg)))
+
 (defun svg-element-counts (svg)
-  "Alist (tag . count) for the elements we emit."
-  (list (cons :text (count-substring "<text" svg))
-        (cons :rect (count-substring "<rect" svg))
-        (cons :path (count-substring "<path" svg))
-        (cons :group (count-substring "<g " svg))))
+  "Alist (tag . count) for the elements we emit.
+
+:glyph counts <text> runs plus ordinary CM glyph outlines (the METRICS and
+semantics tests call these glyph runs); :design counts the big/design CM
+outlines (summation, radical, cmex variants and extensible pieces)."
+  (let* ((names (svg-data-glyph-names svg))
+         (glyph-paths (count-if #'svg-glyph-name-p names))
+         (design-paths (- (length names) glyph-paths)))
+    (list (cons :text (count-substring "<text" svg))
+          (cons :glyph (+ (count-substring "<text" svg) glyph-paths))
+          (cons :design design-paths)
+          (cons :rect (count-substring "<rect" svg))
+          (cons :path (count-substring "<path" svg))
+          (cons :group (count-substring "<g " svg)))))
 
 (defun svg-well-formed-p (svg)
   "Very small well-formedness check: the tag names we emit are balanced."

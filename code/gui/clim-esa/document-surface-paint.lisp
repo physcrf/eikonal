@@ -693,15 +693,36 @@ text stayed).
            (typep box 'eikonal.typesetting:block-box))
       (let* ((path (eikonal.typesetting:block-box-path box))
              (cache (document-surface-block-cache-key pane))
-             (record (eikonal.typesetting.clim:add-typeset-block-record
-                      pane box
+             ;; 记录以后会被 retained history 平移（滚动/暴露）。块记录的 replay
+             ;; 把新位置传进来，painter 必须用它重算 painter 原点，不能继续用录制时
+             ;; 捕获的旧坐标 —— 否则正文（段落记录）滚到新位置，块（标题/表格/代码）
+             ;; 还画在旧 y，块内文字「反白在另一个字上」直到整块重录才回来。
+             (line-ascent
+               (- (eikonal.typesetting.clim:typeset-painter-baseline painter)
+                  (eikonal.typesetting.clim:typeset-painter-y painter)))
+             (record (eikonal.typesetting.clim:make-typeset-block-record
+                      box
                       :x (eikonal.typesetting.clim:typeset-painter-x painter)
                       :y (eikonal.typesetting.clim:typeset-painter-y painter)
                       :unique-id path
                       :cache-value cache
-                      :painter (lambda (stream layout x y)
-                                 (declare (ignore stream x y))
-                                 (eikonal.typesetting:paint-box painter layout)))))
+                      :painter
+                      (lambda (stream layout x y)
+                        (declare (ignore stream))
+                        (eikonal.typesetting:paint-box
+                         (eikonal.typesetting.clim:typeset-painter-subpainter
+                          painter
+                          :x x :y y :baseline (+ y line-ascent))
+                         layout)))))
+        ;; **非录制显示（滚动时的露出带、局部 damage）不能把块记录塞进
+        ;; retained history**：那会在每个滚动步里重复添加同一条块记录，历史
+        ;; 越滚越大，页边界重录/平移越来越贵（2026-12-17 探针在 main_v2 上
+        ;; 看到每步历史计数 +1，一次扫描累计 582 条）。只有记录整帧时才加入
+        ;; 历史；直接显示时创建临时 record 立即 replay 即可。
+        (when (and (eikonal.clim:output-recording-stream-p pane)
+                   (eikonal.clim:stream-recording-p pane))
+          (eikonal.clim:add-output-record record
+                                          (eikonal.clim:stream-output-history pane)))
         ;; CG1.3/CG1.4：块记录直接重放，不包 UPDATING-OUTPUT。这个 pane 每次显示
         ;; 都重建输出历史；UPDATING-OUTPUT 的 cache-test 认为块没变就会跳过显示体，
         ;; 于是整块（标题、卡片、表格）在新一帧里没有像素（2026-12-10 用户报「章节
@@ -841,6 +862,26 @@ all represented without a proxy."
                     (if (consp placement-key) (first placement-key) placement-key)
                     (eikonal.typesetting:line-box-node-first first))))))))
 
+(defun %document-surface-paragraph-record-origin-x (placement-key)
+  "The leftmost box x in a paragraph's placement snapshot.
+
+`(setf output-record-position)` on a compound output record moves all of its
+children together.  The record's children were recorded at their box x, so the
+record has to move by exactly the content origin X, not by the first line's
+box x.  A first-line-indent paragraph has first-line boxes at x=22 while its
+continuation lines are at x=0; adding 22 would shift the whole paragraph (the
+first line to 44, continuations to 22) and leave the painted text two
+characters to the right of the caret geometry.  Using the leftmost box x keeps
+every line at X + its own box x: right-aligned chat lines (which all share the
+alignment dx) keep that dx, and indented paragraphs keep continuation lines at
+the margin.  User reports: bubble text at the left margin (2026-12-17) and the
+paragraph between sections 2 and 2.1 shifted out from under the caret."
+  (let ((leftmost nil))
+    (dolist (line-key placement-key (or leftmost 0))
+      (dolist (box-x (cdr line-key))
+        (when (numberp box-x)
+          (setf leftmost (if leftmost (min leftmost box-x) box-x)))))))
+
 (defun %document-surface-record-paragraph (pane line-index start end x draw-y)
   "Record (or reuse) the paragraph covering LINE-INDEX lines START..END.
 
@@ -857,6 +898,9 @@ content alone would reuse stale pixels."
          (content-key (eikonal.typesetting:line-box-paragraph-key first))
          (placement-key (%document-surface-paragraph-placement-key
                          line-index start end))
+         ;; 记录要平移的量是内容原点 X，不是首行盒子的 x：段首缩进段落的第一行
+         ;; 在 x=22、续行在 x=0，只加首行会把整段再右移两格（见上方函数说明）。
+         (record-x (+ x (%document-surface-paragraph-record-origin-x placement-key)))
          (key (list content-key placement-key))
          (reused (and *document-surface-reused-paragraphs*
                       (gethash key *document-surface-reused-paragraphs*)))
@@ -868,8 +912,9 @@ content alone would reuse stale pixels."
        (let ((parent (eikonal.clim:output-record-parent reused)))
          (when parent (eikonal.clim:delete-output-record reused parent)))
        (unless (eikonal.clim:output-record-parent reused)
-         (setf (eikonal.clim:output-record-position reused) (values (+ x (eikonal.typesetting:box-x first)) record-y))
-          (incf *document-surface-reused-paragraph-count*)
+         (setf (eikonal.clim:output-record-position reused)
+               (values record-x record-y))
+         (incf *document-surface-reused-paragraph-count*)
          (eikonal.clim:add-output-record
           reused (eikonal.clim:stream-output-history pane))))
       (t
@@ -890,7 +935,8 @@ content alone would reuse stale pixels."
                        do (dolist (box (eikonal.typesetting:line-box-boxes line))
                             (paint-document-item pane painter box)))))
          (when record
-           (setf (eikonal.clim:output-record-position record) (values (+ x (eikonal.typesetting:box-x first)) record-y))
+           (setf (eikonal.clim:output-record-position record)
+                 (values record-x record-y))
            (incf *document-surface-recorded-paragraph-count*)
            (eikonal.clim:add-output-record
             record (eikonal.clim:stream-output-history pane))))))
@@ -984,11 +1030,17 @@ content alone would reuse stale pixels."
                (band *document-surface-clip-band*)
                (clip-y0 (if *document-surface-record-at-content-origin*
                             *document-surface-record-window-start*
-                            scroll))
+                            ;; 直接 display 的可见内容区间要按**窗格可视区**算：
+                            ;; pane y=0 对应 content y = scroll - 上留白/标题带。
+                            ;; 直接用 SCROLL 会漏掉顶留白里那一两行（约 70px）——
+                            ;; 滚轮快路整窗重画时屏幕上就是顶部一条空白（2026-12-17）。
+                            (eikonal.editor.surface:document-surface-pane-y->content-y
+                             0 scroll pane)))
                (clip-y1 (if *document-surface-record-at-content-origin*
                             (+ *document-surface-record-window-start*
                                *document-surface-record-window-height*)
-                            (+ scroll pane-height))))
+                            (eikonal.editor.surface:document-surface-pane-y->content-y
+                             pane-height scroll pane))))
           (when band
             ;; 窗格 Y → 版面 Y：`pane-y = line-y + draw-y`，draw-y = INSET - SCROLL，
             ;; 所以 `line-y = pane-y - INSET + SCROLL`。**符号别写反**：写成
@@ -1193,6 +1245,10 @@ content alone would reuse stale pixels."
                (funcall painter pane layout draw-y scroll pane-height))))
           ;; 浮层（提问选择框/滚动条）不在这里画：它必须在 decoration 之上。
           ;; 由 CLIM damage 的 REPAINT-OVERLAY-LAYER 或整块重画路径在最后画。
+          (unless *document-surface-record-at-content-origin*
+            ;; 这一次确实按 SCROLL 把像素画上屏了（直接 display / 像素搬运的露出带）；
+            ;; 之前滚轮跳过落帧的事实不再成立，下一次滚动以模型滚动量为准。
+            (setf (document-surface-scroll-paint-skipped-p pane) nil))
           (schedule-inline-animation-tick pane))))))
 
 (defmethod eikonal.clim:handle-repaint ((pane document-surface-pane) region)
@@ -1205,9 +1261,26 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
     (when (and frame (eikonal.clim:sheet-grafted-p pane))
       (record-paint-event frame pane :expose :handle-repaint region)
       (eikonal.clim:with-output-buffered (pane)
-        (let ((clip (unless (eql region eikonal.clim:+everywhere+) region)))
+        (let* ((clip (unless (eql region eikonal.clim:+everywhere+) region))
+               (band (and clip
+                          (multiple-value-bind (x1 y1 x2 y2)
+                              (eikonal.clim:bounding-rectangle* clip)
+                            (declare (ignore x1 x2))
+                            (let* ((pane-height
+                                     (or (with-noted-errors ()
+                                           (round (eikonal.clim:bounding-rectangle-height
+                                                   pane)))
+                                         0))
+                                   (y0 (max 0 (floor y1)))
+                                   (y1 (min pane-height (ceiling y2))))
+                              (and (< y0 y1) (cons y0 y1)))))))
           (document-surface-erase-region pane clip)
-          (if (document-surface-content-record-p pane)
+          ;; 滚轮跨页后历史可能不再覆盖当前视口（滚动快路只平移历史、露出带直接画）。
+          ;; 这时不能用残缺的 history replay，退回直接 display：只画 expose 的这块，
+          ;; 内容/布局没变所以像素仍正确；presentation 由下一次点击前的重建补齐。
+          (if (and (document-surface-content-record-p pane)
+                   (document-surface-content-same-p pane)
+                   (document-surface-history-covers-viewport-p pane))
               (progn
                 (document-surface-install-decorations pane :damage nil)
                 (%document-surface-paint-decoration-layers pane :under t :over nil)
@@ -1218,7 +1291,8 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
                 ;; 还没录过整页：先按当前模型装 decoration，再直接画正文。
                 (document-surface-install-decorations pane :damage nil)
                 (%document-surface-paint-decoration-layers pane :under t :over nil)
-                (let ((eikonal.typesetting.clim:*record-block-boxes* nil))
+                (let ((eikonal.typesetting.clim:*record-block-boxes* nil)
+                      (*document-surface-clip-band* band))
                   (document-surface-display frame pane))
                 (%document-surface-paint-decoration-layers pane :under nil :over t)
                 (document-surface-paint-overlay-live pane))))))))
@@ -1313,7 +1387,8 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
           ;; CG4.1：换 session 必须丢 retained content，否则 revision 恰好相同
           ;; 时会 replay 上一个文档的历史。
           (document-surface-content-record-p pane) nil
-          (document-surface-content-record-key pane) :none)
+          (document-surface-content-record-key pane) :none
+          (document-surface-scroll-paint-skipped-p pane) nil)
     (clrhash (eikonal.editor.surface::document-surface-paragraph-record-cache pane))
     (eikonal.editor.surface:document-surface-invalidate-layout pane)
     (when state
@@ -1346,10 +1421,17 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
                             (round (eikonal.clim:bounding-rectangle-height pane)))
                           0))
          (page-height (max 900 (+ pane-height 512)))
-         (scroll (document-surface-scroll-value pane)))
+         (scroll (document-surface-scroll-value pane))
+         ;; The visible top is not SCROLL: the content origin also subtracts the
+         ;; top padding and the document title band.  Aligning pages on SCROLL
+         ;; leaves the top padding/title band outside the retained window, so
+         ;; HISTORY-COVERS-VIEWPORT-P is false after every rebuild (and every
+         ;; click then pays a full refresh).  Align on the actual visible top.
+         (visible-top (eikonal.editor.surface:document-surface-pane-y->content-y
+                       0 scroll pane)))
     ;; START is page-aligned; HEIGHT adds one viewport past the page end so the
-    ;; viewport is covered even when SCROLL sits near the page boundary.
-    (values (* page-height (floor scroll page-height))
+    ;; viewport is covered even when the visible top sits near a page boundary.
+    (values (* page-height (floor visible-top page-height))
             (+ page-height pane-height))))
 
 (defun document-surface-content-cache-key (pane window-start)
@@ -1610,6 +1692,8 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
 `y=141..731`、`y=449..731` 整片空）。"
   (document-surface-with-paint-lock (pane)
    (let ((*document-surface-clip-band* nil))
+    ;; 这次重画会按当前滚动量把屏上那一帧画完整；滚轮跳过落帧的窗口到此结束。
+    (setf (document-surface-scroll-paint-skipped-p pane) nil)
     (multiple-value-bind (window-start window-height)
       (document-surface-content-window pane)
     (let* ((key (document-surface-content-cache-key pane window-start))
@@ -1690,8 +1774,11 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
               (when clear-start
                 (setf *document-surface-last-clear-ms*
                       (%document-surface-milliseconds-since clear-start)))
-              ;; WINDOW-CLEAR 只清 output history，不保证擦介质；先显式擦底。
-              (document-surface-erase-region pane)
+              ;; **不要在这里擦底**：接下来要录整页（`:draw nil`），main_v2 的
+              ;; 某些页要 100~300ms。先擦再录的话，这整段时间镜像是空白的；SDL
+              ;; 线程只要在录制中途上屏一次，用户就看到「内容先消失、等一会才
+              ;; 出来」（用户 2026-12-17 报滚轮滚动时经常这样）。录制只改输出
+              ;; 历史，不碰镜像，先录完再擦底 + replay，旧那帧一直在屏上。
               (let ((*document-surface-record-at-content-origin* t)
                     (*document-surface-record-window-start* window-start)
                     (*document-surface-record-window-height* window-height)
@@ -1716,6 +1803,8 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                     (document-surface-last-reused-paragraph-count pane)
                     *document-surface-reused-paragraph-count*
                     (document-surface-content-record-p pane) t)
+              ;; 新页已经录好，现在才擦介质（随后立即 replay 盖回去）。
+              (document-surface-erase-region pane)
               (document-surface-install-decorations pane :damage nil)
               (%document-surface-paint-decoration-layers pane :under t :over nil)
               (let ((replay-start (and *document-surface-refresh-instrumentation*

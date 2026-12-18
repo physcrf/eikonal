@@ -53,6 +53,21 @@
   (find kind (eikonal.eikon:cross-reference-index-entries index)
         :key #'eikonal.eikon:cross-reference-entry-kind))
 
+(defun layout-has-text-p (layout needle)
+  (labels ((walk (box)
+             (cond
+               ((typep box 'eikonal.typesetting:text-box)
+                (and (search needle (eikonal.typesetting:text-box-string box)) t))
+               ((typep box 'eikonal.typesetting:block-box)
+                (some #'walk (eikonal.typesetting:vbox-children box)))
+               ((typep box 'eikonal.typesetting:line-box)
+                (some #'walk (eikonal.typesetting:line-box-boxes box)))
+               ((typep box 'eikonal.typesetting:hbox)
+                (some #'walk (eikonal.typesetting:hbox-children box)))
+               (t nil))))
+    (some (lambda (line) (walk line))
+          (coerce (eikonal.typesetting:layout-lines layout) 'list))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 1. generic：全文连续编号 + 图/表/代码题注
 ;;; ---------------------------------------------------------------------------
@@ -72,8 +87,10 @@
        (table-entry (eikonal.eikon:cross-reference-entry-by-label index "tab/p"))
        (code-entry (eikonal.eikon:cross-reference-entry-by-label index "code/e"))
        (figure (eikonal.eikon:cross-reference-entry-object figure-entry)))
-  (check "figure 对象进索引且 kind 是 :figure"
+  (check "figure 块进索引且 kind 是 :figure"
          (and figure-entry (eq (eikonal.eikon:cross-reference-entry-kind figure-entry) :figure)))
+  (check "figure 索引目标是 :figure 块"
+         (eikonal.eikon::figure-block-p figure))
   (check "generic 图编号是 图 1"
          (equal (eikonal.eikon:cross-reference-entry-number figure-entry) "图 1")
          (format nil "~s" (eikonal.eikon:cross-reference-entry-number figure-entry)))
@@ -86,15 +103,36 @@
                 "图 1  Bands")
          (format nil "~s" (eikonal.eikon:figure-resolved-caption
                            figure :document document)))
-  (eikonal.clim.raster-image:with-output-to-rgba-pattern
-      (stream :width 500 :height 300)
-    (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
-           (box (eikonal.editor.api:inline-object-typeset-box
-                 figure :stream stream :document document :metrics metrics)))
-      (check "figure 有行内盒" (not (null box)))
-      (check "figure 盒高含题注"
-             (> (eikonal.typesetting:box-depth box) 4)
-             (format nil "depth=~a" (eikonal.typesetting:box-depth box)))))
+  (let* ((nodes (coerce (eikonal.document:document-nodes document) 'list))
+         (figure-index (position figure nodes :test #'eq))
+         (caption (eikonal.eikon::figure-block-caption-node figure))
+         (caption-children (and caption
+                                (coerce (eikonal.document:node-children caption) 'list)))
+         (caption-index (and caption figure-index
+                             (position caption
+                                       (coerce (eikonal.document:node-children figure)
+                                               'list)
+                                       :test #'eq)))
+         (text-index (and caption-children
+                          (position-if
+                           (lambda (node)
+                             (eq (eikonal.document:node-kind node) :text))
+                           caption-children))))
+    (check "题注块里的文字是可寻址文本"
+           (and figure-index caption-index text-index
+                (eikonal.document:document-position-valid-p
+                 document
+                 (eikonal.document:make-document-position-path
+                  (vector figure-index caption-index text-index) 0)))
+           (list :figure-index figure-index :caption-index caption-index
+                 :text-index text-index))
+    (eikonal.clim.raster-image:with-output-to-rgba-pattern
+        (stream :width 500 :height 300)
+      (let* ((metrics (eikonal.editor.base:make-clim-metrics stream))
+             (layout (eikonal.typesetting:typeset-document document metrics
+                                                           :width 500)))
+        (check "figure 版面含题注文字" (layout-has-text-p layout "Bands"))
+        (check "figure 版面含生成图号" (layout-has-text-p layout "图 1")))))
   (let ((cross-reference (eikonal.eikon:cross-reference "fig/bands")))
     (check "引用图显示图号"
            (equal (eikonal.eikon:cross-reference-display-text

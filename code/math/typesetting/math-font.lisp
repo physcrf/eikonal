@@ -48,10 +48,21 @@
 (defun math-font-math-quad              (font) (math-font-param font +param-quad+))
 (defun math-font-mu-width               (font) (floor (math-font-math-quad font) 18))
 
+(defun math-font-slot (family size-code)
+  "字体向量里 FAMILY 在 SIZE-CODE 的槽位。
+
+TeX 的 0–3 家族按 family + 4×size-code 放在 0–11；family 4（数字专用）放在
+末尾原本空着的 12–14。槽位表仍是 16 格，与 tex.web 的 family/cur_size
+寻址方式保持兼容。"
+  (if (= family *math-digit-family*)
+      (+ 12 size-code)
+      (+ family (* 4 size-code))))
+
 (defun math-font-for (fonts family size-code)
-  "tex.web font(fam, cur_size)：字体向量按 (family + 4×size-code) 槽位选取
+  "tex.web font(fam, cur_size)：字体向量按 MATH-FONT-SLOT 的槽位选取
 真实 CM 字体（0–3 text / 4–7 script / 8–11 scriptscript；fam3 三个槽位都是
-cmex10，与 plain TeX 的 \\scriptfont3=\\textfont3=\\tenex 一致）。
+cmex10，与 plain TeX 的 \\scriptfont3=\\textfont3=\\tenex 一致；family 4 的
+数字字体在 12–14）。
 
 Family 与 size code 先做范围检查：越界的 size code 以前会直接 aref 到向量外
 （`x^{y^{\\left(z\\right)}}` 报 Invalid index 18 for (SIMPLE-VECTOR 16)），
@@ -62,12 +73,57 @@ Family 与 size code 先做范围检查：越界的 size code 以前会直接 ar
   (unless (and (integerp size-code) (<= 0 size-code) (<= size-code script-script-size))
     (error "Invalid math font size code ~s (expected 0–~d)."
            size-code script-script-size))
-  (let* ((slot (+ family (* 4 size-code)))
+  (let* ((slot (math-font-slot family size-code))
          (font (and (< slot (length fonts)) (aref fonts slot))))
     (or font
-        (aref fonts family)
+        ;; 缺槽时数字家族退回同字号的 cmr，不能退回 family 0 的 text-size
+        ;; 字体（那会让 script 里的数字悄悄变成 10pt 设计）。
+        (aref fonts (if (= family *math-digit-family*)
+                        (* 4 size-code)
+                        family))
         (error "No math font in slot ~d (family ~d, size code ~d)."
                slot family size-code))))
+
+(defun copy-math-font (font &key (family (math-font-family font)) (scale 1)
+                              ten-point)
+  "FONT 的副本：字符度量、字号和参数都乘 SCALE（单位仍是 sp）。
+
+用于给数字家族造一套按比例缩小的 cmr 字体：字体名和 design-size 保持不变，
+这样绘制层仍按 \"cmr\" 选字形、按 10/7/5pt 选光学设计，而实际画出的字号、
+宽度、高度与深度都按 SCALE 变。TEN-POINT 用于 script 字体回指同族的 10pt
+设计（渲染器只对 cmmi/cmsy 的 script 字体读这个指针）。"
+  (let ((copy (make-math-font :family family
+                              :name (math-font-name font)
+                              :size (round (* scale (math-font-size font)))
+                              :design-size (math-font-design-size font))))
+    (flet ((scaled (value)
+             (if (numberp value) (round (* scale value)) value)))
+      (maphash (lambda (code metrics)
+                 (setf (gethash code (math-font-chars copy))
+                       (mapcar #'scaled metrics)))
+               (math-font-chars font))
+      (maphash (lambda (key value)
+                 (setf (gethash key (math-font-params copy))
+                       (scaled value)))
+               (math-font-params font))
+      (maphash (lambda (code larger)
+                 (setf (gethash code (math-font-larger-variants copy))
+                       larger))
+               (math-font-larger-variants font))
+      (maphash (lambda (code smaller)
+                 (setf (gethash code (math-font-smaller-variants copy))
+                       smaller))
+               (math-font-smaller-variants font))
+      (maphash (lambda (code parts)
+                 (setf (gethash code (math-font-extensible-parts copy))
+                       parts))
+               (math-font-extensible-parts font))
+      (maphash (lambda (code skew)
+                 (setf (gethash code (math-font-skew-chars copy))
+                       (scaled skew)))
+               (math-font-skew-chars font)))
+    (setf (math-font-ten-point copy) ten-point)
+    copy))
 
 (defun math-font-param-family (param)
   "The math family a named parameter belongs to (tex.web mathsy/mathex).

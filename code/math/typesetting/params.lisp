@@ -7,7 +7,14 @@
 (in-package :eikonal.math.typesetting)
 
 (defparameter *font-param-count* 23)
-(defparameter *math-family-count* 4)               ; cmr/cmmi/cmsy/cmex
+(defparameter *math-family-count* 5)               ; cmr/cmmi/cmsy/cmex/digits
+(defparameter *math-digit-family* 4
+  "数学公式数字专用的 family。
+
+cmr/cmmi/cmsy/cmex 是 0–3；数字用独立的 family，字体向量才能在同一个
+TeX family 之外给数字单独一套「按正文数字高度标定」的字体（见
+*MATH-DIGIT-SCALE* 与 INSTALL-DIGIT-FONTS）。它只用于字符数字，不改变
+TeX 的间距 class 或其它 family 的语义。")
 
 (defconstant +param-num1+ :num1)
 (defconstant +param-num2+ :num2)

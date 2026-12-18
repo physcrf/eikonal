@@ -227,6 +227,9 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
         (chat-presentation-signature)
         ;; 耗时在回合收尾才写进消息对象，头里要显示它（见 MESSAGE-FLAT-NODES 的 key）。
         (chat-message-duration message)
+        ;; 跑着的回合里，过程行会给正在跑的工具或临时思考占位挂实时计时；回合起止要换节点。
+        *chat-transcript-running*
+        (chat-message-live-start message)
         ;; 摘要的墨色与截断宽度都进了节点属性：主题/面板宽度一变，旧节点不能复用。
         *meta-ink*
         *process-summary-fitter*

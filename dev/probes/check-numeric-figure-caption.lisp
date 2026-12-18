@@ -59,12 +59,13 @@
               (labels ((emit (box)
                          (cond
                            ((typep box 'eikonal.typesetting:text-box)
-                            (write-string (eikonal.typesetting:text-box-string box) out)
-                            (write-char #\Space out))
+                            (write-string (eikonal.typesetting:text-box-string box) out))
                            ((typep box 'eikonal.typesetting:block-box)
                             (mapc #'emit (eikonal.typesetting:vbox-children box)))
                            ((typep box 'eikonal.typesetting:line-box)
-                            (mapc #'emit (eikonal.typesetting:line-box-boxes box))))))
+                            (mapc #'emit (eikonal.typesetting:line-box-boxes box)))
+                           ((typep box 'eikonal.typesetting:hbox)
+                            (mapc #'emit (eikonal.typesetting:hbox-children box))))))
                 (mapc #'emit (coerce (eikonal.typesetting:layout-lines layout) 'list))))))
       (and (search needle text) t))))
 
@@ -102,13 +103,13 @@
   (check "numeric 版面表题注含 TABLE I."
          (layout-has-text-p document "TABLE I.")
          nil)
-  ;; 图是 inline object：版面不把它拆成 text-box，题注由 typeset 写入 figure 的
-  ;; display-caption 再交给 DRAW-INLINE-OBJECT 画。
-  (layout-has-text-p document "FIG.")
-  (check "numeric 版面图题注是 FIG. 1.  Spacetime network"
-         (equal (eikonal.eikon:figure-display-caption figure)
-                "FIG. 1.  Spacetime network")
-         (format nil "~s" (eikonal.eikon:figure-display-caption figure)))
+  ;; 图现在是 figure 块：题注是块里的文字，图号前缀由排版生成。
+  (check "numeric 版面图题注有 FIG. 1."
+         (layout-has-text-p document "FIG. 1.")
+         nil)
+  (check "numeric 版面图题注有 Spacetime network"
+         (layout-has-text-p document "Spacetime network")
+         nil)
   ;; 导出的 LaTeX 用 \caption*{前缀 题注}，前缀也要走 :CAPTION-FORMAT。
   (let* ((out (merge-pathnames "eikonal-caption-probe-export/"
                                (uiop:temporary-directory)))

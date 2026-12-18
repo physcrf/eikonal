@@ -110,6 +110,73 @@ in EIKONAL.MATH.TYPESETTING)."
          (and (upper-case-p letter)
               (+ 65 (- (char-code letter) (char-code #\A)))))))
 
+(declaim (special *cmmib-metrics* *cmbx-metrics*))
+
+(defun %bold-name-parts (name)
+  "A b-* Unicode fallback name -> (values base style), or NIL.
+STYLE is :bold for b-*, :upright for b-up-*."
+  (cond
+    ((and (>= (length name) 5) (string= "b-up-" name :end2 5))
+     (values (subseq name 5) :upright))
+    ((and (>= (length name) 2) (string= "b-" name :end2 2))
+     (values (subseq name 2) :bold))
+    (t (values nil nil))))
+
+(defun %bold-fallback-target (name)
+  "The metric font and code for a b-* Unicode fallback, or NIL.
+\\(\\bm\\) uses the bold math italic face for letters and lowercase Greek and
+the bold upright face for uppercase Greek, just as LaTeX's bm package does."
+  (multiple-value-bind (base style) (%bold-name-parts name)
+    (when base
+      (let* ((base-entry (assoc base *symbols* :test #'string=))
+             (family (and base-entry (fourth base-entry)))
+             (code (and base-entry (fifth base-entry)))
+             (single-letter (and (= (length base) 1) (alpha-char-p (char base 0))))
+             (single-digit (and (= (length base) 1) (digit-char-p (char base 0)))))
+        (when (or base-entry single-letter single-digit)
+          (cond
+            ((eq style :upright)
+             (cond
+               ((and base-entry (eq family 0)) (values :cmbx code))
+               ((and single-letter (not (and base-entry (eq family 1))))
+                (values :cmbx (char-code (char base 0))))
+               ((and single-digit) (values :cmbx (char-code (char base 0))))))
+            ((eq style :bold)
+             (cond
+               ((and base-entry (eq family 1)) (values :cmmib code))
+               ((and base-entry (eq family 0)) (values :cmbx code))
+               ((and single-letter) (values :cmmib (char-code (char base 0))))
+               ((and single-digit) (values :cmbx (char-code (char base 0))))))))))))
+
+(defparameter *bold-unicode-targets*
+  (let ((table (make-hash-table)))
+    (loop for (name unicode) in *symbols-unicode*
+          do (multiple-value-bind (metric-font code)
+                 (%bold-fallback-target name)
+               (when metric-font
+                 (setf (gethash unicode table)
+                       (cons metric-font code)))))
+    table)
+  "Unicode b-* fallback -> (METRIC-FONT . CODE), for the CM bold outlines.
+
+The same target that supplies the CMMIB/CMBX box metrics is what the renderer
+now uses to pick the CMMIB/CMBX outline at that code; a b-* name with no
+target keeps the Latin Modern Math text fallback."
+)
+
+(defun bold-fallback-metrics (name size-code)
+  "Width/height/depth/italic for a b-* Unicode fallback, or NIL.
+These are the real CMMIB/CMBX TFM dimensions.  The glyphs themselves use the
+CMMIB/CMBX outlines when BOLD-UNICODE-TARGETS has a target; otherwise they
+stay on the Latin Modern Math Unicode fallback."
+  (multiple-value-bind (font code) (%bold-fallback-target name)
+    (when font
+      (let* ((table (ecase font
+                      (:cmmib *cmmib-metrics*)
+                      (:cmbx *cmbx-metrics*)))
+             (entries (cdr (assoc size-code table))))
+        (cdr (assoc code entries))))))
+
 (defun install-unicode-glyphs (&optional (fonts (cm-fonts)))
   "Give the cmr fonts of FONTS an entry for every drawable Unicode fallback, so
 that FETCH finds it and the engine typesets the character.  Existing codes are
@@ -136,15 +203,21 @@ all and the subscript vanished from the formula."
                                                        (eikonal.math.typesetting::math-font-char-exists-p cmsy slot))
                                                   cmsy cmr))
                                  (code (cond ((eq metric-font cmsy) slot)
-                                             (source (char-code source)))))
+                                             (source (char-code source))))
+                                 (bold (bold-fallback-metrics name size-code)))
                             (setf (gethash unicode (eikonal.math.typesetting::math-font-chars cmr))
-                                  (if (and code
-                                           (eikonal.math.typesetting::math-font-char-exists-p metric-font code))
-                                      (list (eikonal.math.typesetting:math-font-char-width metric-font code)
-                                            (eikonal.math.typesetting:math-font-char-height metric-font code)
-                                            (eikonal.math.typesetting:math-font-char-depth metric-font code)
-                                            (eikonal.math.typesetting:math-font-char-italic metric-font code))
-                                      (list (round (* +unicode-fallback-width+ scale))
-                                            (round (* +unicode-fallback-height+ scale))
-                                            0 0)))))))
+                                  (cond
+                                    (bold
+                                     (list (first bold) (second bold)
+                                           (third bold) (fourth bold)))
+                                    ((and code
+                                          (eikonal.math.typesetting::math-font-char-exists-p metric-font code))
+                                     (list (eikonal.math.typesetting:math-font-char-width metric-font code)
+                                           (eikonal.math.typesetting:math-font-char-height metric-font code)
+                                           (eikonal.math.typesetting:math-font-char-depth metric-font code)
+                                           (eikonal.math.typesetting:math-font-char-italic metric-font code)))
+                                    (t
+                                     (list (round (* +unicode-fallback-width+ scale))
+                                           (round (* +unicode-fallback-height+ scale))
+                                           0 0))))))))
   fonts)

@@ -90,6 +90,13 @@ EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
      (,(merge-pathnames "**/*.*" *workspace*)
       ,(merge-pathnames "**/*.*" *fasl*))
      :inherit-configuration)))
+(defun ignored-subdirectory-name-p (name ignored)
+  "目录名是否该从源码扫描里跳过。.mutation-worktree-* 也是变异 worktree。
+本机实测 `.mutation-worktree-scrollfix` 这种带后缀的名字会绕过旧的精确匹配，排到
+主 checkout 前面，让新启动的 Eikonal 加载 worktree 里的旧源码。"
+  (or (member name ignored :test #'string-equal)
+      (uiop:string-prefix-p ".mutation-worktree" name)))
+
 (defun asd-directories (root &optional (ignored '("dist" ".git" "_eikonal-fasl"
                                                   ".mutation-fasl" ".mutation-worktree")))
   "ROOT 下所有直接含 *.asd 的目录（跳过 IGNORED 目录名）。
@@ -121,7 +128,7 @@ EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
                    (setf (gethash truename seen) t)
                    (dolist (sub (uiop:subdirectories directory))
                      (let ((name (car (last (pathname-directory sub)))))
-                       (unless (or (member name ignored :test #'string-equal)
+                       (unless (or (ignored-subdirectory-name-p name ignored)
                                    (scratch-directory-name-p name))
                          (let ((sub-truename (handler-case (truename sub)
                                                (error () nil))))

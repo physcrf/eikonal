@@ -46,6 +46,7 @@
                              (:file "skew-kerns")
                              (:file "mlist")
                              (:file "glyph-paths")
+                             (:file "cm-font-glyph-names")
                              (:file "render")
                              (:file "math-tree")
                              (:file "math-mode")))

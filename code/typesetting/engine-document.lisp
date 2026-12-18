@@ -7,7 +7,8 @@
                                                    (base-path #())
                                                    (line-break :greedy)
                                                    justify cjk-spacing
-                                                   document numbering
+                                                   document (position-document document)
+                                                   numbering
                                                    first-indent)
   "把一段节点排成 line-box 列表。BASE-INDEX 是这段首节点在整个 document 里的下标。
 
@@ -31,7 +32,7 @@ WIDTH（段落样式的 :FIRST-INDENT，见 %TYPESET-PARAGRAPH-FLOW）。"
                      (%wrap-boxes boxes width metrics
                                   :first-indent first-indent))))
       ;; CM3 T2：成行时写入行的第一个/最后一个文档缝隙（包装行保持 NIL）。
-      (%assign-line-positions lines nodes base-path base-index document))))
+      (%assign-line-positions lines nodes base-path base-index position-document))))
 
 (defparameter *preserve-blank-lines* t
   "Whether blank source lines occupy a visual line.

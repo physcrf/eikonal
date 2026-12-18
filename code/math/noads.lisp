@@ -62,7 +62,28 @@ in the generated one (Re, Im, dots).")
   ;; Symbols TeX composes out of several characters (fontmath.ltx).
   '(("ldots" (:punct 1 58) (:punct 1 58) (:punct 1 58))
     ("mathellipsis" (:punct 1 58) (:punct 1 58) (:punct 1 58))
-    ("cdots" (:punct 2 1) (:punct 2 1) (:punct 2 1))))
+    ("cdots" (:punct 2 1) (:punct 2 1) (:punct 2 1))
+    ;; fontmath.ltx: \mapsto = \mapstochar (cmsy 55) + \rightarrow (cmsy 33).
+    ("mapsto" (:rel 2 55) (:rel 2 33))
+    ;; \longmapsto = \mapstochar \relbar \joinrel \rightarrow; \joinrel is
+    ;; -3mu (the same -109226 design-sp kern as \!).
+    ("longmapsto" (:rel 2 55) (:smash :rel 2 0) (:kern -109226) (:rel 2 33))
+    ("longrightarrow" (:smash :rel 2 0) (:kern -109226) (:rel 2 33))
+    ;; \Longleftrightarrow = \Leftarrow \joinrel \Rightarrow.
+    ("Longleftrightarrow" (:rel 2 40) (:kern -109226) (:rel 2 41))
+    ;; fontmath.ltx: \neq = \not= = cmsy \not (54) + cmr = (61).  The LM Math
+    ;; \not is a combining glyph that overlays the preceding base, so draw the
+    ;; equals first and the zero-width \not after it.
+    ("neq" (:rel 0 61) (:rel 2 54))))
+
+(defparameter *composite-symbol-classes*
+  '(("mapsto" . :rel)
+    ("longmapsto" . :rel)
+    ("longrightarrow" . :rel)
+    ("Longleftrightarrow" . :rel)
+    ("neq" . :rel))
+  "Composite-symbol name -> the class of the whole atom.  Without an override
+the components stay ungrouped and ATOM-NOADS wraps them in an Ord noad.")
 
 (defvar *symbol-entries-by-name*
   (let ((table (make-hash-table :test #'equal)))
@@ -105,7 +126,10 @@ in the generated one (Re, Im, dots).")
   "The (class family code) TeX gives CHARACTER in math mode."
   (let ((entry (assoc character *ascii-math*)))
     (cond (entry (rest entry))
-          ((digit-char-p character) (list :ord 0 (char-code character)))
+          ;; 数字走独立的 family，字体的度量/字号在 CM-FONTS 里按正文数字
+          ;; 高度标定，不跟数学小写字母共享 1.2 倍的 x-height 系数。
+          ((digit-char-p character)
+           (list :ord tex:*math-digit-family* (char-code character)))
           ((alpha-char-p character) (list :ord 1 (char-code character)))
           (t (list :ord 0 (char-code character))))))
 
@@ -190,10 +214,17 @@ or punctuation is the character plain.tex maps it to."
                :subtype (if limits :limits :nolimits)))
 
 (defun upright-mlist (string)
-  "STRING as cmr characters, chained into an mlist."
+  "STRING as upright characters, chained into an mlist.
+
+字母用 cmr（family 0）；数字走数字 family，这样 \\text{2026} 里的数字
+也不会被公式的 x-height 放大系数带大。"
   (let ((head nil) (tail nil))
     (loop for character across string
-          for noad = (char-noad :ord 0 (char-code character))
+          for noad = (char-noad :ord
+                                (if (digit-char-p character)
+                                    tex:*math-digit-family*
+                                    0)
+                                (char-code character))
           do (if tail (setf (tex:n-link tail) noad) (setf head noad))
              (setf tail noad))
     head))
@@ -206,7 +237,14 @@ or punctuation is the character plain.tex maps it to."
   ;; because it IS in the main table (cmsy 20, class :rel).  The classes below
   ;; are the ones plain TeX gives these names (\neq is a Rel).  Lower case; add
   ;; more here as other fallback relations turn up.
-  '(("neq" . :rel))
+  '(("neq" . :rel)
+    ;; AMS/LaTeX relations absent from the generated table; their glyph is the
+    ;; Unicode/LM Math fallback, but TeX's spacing class is still Rel.
+    ("mapsto" . :rel)
+    ("longmapsto" . :rel)
+    ("Longleftrightarrow" . :rel)
+    ("lesssim" . :rel)
+    ("gtrsim" . :rel))
   "Fallback-only name -> its atom class (TeX's classification).")
 
 (defparameter *symbols-by-unicode*
@@ -251,9 +289,29 @@ their sources write the names (<bbb-N>, <frak-A>), while Lisp upcases symbols."
             (declare (ignore name unicode))
             (list (char-noad class family code))))
          ((gethash name *composite-symbol-entries-by-name*)
-          (loop for (class family code)
-                  in (rest (gethash name *composite-symbol-entries-by-name*))
-                collect (char-noad class family code)))
+          (let* ((components
+                   (loop for component
+                           in (rest (gethash name *composite-symbol-entries-by-name*))
+                         collect (cond
+                                   ((eq (first component) :kern)
+                                    (tex:new-kern (second component)))
+                                   ((eq (first component) :smash)
+                                    (let ((noad (char-noad (second component)
+                                                           (third component)
+                                                           (fourth component))))
+                                      (setf (tex:n-smash noad) t)
+                                      noad))
+                                   (t
+                                    (destructuring-bind (class family code)
+                                        component
+                                      (char-noad class family code))))))
+                 (whole-class
+                   (cdr (assoc name *composite-symbol-classes* :test #'string=))))
+            (if whole-class
+                (list (class-noad
+                       whole-class
+                       (tex:make-sub-mlist-field (link-noads components))))
+                components)))
          ((member name *limit-function-names* :test #'string-equal)
           (list (function-noad name t)))
          ((or (member name *function-names* :test #'string-equal)
@@ -319,6 +377,15 @@ scripts still attach to the last one."
                            ((and (= index multiplicity) (eq limits :nolimits))
                             (tex:op-noad field :subtype :nolimits))
                            (t (class-noad class field)))))))
+           (when (> multiplicity 1)
+             ;; amsmath's \iint = \int\!\!\!\int: the repeated integral
+             ;; glyphs overlap, unlike two independent :op noads (Op-Op thin).
+             (setf noads
+                   (loop for noad in noads
+                         for index from 0
+                         when (plusp index)
+                           collect (tex:new-kern -327678)
+                         collect noad)))
            (cond
              ((null operator-path) noads)
              ((null (rest noads))

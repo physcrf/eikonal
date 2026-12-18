@@ -529,7 +529,11 @@ the accent is skewed to the right of the accentee.
                   (- (tex-half (- (n-height x) (n-depth x))) (cur-axis)))
             (setf (n-nucleus q) (make-sub-box-field x))))
         (setf delta 0))
-    (when (eq (n-subtype q) :limits)
+    ;; TeX's \sum/\max default is \displaylimits: bounds above/below only in
+    ;; display style.  In text/script (including a superscript) the same noad
+    ;; uses ordinary side scripts; otherwise inline \max_k gets a huge depth.
+    (when (and (eq (n-subtype q) :limits)
+               (math-style-display-p *cur-style*))
       (make-op-with-limits q delta))
     delta))
 
@@ -605,7 +609,16 @@ because the math fonts have space=0)."
 (defun make-scripts (q delta)
   (let ((p (n-new-hlist q))
         (shift-up 0) (shift-down 0))
-    (if (char-node-p p)
+    (if (or (char-node-p p)
+            ;; A source-path container (:ord with a :sub-mlist nucleus) is
+            ;; transparent for TeX's script shift: when it wraps exactly one
+            ;; char noad, treat the base as that char.  Without this, every
+            ;; subscripted char inside a sequence (e.g. |00\rangle_c) took the
+            ;; box-base branch and added the char depth to the subscript shift.
+            (and (eq (field-type (n-nucleus q)) :sub-mlist)
+                 (let ((head (field-value (n-nucleus q))))
+                   (and head (null (n-link head))
+                        (field-math-char-p (n-nucleus head))))))
         (setf shift-up 0 shift-down 0)
         (let* ((z (hpack-natural p))
                (t-size (if (< *cur-style* script-style) script-size
@@ -769,7 +782,9 @@ A kern's vertical size is its width, a glue's is its natural width."
     total))
 
 (defun layout-grid (cell-boxes aligns
-                    &key (colsep 0.5) (rowsep 0.5) (rules :none) spans)
+                    &key (colsep 0.5) (rowsep 0.5) (rules :none) spans
+                      (vertical :pad) (jot 0) baseline-skip
+                      strut-height strut-depth)
   "Engine extension (not tex.web): lay out row/cell boxes as a grid.
 
 CELL-BOXES is a list of rows, each a list of already-typeset cell boxes; ALIGNS
@@ -780,7 +795,10 @@ boundaries, horizontal rules are vlist children between rows.  SPANS is a list
 of (ROW COL COL-SPAN) for AT1.4's column spans: the cell at (ROW COL) is widened
 to cover COL-SPAN columns, the covered cells in that row are omitted, and the
 internal gap/rule is folded into the merged width.  The defaults (colsep 0.5,
-rowsep 0.5, :NONE) reproduce the original MAKE-MATRIX geometry exactly."
+rowsep 0.5, :NONE) reproduce the original MAKE-MATRIX geometry exactly.
+VERTICAL :BASELINE switches from the historical top/bottom pad to TeX's
+interline glue: each row gets a strut, and the gap between rows is
+max(baselineskip - depth - height, lineskip) + JOT (JOT in quad units)."
   (let* ((kinds (grid-rule-kinds rules))
          (vertical-p (member :between-columns kinds))
          (between-rows-p (member :between-rows kinds))
@@ -800,6 +818,24 @@ rowsep 0.5, :NONE) reproduce the original MAKE-MATRIX geometry exactly."
          (rule-width (grid-rule-thickness))
          (gap (max 0 (round (* (cur-param +param-quad+) colsep))))
          (row-gap (max 0 (round (* (cur-param +param-quad+) rowsep))))
+         (baseline-p (member vertical '(:baseline :cases)))
+         (baseline-skip (and baseline-p
+                            (round (* (cur-param +param-quad+)
+                                      (or baseline-skip 1.2)))))
+         (line-skip (and baseline-p
+                         (round (* (cur-param +param-quad+) 0.1))))
+         (strut-height (and baseline-p
+                            (round (* (cur-param +param-quad+)
+                                      (or strut-height
+                                          (if (eq vertical :cases) 1.02 0.85))))))
+         (strut-depth (and baseline-p
+                           (round (* (cur-param +param-quad+)
+                                     (or strut-depth
+                                         (if (eq vertical :cases) 0.42 0.35))))))
+         (jot-width (and baseline-p
+                         (round (* (cur-param +param-quad+) jot))))
+         (vertical-pad (if baseline-p 0 (floor gap 2)))
+         (side-pad (if baseline-p 0 (floor gap 2)))
          (col-widths (loop for column below ncols
                            collect (let ((width 0))
                                      (loop for row in cell-boxes
@@ -831,7 +867,7 @@ rowsep 0.5, :NONE) reproduce the original MAKE-MATRIX geometry exactly."
            (total-width (+ (reduce #'+ col-widths :initial-value 0)
                            (* gap (max 0 (1- ncols)))
                            (if vertical-p (* rule-width (max 0 (1- ncols))) 0)
-                           pad pad))
+                           side-pad side-pad))
            (row-boxes
              (loop for row in cell-boxes
                    for r from 0
@@ -865,10 +901,17 @@ rowsep 0.5, :NONE) reproduce the original MAKE-MATRIX geometry exactly."
                                             :initial-value 0))
                             (depth (reduce #'max segments :key #'n-depth
                                            :initial-value 0))
+                            (height (if baseline-p
+                                        (max height strut-height)
+                                        height))
+                            (depth (if baseline-p
+                                       (max depth strut-depth)
+                                       depth))
                             ;; A vertical rule covers the row plus the air the pad
                             ;; kerns leave, so it reaches the frame.
                             (rule-span (+ pad height depth pad))
-                            (items (and (plusp pad) (list (new-kern pad)))))
+                            (items (and (plusp side-pad)
+                                        (list (new-kern side-pad)))))
                        (loop for cell in segments
                              for index from 0
                              do (when (plusp index)
@@ -881,9 +924,13 @@ rowsep 0.5, :NONE) reproduce the original MAKE-MATRIX geometry exactly."
                                                  (list (make-grid-vrule
                                                         rule-width pad rule-span))))))
                                 (setf items (nconc items (list cell))))
-                       (when (plusp pad)
-                         (setf items (nconc items (list (new-kern pad)))))
-                       (hpack-natural (apply #'nl items))))))
+                       (when (plusp side-pad)
+                         (setf items (nconc items (list (new-kern side-pad)))))
+                       (let ((row-box (hpack-natural (apply #'nl items))))
+                         (when baseline-p
+                           (setf (n-height row-box) height
+                                 (n-depth row-box) depth))
+                         row-box)))))
            (thickness (grid-rule-thickness))
            (items nil))
       (when top-p
@@ -892,8 +939,19 @@ rowsep 0.5, :NONE) reproduce the original MAKE-MATRIX geometry exactly."
             for index from 0
             do (setf items (nconc items (list row-box)))
                (when (< index (1- nrows))
-                 (when (plusp row-gap)
-                   (setf items (nconc items (list (new-kern row-gap)))))
+                 (let ((row-kern
+                         (if baseline-p
+                             (let* ((next (nth (1+ index) row-boxes))
+                                    (natural (- baseline-skip
+                                                (n-depth row-box)
+                                                (n-height next))))
+                               (+ (if (>= natural 0)
+                                      natural
+                                      line-skip)
+                                  jot-width))
+                             row-gap)))
+                   (when (plusp row-kern)
+                     (setf items (nconc items (list (new-kern row-kern))))))
                  (when (or between-rows-p (and header-p (zerop index)))
                    (setf items
                          (nconc items
@@ -904,23 +962,22 @@ rowsep 0.5, :NONE) reproduce the original MAKE-MATRIX geometry exactly."
              (content-height (n-height (first items)))
              (box (vpack-natural
                    (apply #'nl
-                          (cons (new-kern pad)
-                                (append items (list (new-kern pad))))))))
-        ;; The half-colsep air lives *inside* the box: a kern before the first row
-        ;; and one after the last.  Only then can the editor's frame be the box --
-        ;; same air as the columns have, and on the same rectangle as the focused
-        ;; formula's backing (user 2026-12-05: 格线和蓝色底色错位).  Height and
-        ;; depth are set by hand because a vlist that starts with a kern reports
-        ;; height 0, and a vpack's own depth is its last item's depth, which stops
-        ;; short once kerns sit between the rows.
-        (setf (n-height box) (+ content-height pad)
-              (n-depth box) (+ (- content-total content-height) pad))
+                          (cons (new-kern vertical-pad)
+                                (append items (list (new-kern vertical-pad))))))))
+        ;; In the historical :PAD mode the half-colsep air lives *inside* the box:
+        ;; a kern before the first row and one after the last.  In :BASELINE mode
+        ;; the strut and interline glue own the vertical extent, so those outer
+        ;; kerns are zero.  Height and depth are set by hand because a vlist that
+        ;; starts with a kern reports height 0, and a vpack's own depth is its last
+        ;; item's depth, which stops short once kerns sit between the rows.
+        (setf (n-height box) (+ content-height vertical-pad)
+              (n-depth box) (+ (- content-total content-height) vertical-pad))
         ;; The editor's grid overlay reads its lines from here (FORMULA-GRID-BOXES):
         ;; the layout is the only place that knows where a boundary really is.
         (setf (n-grid box)
               (list :column-lines
                     (grid-column-lines
-                      col-widths gap (if vertical-p rule-width 0) pad
+                      col-widths gap (if vertical-p rule-width 0) side-pad
                      ;; 被跨列格吞掉的边界不是边界（那一行里没有线）。
                      (lambda (column)
                        (some (lambda (span)
@@ -929,7 +986,7 @@ rowsep 0.5, :NONE) reproduce the original MAKE-MATRIX geometry exactly."
                                  (and (<= c column) (< column (+ c col-span -1)))))
                              spans)))
                     :row-lines (grid-row-lines box)
-                    :pad pad))
+                    :pad side-pad))
         box))))
 
 (defun make-matrix (q)
@@ -947,19 +1004,25 @@ in LAYOUT-GRID; this method only handles the math-specific parts: cell style and
                                 (mlist-to-hlist cell cell-style *fonts*)))
                              row))
                    (n-list q)))
-         (box (layout-grid cell-boxes (n-matrix-align q)
+        (box (layout-grid cell-boxes (n-matrix-align q)
                            :colsep (n-matrix-colsep q)
                            :rowsep (n-matrix-rowsep q)
                            :rules (n-matrix-rules q)
+                           :vertical (n-matrix-vertical q)
+                           :jot (n-matrix-jot q)
+                           :baseline-skip (n-matrix-baseline-skip q)
+                           :strut-height (n-matrix-strut-height q)
+                           :strut-depth (n-matrix-strut-depth q)
                            :spans (n-matrix-spans q))))
     ;; plain TeX typesets \matrix as \vcenter{...}: the grid sits on the math axis
     ;; through a shift_amount, NOT by rewriting its height/depth.  Rewriting them
     ;; (the old code) left the rows outside the box -- a vpack's reference point is
     ;; its last row, so "axis-centred" numbers describe a box the rows do not fill,
     ;; and the nested cases of (6) poked 3pt above their frame while the frame sat
-    ;; 5pt too low (user 2026-12-05).  The air above the first row and below the
-    ;; last is LAYOUT-GRID's pad kerns, inside the box, so \left/\right still grows
-    ;; the fences for it.
+    ;; 5pt too low (user 2026-12-05).  In the historical :PAD mode the air above
+    ;; the first row and below the last is LAYOUT-GRID's pad kerns, inside the box,
+    ;; so \left/\right still grows the fences for it.  :BASELINE uses row struts and
+    ;; TeX interline glue instead.
     (setf (n-shift box)
           (- (tex-half (- (n-height box) (n-depth box))) (cur-axis)))
     (setf (n-new-hlist q) box)))
@@ -984,6 +1047,69 @@ spacing type (4 for \\left, 5 for \\right)."
                            cur-size delta *fonts*))
       (case (n-type q) (:left 4) (:right 5) (:mid 0)))))
 
+(defun fixed-delimiter-maxima (info)
+  "Return (max-h . max-d) for a fixed-size delimiter INFO.
+
+T keeps the old natural-size fixed delimiter.  A number is a
+multiple of TeX's \\big@size, which is 1.2 times the current math font size
+(the MathstrutBox height+depth of the current style)."
+  (cond
+    ((eq info t) (cons 0 0))
+    ((numberp info)
+     (let* ((font (math-font-for *fonts* 0 *cur-size*))
+            (size (and font (math-font-size font)))
+            (target (and size
+                         (plusp size)
+                         (round (* size 6/5 info)))))
+       (if target
+           ;; \big@size 的 vbox 是用 \vcenter 放在数学轴上的：高度和深度
+           ;; 的总和是 target，但高度比深度大 2*axis（TeXbook 的
+           ;; \vcenter to 12pt 得到 h=8.5,d=3.5，而不是 6/6）。
+           (let ((half (floor target 2))
+                 (axis (cur-axis)))
+             (cons (+ half axis) (- half axis)))
+           (cons 0 0))))
+    (t (cons 0 0))))
+
+;;; ---------------------------------------------------------------------------
+;;; Source wrappers around accents
+;;; ---------------------------------------------------------------------------
+
+(defun accent-script-target (q)
+  "The accent/char noad under an ORD source-wrapper chain, or NIL.
+The editor's source wrapper is an ORD noad around a one-noad sub-mlist.  Its
+scripts sit outside the atom: an accent then misses MAKE-MATH-ACCENT's script
+swap, and a char/wrapper base loses the char-node script metrics.  The formula
+tree (and its click paths) stays intact: the mlist pass only moves the script
+fields onto the inner atom before typesetting."
+  (cond
+    ((eq (n-type q) :accent) q)
+    ;; An ordinary char base is the other script-swap target: a source wrapper
+    ;; around `|`/`x` must not make the superscript see a tall hlist base and
+    ;; switch the script digit to text size.
+    ((and (eq (n-type q) :ord)
+          (field-math-char-p (n-nucleus q)))
+     q)
+    ((and (eq (n-type q) :ord)
+          (eq (field-type (n-nucleus q)) :sub-mlist))
+     (let ((inner (field-value (n-nucleus q))))
+       (when (and inner (null (n-link inner)))
+         (accent-script-target inner))))
+    (t nil)))
+
+(defun absorb-accent-scripts (q)
+  "Move Q's script fields onto the accent noad under it, if any."
+  (let ((target (accent-script-target q)))
+    (when (and target (not (eq target q)))
+      (when (and (not (field-empty-p (n-supscr q)))
+                 (field-empty-p (n-supscr target)))
+        (setf (n-supscr target) (n-supscr q)
+              (n-supscr q) (make-empty-field)))
+      (when (and (not (field-empty-p (n-subscr q)))
+                 (field-empty-p (n-subscr target)))
+        (setf (n-subscr target) (n-subscr q)
+              (n-subscr q) (make-empty-field))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; mlist_to_hlist (tex.web L14279)
 ;;; ---------------------------------------------------------------------------
@@ -1007,6 +1133,7 @@ initial math style; FONTS is the math-font vector. Returns the hlist head."
     ;; ---------------------------------------------------------------- pass 1
     (loop while q do
       (let ((delta 0))
+        (absorb-accent-scripts q)
         (tagbody
          reswitch
           (case (n-type q)
@@ -1021,7 +1148,12 @@ initial math style; FONTS is the math-font vector. Returns the hlist head."
             (:fraction (make-fraction q) (go check-scripts))
             (:op
              (setf delta (make-op q))
-             (when (eq (n-subtype q) :limits) (go check-dimensions)))
+             ;; MAKE-OP only builds above/below limits in display style.  In
+             ;; text/script the still-:limits noad must fall through to
+             ;; CHECK-SCRIPTS so its side scripts are actually attached.
+             (when (and (eq (n-subtype q) :limits)
+                        (math-style-display-p *cur-style*))
+               (go check-dimensions)))
             (:ord (make-ord q))
             (:stack (setf delta (make-op q)) (go check-dimensions))
             (:neg (make-neg q) (go check-scripts))
@@ -1035,6 +1167,29 @@ initial math style; FONTS is the math-font vector. Returns the hlist head."
             (:color
              (let ((box (clean-box (n-nucleus q) *cur-style*)))
                (setf (n-ink box) (n-ink q)
+                     (n-new-hlist q) box))
+             (go check-scripts))
+            (:phantom
+             (let ((box (clean-box (n-nucleus q) *cur-style*)))
+               ;; \hphantom keeps the width and discards height/depth (the
+               ;; vertical dimensions are smashed, as LaTeX's \hphantom does).
+               (setf (n-ink box) :phantom
+                     (n-height box) 0
+                     (n-depth box) 0
+                     (n-new-hlist q) box))
+             (go check-scripts))
+            (:vphantom
+             (let ((box (clean-box (n-nucleus q) *cur-style*)))
+               ;; \vphantom keeps height/depth, discards width (invisible).
+               (setf (n-ink box) :phantom
+                     (n-width box) 0
+                     (n-new-hlist q) box))
+             (go check-scripts))
+            (:smash
+             (let ((box (clean-box (n-nucleus q) *cur-style*)))
+               ;; \smash keeps width and ink, discards height/depth.
+               (setf (n-height box) 0
+                     (n-depth box) 0
                      (n-new-hlist q) box))
              (go check-scripts))
             (:overbrace (make-brace q nil) (go check-scripts))
@@ -1068,10 +1223,17 @@ initial math style; FONTS is the math-font vector. Returns the hlist head."
                    (when (and (eq (field-type (n-nucleus q)) :math-text-char)
                               (font-space-nonzero *cur-f*))
                      (setf delta 0))
-                   (when (and (field-empty-p (n-subscr q)) (/= delta 0))
-                     (setf (n-link p) (new-kern delta))
-                     (setf delta 0))
-                   (setf (n-new-hlist q) p))
+                   (if (n-smash q)
+                       (let ((box (char-box *cur-f* *cur-c*)))
+                         (setf (n-height box) 0
+                               (n-depth box) 0
+                               delta 0
+                               (n-new-hlist q) box))
+                       (progn
+                         (when (and (field-empty-p (n-subscr q)) (/= delta 0))
+                           (setf (n-link p) (new-kern delta))
+                           (setf delta 0))
+                         (setf (n-new-hlist q) p))))
                  (setf (n-new-hlist q) nil)))
             (:empty (setf (n-new-hlist q) nil))
             (:sub-box (setf (n-new-hlist q) (field-value (n-nucleus q))))
@@ -1197,21 +1359,26 @@ tex.web 的 mlist_to_hlist 是按「`\\left` 到 `\\right` 之间」的内容给
                ((:left :right :mid)
                 ;; 这一对定界符按自己那一段内容的最高/最深定大小；`:MID` 属于当前
                 ;; 这一组，用同一对数字。
-                 (let* ((fixed (eql (n-info q) 1))
-                        ;; 固定尺寸定界符（(delim L C R t) / \expval*）：不按内容
-                        ;; 高度长高，只用最小字形；分组栈照常压/弹，保证配对不错位。
+                 (let* ((info (n-info q))
+                        (fixed (not (eql info 0)))
+                        (fixed-maxima (and fixed
+                                           (fixed-delimiter-maxima info)))
+                        ;; 固定尺寸定界符：T 是最小字形，数字是 \big@size 倍数；
+                        ;; 不按内容高度长高，分组栈照常压/弹，保证配对不错位。
                         (maxima
                           (case (n-type q)
                             (:left
                              (multiple-value-bind (group-h group-d)
                                  (%fence-group-maxima q)
-                               (let ((m (if fixed (cons 0 0) (cons group-h group-d))))
+                               (let ((m (if fixed-maxima fixed-maxima
+                                            (cons group-h group-d))))
                                  (push m fence-maxes)
                                  m)))
                             (:right
                              (let ((top (pop fence-maxes)))
-                               (if fixed (cons 0 0) (or top (cons 0 0)))))
-                            (t (if fixed (cons 0 0)
+                               (if fixed-maxima fixed-maxima
+                                   (or top (cons 0 0)))))
+                            (t (if fixed-maxima fixed-maxima
                                    (or (first fence-maxes) (cons 0 0)))))))
                   (setf noad-class
                         (make-left-right q style (cdr maxima) (car maxima)))))

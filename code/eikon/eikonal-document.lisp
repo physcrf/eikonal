@@ -112,8 +112,9 @@ import 头。"
       (%resolve-eikon-style fields))
     (let ((document (make-eikon-document
                      :nodes (mapcar #'eikon-prepare-include-node
-                                    (base:document-nodes-from-page-elements
-                                     (api:document-elements page)))
+                                    (eikon-figure-objects-as-blocks
+                                     (base:document-nodes-from-page-elements
+                                      (api:document-elements page))))
                      :path path
                      :fields fields
                      :style style

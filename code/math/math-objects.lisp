@@ -555,10 +555,14 @@ scripts are set above/below; LOWER/UPPER are attached when given."
 
 (defparameter +empty-formula-depth+ 131072 "空公式盒的深度：0.2em。")
 
-(defun math-formula-box (expression &key (style tex:display-style))
-  "EXPRESSION（节点）typeset into a TeX box in math STYLE."
+(defun math-formula-box (expression &key (style tex:display-style) fonts)
+  "EXPRESSION（节点）typeset into a TeX box in math STYLE.
+
+FONTS is the math font vector; default CM-FONTS (stream-scaled, digits sized to
+the body's digit height).  Explicit-scale formulas pass
+CM-FONTS-UNSCALED-DIGITS."
   (let* ((node (coerce-formula-node expression))
-         (env (tex:make-env :style style :fonts (cm-fonts)))
+         (env (tex:make-env :style style :fonts (or fonts (cm-fonts))))
          (mlist (link-noads (math-noads node nil t)))
          (box (tex:mlist-to-box mlist (tex:env-math-style env)
                                 (tex:env-math-fonts env))))
@@ -583,8 +587,11 @@ Without SCALE the formula follows the text size of the stream it lands on."
          (tex-style (ecase style
                       (:display tex:display-style)
                       (:inline tex:text-style)
-                      ((:text) tex:text-style))))
-    (make-formula-from-box (math-formula-box node :style tex-style)
+                      ((:text) tex:text-style)))
+         ;; Stream-scaled formulas use the digit family calibrated to body digit
+         ;; height; a caller-given SCALE keeps the original CM digit metrics.
+         (fonts (if scale (cm-fonts-unscaled-digits) (cm-fonts))))
+    (make-formula-from-box (math-formula-box node :style tex-style :fonts fonts)
                            :scale scale :source node :ink ink
                            :label (formula-normalize-label label)
                            :number (formula-normalize-number number)

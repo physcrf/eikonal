@@ -81,8 +81,17 @@
 
 (defun greek-box (family code) (typeset-tree (tree-char family code)))
 
-(defun svg-has-codepoint-p (svg code)
-  (and (search (string (code-char code)) svg) t))
+(defun greek-cm-glyph (name family code)
+  (let* ((upper-p (<= code 10))
+         (cmname (case name
+                   (:varepsilon "epsilon") (:vartheta "theta") (:varpi "pi")
+                   (:varrho "rho") (:varsigma "sigma") (:varphi "phi")
+                   (otherwise (let ((base (string-downcase (symbol-name name))))
+                                (if upper-p (string-capitalize base) base))))))
+    (format nil "cm-~a-~a" (if (= family 0) "cmr" "cmmi") cmname)))
+
+(defun svg-has-glyph-p (svg name)
+  (and (search name svg) t))
 
 (defun greek-all-letters ()
   "Every Greek letter as (family name code unicode width height depth)."
@@ -98,7 +107,7 @@
     (is (= (n-width box) width) "~A width" name)
     (is (= (n-height box) height) "~A height" name)
     (is (= (n-depth box) depth) "~A depth" name)
-    (is (svg-has-codepoint-p svg unicode) "~A shows U+~4,'0X" name unicode)))
+    (is (svg-has-glyph-p svg (greek-cm-glyph name family code)) "~A is CM glyph ~a" name (greek-cm-glyph name family code))))
 
 (test greek-uppercase-is-upright-roman
   "\\Gamma..\\Omega are family 0 (OT1 slots 0-10) and stay upright: the SVG
@@ -108,7 +117,7 @@ must carry the upright Greek codepoint, never the math-italic one."
       (check-greek-letter name 0 code unicode w h d)
       (let* ((svg (render-to-svg (greek-box 0 code)))
              (italic (third (find code *greek-italic-uppercase* :key #'second))))
-        (is (not (svg-has-codepoint-p svg italic))
+        (is (not (svg-has-glyph-p svg (greek-cm-glyph name 1 code)))
             "~A uses the upright glyph, not the math-italic one" name)))))
 
 (test greek-lowercase-is-math-italic
@@ -163,7 +172,7 @@ geometry measured for \\alpha^2 and \\alpha_i."
     (is (= 566233 (n-height squared)))
     (is (= 637423 (n-width sub)))
     (is (= 98303 (n-depth sub)))
-    (is (= 2 (cdr (assoc :text (svg-element-counts (render-to-svg squared))))))
+    (is (= 2 (cdr (assoc :glyph (svg-element-counts (render-to-svg squared))))))
     (is (> (n-height squared) (n-height sup)))))
 
 (test greek-in-fractions-and-radicals
@@ -202,7 +211,7 @@ gives 3176426/574151/54613."
     (is (= 3176426 (n-width box)))
     (is (= 574151 (n-height box)))
     (is (= 54613 (n-depth box)))
-    (is (svg-has-codepoint-p svg #x1D70B) "pi appears in the exponent")))
+    (is (svg-has-glyph-p svg "cm-cmmi-pi") "pi appears in the exponent")))
 
 (test greek-capitals-in-formulas
   "\\Gamma({n\\over2}) mixes an upright capital with a fraction; the gamma

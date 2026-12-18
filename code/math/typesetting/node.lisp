@@ -154,6 +154,9 @@
   (subscr nil :type (or null field))
   ;; tex.web new_hlist(#)==mem[nucleus(#)].int: the hlist a noad translates to
   (new-hlist nil)
+  ;; A smashed char box keeps its ink but contributes no height/depth.  This
+  ;; is the math-list form of LaTeX's \smash (used by \relbar = \smash-).
+  (smash nil :type boolean)
   ;; fraction noad (tex.web: thickness, numerator, denominator, delimiters)
   (thickness nil)
   (numerator nil)
@@ -172,6 +175,17 @@
   (matrix-colsep 0.5 :type real)
   (matrix-rowsep 0.5 :type real)
   (matrix-rules :none)
+  ;; engine extension: :PAD keeps the historical row padding; :BASELINE uses
+  ;; a strut and TeX interline glue, with MATRIX-JOT (in quad units) as the
+  ;; extra baseline gap (amsmath's \jot is 0.3 quad at 10pt).
+  (matrix-vertical :pad :type keyword)
+  (matrix-jot 0 :type real)
+  ;; engine extension: baseline-skip override in quad units (NIL = 1.2).
+  ;; AMS smallmatrix uses 6pt (6\ex@), much less than the 12pt matrix.
+  (matrix-baseline-skip nil :type (or null real))
+  ;; engine extension: baseline-mode strut overrides in quad units.
+  (matrix-strut-height nil :type (or null real))
+  (matrix-strut-depth nil :type (or null real))
   ;; engine extension: AT1.4 column spans, as (ROW COL COL-SPAN) triples
   (matrix-spans nil :type list)
   ;; engine extension: an opaque ink object for a :COLOR noad (the drawing layer
@@ -354,6 +368,24 @@ that includes one node can allocate gigabytes (2026-12-16 heap exhaustion)."
     (setf (n-nucleus n) nucleus)
     n))
 
+(defun phantom-noad (nucleus)
+  "An invisible hphantom box around NUCLEUS (engine extension)."
+  (let ((n (new-noad :phantom)))
+    (setf (n-nucleus n) nucleus)
+    n))
+
+(defun vphantom-noad (nucleus)
+  "An invisible vphantom box around NUCLEUS: width 0, height/depth kept."
+  (let ((n (new-noad :vphantom)))
+    (setf (n-nucleus n) nucleus)
+    n))
+
+(defun smash-noad (nucleus)
+  "A visible smash box around NUCLEUS: width/ink kept, height/depth 0."
+  (let ((n (new-noad :smash)))
+    (setf (n-nucleus n) nucleus)
+    n))
+
 (defun color-noad (nucleus ink)
   "Typeset NUCLEUS with a local INK (engine extension; INK is opaque here)."
   (let ((n (new-noad :color)))
@@ -403,13 +435,16 @@ overset/underset, not for big operators."
 
 (defun make-matrix-noad (rows &key align (cell-style :display)
                               (colsep 0.5) (rowsep 0.5) (rules :none)
-                              spans)
+                              spans (vertical :pad) (jot 0) baseline-skip
+                              strut-height strut-depth)
   "An engine extension (not tex.web): ROWS is a list of rows, each a list of
 cell mlists.  ALIGN is a list of column alignments (:LEFT, :CENTER, :RIGHT);
 missing columns default to :CENTER.  CELL-STYLE is :DISPLAY (inherit the outer
 style, the historical behaviour) or :INLINE (LaTeX array's \textstyle).
 COLSEP/ROWSEP are multiples of a quad (0.5 = the historical quad/2); RULES is
-:NONE/:ROWS/:COLUMNS/:ALL or a list of grid rule kinds."
+:NONE/:ROWS/:COLUMNS/:ALL or a list of grid rule kinds.  VERTICAL :BASELINE
+uses a strut and TeX interline glue; JOT is the extra baseline gap in quad
+units."
   (let ((n (new-noad :matrix)))
     (setf (n-list n) rows
           (n-matrix-align n) align
@@ -417,6 +452,11 @@ COLSEP/ROWSEP are multiples of a quad (0.5 = the historical quad/2); RULES is
           (n-matrix-colsep n) colsep
           (n-matrix-rowsep n) rowsep
           (n-matrix-rules n) rules
+          (n-matrix-vertical n) vertical
+          (n-matrix-jot n) jot
+          (n-matrix-baseline-skip n) baseline-skip
+          (n-matrix-strut-height n) strut-height
+          (n-matrix-strut-depth n) strut-depth
           (n-matrix-spans n) spans)
     n))
 
@@ -440,7 +480,8 @@ COLSEP/ROWSEP are multiples of a quad (0.5 = the historical quad/2); RULES is
                  '(:ord :op :bin :rel :open :close :punct :inner
                    :radical :fraction :under :over :accent :vcenter
                    :left :right :mid :stack :neg :prescript
-                   :overbrace :underbrace :styled :color :boxed :wide :cancel :matrix))))
+                   :overbrace :underbrace :styled :color :boxed :phantom :vphantom :smash
+                   :wide :cancel :matrix))))
 
 (defun scripts-allowed-p (n)
   "tex.web scripts_allowed(#)==(type(#)>=ord_noad)and(type(#)<left_noad)."
@@ -465,7 +506,8 @@ COLSEP/ROWSEP are multiples of a quad (0.5 = the historical quad/2); RULES is
     (:neg "Neg") (:prescript "Prescript")
     (:overbrace "Overbrace") (:underbrace "Underbrace") (:matrix "Matrix")
     (:styled "Styled")
-    (:color "Color") (:boxed "Boxed") (:wide "Wide") (:cancel "Cancel")
+    (:color "Color") (:boxed "Boxed") (:phantom "Phantom") (:vphantom "Vphantom")
+    (:smash "Smash") (:wide "Wide") (:cancel "Cancel")
     (t "Unknown")))
 
 ;;; --- List helpers (tex.web: link/type traversal) ---------------------------

@@ -182,6 +182,18 @@
                 (search "hello &lt;world&gt;" svg)
                 (search "</svg>" svg)))))
 
+;; 运行中重载渲染代码时，源码没变但 SVG 输出可能变了；旧代际的 pattern 必须
+;; 在下次绘制时自动重算，不能要求重启编辑器。
+(let* ((object (eikonal.image:make-drawing "(drawing :width 10 :height 10)"))
+       (stale-pattern (list :stale-pattern)))
+  (setf (eikonal.image::%pattern-tried-p object) t
+        (eikonal.image::%pattern object) stale-pattern
+        (eikonal.image::%cache-key object)
+        (list :dsl 0 10 eikonal.image::*drawing-render-generation*))
+  (eikonal.image::invalidate-drawing-render-cache)
+  (check "渲染代际变化后旧 drawing pattern 自动重算"
+         (not (eq stale-pattern (eikonal.image:image-object-pattern object)))))
+
 ;; 显式 :fill :none 必须落成 fill="none"；被丢掉就会吃 SVG 默认黑填充。
 (let ((svg (eikonal.image:drawing->svg
             "(drawing :width 20 :height 20
@@ -268,10 +280,11 @@
 ;;; ---------------------------------------------------------------------------
 
 (let ((object (eikonal.image:make-drawing "(drawing :width 10 :height 10)")))
-  (check "insert-drawing / edit-drawing-at-point / reload-drawing-at-point 已定义"
+  (check "insert-drawing / edit-drawing-at-point / reload-drawing-at-point / reload-all-drawings 已定义"
          (and (fboundp (find-symbol "INSERT-DRAWING" "EIKONAL.IMAGE"))
               (fboundp (find-symbol "EDIT-DRAWING-AT-POINT" "EIKONAL.IMAGE"))
-              (fboundp (find-symbol "RELOAD-DRAWING-AT-POINT" "EIKONAL.IMAGE"))))
+              (fboundp (find-symbol "RELOAD-DRAWING-AT-POINT" "EIKONAL.IMAGE"))
+              (fboundp (find-symbol "RELOAD-ALL-DRAWINGS" "EIKONAL.IMAGE"))))
   (check "edit-image-page-at-point 已定义"
          (fboundp (find-symbol "EDIT-IMAGE-PAGE-AT-POINT" "EIKONAL.IMAGE")))
   (setf (eikonal.image:image-object-source object)

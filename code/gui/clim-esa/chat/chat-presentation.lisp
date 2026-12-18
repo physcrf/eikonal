@@ -378,3 +378,82 @@ NODES 是一段（在摊平投影里就是一行）的节点；WIDTH 是可用�
 (defmethod draw-inline-object ((object eikonal.chat:chat-icon-object) stream x y ascent)
   "在 (X, Y) 的基线上把图标画进 ASCENT 高的盒子里（淡色见 CHAT-DRAW-ICON-OBJECT）。"
   (eikonal.editor.chat:chat-draw-icon-object object stream x y ascent))
+
+;;; ---------------------------------------------------------------------------
+;;; 正在运行的过程行上的实时计时（工具调用 / 临时思考行）
+;;; ---------------------------------------------------------------------------
+
+(defparameter +chat-live-tool-timer-samples+ '("59.9s" "99h59m")
+  "计时可能出现的最宽两种写法（秒带一位小数 / 时+分）；对象宽度固定按它们取最大值，
+免得秒数进位时整行重排。")
+
+(defun chat-live-tool-timer-format (seconds)
+  "实时计时的写法：不到一分钟带一位小数，之后到分钟、到小时。"
+  (let ((seconds (max 0 seconds)))
+    (cond
+      ((< seconds 60)
+       (format nil "~,1fs" seconds))
+      ((< seconds 3600)
+       (multiple-value-bind (minutes rest) (floor seconds 60)
+         (format nil "~dm~2,'0ds" minutes (floor rest))))
+      (t
+       (multiple-value-bind (hours rest) (floor seconds 3600)
+         (format nil "~dh~2,'0dm" hours (floor rest 60)))))))
+
+(defun chat-live-tool-timer-token (seconds)
+  "计时显示的粒度：秒带一位小数 / 整秒 / 整分。数字相等就不必重画这一格。"
+  (let ((seconds (max 0 seconds)))
+    (cond
+      ((< seconds 60) (round (* 10 seconds)))
+      ((< seconds 3600) (floor seconds))
+      (t (floor seconds 60)))))
+
+(defun chat-live-tool-timer-metrics (stream)
+  "计时对象的固定 (宽 ascent descent)：宽按最宽写法量，免得数字变宽把后面挤走。"
+  (let ((style (or (eikonal.clim:medium-text-style stream)
+                   eikonal.editor.base:*default-text-style*))
+        (width 0)
+        (ascent 0)
+        (descent 0))
+    (dolist (sample +chat-live-tool-timer-samples+)
+      (multiple-value-bind (w a d)
+          (eikonal.editor.base:text-render-metrics sample stream style)
+        (setf width (max width (or w 0))
+              ascent (max ascent (or a 0))
+              descent (max descent (or d 0)))))
+    (values width ascent descent)))
+
+(defun chat-live-tool-timer-width (stream)
+  "供摘要截断预先让出的计时宽度（见 CHAT-FIT-PROCESS-SUMMARY）。"
+  (nth-value 0 (chat-live-tool-timer-metrics stream)))
+
+(defmethod inline-object-metrics ((object eikonal.chat:chat-live-tool-timer) stream)
+  (declare (ignore object))
+  (chat-live-tool-timer-metrics stream))
+
+(defmethod draw-inline-object ((object eikonal.chat:chat-live-tool-timer) stream x y ascent)
+  (declare (ignore ascent))
+  (let* ((style (or (eikonal.clim:medium-text-style stream)
+                    eikonal.editor.base:*default-text-style*))
+         (text (chat-live-tool-timer-format
+                (eikonal.chat:chat-live-tool-timer-seconds object)))
+         (ink (or (eikonal.chat:chat-live-tool-timer-ink object)
+                  eikonal.clim:+black+)))
+    (eikonal.clim:with-drawing-options (stream :ink ink :text-style style)
+      (eikonal.clim:draw-text* stream text x y))))
+
+(defmethod animated-inline-object-p ((object eikonal.chat:chat-live-tool-timer))
+  (declare (ignore object))
+  t)
+
+(defmethod animated-inline-object-frame-token ((object eikonal.chat:chat-live-tool-timer))
+  (chat-live-tool-timer-token
+   (eikonal.chat:chat-live-tool-timer-seconds object)))
+
+(defmethod animated-inline-object-next-delay ((object eikonal.chat:chat-live-tool-timer))
+  (declare (ignore object))
+  0.1)
+
+(defmethod animated-inline-object-tick ((object eikonal.chat:chat-live-tool-timer))
+  (declare (ignore object))
+  nil)

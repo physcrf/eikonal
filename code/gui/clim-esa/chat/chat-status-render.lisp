@@ -428,8 +428,8 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
 
 (eikonal.chat:chat-register-live-updated-hook
  (lambda (session kind)
-   ;; 实时分片一到就排重画，别等那口 50ms 的钟（它可能正被长会话的重排拖住）。
    (declare (ignore kind))
+   ;; 实时分片一到就排重画，别等那口 50ms 的钟（它可能正被长会话的重排拖住）。
    (let ((frame (eikonal.clim.sys:with-lock-held (eikonal.editor.chat:*chat-registry-lock*)
                   (gethash session eikonal.editor.chat:*chat-session-frames*))))
      (when (and frame (typep frame 'eikonal)
@@ -469,11 +469,22 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                         ;; 实时正文**每一拍都看**：流式分片只追加，长度变了就是有新字。
                         ;; 重画本身由 REFRESH-LIVE-REASONING 按 +CHAT-LIVE-REFRESH-INTERVAL+
                         ;; 限流，所以这里排得勤只会让字更连贯，不会把 frame 线程压满。
-                        (let ((live (list (length (eikonal.chat:chat-session-live-reasoning session))
-                                          (length (eikonal.chat:chat-session-live-answer session)))))
-                          (unless (equal live (frame-chat-live-reasoning-seen frame))
+                        (let* ((reasoning-start
+                                 (eikonal.chat:chat-session-live-reasoning-start
+                                  session))
+                               (live (list
+                                      (length (eikonal.chat:chat-session-live-reasoning session))
+                                      (length (eikonal.chat:chat-session-live-answer session))
+                                      reasoning-start))
+                               (old (frame-chat-live-reasoning-seen frame)))
+                          (unless (equal live old)
                             (setf (frame-chat-live-reasoning-seen frame) live)
-                            (queue-chat-live-refresh frame)))
+                            (queue-chat-live-refresh frame)
+                            ;; 实时思考一开始/一结束，转录末尾要加/去掉那条带实时计时的
+                            ;; “思考”占位行；内容每来一片由思考框自己滚，这里不整段重排。
+                            (when (not (equal (and old (third old)) reasoning-start))
+                              (eikonal.clim:execute-frame-command
+                               frame '(com-chat-refresh)))))
                         (when (zerop (mod tick status-every))
                           (eikonal.clim:execute-frame-command
                             frame '(com-chat-refresh-status)))))

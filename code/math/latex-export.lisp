@@ -584,11 +584,19 @@ EX4.5 的审计读它，确保新符号不会静默变成 pdflatex 的编译错�
               (latex-delimiter-pad
                (latex-delimiter-name (or (and pair (cdr pair)) kind))))))
   (:method ((node math-mid))
-    (let* ((kind (first (node-arguments node)))
+    (let* ((arguments (node-arguments node))
+           (kind (first arguments))
+           (size (second arguments))
            (pair (handler-case (fence-pair kind) (error () nil))))
-      (format nil "\\middle~a"
-              (latex-delimiter-pad
-               (latex-delimiter-name (or (and pair (car pair)) kind))))))
+      (if size
+          ;; plain \big/\Big is an Ord atom; export the undirected command,
+          ;; not \bigl/\bigr (those are math-open/math-close).
+          (format nil "\\~a~a"
+                  (ecase size (1 "big") (3/2 "Big") (2 "bigg") (5/2 "Bigg"))
+                  (latex-delimiter-pad (latex-delimiter-name kind)))
+          (format nil "\\middle~a"
+                  (latex-delimiter-pad
+                   (latex-delimiter-name (or (and pair (car pair)) kind)))))))
   (:method ((node math-spacing))
     (ecase (first (node-arguments node))
       (:thin "\\,") (:medium "\\:") (:thick "\\;")
@@ -641,6 +649,12 @@ EX4.5 的审计读它，确保新符号不会静默变成 pdflatex 的编译错�
     (format nil "\\not~a" (node->latex (first (node-arguments node)))))
   (:method ((node math-boxed))
     (format nil "\\boxed{~a}" (node->latex (first (node-arguments node)))))
+  (:method ((node math-hphantom))
+    (format nil "\\hphantom{~a}" (node->latex (first (node-arguments node)))))
+  (:method ((node math-vphantom))
+    (format nil "\\vphantom{~a}" (node->latex (first (node-arguments node)))))
+  (:method ((node math-smash))
+    (format nil "\\smash{~a}" (node->latex (first (node-arguments node)))))
   (:method ((node math-cancel))
     (format nil "\\cancel{~a}" (node->latex (first (node-arguments node)))))
   (:method ((node math-overline))

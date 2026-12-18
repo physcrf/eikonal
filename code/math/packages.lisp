@@ -205,6 +205,9 @@
    #:lprime
    #:rprime
    #:boxed
+   #:hphantom
+   #:vphantom
+   #:smash
    #:cancel
    #:overbrace
    #:underbrace

@@ -33,7 +33,12 @@ accumulate across frames.
    (paint-block-frames :initarg :paint-block-frames
                        :initform t
                        :reader typeset-block-record-paint-block-frames
-                       :documentation "创建时 `*PAINT-BLOCK-FRAMES*` 的快照。record 会在 display 的动态绑定之外 replay；不带着它 replay，聊天窗格里已经自己画了卡片底色的代码块会被通用块框再画一层（用户 2026-12-14 报「代码框里面多一个代码框」）。"))
+                       :documentation "创建时 `*PAINT-BLOCK-FRAMES*` 的快照。record 会在 display 的动态绑定之外 replay；不带着它 replay，聊天窗格里已经自己画了卡片底色的代码块会被通用块框再画一层（用户 2026-12-14 报「代码框里面多一个代码框」）。")
+   (content-recorded-p :initform nil
+                       :accessor typeset-block-record-content-recorded-p
+                       :documentation "绘制输出已经录进 output history 时为真。整页录制时同一块的
+文本/框 output record 已经作为兄弟节点录进同一 history，页面重放若再调 painter 就会把整块
+画第二遍（标题/表格/代码文字变粗，main_v2 整页重录实测多 ~40% 时间）。"))
   (:documentation "A document block as a CLIM displayed output record.
 
 The record's bounding rectangle comes from the layout box (width,
@@ -96,15 +101,23 @@ record is created but not added (caller can replay it itself).
   (when (or (null region)
             (eq region clim:+everywhere+)
             (%record-region-overlaps-p record region))
-    (multiple-value-bind (x y) (clim:output-record-position record)
-    (let ((painter (or (typeset-block-record-painter record)
-                       #'default-typeset-block-painter))
-          (eikonal.typesetting:*paint-block-frames*
-            (typeset-block-record-paint-block-frames record)))
-      (funcall painter stream
-               (typeset-block-record-layout record)
-               (+ x (or x-offset 0))
-               (+ y (or y-offset 0)))))))
+    ;; 录制整页时，painter 画出的 text/frame/presentation output record 已经作为
+    ;; 这块的兄弟节点录进同一个 history；页面 replay 再调用一次 painter 会把整块
+    ;; 画第二遍。只有第一次「边画边录」需要调用 painter，之后由已录的兄弟节点负责。
+    (unless (typeset-block-record-content-recorded-p record)
+      (multiple-value-bind (x y) (clim:output-record-position record)
+        (let ((painter (or (typeset-block-record-painter record)
+                           #'default-typeset-block-painter))
+              (eikonal.typesetting:*paint-block-frames*
+                (typeset-block-record-paint-block-frames record)))
+          (funcall painter stream
+                   (typeset-block-record-layout record)
+                   (+ x (or x-offset 0))
+                   (+ y (or y-offset 0)))
+          (when (and stream
+                     (eikonal.clim:output-recording-stream-p stream)
+                     (eikonal.clim:stream-recording-p stream))
+            (setf (typeset-block-record-content-recorded-p record) t)))))))
 
 ;;; CG1.3：把记录交给 CLIM 的 updating-output 缓存协议。
 ;;;

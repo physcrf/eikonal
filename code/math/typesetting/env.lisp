@@ -28,7 +28,10 @@ make-default-fonts)."
 (defun env-math-font (env family)
   (let ((fonts (typesetting-env-math-fonts env)))
     (when fonts
-      (aref fonts (min family 15)))))
+      (let* ((slot (math-font-slot family text-size))
+             (font (and (< slot (length fonts)) (aref fonts slot))))
+        (or font
+            (aref fonts (min family 15)))))))
 
 (defun env-with-style (env style)
   (make-typesetting-env :font (typesetting-env-font env)

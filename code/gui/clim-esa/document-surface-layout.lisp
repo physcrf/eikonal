@@ -211,7 +211,14 @@ GUI 不编译依赖 EIKONAL.EIKON（聊天/普通文档不是 eikonal-document�
                (let ((text (ignore-errors (doc:node-text (first nodes)))))
                  (and (stringp text)
                       (string-equal (string-trim '(#\Space #\Tab) text)
-                                    "Abstract"))))))
+                                    "Abstract")))))
+         ;; 表格块与显示公式/图片一样独占一段并居中；块自身在表块内再把网格居中
+         ;; （见 %TYPESET-TABLE-BLOCK），两条合起来保证「题注撑满页宽、网格居中」
+         ;; 和「表格比页面窄、整块居中」两种情况都居中。
+         (table-p
+          (and (= (length nodes) 1)
+               (eq (doc:node-kind (first nodes)) :block)
+               (eq (doc:node-block-kind (first nodes)) :table))))
     (cond
       (display-p
        (list :align :center :align-width width
@@ -244,7 +251,7 @@ GUI 不编译依赖 EIKONAL.EIKON（聊天/普通文档不是 eikonal-document�
                               (< base *document-first-line-indent-start*)))
                     (document-surface-first-line-indent-px size))))
          (cond
-           ((or align abstract-title-p)
+           ((or align abstract-title-p table-p)
             (list :align (or align :center) :align-width width :before gap))
            ((and first-indent (plusp first-indent))
             (list :before gap :first-indent first-indent))
@@ -545,8 +552,17 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                    (layout
                      (progn
                        (when fold-state
-                         (multiple-value-setq (hidden-nodes hidden-key)
-                           (block-fold-hidden-nodes document fold-state))
+                         (multiple-value-bind (nodes ranges key)
+                             (block-fold-hidden-nodes document fold-state)
+                           (declare (ignore ranges))
+                           ;; BLOCK-FOLD-HIDDEN-NODES returns
+                           ;; (values HIDDEN-NODES RANGES KEY); only the third
+                           ;; value is the layout cache fingerprint.  Binding
+                           ;; the second value as HIDDEN-KEY made every layout
+                           ;; miss again (and, with no folds, rewrote the cache
+                           ;; key to NIL on every pass).
+                           (setf hidden-nodes nodes
+                                 hidden-key key))
                          (when (plusp (hash-table-count hidden-nodes))
                            (setf hidden-p
                                  (lambda (node) (gethash node hidden-nodes)))))

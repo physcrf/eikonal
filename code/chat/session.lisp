@@ -77,6 +77,16 @@
    ;; 看门狗不该 dump —— 那是有界的等待，不是卡在不可打断的调用上（见 WATCHDOG.LISP）。
    ;; 同样是**短暂状态**，不进消息表、不落盘。
    (%awaiting-user-p :initform nil :accessor %chat-session-awaiting-user-p)
+   ;; 正在执行的工具名（`:tool/call` 起、`:tool/result` 止）。实时思考框在工具执行
+   ;; 期间显示它和下面的参数预览（例如 bash 的命令）。
+   ;; 同样是**短暂状态**，不进消息表、不落盘。
+   (%waiting-tool :initform nil :accessor %chat-session-waiting-tool)
+   ;; 当前工具的参数预览（command / path …；没有就是 NIL）。
+   (%waiting-tool-preview :initform nil :accessor %chat-session-waiting-tool-preview)
+   ;; 当前这段实时思考开始的内核时间；过程行上那块实时计时从这里起算。思考清掉就
+   ;; 置 NIL，不落盘。
+   (%live-reasoning-start :initform nil
+                          :accessor %chat-session-live-reasoning-start)
    ;; ---- 对话管理用的元数据（2026-11-15：*Chats* 列表）----------------------
    ;; 标题：用户改过就用它；没改过是 NIL，显示时退回「第一条用户消息的第一行」
    ;; （见 CHAT-SESSION-DISPLAY-TITLE）。落盘。
@@ -236,7 +246,8 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
 
 (defvar *chat-live-updated-hook* nil
   "实时思考/回答的投影变了以后叫一下：(SESSION KIND)，KIND 是 :reasoning / :answer /
-:clear-reasoning / :clear-answer。界面用它**在分片到达时**就排重画，不再只靠那口
+:clear-reasoning / :clear-answer / :tool-wait / :clear-tool-wait。界面用它**在分片
+到达时**就排重画，不再只靠那口
 50ms 的钟；回调在写分片的线程上跑，只许做「排一条 frame 命令」这类线程安全的事。")
 
 (defun chat-register-live-updated-hook (hook)
@@ -267,18 +278,32 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
   (if (and session (%chat-visible-delta-p delta))
       (progn
         (bt:with-lock-held ((chat-session-message-lock session))
-          (chat-log-append (chat-session-event-log session) :reasoning-delta delta))
+          (let ((before (chat-log-live-reasoning (chat-session-event-log session))))
+            (chat-log-append (chat-session-event-log session) :reasoning-delta delta)
+            (when (and (zerop (length before))
+                       (zerop (length (chat-log-live-answer
+                                       (chat-session-event-log session)))))
+              (setf (%chat-session-live-reasoning-start session)
+                    (get-internal-real-time)))))
         (chat-session-note-activity session)
         (%chat-note-live-updated session :reasoning)
         (chat-session-live-reasoning session))
       (chat-session-live-reasoning session)))
+
+(defun chat-session-live-reasoning-start (session)
+  "SESSION 当前这段实时思考开始的内核时间；没在思考就是 NIL。"
+  (if session
+      (bt:with-lock-held ((chat-session-message-lock session))
+        (%chat-session-live-reasoning-start session))
+      nil))
 
 (defun chat-session-clear-live-reasoning (session)
   "清空实时思考（那一步结束/回合收尾）：追加一条 `:reasoning-end` 事件。"
   (if session
       (progn
         (bt:with-lock-held ((chat-session-message-lock session))
-          (chat-log-append (chat-session-event-log session) :reasoning-end nil))
+          (chat-log-append (chat-session-event-log session) :reasoning-end nil)
+          (setf (%chat-session-live-reasoning-start session) nil))
         (%chat-note-live-updated session :clear-reasoning)
         "")
       ""))
@@ -295,7 +320,10 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
   (if (and session (%chat-visible-delta-p delta))
       (progn
         (bt:with-lock-held ((chat-session-message-lock session))
-          (chat-log-append (chat-session-event-log session) :answer-delta delta))
+          (chat-log-append (chat-session-event-log session) :answer-delta delta)
+          ;; 回答正文一开始流，模型那一步的“思考”阶段就结束了；思考行的实时计时到此
+          ;; 为止，哪怕实时思考正文还要等整步落盘才清空。计时对象随后由转录刷新撤掉。
+          (setf (%chat-session-live-reasoning-start session) nil))
         (chat-session-note-activity session)
         (%chat-note-live-updated session :answer)
         (chat-session-live-answer session))
@@ -310,6 +338,32 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
         (%chat-note-live-updated session :clear-answer)
         "")
       ""))
+
+(defun chat-session-waiting-tool (session)
+  "SESSION 正在执行的工具名，没有就是 NIL。"
+  (and session (%chat-session-waiting-tool session)))
+
+(defun chat-session-waiting-tool-preview (session)
+  "SESSION 当前等待工具的参数预览（bash 的 command、read 的 path、lisp-eval 的 form 等），
+没有就是 NIL。"
+  (and session (%chat-session-waiting-tool-preview session)))
+
+(defun chat-session-note-tool-wait (session name &key preview)
+  "记下 SESSION 正在执行的工具名 NAME 和参数预览 PREVIEW；NIL 等于清掉，返回新的工具名。"
+  (when session
+    (let ((name (and (stringp name) (plusp (length name)) name))
+          (preview (and (stringp preview) (plusp (length preview)) preview)))
+      (unless (and (equal name (%chat-session-waiting-tool session))
+                   (equal preview (%chat-session-waiting-tool-preview session)))
+        (setf (%chat-session-waiting-tool session) name
+              (%chat-session-waiting-tool-preview session) preview)
+        (%chat-note-live-updated session
+                                 (if name :tool-wait :clear-tool-wait)))
+      (%chat-session-waiting-tool session))))
+
+(defun chat-session-clear-tool-wait (session)
+  "清掉 SESSION 的「等待工具」记号，返回 NIL。"
+  (chat-session-note-tool-wait session nil))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 回合活动计数（给停滞看门狗用）

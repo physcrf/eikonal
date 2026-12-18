@@ -6,11 +6,12 @@
 ;;; 会话 -> document
 ;;; ---------------------------------------------------------------------------
 
-(defun live-message-node (text kind)
+(defun live-message-node (text kind &key start)
   "实时思考/回答的块节点。折叠状态挂到稳定关键字上（见 CHAT-MESSAGE-FOLD-KEY）：
 实时消息对象每次刷新都换，拿它当键的话展开一次都留不住。"
   (let ((message (make-chat-message :assistant text :kind kind
-                                    :final-p (eq kind :text))))
+                                    :final-p (eq kind :text)
+                                    :live-start start)))
     (setf (gethash message *chat-live-message-keys*)
           (if (eq kind :reasoning) :live-reasoning :live-answer))
     (make-message-node message :live t)))
@@ -150,6 +151,8 @@ AFTER-SUMMARY / GROUP-MEMBER 进缓存键：同一条消息紧跟在总账行后
                    ;; 耗时是回合收尾才填的可变字段，头里要显示它：不进 key 的话
                    ;; 流式时缓存的旧头会让「（2.3 秒）」永远不出现。
                    (chat-message-duration message)
+                   *chat-transcript-running*
+                   (chat-message-live-start message)
                    (chat-message-text message)))
         (cached (gethash message *flat-node-list-cache*)))
     (if (and cached (equal key (car cached)))
@@ -415,7 +418,9 @@ revision，整篇重排 60~80ms —— 这正是流式期间卡顿的根源。LI
             (answer (and live (chat-session-live-answer session)))
             (live-nodes
               (append (when (and reasoning (plusp (length reasoning)))
-                        (list (live-message-node reasoning :reasoning)))
+                        (list (live-message-node
+                               reasoning :reasoning
+                               :start (chat-session-live-reasoning-start session))))
                       (when (and answer (plusp (length answer)))
                         (list (live-message-node answer :text))))))
        (let ((nodes (append (cond (live-only nil)

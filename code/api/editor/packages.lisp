@@ -14,8 +14,7 @@
                 #:define-global-minor-mode
                 ;; mode 的 document 能力与 codec（v4）。模式可以只声明能力集合，
                 ;; 命令层通过 MODE-ALLOWS-OPERATION-P 检查，不靠“没绑键”。
-                ;; v5 起核心不再导出 EIK-DOCUMENT/EIK-MODE；`.eikon` 由
-                ;; eikonal.eikon 包通过下面的通用格式注册表提供。
+                ;; `.eikon` 由 eikonal.eikon 包通过下面的通用格式注册表提供。
                 #:register-document-format
                 #:unregister-document-format
                 #:document-format-for-path

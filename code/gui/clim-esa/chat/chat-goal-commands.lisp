@@ -19,7 +19,7 @@
 ;;; CHAT-SURFACE-SUPPORT 之后才加载，先声明签名。
 (cl:in-package #:eikonal.editor.chat)
 
-(declaim (ftype (function (t &key (:follow t) (:force-follow t) (:full t)) t) eikonal.editor.chat:refresh-chat-transcript)
+(declaim (ftype (function (t &key (:follow t) (:force-follow t) (:full t) (:immediate t)) t) eikonal.editor.chat:refresh-chat-transcript)
          (ftype (function (t) t) eikonal.editor.chat:chat-goal-begin-edit))
 
 ;;; ---------------------------------------------------------------------------

@@ -751,6 +751,9 @@
    #:unregister-extended-command-provider
    #:extended-command-overlay-parent
    #:editor-state-directory
+   ;; 页面位置：关闭时记光标，重新打开时恢复（PAGE-POSITION.LISP）。
+   #:note-current-page-position
+   #:restore-page-position
    #:extended-command-history
    #:read-extended-command-fallback
    #:item-at-point
