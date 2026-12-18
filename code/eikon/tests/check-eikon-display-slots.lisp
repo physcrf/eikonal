@@ -688,6 +688,42 @@
               (search "[ORDERED] Item" (layout-text layout))))
        nil)
 
+(defparameter *list-marker-style-functions*
+  '((:list-marker
+     (lambda (ctx)
+       (list (make-text-run "M" :attributes '(:bold t))
+             (make-text-run " "))))))
+
+(check "列表 marker inline 样式进入版面"
+       (let* ((path (write-file
+                     (merge-pathnames "display-list-marker-style.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :forms (list
+                              "(block :list-item (list \"Item\") :attributes (list :marker \"1.\"))")
+                      :functions *list-marker-style-functions*)))
+              (document (eikonal.eikon:eikon-document-load path))
+              (layout
+                (eikonal.typesetting:typeset-document
+                 document (eikonal.typesetting:make-fixed-metrics)
+                 :width 400
+                 :style-context
+                 (lambda (node start end attributes)
+                   (declare (ignore node start end))
+                   (list* :text-style
+                          (if (getf attributes :bold)
+                              :bold-sentinel
+                              :regular-sentinel)
+                          attributes))))
+              (boxes (layout-text-boxes layout))
+              (bold (find "M" boxes
+                          :key #'eikonal.typesetting:text-box-string
+                          :test #'string=)))
+         (and bold
+              (eq (eikonal.typesetting:text-box-style bold) :bold-sentinel)
+              (search "M Item" (layout-text layout))))
+       nil)
+
 (check "列表 marker 槽输出类型被校验"
        (let* ((path (write-file
                      (merge-pathnames "display-list-marker-bad.eikon" *dir*)

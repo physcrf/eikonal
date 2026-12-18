@@ -308,8 +308,7 @@ with the same text/attributes reuse a display-slot cache entry."
     ((document eikon-document) node context)
   (declare (ignore context))
   (when (eq (eikonal.document:node-block-kind node) :list-item)
-    (eikon-heading-label-string
-     (eikon-list-marker-value document node))))
+    (eikon-list-marker-value document node)))
 
 (defun eikon-equation-display-context (document node)
   (let* ((numbering (eikonal.typesetting:document-numbering

@@ -666,7 +666,7 @@ decoration boxes with no document position."
          (marker-width (if marker
                            (or (nth-value 0 (measure-run
                                              (typeset-context-metrics context)
-                                             nil marker))
+                                             nil (%generated-prefix-text marker)))
                                0.0)
                            0.0))
          ;; 卡片的内边距也是行内让出的宽度：行先右移 PADDING、块宽再加回两侧 PADDING，
@@ -795,10 +795,11 @@ decoration boxes with no document position."
           (let ((first-line (first ordered)))
             (when first-line
               ;; 圆点从第一行行首起（行已经右移 INDENT），后面的字再整体让出它的宽。
-              (%prefix-block-line
+              (%prefix-block-line-label
                first-line marker
                (typeset-context-metrics context)
-               0 *typeset-path*)
+               0 *typeset-path*
+               :context context)
               (setf (box-x (first (line-box-boxes first-line))) indent)
               (setf width (max width (line-box-width first-line))))))
         (when (eq kind :rule)

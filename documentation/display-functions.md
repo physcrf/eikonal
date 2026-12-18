@@ -175,8 +175,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - `:list-marker` 上下文：`:kind`、`:marker`、`:checked`、`:style`、
   `:default-marker`；输出 `:inline`。
 - generic 默认返回 `:default-marker`（圆点/任务框/源码 marker 规则）；页面可覆盖。
-- 排版层 `typeset-document-list-marker` 用 eikon 方法取有效标记；当前 inline
-  marker 被展平为字符串后参与宽度预留与行首绘制。
+- 排版层 `typeset-document-list-marker` 用 eikon 方法取有效 inline marker；
+  marker 宽度用 `%generated-prefix-text` 预留，行首用 `%prefix-block-line-label`
+  绘制，因此 marker 的 text-run 属性进入样式上下文。
 - LaTeX 导出使用 itemize/`\item` 近似；有效 marker 偏离默认时显式报错。
 
 ## 7.3 DE2.4 公式编号与 label 槽
@@ -312,7 +313,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - 脚注/列表 marker 的带样式 inline 绘制与 LaTeX 自定义 marker 支持待做（当前
   自定义 marker 导出显式报错）。
 - DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
-  object-name/number/caption-prefix；带样式 inline 绘制与 LOF/LOT 新槽仍待做。
+  object-name/number/caption-prefix；列表 marker 的 inline 样式已进入版面，其余
+  带样式 inline 绘制、LOF/LOT 新槽与 LaTeX 自定义 marker 仍待做。
 - DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`，
   front-matter/metadata label 的 inline 样式已进入版面/标题页；独立只读快照/
   revision token 仍待做。
