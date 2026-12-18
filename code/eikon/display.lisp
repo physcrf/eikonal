@@ -172,6 +172,24 @@
                               slot-name expected value)))
     value))
 
+(defun %eikon-display-value-key (value)
+  "Canonical revision key for a context value, so freshly built inline nodes
+with the same text/attributes reuse a display-slot cache entry."
+  (cond
+    ((typep value 'eikonal.document:text-run)
+     (list :text
+           (eikonal.document:node-text value)
+           (eikonal.document:node-attributes value)))
+    ((typep value 'eikonal.document:line-break)
+     (list :line-break (eikonal.document:node-attributes value)))
+    ((typep value 'eikonal.document:inline-object)
+     (list :inline-object
+           (eikonal.document:node-object value)
+           (eikonal.document:node-attributes value)))
+    ((listp value)
+     (mapcar #'%eikon-display-value-key value))
+    (t value)))
+
 (defun %eikon-slot-cache-key (document slot node context)
   (let ((style (eikon-document-style document))
         (slot-name (eikonal.display:display-slot-name slot)))
@@ -184,7 +202,9 @@
           (eikon-document-display-helpers document)
           (loop for field in (eikonal.display:display-slot-context-schema slot)
                 for field-name = (eikonal.display:display-slot-field-name field)
-                collect (cons field-name (getf context field-name))))))
+                collect (cons field-name
+                              (%eikon-display-value-key
+                               (getf context field-name)))))))
 
 (defun %eikon-cached-slot-value (document slot node context)
   (let* ((cache (eikon-document-display-slot-cache document))

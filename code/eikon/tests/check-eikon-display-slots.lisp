@@ -1192,6 +1192,25 @@
               (search "by Ada" text)))
        nil)
 
+(check "title-page-content 缓存按节点修订复用"
+       (let* ((path (write-file
+                     (merge-pathnames "display-title-page-cache.eikon" *dir*)
+                     (page-source
+                      :generic
+                      :fields '(:title "Book Title")
+                      :forms (list "(block :title-page '() :attributes '())"))))
+              (document (eikonal.eikon:eikon-document-load path))
+              (title-page (block-of-kind document :title-page))
+              (cache (eikonal.eikon::eikon-document-display-slot-cache
+                      document)))
+         (eikonal.eikon::eikon-title-page-content-value
+          document title-page)
+         (let ((before (hash-table-count cache)))
+           (eikonal.eikon::eikon-title-page-content-value
+            document title-page)
+           (= before (hash-table-count cache))))
+       nil)
+
 (check "bibliography-entry 默认槽生成块内容"
        (let* ((document (bibliography-document))
               (bibliography (block-of-kind document :bibliography)))

@@ -277,8 +277,9 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 
 ## 8. 当前边界
 
-- 缓存键使用上下文 schema 字段的当前值（字段带输入修订），尚未把
-  `input-revisions` 列表独立成 revision token，也未接 TOC/引用的只读快照缓存。
+- 缓存键使用上下文 schema 字段的当前值（字段带输入修订）；节点值按类型/文本/
+  属性规范化，列表递归规范化，因此重新构造的相同 inline 节点可复用缓存。尚未把
+  `input-revisions` 列表独立成显式 revision token，也未接 TOC/引用的只读快照缓存。
 - `:heading-label` 返回带样式 text-run 时，布局和 TOC 已保留样式；交叉引用已通过
   运行缓存保留 bold/italic/code/script/strikethrough 绘制，视觉仍待作者确认。
 - 页面函数/helper 中引用已登记系统 helper/构造器时，写端已按其 owner 推导
