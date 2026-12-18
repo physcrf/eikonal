@@ -591,6 +591,70 @@
               (eql (eikonal.math.typesetting::math-font-size font) 327680)
               (and path (search "mn5-" path)))))
 
+(let* ((formula (mode-formula "\\mathcal{A}"))
+       (entry (find-char (box-chars formula) "cmr" 0 119964))
+       (font (and entry (first entry)))
+       (mode (eikonal.math::mnsymbol-fonts))
+       (cm (cm-formula "\\mathcal{A}"))
+       (cm-entry (find-char (box-chars cm) "cmr" 0 119964)))
+  (check "模式公式 \\mathcal{A} 找到 cmr 119964 节点"
+         (not (null entry)))
+  (when font
+    (check "\\mathcal{A} 映射到 MnSymbolS A"
+           (equal (gethash 119964
+                           (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                            font))
+                  "mn10-S-65-A"))
+    (check "\\mathcal{A} 度量是 MnSymbolS A 10pt"
+           (equal (mf-metrics font 119964)
+                  (eikonal.math::mnsymbol-glyph-metrics "MnSymbolS" 10 65)))
+    (multiple-value-bind (entry px py)
+        (eikonal.math::outline-geometry font 119964 1.0d0)
+      (declare (ignore px py))
+      (check "\\mathcal{A} 的 CLIM 轮廓是 MnSymbolS"
+             (and entry (equal (first entry) "mn10-S-65-A")))))
+  (check "模式向量 10/7/5 的 \\mathcal 映射"
+         (and (equal (gethash 119964
+                              (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               (aref mode 0)))
+                     "mn10-S-65-A")
+              (equal (gethash 119964
+                              (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               (aref mode 4)))
+                     "mn7-S-65-A")
+              (equal (gethash 119964
+                              (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               (aref mode 8)))
+                     "mn5-S-65-A")))
+  (let ((svg (eikonal.math.typesetting::render-to-svg
+              (eikonal.math::formula-box formula))))
+    (check "完整模式公式 SVG 含 MnSymbolS A"
+           (search "data-glyph=\"mn10-S-65-A\"" svg)))
+  (check "CM \\mathcal{A} 的字体映射仍为空"
+         (and cm-entry
+              (null (gethash 119964
+                             (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                              (first cm-entry))))))
+  (check "CM \\mathcal{A} 仍画 CM cal-A"
+         (search "data-glyph=\"cal-A\""
+                 (eikonal.math.typesetting::render-to-svg
+                  (eikonal.math::formula-box cm)))))
+
+(let* ((formula (mode-formula "x_{\\mathcal{K}}"))
+       (entry (find-char (box-chars formula) "cmr" 0 119974))
+       (font (and entry (first entry))))
+  (check "scriptstyle \\mathcal{K} 使用 7pt 模式字体"
+         (and entry
+              (eql (eikonal.math.typesetting::math-font-size font) 458752)
+              (equal (gethash 119974
+                              (eikonal.math.typesetting::math-font-mnsymbol-outlines
+                               font))
+                     "mn7-S-75-K")))
+  (check "scriptstyle \\mathcal{K} 度量是 MnSymbolS K 7pt"
+         (and font
+              (equal (mf-metrics font 119974)
+                     (eikonal.math::mnsymbol-glyph-metrics "MnSymbolS" 7 75)))))
+
 (format t "~&@@@ ~d/~d checks passed~%" (- *checks* *failures*) *checks*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

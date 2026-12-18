@@ -2,10 +2,11 @@
 
 > 状态：`in-progress`（2026-12-19；作者决策：CM 保持默认，MnSymbol 作为可选模式；
 > §2.2 的 special 绑定根因已修；§7 清点、§8 接入设计、§9 数据层、§10 第一片
-> simple/fallback、§11 第二片 big-op 已实现：模式 special 捕获、独立模式字体向量
-> （含 cmex 副本）、TFM 度量/轮廓/SVG 接入、公式编辑与序列化保留；85/85 probe、
-> make test 388/0、typesetting 6412/0、math 678/0。fence/radical/composite/
-> alphabet 及 9/8/6 光学设计待做；§8 的公共入口/`\mathcal`/复合决策待作者确认）。
+> simple/fallback、§11 第二片 big-op、§12 alphabet 已实现：模式 special 捕获、独立
+> 模式字体向量（含 cmex 副本）、TFM 度量/轮廓/SVG 接入、公式编辑与序列化保留；
+> 95/95 probe、make test 388/0、typesetting 6412/0、math 678/0。fence/radical/
+> composite 及 9/8/6 光学设计待做；§8 的公共入口与复合决策待作者确认，
+> `\mathcal` 已按建议接入（确认仍待））。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -430,8 +431,8 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   - 加载验证：`eikonal.math` 系统加载后 simple=36、bigop=6、fence=11、radical=1、
     alphabet=12、paths=660；未改变任何默认 CM 行为。
 
-- 下一步：§10/§11 已实现 simple/fallback 与 big-op；后续依次接 fence/radical 链、
-  composite、`\mathcal` 与 9/8/6 光学设计。
+- 下一步：§10/§11/§12 已实现 simple/fallback、big-op 与 alphabet；后续依次接
+  fence/radical 链、composite 与 9/8/6 光学设计。
 
 
 ## 10. 第一片实现：simple/fallback 模式（2026-12-19）
@@ -498,3 +499,24 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   `asdf:test-system "eikonal.math"` 678/0。
 - 本片边界：`\iint` 仍是 composite（当前会画成两个 MnSymbolF integral，而不是单个
   uni222C）；fence/radical/composite/alphabet 仍未接入。
+
+
+## 12. alphabet 子片：`\mathcal`（2026-12-19）
+
+- 按 §8 建议把本页实际用到的 12 个 script 字母从 CM 的 script Unicode 槽接入
+  MnSymbolS A–Z：`(family 0, code) -> MnSymbolS glyph`，三种光学设计 10/7/5。
+  映射来自 `*mnsymbol-alphabet-slot-map*`（A=119964、B=8492、C=119966、
+  D=119967、I=8464、J=119973、K=119974、L=8466、M=8499、Q=119980、T=119983、
+  Z=119989）。
+- 模式 cmr 副本在三个槽位都安装 MnSymbolS 的 TFM 度量与轮廓；公式里的
+  `\mathcal{A}` 读取该 script Unicode 槽，CLIM/SVG 走模式 outline。默认 CM 的
+  `cal-A` 路径、度量和映射都不受影响。
+- 探针 [check-math-mnsymbol-mode.lisp](../../dev/probes/check-math-mnsymbol-mode.lisp)
+  **95/95**，新增：`\mathcal{A}` 的 CM slot 节点、映射、度量、CLIM 轮廓、模式向量
+  10/7/5 映射、完整 SVG；CM `\mathcal{A}` 映射为空且仍画 `cal-A`；
+  scriptstyle `\mathcal{K}` 使用 7pt 模式字体与 MnSymbolS 度量。
+- 回归：`make test` 388/0；`make typesetting-test` 6412/0；
+  `asdf:test-system "eikonal.math"` 678/0。
+- 边界：§8.4 slice 4 的 composite 部分（`\neq`/`\cdots`/`\mapsto`/`\longmapsto`/
+  `\iint`）仍待；fence/radical 链及 9/8/6 也待。`\mathcal` 是按 §8 建议先接入的，
+  作者对“是否纳入”的公共决策仍待确认；若最终不纳入，可移除 alphabet 循环。
