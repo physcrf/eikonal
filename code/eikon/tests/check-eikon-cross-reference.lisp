@@ -262,4 +262,50 @@
                  (and a (eikonal.eikon::cross-reference-display-label a style))
                  (and a (eikonal.eikon::cross-reference-caption-label a style)))))
 
+(let* ((kind :theorem)
+       (page-path (write-file
+                   (merge-pathnames "theorem-default-kind.eikon" *dir*)
+                   (page-text
+                    "(block :theorem (list \"First\") :attributes (list :label \"thm/default-a\"))"
+                    "(block :theorem (list \"Second\") :attributes (list :label \"thm/default-b\"))")))
+       (document nil))
+  (eikonal.eikon:register-eikon-cross-reference-kind
+   kind
+   :format "Theorem ~d"
+   :caption-format "~a."
+   :scope :document)
+  (unwind-protect
+       (progn
+         (setf document (eikonal.eikon:eikon-document-load page-path))
+         (let* ((index (eikonal.eikon:eikon-cross-reference-index document))
+                (a (eikonal.eikon:cross-reference-entry-by-label
+                    index "thm/default-a"))
+                (b (eikonal.eikon:cross-reference-entry-by-label
+                    index "thm/default-b"))
+                (style (eikonal.eikon:eikon-document-style document)))
+           (check "provider 默认 crossref 规格进入 generic index"
+                  (and a
+                       (eq (eikonal.eikon:cross-reference-entry-kind a)
+                           :theorem)
+                       b)
+                  (format nil "a=~s b=~s" a b))
+           (check "provider 默认 crossref 规格分配编号"
+                  (and a b
+                       (equal (eikonal.eikon:cross-reference-entry-number a)
+                              "Theorem 1")
+                       (equal (eikonal.eikon:cross-reference-entry-number b)
+                              "Theorem 2"))
+                  (format nil "a=~s b=~s"
+                          (and a (eikonal.eikon:cross-reference-entry-number a))
+                          (and b (eikonal.eikon:cross-reference-entry-number b))))
+           (check "provider 默认 crossref 规格供显示/题注使用"
+                  (and a
+                       (equal (eikonal.eikon::cross-reference-display-label
+                               a style)
+                              "Theorem 1")
+                       (equal (eikonal.eikon::cross-reference-caption-label
+                               a style)
+                              "Theorem 1.")))))
+    (eikonal.eikon:unregister-eikon-cross-reference-kind kind)))
+
 (report-audit :label "引用对象/relink 检查")

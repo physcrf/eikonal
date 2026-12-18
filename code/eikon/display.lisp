@@ -618,7 +618,7 @@ touch the plist."
         "")))
 
 (defun eikon-object-name-default (style kind)
-  (let* ((spec (and style (assoc kind (eikon-style-cross-references style))))
+  (let* ((spec (eikon-effective-cross-reference-spec style kind))
          (format (or (getf (rest spec) :caption-format)
                      (getf (rest spec) :format)))
          (prefix (and format (%eikon-format-literal-prefix format)))
@@ -633,7 +633,7 @@ touch the plist."
           (t "")))))
 
 (defun eikon-object-number-default (style kind entry-number)
-  (let* ((spec (and style (assoc kind (eikon-style-cross-references style))))
+  (let* ((spec (eikon-effective-cross-reference-spec style kind))
          (format (and spec (getf (rest spec) :format)))
          (number (or entry-number "")))
     (if (null format)
@@ -654,7 +654,7 @@ touch the plist."
           (string-trim '(#\Space #\Tab) (subseq number start end))))))
 
 (defun eikon-caption-prefix-default (style kind name number)
-  (let* ((spec (and style (assoc kind (eikon-style-cross-references style))))
+  (let* ((spec (eikon-effective-cross-reference-spec style kind))
          (caption-format (and spec (getf (rest spec) :caption-format)))
          (name (or name ""))
          (number (or number "")))

@@ -1,6 +1,6 @@
 # DE1.4 扩展元素：主题索引、术语表、定理环境
 
-> 状态：in-progress（设计草案 + EX1 前三片，2026-12-19；其余协议与具体 provider 待作者确认）。
+> 状态：in-progress（设计草案 + EX1 前四片，2026-12-19；其余协议与具体 provider 待作者确认）。
 > 相关：[DE1 generic 文档元素集](DE1-document-elements.md) §3.6、
 > [扩展协议](../extension-protocol.md)、[DE2 展示槽](DE2-preamble-display-functions.md)。
 
@@ -167,3 +167,21 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
   96/1）。
 - 尚待：具体定理/索引/术语表 provider 实现，以及作者对生成块 schema、导出形态和
   扩展登记 API 的确认。
+
+## 12. 实施记录（2026-12-19）：EX1 第四片——provider 默认 crossref 规格
+
+- 新增 `code/eikon/cross-reference-hooks.lisp`：
+  `register-eikon-cross-reference-kind` / `unregister-...` /
+  `find-eikon-cross-reference-kind`，以及
+  `eikon-effective-cross-reference-spec` / `eikon-effective-cross-reference-specs`。
+  provider 可为自己的 block kind 登记默认的 `:format`/`:caption-format`/`:scope`/
+  `:chapter-level`；style 中显式同 kind 规格仍优先。
+- index 构建、equation 显示、`cross-reference-caption-label` 与
+  display 的 object-name/number/caption-prefix 默认值统一走有效规格；内置 kind
+  的 style 路径不变。
+- 验证：`check-eikon-cross-reference.lisp` 增至 **29/0**。新增默认规格测试：不写
+  临时 style，generic 页面中的 `:theorem` block 通过 provider 默认规格获得
+  `Theorem 1/2`、显示 `Theorem 1` 与题注前缀 `Theorem 1.`；既有临时 style 覆盖
+  测试继续通过。make test 388/0、typesetting 6424/0、eikon 各检查、export/latex
+  tests 15/0 与 GUI 探针通过（既有 `check-eikon-mode` 96/1）。
+- 尚待：具体定理/索引/术语表 provider、作者对计数规则和导出形态的确认。

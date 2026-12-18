@@ -280,7 +280,7 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
   "One tree walk: entries, identity/label tables, duplicates and unloaded includes."
   (let* ((numbering (eikonal.typesetting:document-numbering document))
          (*cross-reference-cross-references*
-           (and style (eikon-style-cross-references style)))
+           (eikon-effective-cross-reference-specs style))
          (*cross-reference-chapter-level*
            (loop for spec in *cross-reference-cross-references*
                  when (eq (getf (rest spec) :scope) :chapter)

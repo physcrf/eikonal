@@ -179,6 +179,12 @@
    #:unregister-eikon-generated-block
    #:find-eikon-generated-block
    #:eikon-generated-block-kind-p
+   ;; DE1.4/EX1: provider default cross-reference kinds.
+   #:register-eikon-cross-reference-kind
+   #:unregister-eikon-cross-reference-kind
+   #:find-eikon-cross-reference-kind
+   #:eikon-effective-cross-reference-spec
+   #:eikon-effective-cross-reference-specs
    #:eikon-export-latex
    #:eikon-export-pdf
    #:eikon-citation-keys-of-object

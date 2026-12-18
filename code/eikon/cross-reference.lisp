@@ -122,10 +122,9 @@ DOCUMENT, when given, resolves the section label through the display
                     (and formatted (plusp (length formatted)) formatted)))
              number label "")))
       (:equation
-       (let ((format (and style
-                          (getf (rest (assoc :equation
-                                             (eikon-style-cross-references style)))
-                                :format))))
+       (let ((format (getf (rest (eikon-effective-cross-reference-spec
+                                  style :equation))
+                            :format)))
          (cond
            ((and format number)
             (format nil format (parse-integer number :junk-allowed t)))
@@ -153,7 +152,7 @@ DOCUMENT, when given, resolves the section label through the display
 \"FIG. ~a.\" / \"TABLE ~a.\"），否则退回 CROSS-REFERENCE-DISPLAY-LABEL。
 编号本身保持裸值，正文 xref 才能写成 \"Fig. 1\" / \"Table I\"。"
   (let* ((kind (cross-reference-entry-kind entry))
-         (spec (and style (assoc kind (eikon-style-cross-references style))))
+         (spec (eikon-effective-cross-reference-spec style kind))
          (caption-format (getf (rest spec) :caption-format))
          (number (cross-reference-entry-number entry)))
     (if (and caption-format number)
