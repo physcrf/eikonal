@@ -1343,12 +1343,16 @@ PDF 图 660ms、DSL 图 585ms），而且整页录制阶段会提前碰到屏外
     (error () nil)))
 
 (defun image-object-export-hash (object)
-  "同一份内容在多次导出中稳定的短哈希（用于 assets 去重/命名）。"
+  "同一份内容在多次导出中稳定的短哈希（用于 assets 去重/命名）。
+
+Provider 的 :CACHE-KEY 钩子（如果提供）也进入哈希；DSL 用它把数据内容
+身份纳入资源名，避免数据变化后复用旧资产。钩子报错时直接传播，导出入口会转成
+IMAGE-EXPORT-ERROR。"
   (let* ((spec (image-object-export-spec object))
          (format (getf spec :format))
          (source (image-object-source object))
          (resolved (getf spec :resolved))
-         (hash
+         (base-hash
            (cond
              ((and resolved (probe-file resolved))
               (or (%file-content-hash resolved)
@@ -1356,7 +1360,15 @@ PDF 图 660ms、DSL 图 585ms），而且整页录制阶段会提前碰到屏外
              ((image-object-bytes-p object)
               (%fnv1a-64-bytes source))
              ((stringp source) (%fnv1a-64-string source))
-             (t (%fnv1a-64-string (princ-to-string source))))))
+             (t (%fnv1a-64-string (princ-to-string source)))))
+         (provider (image-object-provider object))
+         (provider-key (and provider
+                            (image-provider-cache-key provider)
+                            (funcall (image-provider-cache-key provider) object)))
+         (hash (if provider-key
+                   (%fnv1a-64-string
+                    (format nil "~a|~s" base-hash provider-key))
+                   base-hash)))
     (format nil "~(~8,'0x~)" (logand #xFFFFFFFF hash))))
 
 (defun %asset-extension (object)
@@ -1427,6 +1439,13 @@ fence; eikonal.image only needs the number."
              :message (format nil "PDF ~a 只有 ~d 页，页号 ~d 越界"
                               (file-namestring path) count page)))))
 
+(defun %image-asset-hash-or-error (object)
+  (handler-case (image-object-export-hash object)
+    (image-export-error (condition) (error condition))
+    (error (condition)
+      (error 'image-export-error
+             :message (format nil "计算图像资源身份失败：~a" condition)))))
+
 (defun image-object-latex-asset (object directory &key (prefix "img"))
   "把 OBJECT 变成 LaTeX 可 includegraphics 的 assets 文件。
 
@@ -1442,7 +1461,7 @@ DIRECTORY 是导出目录（绝对路径）；文件写进 DIRECTORY/assets/。�
          (format (getf spec :format))
          (source (image-object-source object))
          (resolved (getf spec :resolved))
-         (hash (image-object-export-hash object))
+         (hash (%image-asset-hash-or-error object))
          (base (format nil "~a-~a" prefix hash))
          (assets (merge-pathnames "assets/" (uiop:ensure-directory-pathname directory))))
     (ensure-directories-exist assets)
@@ -1474,9 +1493,14 @@ DIRECTORY 是导出目录（绝对路径）；文件写进 DIRECTORY/assets/。�
                (list :path (asset (format nil "~a.png" base))
                      :format :png :vector nil)))))
         ((eq format :dsl)
-         (let* ((svg (drawing-source->svg
-                      source
-                      :base-directory (image-object-data-directory object)))
+         (let* ((svg (handler-case
+                         (drawing-source->svg
+                          source
+                          :base-directory (image-object-data-directory object))
+                       (error (condition)
+                         (error 'image-export-error
+                                :message (format nil "DSL 数据/渲染失败：~a"
+                                                 condition)))))
                 (target-pdf (merge-pathnames (format nil "~a.pdf" base) assets))
                 (target-png (merge-pathnames (format nil "~a.png" base) assets)))
            (handler-case

@@ -84,7 +84,9 @@
   文件快照按解析路径共享，解析值按路径/格式/options/代际和内容哈希共享，pattern
   键含数据指纹；根文档与 include 子页按各自目录解析相对路径。活动绘图登记数据
   路径，`document-watch-tick` 调 `sweep-drawing-data` 仅在文件内容/错误状态变化时
-  失效依赖 pattern 并重画；自动刷新不修改文档。导出依赖/哈希（DD1.3）仍待。
+  失效依赖 pattern 并重画；自动刷新不修改文档。导出的 `image-object-dependencies`
+  包含数据文件，`image-object-export-hash` 含数据内容身份，缺数据导出报
+  `IMAGE-EXPORT-ERROR`。
 - **DSL 渲染实现重载**：缓存键含 `*drawing-render-generation*`。热加载绘图渲染代码
   后运行 `reload-all-drawings`（或调 `invalidate-drawing-render-cache`）：递增代际、
   清工具/字体缓存，已解码绘图在下次绘制时自动重算。单个绘图用

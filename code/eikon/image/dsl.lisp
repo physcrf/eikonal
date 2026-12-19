@@ -733,13 +733,36 @@ BASE-DIRECTORY 是相对数据路径的基准目录；省略时用
         :max-width (image-object-max-width object)
         :alt (image-object-alt object)))
 
+(defun drawing-object-export-dependencies (object)
+  "Resolved data files declared by OBJECT's DSL source (no file I/O)."
+  (let* ((template (parse-drawing (image-object-source object)))
+         (base-directory (image-object-data-directory object))
+         (paths (drawing-data-declaration-paths
+                 (getf template :data) base-directory)))
+    (mapcar #'pathname paths)))
+
+(defun drawing-object-cache-identity (object)
+  "Export/cache identity for OBJECT: source plus current data fingerprint.
+
+The data fingerprint calls the data cache and therefore makes an unavailable or
+unparseable data file fail an export instead of silently hashing stale content."
+  (let* ((source (image-object-source object))
+         (template (parse-drawing source))
+         (base-directory (image-object-data-directory object)))
+    (multiple-value-bind (data fingerprint)
+        (drawing-resolve-data (getf template :data) base-directory)
+      (declare (ignore data))
+      (list (%fnv1a-64-string source) fingerprint))))
+
 (register-image-format-provider
  :dsl
  :name "dsl"
  :package "eikonal.image"
  :intrinsic-size #'drawing-object-intrinsic-size
  :render-screen #'drawing-object-pattern
- :export-spec #'drawing-object-export-spec)
+ :export-spec #'drawing-object-export-spec
+ :dependencies #'drawing-object-export-dependencies
+ :cache-key #'drawing-object-cache-identity)
 
 (defun drawing-object-at-point (&optional (buffer (api:current-buffer)))
   "BUFFER 光标处的 DSL 绘图对象，或 NIL。"
