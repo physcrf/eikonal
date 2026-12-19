@@ -142,6 +142,23 @@ import 头。"
       (base:tree-document-note-saved document)
       document)))
 
+(defun %call-with-load-transaction (document function)
+  "Run generated-block work for a freshly loaded DOCUMENT.
+
+When loading happens inside a command transaction on another document (opening
+a page from chat/a buffer), that outer transaction must not surround edits to
+the new document: suspend it while the new document commits its own generated
+updates.  With no outer transaction, or an outer transaction on DOCUMENT, just
+run FUNCTION.
+"
+  (let ((transaction (eikonal.document:current-document-transaction)))
+    (if (and transaction
+             (not (eq (eikonal.document:document-transaction-document transaction)
+                      document)))
+        (eikonal.document:call-with-document-transaction-suspended
+         function document)
+        (funcall function))))
+
 (defun eikon-document-load (path)
   "载入 PATH 上的 `.eikon` 树文档页面，返回 EIKON-DOCUMENT。
 
@@ -167,8 +184,12 @@ import 头。"
       (ignore-errors (eikon-load-document-bibliography document)))
     ;; 生成块（TOC/标题页/参考文献）内容按当前 style 算在内存里；写盘仍只写声明。
     ;; 缺 provider 的字段页面只读打开，跳过求值，避免布局前就把函数跑崩。
+    ;; 从命令里打开另一个页面时外层事务属于旧缓冲区；生成块更新是新文档自己的
+    ;; 事务，必须先挂起外层（否则 document 层拒绝跨文档嵌套事务）。
     (unless field-placeholders-p
-      (eikon-update-generated-blocks document))
+      (%call-with-load-transaction
+       document
+       (lambda () (eikon-update-generated-blocks document))))
     ;; XR1 X2：整棵树（含已加载章）建完后统一按 label 补 identity；前向引用
     ;; 因此一次解析。UNDO/REDO 不需要（identity 还在）。
     (when (fboundp 'relink-cross-references)

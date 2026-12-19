@@ -83,6 +83,22 @@
                   '("Alpha" "Beta"))
            (format nil "children=~s"
                    (mapcar #'eikonal.document:node-plain-text children2))))
+  (let ((other (eikonal.eikon:make-eikon-document
+                :nodes (list (eikonal.document:make-text-run "other"))))
+        (loaded nil))
+    (eikonal.document:with-document-transaction (other)
+      (setf loaded (eikonal.eikon:eikon-document-load *page-path*)))
+    (let* ((generated3 (eikonal.document:document-node-at loaded 1))
+           (children3 (coerce (eikonal.document:node-children generated3)
+                              'list)))
+      (check "另一个文档事务中加载生成块页面不触发跨文档事务错误"
+             (and loaded
+                  (= (eikonal.document:document-node-count loaded) 2)
+                  (equal (mapcar #'eikonal.document:node-plain-text children3)
+                         '("Alpha" "Beta")))
+             (format nil "children=~s"
+                     (and loaded
+                          (mapcar #'eikonal.document:node-plain-text children3))))))
   (let* ((out-dir (merge-pathnames "latex/" *dir*))
          (paths (progn
                   (ensure-directories-exist out-dir)

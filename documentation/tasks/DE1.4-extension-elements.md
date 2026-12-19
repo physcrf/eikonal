@@ -1,6 +1,6 @@
 # DE1.4 扩展元素：主题索引、术语表、定理环境
 
-> 状态：in-progress（设计草案 + EX1 前六片 + EX2 定理、EX3 主题索引、EX4 术语表 provider 样例，2026-12-19；其余协议与具体 provider 待作者确认）。
+> 状态：in-progress（设计草案 + EX1 前六片 + EX2 定理、EX3 主题索引、EX4 术语表 provider 样例与实框样张，2026-12-19；其余协议与具体 provider 待作者确认）。
 > 相关：[DE1 generic 文档元素集](DE1-document-elements.md) §3.6、
 > [扩展协议](../extension-protocol.md)、[DE2 展示槽](DE2-preamble-display-functions.md)。
 
@@ -285,3 +285,25 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
   export/latex tests 15/0 与 GUI 探针通过（既有 `check-eikon-mode` 96/1）。
 - 仍待作者决定定理/引理/定义是否在正式 provider 中使用共享计数器；当前
   `eikonal.theorem` 样例仍用各自独立计数，核心已具备两种配置能力。
+
+## 18. 实施记录（2026-12-19）：provider 实框样张与载入事务修复
+
+- 新增 `dev/probes/check-de1.4-provider-visual.lisp`，在离屏 editor frame 打开
+  同时包含 theorem/lemma/definition/proof、主题索引标记与生成块、术语表条目的
+  页面。检查顶层 7 个节点的 kind 顺序 `(:theorem :lemma :definition :proof
+  :paragraph :thematic-index :glossary)`、生成的索引条目 `("Alpha" "Zeta")`（源
+  页面为 Zeta/Alpha）、无缺字，并写出 `.scratch/de1.4-provider-visual.ppm`；
+  probe **6/0**。
+- 实框打开发现并修复：在命令事务（例如当前聊天/文本缓冲区）中打开另一个
+  `.eikon` 页时，`eikon-document-load` 的生成块更新会在新文档上开启事务，被
+  document 层的跨文档事务防嵌套拒绝。`eikon-document.lisp` 新增
+  `%call-with-load-transaction`：外层事务属于别的文档时用
+  `call-with-document-transaction-suspended` 挂起，再让新文档更新/提交自己的
+  生成块；外层不存在或属于本文档时照常运行。
+- 回归：`check-eikon-thematic-index.lisp` 增至 **7/0**，在另一个文档的外层事务
+  中加载含生成索引块的页面，不再触发跨文档事务错误。
+- 现有基线：make test 388/0、typesetting 6424/0、theorem 7/0、thematic-index
+  7/0、glossary 6/0、eikon 各检查、export/latex tests 15/0、GUI 与 MF1 探针通过
+  （既有 `check-eikon-mode` 96/1）。
+- 仍待作者确认：provider 的页面语法、计数/排序/链接策略、LaTeX 形态与实框样张
+  的视觉验收。
