@@ -134,6 +134,29 @@
            (and (typep formula 'eikonal.math:formula)
                 (not (eikonal.math::formula-mnsymbol-p formula))))))
 
+(let* ((document (eikonal.eikon:make-eikon-document
+                  :nodes (list (eikonal.document:make-text-run "abc"))))
+       (session (eikonal.editor.api:make-document-session
+                 document
+                 :mode (eikonal.editor.api:find-mode "eikon-mode")
+                 :backend :tree)))
+  (let ((first (eikonal.math:insert-formula-at-caret :session session)))
+    (check "切换前新插入公式默认 CM"
+           (and (typep first 'eikonal.math:formula)
+                (not (eikonal.math::formula-mnsymbol-p first))))
+    (check "切换命令把文档字段设为 t"
+           (eq (eikonal.math::toggle-document-mnsymbol-mode session) t))
+    (check "开启时已有 CM 公式标记为显式 CM"
+           (eikonal.math::formula-mnsymbol-p-explicit-p first))
+    (let ((next (eikonal.math:insert-formula-at-caret :session session)))
+      (check "开启后新插入公式默认 mode"
+             (eikonal.math::formula-mnsymbol-p next)))
+    (check "再次切换把文档字段设为 nil"
+           (null (eikonal.math::toggle-document-mnsymbol-mode session)))
+    (let ((next (eikonal.math:insert-formula-at-caret :session session)))
+      (check "关闭后新插入公式默认 CM"
+             (not (eikonal.math::formula-mnsymbol-p next))))))
+
 (format t "~&@@@ ~d/~d checks passed~%" (- *checks* *failures*) *checks*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

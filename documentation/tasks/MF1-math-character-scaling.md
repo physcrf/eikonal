@@ -5,11 +5,11 @@
 > simple/fallback、§11 第二片 big-op、§12 alphabet、§13 composite、§14 fence/radical、
 > §15 mode 公式属性/页面往返、§16 离屏 GUI 验收已实现：全部 110 个已用字形均有模式
 > 映射，`.eikon` 页面可持久化 mode 公式，离屏 editor frame 样张 6/6；mode probe
-> 280/280、page probe 15/15、eikon format 61/0、make test 388/0、typesetting
+> 280/280、page probe 21/21、eikon format 61/0、make test 388/0、typesetting
 > 6424/0、math 678/0。9/8/6 光学设计已按 effective stream text size 实现并重排
 > （optical probe 11/11）；§18 的 PDF 清单/源命令 corpus 数据层校验通过；§19 的
-> 文档级 preamble `:mnsymbol-p` 与插入默认已实现；剩余 main_v1.pdf 页面并排视觉
-> 验收；显式 UI 切换命令与作者确认仍待）。
+> 文档级 preamble `:mnsymbol-p` 与插入默认、§20 的 UI 切换命令已实现；剩余
+> main_v1.pdf 页面并排视觉验收与作者确认）。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -717,3 +717,18 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   GUI 探针通过（既有 `check-eikon-mode` 96/1）。
 - 仍待：显式 UI 切换命令（当前用 preamble 字段/文档字段）、最终 main_v1.pdf 页面
   并排视觉、作者对入口与默认策略的确认。
+
+## 20. 实施记录（2026-12-19）：UI 切换命令
+
+- 新增命令 `eikon-toggle-document-mnsymbol-mode`（`eikonal.math`）与内部函数
+  `toggle-document-mnsymbol-mode`：切换当前 `.eikon` 文档的 `:mnsymbol-p`
+  字段，只影响后续新公式的默认模式，已有公式保持原模式。
+- 开启字段时，先把文档内（含注文正文）所有现有 CM 公式标成“显式 CM”
+  （`:mnsymbol-p nil` 的页面写回标记），避免保存/重开后它们因文档字段 true
+  被误变回 mode；字段切换会标脏文档并显示提示。
+- 验证：`check-math-mnsymbol-page.lisp` 增至 **21/21**：切换前插入默认 CM、
+  命令把字段设为 t、开启时已有 CM 公式带显式标记、开启后新公式 mode、再次切换
+  关闭字段、关闭后新公式 CM。math 678/0、make test 388/0、typesetting 6424/0、
+  eikon 各检查、export/latex tests 15/0、三个 provider 样例与 GUI 探针通过
+  （既有 `check-eikon-mode` 96/1）。
+- 仍待：最终 main_v1.pdf 页面并排视觉与作者对入口/默认策略的确认。

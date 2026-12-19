@@ -68,7 +68,7 @@ means the caller did not choose one.")
                 :documentation "True when this formula was created in the
 optional MnSymbol mode; its box fonts carry the MnSymbol outlines.")
    (%mnsymbol-p-explicit-p :initarg :mnsymbol-p-explicit-p :initform nil
-                           :reader formula-mnsymbol-p-explicit-p
+                           :accessor formula-mnsymbol-p-explicit-p
                            :documentation "True when :mnsymbol-p was explicitly
 supplied, even as NIL; page serialization preserves such an override.")
    (%mnsymbol-design-size :initarg :mnsymbol-design-size :initform 10

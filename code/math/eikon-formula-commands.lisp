@@ -104,3 +104,44 @@
                 'eikon-insert-inline-formula)
   (api:bind-key 'api:global-table '((#\M :control :shift))
                 'eikon-insert-display-formula))
+
+;;; MF1 document-level default switch (UI entry for the :mnsymbol-p field).
+
+(defun toggle-document-mnsymbol-mode (&optional session)
+  "Toggle the current document's :mnsymbol-p default for new formulas.
+
+Existing CM formulas are marked as explicit CM before enabling the default, so
+saving with the field true cannot silently turn them into mode formulas on the
+next load.  Returns the new boolean field value."
+  (let* ((session (or session (ignore-errors (api:current-document-session))))
+         (document (and session (api:session-document session))))
+    (unless (and document
+                 (typep document 'eikonal.eikon:eikon-document))
+      (error "当前文档不支持 :mnsymbol-p 字段。"))
+    (let* ((current (eikonal.eikon:eikon-document-field
+                     document "mnsymbol-p"))
+           (enabled (and current t))
+           (new (not enabled)))
+      (when new
+        (dolist (formula
+                  (eikonal.eikon::eikon-all-document-objects
+                   document :type 'formula))
+          (unless (formula-mnsymbol-p formula)
+            (setf (formula-mnsymbol-p-explicit-p formula) t))))
+      (setf (eikonal.eikon:eikon-document-field document "mnsymbol-p") new)
+      (eikonal.base:tree-document-mark-modified document)
+      new)))
+
+(api:define-user-command (eikon-toggle-document-mnsymbol-mode
+                          :name "Toggle document MnSymbol mode"
+                          :command-table api:global-table) ()
+  "切换当前文档后续新公式的 MnSymbol 默认模式。
+已有公式保持现有模式；开启时现有 CM 公式会记成显式 CM，以便页面保存/重开保留。"
+  (handler-case
+      (let ((new (toggle-document-mnsymbol-mode)))
+        (api:display-message
+         (if new
+             "后续新公式默认使用 MnSymbol 模式（已有公式保持不变）。"
+             "后续新公式默认使用 CM 模式（已有公式保持不变）。")))
+    (error (condition)
+      (api:display-message "没有切换 MnSymbol 模式：~a" condition))))
