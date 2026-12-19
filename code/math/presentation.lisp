@@ -181,7 +181,10 @@ document 事务并标 owner，undo 能一步回到旧对象；不直接碰
                            :scale (formula-scale formula)
                            :ink (formula-ink formula)
                            :style (formula-style formula)
-                           :identity (formula-identity formula)))))
+                           :identity (formula-identity formula)
+                           :mnsymbol-p (formula-mnsymbol-p formula)
+                           :mnsymbol-p-explicit
+                           (formula-mnsymbol-p-explicit-p formula)))))
       (api:session-edit
        session :insert-object
        :range range

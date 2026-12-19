@@ -578,7 +578,9 @@ CM-FONTS-UNSCALED-DIGITS."
     box))
 
 (defun make-math-formula (expression &key scale ink (style :display) identity
-                                    label number (mnsymbol-p *math-mnsymbol-p*))
+                                    label number
+                                    (mnsymbol-p *math-mnsymbol-p* mnsymbol-p-supplied-p)
+                                    (mnsymbol-p-explicit nil mnsymbol-p-explicit-p))
   "The formula object for EXPRESSION, a Lisp expression (see the top of this
 file).  STYLE is :DISPLAY (the default) or :INLINE; inline formulas use TeX's
 text style, so limits sit beside the operator and the formula is smaller.
@@ -601,11 +603,23 @@ current *MATH-MNSYMBOL-P* value."
                              :label (formula-normalize-label label)
                              :number (formula-normalize-number number)
                              :mnsymbol-p mnsymbol-p
+                             :mnsymbol-p-explicit-p
+                             (if mnsymbol-p-explicit-p
+                                 mnsymbol-p-explicit
+                                 mnsymbol-p-supplied-p)
                              :style (formula-style-keyword tex-style)
                              :identity identity))))
 
+(defun %math-default-mnsymbol-p ()
+  (or *math-mnsymbol-p*
+      (let* ((fields eikonal.page:*page-fields*)
+             (entry (and fields
+                         (assoc "mnsymbol-p" fields :test #'string-equal))))
+        (and entry (cdr entry)))))
+
 (defun math (expression &key scale ink (style :display) identity label number
-                           (mnsymbol-p *math-mnsymbol-p*))
+                           (mnsymbol-p (%math-default-mnsymbol-p)
+                                       mnsymbol-p-supplied-p))
   "`.eikon` 里的公式构造器：`(math (seq #\\x #\\= 1))`。
 
 `MAKE-MATH-FORMULA` 仍是 Lisp 构造器；页面与 `MAKE-LOAD-FORM` 写的是短名 `math`。
@@ -613,7 +627,8 @@ current *MATH-MNSYMBOL-P* value."
 CM 公式的页面形式保持原样。"
   (make-math-formula expression :scale scale :ink ink :style style
                      :identity identity :label label :number number
-                     :mnsymbol-p mnsymbol-p))
+                     :mnsymbol-p mnsymbol-p
+                     :mnsymbol-p-explicit mnsymbol-p-supplied-p))
 
 ;;; ---------------------------------------------------------------------------
 ;;; A document is objects too
@@ -657,8 +672,11 @@ they move over a character."
            :label ,(formula-label object)
            :number ,(formula-number object)
            :style ,(or (formula-style object) :display)
-           ,@(when (formula-mnsymbol-p object)
-               (list :mnsymbol-p t)))))
+           ,@(cond
+               ((formula-mnsymbol-p object)
+                (list :mnsymbol-p t))
+               ((formula-mnsymbol-p-explicit-p object)
+                (list :mnsymbol-p nil))))))
 
 
 ;;; 这个系统直接加载时也把自己的清单登记上；EIKONAL.PACKAGE.RUNTIME 里那份声明让它

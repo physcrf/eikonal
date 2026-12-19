@@ -960,7 +960,10 @@ per-view clipboard is empty.
          (make-math-formula value
                             :scale (formula-scale formula)
                             :ink (formula-ink formula)
-                            :style (or (formula-style formula) :display))))
+                            :style (or (formula-style formula) :display)
+                            :mnsymbol-p (formula-mnsymbol-p formula)
+                            :mnsymbol-p-explicit
+                            (formula-mnsymbol-p-explicit-p formula))))
     (error () nil)))
 
 (defun formula-editor-copy (state)
@@ -2719,7 +2722,10 @@ generic only supplies the current view's state."
         (make-math-formula value
                            :scale (formula-scale object)
                            :ink (formula-ink object)
-                           :style (or (formula-style object) :display))))))
+                           :style (or (formula-style object) :display)
+                           :mnsymbol-p (formula-mnsymbol-p object)
+                           :mnsymbol-p-explicit
+                           (formula-mnsymbol-p-explicit-p object))))))
 
 (defun formula-selection-copy-value (state object)
   "STRING for a character range, a fresh formula for a cell range, or NIL.

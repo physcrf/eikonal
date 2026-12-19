@@ -942,9 +942,16 @@ character go to the document instead of back into the formula."
 ;;; 插入
 ;;; ---------------------------------------------------------------------------
 
+(defun %document-mnsymbol-p (document)
+  (let ((value (ignore-errors
+                (eikonal.eikon:eikon-document-field
+                 document "mnsymbol-p"))))
+    (and value t)))
+
 (defun insert-formula-at-caret (&key (expression (empty))
                                      (style :display)
-                                     session)
+                                     session
+                                     (mnsymbol-p nil mnsymbol-p-p))
   "Insert EXPRESSION as a formula at SESSION's caret and enter its editor.
 
 SESSION defaults to the current document session.  Return the formula, or NIL
@@ -964,7 +971,13 @@ inline-object node."
     (when (and session view-state caret)
       (let* ((document (api:session-document session))
              (*formula-edit-document* document)
-             (formula (make-math-formula expression :style style))
+             (formula (make-math-formula
+                       expression :style style
+                       :mnsymbol-p (if mnsymbol-p-p
+                                       mnsymbol-p
+                                       (or (%document-mnsymbol-p document)
+                                           *math-mnsymbol-p*))
+                       :mnsymbol-p-explicit mnsymbol-p-p))
              (range (api:make-document-range caret caret)))
         (api:session-edit session :insert-object
                           :range range

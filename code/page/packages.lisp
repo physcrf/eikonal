@@ -104,6 +104,7 @@
    ;; Whitelist and interpreter
    #:*page-strict*
    #:*page-requires*
+   #:*page-fields*
    #:define-page-operator
    #:define-page-function
    #:page-operator-p

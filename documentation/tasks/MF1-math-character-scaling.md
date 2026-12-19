@@ -5,11 +5,11 @@
 > simple/fallback、§11 第二片 big-op、§12 alphabet、§13 composite、§14 fence/radical、
 > §15 mode 公式属性/页面往返、§16 离屏 GUI 验收已实现：全部 110 个已用字形均有模式
 > 映射，`.eikon` 页面可持久化 mode 公式，离屏 editor frame 样张 6/6；mode probe
-> 280/280、page probe 7/7、eikon format 58/0、make test 388/0、typesetting 6424/0、
-> math 678/0。9/8/6 光学设计已按 effective stream text size 实现并重排
-> （optical probe 11/11）；§18 的 PDF 清单/源命令 corpus 数据层校验通过；剩余
-> main_v1.pdf 页面并排视觉验收；per-formula `:mnsymbol-p` 入口已实现，文档级
-> preamble/UI 切换与作者确认仍待）。
+> 280/280、page probe 15/15、eikon format 61/0、make test 388/0、typesetting
+> 6424/0、math 678/0。9/8/6 光学设计已按 effective stream text size 实现并重排
+> （optical probe 11/11）；§18 的 PDF 清单/源命令 corpus 数据层校验通过；§19 的
+> 文档级 preamble `:mnsymbol-p` 与插入默认已实现；剩余 main_v1.pdf 页面并排视觉
+> 验收；显式 UI 切换命令与作者确认仍待）。
 > 来源：作者 2026-12-17 对照 `main_v1.pdf` 与 TeX 源，指出 LaTeX 数学环境里
 > 字母、减号、加号、数字的缩放规则不同，要求逐项核对 PDF。本页只记录核实结果
 > 与拟改法；实现与验收留给后续切片。
@@ -697,3 +697,23 @@ accents 在源里很多，但 §7 的已用 MnSymbol 字形里没有 accent；�
   `python3 dev/tools/check-mnsymbol-inventory.py`。
 - 这覆盖 main_v1.pdf 清单与 main_v1.tex 源命令语料的**数据层**回归；实际 PDF
   页面并排视觉（作者最终效果确认）仍待。
+
+## 19. 实施记录（2026-12-19）：文档级 preamble 模式与公式插入默认
+
+- `eikonal.page:*page-fields*` 在 `%page-from-sections` 读正文时绑定当前 preamble
+  字段；`eikonal.math::math` page operator 的默认 `:mnsymbol-p` 读取字段
+  `:mnsymbol-p`（布尔值）。因此页面写
+  `(preamble … :mnsymbol-p t)` 时，没有显式 `:mnsymbol-p` 的公式在载入时进入模式；
+  `:mnsymbol-p nil` 仍可显式覆盖。
+- formula 增加 `:mnsymbol-p` 的显式提供标记：页面/插入/构造时显式传入 nil 会保留；
+  `make-load-form` 对显式 nil 写出 `:mnsymbol-p nil`，避免文档字段 true 时保存重开
+  把它误变回 mode。编辑/克隆公式路径保留该标记。
+- `insert-formula-at-caret` 的默认模式读取当前文档的 `:mnsymbol-p` 字段，再退回
+  `*math-mnsymbol-p*`；显式 `:mnsymbol-p` 参数覆盖字段。新增 probe 检查文档字段
+  驱动插入默认与显式 nil 覆盖。
+- 验证：`check-math-mnsymbol-page.lisp` 增至 **15/15**（页面字段默认、显式 nil
+  覆盖、保存重开保留两种模式、插入默认/覆盖）；math 678/0、make test 388/0、
+  typesetting 6424/0、eikon 各检查、export/latex tests 15/0、三个 provider 样例与
+  GUI 探针通过（既有 `check-eikon-mode` 96/1）。
+- 仍待：显式 UI 切换命令（当前用 preamble 字段/文档字段）、最终 main_v1.pdf 页面
+  并排视觉、作者对入口与默认策略的确认。

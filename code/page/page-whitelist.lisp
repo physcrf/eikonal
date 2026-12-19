@@ -301,6 +301,9 @@ for functions that are defined elsewhere (core constructors such as
 (defvar *page-requires* '()
   "当前页面头部声明的 provider 名（小写字符串）；LOAD-DOCUMENT-FROM-STREAM 绑定。")
 
+(defvar *page-fields* nil
+  "当前页面导言字段 plist；LOAD-DOCUMENT-FROM-STREAM 在读正文时绑定。")
+
 (defvar *page-current-provider* nil
   "最近一个缺 provider 的名字；`:load-provider` restart 默认加载它。")
 

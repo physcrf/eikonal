@@ -5,6 +5,7 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.eikon" :silent t)
+  (ql:quickload "eikonal.eikon.generic" :silent t)
   (ql:quickload "eikonal.math" :silent t))
 
 (defvar *checks* 0)
@@ -75,6 +76,63 @@
     (check "页面形式往返一致"
            (equal (eikonal.eikon:eikon-document-form document)
                   (eikonal.eikon:eikon-document-form loaded)))))
+
+(let* ((field-path (merge-pathnames ".scratch/mnsymbol-document-field.eikon"
+                                         (uiop:getcwd)))
+       (source
+         "(preamble :version 1 :requires (\"eikonal.math\") :style :generic :mnsymbol-p t)
+(document
+  (math (seq \"x\"))
+  (math (seq \"y\") :mnsymbol-p nil))"))
+  (with-open-file (out field-path :direction :output :if-exists :supersede
+                                   :if-does-not-exist :create
+                                   :external-format :utf-8)
+    (write-string source out))
+  (let* ((document (eikonal.eikon:eikon-document-load field-path))
+         (default-formula (eikonal.document:node-object
+                           (eikonal.document:document-node-at document 0)))
+         (explicit-cm (eikonal.document:node-object
+                       (eikonal.document:document-node-at document 1))))
+    (check "preamble :mnsymbol-p t 为未标注公式选择 mode"
+           (and (typep default-formula 'eikonal.math:formula)
+                (eikonal.math::formula-mnsymbol-p default-formula)))
+    (check "公式显式 :mnsymbol-p nil 覆盖文档默认"
+           (and (typep explicit-cm 'eikonal.math:formula)
+                (not (eikonal.math::formula-mnsymbol-p explicit-cm))))
+    (check "文档字段 mnsymbol-p 被文档读取"
+           (eq (eikonal.eikon:eikon-document-field document "mnsymbol-p") t))
+    (eikonal.eikon:eikon-document-save document field-path)
+    (let* ((saved (uiop:read-file-string field-path))
+           (reloaded (eikonal.eikon:eikon-document-load field-path))
+           (default2 (eikonal.document:node-object
+                      (eikonal.document:document-node-at reloaded 0)))
+           (explicit2 (eikonal.document:node-object
+                       (eikonal.document:document-node-at reloaded 1))))
+      (check "文档默认模式公式与显式 nil 都写进页面形式"
+             (search ":mnsymbol-p nil" saved))
+      (check "显式 :mnsymbol-p nil 往返后仍为 CM"
+             (and (typep explicit2 'eikonal.math:formula)
+                  (not (eikonal.math::formula-mnsymbol-p explicit2))))
+      (check "文档默认模式公式往返后仍为 mode"
+             (and (typep default2 'eikonal.math:formula)
+                  (eikonal.math::formula-mnsymbol-p default2))))))
+
+(let* ((document (eikonal.eikon:make-eikon-document
+                  :nodes (list (eikonal.document:make-text-run "abc"))))
+       (session (eikonal.editor.api:make-document-session
+                 document
+                 :mode (eikonal.editor.api:find-mode "eikon-mode")
+                 :backend :tree)))
+  (setf (eikonal.eikon:eikon-document-field document "mnsymbol-p") t)
+  (let ((formula (eikonal.math:insert-formula-at-caret :session session)))
+    (check "文档字段驱动插入公式的默认模式"
+           (and (typep formula 'eikonal.math:formula)
+                (eikonal.math::formula-mnsymbol-p formula))))
+  (let ((formula (eikonal.math:insert-formula-at-caret
+                  :session session :mnsymbol-p nil)))
+    (check "插入时显式 :mnsymbol-p nil 覆盖文档字段"
+           (and (typep formula 'eikonal.math:formula)
+                (not (eikonal.math::formula-mnsymbol-p formula))))))
 
 (format t "~&@@@ ~d/~d checks passed~%" (- *checks* *failures*) *checks*)
 (finish-output)

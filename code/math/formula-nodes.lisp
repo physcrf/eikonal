@@ -236,7 +236,10 @@ following it across the commit instead of going stale."
                        :label (formula-label formula)
                        :number (formula-number formula)
                        :style (or (formula-style formula) :display)
-                       :identity (formula-identity formula))))
+                       :identity (formula-identity formula)
+                       :mnsymbol-p (formula-mnsymbol-p formula)
+                       :mnsymbol-p-explicit
+                       (formula-mnsymbol-p-explicit-p formula))))
 
 (defun formula-replace-in-document (formula expression &key session)
   "把 FORMULA 的文档节点换成 EXPRESSION 排版出的新对象，返回新对象。

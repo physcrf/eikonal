@@ -67,6 +67,10 @@ means the caller did not choose one.")
    (%mnsymbol-p :initarg :mnsymbol-p :initform nil :reader formula-mnsymbol-p
                 :documentation "True when this formula was created in the
 optional MnSymbol mode; its box fonts carry the MnSymbol outlines.")
+   (%mnsymbol-p-explicit-p :initarg :mnsymbol-p-explicit-p :initform nil
+                           :reader formula-mnsymbol-p-explicit-p
+                           :documentation "True when :mnsymbol-p was explicitly
+supplied, even as NIL; page serialization preserves such an override.")
    (%mnsymbol-design-size :initarg :mnsymbol-design-size :initform 10
                           :accessor formula-mnsymbol-design-size
                           :documentation "MnSymbol base optical design (5-10pt)
@@ -663,7 +667,8 @@ only the fallback for callers that have no stream, such as PRINT-OBJECT.")
       tex:text-style))
 
 (defun make-formula-from-box (box &key scale source ink style identity label number
-                                  mnsymbol-p (mnsymbol-design-size 10))
+                                  mnsymbol-p (mnsymbol-design-size 10)
+                                  mnsymbol-p-explicit-p)
   "A formula that draws BOX (a TeX box from the typesetting engine) at SCALE
 pixels per scaled point, in INK when one is given.  Without SCALE the formula
 follows the text size of the stream it is drawn on.  STYLE records the math
@@ -672,6 +677,7 @@ style the box was typeset with (NIL means the caller did not choose one)."
                           :label label :number number
                           :style (formula-style-keyword style)
                           :mnsymbol-p mnsymbol-p
+                          :mnsymbol-p-explicit-p mnsymbol-p-explicit-p
                           :mnsymbol-design-size mnsymbol-design-size
                           ;; An explicit NIL must not defeat the slot's initform:
                           ;; every formula needs an id, and a caller that wants
@@ -771,7 +777,8 @@ glyph shapes and metrics."
 
 (defun make-formula (math-tree &key scale
                                     (environment nil)
-                                    (mnsymbol-p *math-mnsymbol-p*))
+                                    (mnsymbol-p *math-mnsymbol-p*
+                                                mnsymbol-p-supplied-p))
   "A formula for MATH-TREE (see the TYPESETTING constructors such as
 TREE-CHAR / MAKE-SUPERSCRIPT-TREE / MAKE-FRACTION-TREE), drawn at SCALE pixels
 per scaled point - or, without SCALE, at the text size of the stream it is drawn
@@ -786,6 +793,7 @@ the current *MATH-MNSYMBOL-P* value."
                              :scale scale
                              :source math-tree
                              :mnsymbol-p mnsymbol-p
+                             :mnsymbol-p-explicit-p mnsymbol-p-supplied-p
                              :style (formula-style-keyword
                                      (tex:env-math-style environment))))))
 

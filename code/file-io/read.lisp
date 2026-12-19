@@ -105,6 +105,8 @@ FILE-POSITION 重试（EF1 §6）。"
   "按类别求值：definitions -> document（pagedata 留给 PF1.2）。"
   (let ((eikonal.page:*page-definitions* (make-hash-table :test #'eq))
         (eikonal.page:*page-pagedata* (make-hash-table :test #'eq))
+        (eikonal.page:*page-fields*
+          (eikonal.page:page-preamble-fields preamble))
         (eikonal.page:*page-commands*
           (eikonal.page:page-command-table
            (eikonal.page:page-preamble-commands preamble)))

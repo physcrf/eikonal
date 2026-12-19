@@ -36,7 +36,10 @@
                        :ink (formula-ink formula)
                        :label (formula-label formula)
                        :number number
-                       :style (or (formula-style formula) :display))))
+                       :style (or (formula-style formula) :display)
+                       :mnsymbol-p (formula-mnsymbol-p formula)
+                       :mnsymbol-p-explicit
+                       (formula-mnsymbol-p-explicit-p formula))))
 
 (defun formula-resolve-references (formula label->number)
   "把 FORMULA 里的 math-reference 换成编号文本；返回新 FORMULA 对象。"
@@ -57,7 +60,10 @@
                              :ink (formula-ink formula)
                              :label (formula-label formula)
                              :number (formula-number formula)
-                             :style (or (formula-style formula) :display))))))
+                             :style (or (formula-style formula) :display)
+                             :mnsymbol-p (formula-mnsymbol-p formula)
+                             :mnsymbol-p-explicit
+                             (formula-mnsymbol-p-explicit-p formula))))))
 
 (defun number-formulas (formulas)
   "按顺序编号 FORMULAS（display 公式 1..n），返回 (values NEW-FORMULAS LABELS)。
