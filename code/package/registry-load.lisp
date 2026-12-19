@@ -106,6 +106,17 @@
                     (setf (package-desc-status loaded) :loaded
                           (package-desc-loaded-p loaded) t
                           (package-desc-error loaded) nil)
+                    ;; SE1.4: keep the capability catalog in sync with the
+                    ;; runtime package lifecycle (load registers, unload/retire
+                    ;; clears).  Declaring a capability is not yet exposing a
+                    ;; tool; the harness checks owner approval separately.
+                    (eikonal.selfmod:selfmod-register-package-capabilities
+                     (package-desc-name loaded)
+                     (package-desc-capabilities loaded)
+                     :version (package-desc-version loaded)
+                     :source (package-source-string loaded)
+                     :permissions (package-desc-permissions loaded)
+                     :agent-tools (package-desc-agent-tools loaded))
                     (return-from load-package loaded)))
               (error (condition)
                 (let ((failed (find-runtime-package
@@ -113,7 +124,10 @@
                   (when failed
                     (setf (package-desc-status failed) :failed
                           (package-desc-error failed) (princ-to-string condition)
-                          (package-desc-loaded-p failed) nil)))
+                          (package-desc-loaded-p failed) nil))
+                  (ignore-errors
+                    (eikonal.selfmod:selfmod-unregister-package-capabilities
+                     (package-desc-name descriptor))))
                 (error condition)))
           (:skip ()
             :report "跳过这个包，继续启动"
@@ -208,6 +222,10 @@
       (setf (package-desc-hook-snapshots descriptor) nil))
     (dolist (command (package-desc-commands descriptor))
       (incf count (%remove-runtime-command command descriptor)))
+    ;; SE1.4: the capability catalog follows the same retire path.
+    (ignore-errors
+      (eikonal.selfmod:selfmod-unregister-package-capabilities
+       (package-desc-name descriptor)))
     (setf (package-desc-status descriptor) :disabled)
     count))
 

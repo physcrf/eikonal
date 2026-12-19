@@ -175,7 +175,11 @@ or variable."
     ("stale" . "lisp-stale")
     ("source-outline" . "lisp-source-outline")
     ("source-form" . "lisp-source-form")
-    ("git" . "lisp-git"))
+    ("git" . "lisp-git")
+    ;; SE1.3: self-model and capability discovery.
+    ("capabilities" . "lisp-capabilities")
+    ("extension-points" . "lisp-extension-points")
+    ("self" . "lisp-self"))
   "lisp-inspect 的 op → 被合并工具名。顺序即 schema 里的 enum 顺序。")
 
 (defparameter +lisp-inspect-merged-tools+
@@ -544,10 +548,139 @@ describe(name,package), apropos(pattern,package,limit), find-definition(name,pac
 methods(name,package), slots(name,package), who-references(name,package), state(filter),
 system(system), tool-surface(), image-status(), inspect(target,kind),
 debug-report(), session(session), transcript(session), checkpoint(), stale(),
-source-outline(path), source-form(path,index|name), git(query,rev,file,path,limit).
+source-outline(path), source-form(path,index|name), git(query,rev,file,path,limit),
+capabilities(), extension-points(), self().
 Use this instead of reading source when the answer is live image state; it is
 read-only and needs no approval."
    +lisp-inspect-parameter-spec+ +lisp-inspect-ops+ definitions))
+
+;;; ---------------------------------------------------------------------------
+;;; SE1.3: self model, capabilities and extension points
+;;; ---------------------------------------------------------------------------
+
+(defun %capabilities-text ()
+  (let ((capabilities (eikonal.selfmod:selfmod-list-capabilities)))
+    (with-output-to-string (out)
+      (format out "capabilities ~d~%" (length capabilities))
+      (dolist (capability (if (> (length capabilities) 80)
+                              (subseq capabilities 0 80)
+                              capabilities))
+        (let ((id (getf capability :id))
+              (type (getf capability :type))
+              (provider (getf capability :provider))
+              (version (getf capability :version))
+              (status (getf capability :status))
+              (tools (getf capability :agent-tools))
+              (permissions (getf capability :permissions))
+              (description (getf capability :description)))
+          (format out "  ~a [~a] provider=~a~@[ version=~a~] status=~a~@[ tools=~{~a~^,~}~]~@[ permissions=~{~a~^,~}~]~@[ — ~a~]~%"
+                  id type provider version status tools permissions
+                  (and description
+                       (subseq (princ-to-string description) 0
+                               (min (length (princ-to-string description)) 100))))))
+      (when (> (length capabilities) 80)
+        (format out "  ... ~d more; use the package manager/page for the rest~%"
+                (- (length capabilities) 80)))
+      (let ((tools (eikonal.selfmod:selfmod-agent-tool-names)))
+        (when tools
+          (format out "agent-tools ~{~a~^, ~}~%" tools))))))
+
+(defun %extension-points-text ()
+  (let ((points (eikonal.selfmod:selfmod-extension-points)))
+    (with-output-to-string (out)
+      (format out "api-version ~a; modes ~d; hooks ~d; file-types ~d; commands ~d; object-kinds ~d; inline-resolvers ~d; providers ~d~%"
+              (getf points :api-version)
+              (length (getf points :modes))
+              (length (getf points :hooks))
+              (length (getf points :file-types))
+              (length (getf points :commands))
+              (length (getf points :object-kinds))
+              (length (getf points :inline-resolvers))
+              (length (getf points :platform-providers)))
+      (let ((modes (getf points :modes)))
+        (when modes
+          (format out "modes: ~{~a~^, ~}~%"
+                  (mapcar (lambda (mode) (getf mode :name)) modes))))
+      (let ((hooks (getf points :hooks)))
+        (when hooks
+          (format out "hooks: ~{~a~^, ~}~%" hooks)))
+      (let ((object-kinds (getf points :object-kinds)))
+        (when object-kinds
+          (format out "object-kinds: ~{~a~^, ~}~%" object-kinds)))
+      (let ((providers (getf points :platform-providers)))
+        (when providers
+          (format out "platform-providers: ~{~a~^, ~}~%" providers)))
+      (let ((file-types (getf points :file-types)))
+        (when file-types
+          (format out "file-types: ~{~a~^, ~}~%" (subseq file-types 0 (min 60 (length file-types)))))))))
+
+(defun %self-text ()
+  (let* ((snapshot (eikonal.selfmod:selfmod-self-snapshot))
+         (image (getf snapshot :image))
+         (manifest (getf snapshot :manifest))
+         (capabilities (getf snapshot :capabilities))
+         (extension-points (getf snapshot :extension-points)))
+    (with-output-to-string (out)
+      (when (and (listp image) (getf image :image-id))
+        (format out "image ~a boot ~a profile ~a load ~a mutation ~a code ~a verified ~a~%"
+                (getf image :image-id)
+                (getf image :boot-mode)
+                (getf image :profile)
+                (getf image :load-generation)
+                (getf image :mutation-generation)
+                (getf image :code-generation)
+                (getf image :verified-generation)))
+      (format out "pending-restart ~a~%"
+              (if (getf snapshot :pending-restart) "YES" "no"))
+      (when (getf snapshot :pending-restart)
+        (write-string (or (ignore-errors
+                            (eikonal.selfmod:selfmod-pending-restart-summary))
+                          "")
+                      out))
+      (when (getf snapshot :last-restart)
+        (format out "last-restart ~a~%" (getf (getf snapshot :last-restart) :file)))
+      (format out "manifest owner=~a boundary=~a tcb=~a~%"
+              (getf manifest :owner)
+              (getf manifest :boundary-count)
+              (getf manifest :tcb-count))
+      (format out "capabilities ~a (~{~a~^,~}) agent-tools ~{~a~^,~}~%"
+              (getf capabilities :count)
+              (mapcar (lambda (pair) (format nil "~a=~a" (car pair) (cdr pair)))
+                      (getf capabilities :by-status))
+              (getf capabilities :agent-tools))
+      (format out "extension-points modes=~a hooks=~a file-types=~a commands=~a object-kinds=~a providers=~a~%"
+              (getf extension-points :modes)
+              (getf extension-points :hooks)
+              (getf extension-points :file-types)
+              (getf extension-points :commands)
+              (getf extension-points :object-kinds)
+              (getf extension-points :platform-providers))
+      (write-string (eikonal.selfmod:selfmod-provenance-text) out))))
+
+(defun %selfmod-tool-definitions ()
+  "Synthetic read-only tools behind lisp-inspect's SE1 ops."
+  (list
+   (%editor-tool
+    "lisp-capabilities"
+    "List the current capability registry: id, type, provider, version, status, permissions and agent-tools. Read-only."
+    eikonal.harness.util.json:+empty-object+
+    (lambda (args exec)
+      (declare (ignore args exec))
+      (list "text" (%capabilities-text))))
+   (%editor-tool
+    "lisp-extension-points"
+    "List the extension points present in this live image: API version, modes, hooks, file types, commands, object kinds, inline resolvers and platform providers. Read-only."
+    eikonal.harness.util.json:+empty-object+
+    (lambda (args exec)
+      (declare (ignore args exec))
+      (list "text" (%extension-points-text))))
+   (%editor-tool
+    "lisp-self"
+    "Compact live-image self model: image identity, pending restart, boundary manifest summary, capability counts, extension-point counts and provenance. Read-only."
+    eikonal.harness.util.json:+empty-object+
+    (lambda (args exec)
+      (declare (ignore args exec))
+      (list "text" (%self-text))))))
 
 (defun %tool-surface-text (exec)
   "Report the calling agent's tool surface: mode, allow-list, registered
@@ -637,8 +770,10 @@ pinned by `check-action-space`."
                       (list (%editor-read-definition definitions)
                             (%editor-act-definition definitions)))
                     (list (%lisp-inspect-definition
-                            (cons (%tool-surface-definition)
-                                  (cons (%lisp-git-definition) definitions)))
+                            (append (list (%tool-surface-definition)
+                                          (%lisp-git-definition))
+                                    (%selfmod-tool-definitions)
+                                    definitions))
                           (%lisp-eval-definition definitions)
                           (%lisp-load-definition definitions)
                           (%lisp-source-definition definitions))
@@ -668,6 +803,9 @@ pinned by `check-action-space`."
           ;; 函数定义；传 #'%EDITOR-COMMAND-GATE 会让活树一直调用旧对象。
           ;; Headless image writes still need the same pre-execute gate.
           (eikonal.harness.api:on-event ctx 'tools/pre-execute '%editor-command-gate :prepend t)
+          ;; SE1: the boundary/capability gate runs before approval prompts.
+          (eikonal.harness.api:on-event ctx 'tools/pre-execute
+                                        '%selfmod-boundary-gate :prepend t)
           ;; 能力闸排在后面（默认追加）：上面那些显式拒绝/提问先说话，到这里还没被
           ;; 拦下的沙箱内调用直接放行（见 HARNESS-CAPABILITY.LISP）。
           (eikonal.harness.api:on-event ctx 'tools/pre-execute '%capability-gate)
@@ -679,7 +817,11 @@ pinned by `check-action-space`."
           ;; EM3 S8: :repair 的源码读取窗口门。默认关，先做实验。
           (when (repair-read-gate-enabled-p)
             (eikonal.harness.api:on-event ctx 'tools/pre-execute '%repair-read-gate
-                                          :prepend t)))
+                                          :prepend t))
+          ;; SE1.4: bridge capability-declared agent tools (owner approval and
+          ;; action-space visibility are checked by the registration predicate).
+          (if (fboundp '%selfmod-install-tool-bridge)
+              (funcall '%selfmod-install-tool-bridge ctx registry)))
       (error (condition)
         (warn "编辑器工具没注册上（聊天照常）：~a" condition)))
     (nreverse registered)))

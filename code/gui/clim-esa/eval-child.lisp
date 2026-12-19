@@ -316,6 +316,43 @@ symbol gate is not delegated to the child."
       (error "AUDIT_NOT_FOUND: ~{~a~^ 或 ~}" candidates))
     path))
 
+(defun %verification-path (stamp kind)
+  (merge-pathnames (format nil "verify-~a-~a/" kind stamp)
+                   (merge-pathnames "eikonal/" (uiop:temporary-directory))))
+
+(defun %verification-directories (stamp)
+  "Fresh (FASL STATE) directories for one cold verification child.
+
+The child must not share the live image's FASL cache or user state: an old
+same-second fasl is exactly what made SE1 source look untested.  The caller
+deletes both after the process exits.
+"
+  (let* ((fasl (%verification-path stamp "fasl"))
+         (state (%verification-path stamp "state")))
+    (ensure-directories-exist (merge-pathnames "dummy" fasl))
+    (ensure-directories-exist (merge-pathnames "dummy" state))
+    (values fasl state)))
+
+(defun %verification-environment (stamp base)
+  "BASE environment with isolated EIKONAL_FASL_DIR/EIKONAL_STATE_DIR."
+  (multiple-value-bind (fasl state) (%verification-directories stamp)
+    (append
+     (list (format nil "EIKONAL_FASL_DIR=~a" (namestring fasl))
+           (format nil "EIKONAL_STATE_DIR=~a" (namestring state))
+           "EIKONAL_RUN=0")
+     (remove-if
+      (lambda (entry)
+        (or (search "EIKONAL_FASL_DIR=" entry)
+            (search "EIKONAL_STATE_DIR=" entry)
+            (search "EIKONAL_RUN=" entry)))
+      base))))
+
+(defun %verification-identity ()
+  "SE1.2 provenance carried by every cold audit/test result."
+  (list :provenance (ignore-errors (eikonal.selfmod:selfmod-provenance-text))
+        :source-hash (ignore-errors
+                       (getf (eikonal.editor.platform:image-identity) :source-hash))))
+
 (defun %audit-log-directory ()
   (let ((directory (merge-pathnames "eval-audit/"
                                     (merge-pathnames "_eikonal-fasl/"
@@ -368,12 +405,14 @@ symbol gate is not delegated to the child."
                     :output (namestring log)
                     :error (namestring error-log)
                     :environment
-                    (append
-                     (when core
-                       (list (format nil "EIKONAL_CORE=~a" (namestring core))))
-                     (remove-if
-                      (lambda (entry) (search "EIKONAL_CORE=" entry))
-                      (sb-ext:posix-environ))))))
+                    (%verification-environment
+                     stamp
+                     (append
+                      (when core
+                        (list (format nil "EIKONAL_CORE=~a" (namestring core))))
+                      (remove-if
+                       (lambda (entry) (search "EIKONAL_CORE=" entry))
+                       (sb-ext:posix-environ)))))))
            (setf timed-out-p (eq :timeout (%wait-eval-child process timeout)))
            (base:with-optional-value (sb-ext:process-wait process))
            (let* ((text (concatenate 'string
@@ -399,9 +438,16 @@ symbol gate is not delegated to the child."
                      :exit exit
                      :log-path (namestring log)
                      :error-path (namestring error-log)
-                     :timed-out timed-out-p))))
+                     :timed-out timed-out-p
+                     :provenance (getf (%verification-identity) :provenance)
+                     :source-hash (getf (%verification-identity) :source-hash)))))
       (when process
-        (base:with-optional-value (sb-ext:process-kill process 9))))))
+        (base:with-optional-value (sb-ext:process-kill process 9)))
+      (dolist (kind '("fasl" "state"))
+        (ignore-errors
+          (uiop:delete-directory-tree (%verification-path stamp kind)
+                                      :validate t))))))
+
 
 ;;; ---------------------------------------------------------------------------
 ;;; Test runner (RP1 A1)
@@ -482,16 +528,18 @@ is not enough; add PID and a per-image counter."
                                      :output (namestring log)
                                      :error (namestring error-log)
                                      :environment
-                                     (append
-                                      (list (format nil "EIKONAL_TEST_REQUEST=~a"
-                                                    (namestring request))
-                                            (format nil "EIKONAL_TEST_RESPONSE=~a"
-                                                    (namestring response)))
-                                      (remove-if
-                                       (lambda (entry)
-                                         (or (search "EIKONAL_TEST_REQUEST=" entry)
-                                             (search "EIKONAL_TEST_RESPONSE=" entry)))
-                                       (sb-ext:posix-environ))))))
+                                     (%verification-environment
+                                      stamp
+                                      (append
+                                       (list (format nil "EIKONAL_TEST_REQUEST=~a"
+                                                     (namestring request))
+                                             (format nil "EIKONAL_TEST_RESPONSE=~a"
+                                                     (namestring response)))
+                                       (remove-if
+                                        (lambda (entry)
+                                          (or (search "EIKONAL_TEST_REQUEST=" entry)
+                                              (search "EIKONAL_TEST_RESPONSE=" entry)))
+                                        (sb-ext:posix-environ)))))))
            (setf timed-out-p (eq :timeout (%wait-eval-child process timeout)))
            (base:with-optional-value (sb-ext:process-wait process))
            (let* ((plist (%read-eval-child-response response))
@@ -500,31 +548,43 @@ is not enough; add PID and a per-image counter."
                                (sb-ext:process-exit-code process)))))
              (cond
                (timed-out-p
-                (list :system system :suite suite :status :failed
-                      :tests 0 :failures 0 :failed-names nil
-                      :duration-ms (- (%eval-now-ms) start)
-                      :timed-out t :exit exit
-                      :log-path (namestring log)
-                      :error-path (namestring error-log)))
+                (append
+                 (list :system system :suite suite :status :failed
+                       :tests 0 :failures 0 :failed-names nil
+                       :duration-ms (- (%eval-now-ms) start)
+                       :timed-out t :exit exit
+                       :log-path (namestring log)
+                       :error-path (namestring error-log))
+                 (%verification-identity)))
                (plist
                 (let ((clean (copy-list plist)))
                   (setf (getf clean :duration-ms) (- (%eval-now-ms) start)
                         (getf clean :exit) exit
                         (getf clean :log-path) (namestring log)
-                        (getf clean :error-path) (namestring error-log))
+                        (getf clean :error-path) (namestring error-log)
+                        (getf clean :provenance)
+                        (getf (%verification-identity) :provenance)
+                        (getf clean :source-hash)
+                        (getf (%verification-identity) :source-hash))
                   clean))
                (t
-                (list :system system :suite suite :status :failed
-                      :tests 0 :failures 0 :failed-names nil
-                      :duration-ms (- (%eval-now-ms) start)
-                      :exit exit
-                      :log-path (namestring log)
-                      :error-path (namestring error-log)
-                      :output (concatenate 'string
-                                           (%eval-file-text log)
-                                           (%eval-file-text error-log)))))))
+                (append
+                 (list :system system :suite suite :status :failed
+                       :tests 0 :failures 0 :failed-names nil
+                       :duration-ms (- (%eval-now-ms) start)
+                       :exit exit
+                       :log-path (namestring log)
+                       :error-path (namestring error-log)
+                       :output (concatenate 'string
+                                            (%eval-file-text log)
+                                            (%eval-file-text error-log)))
+                 (%verification-identity))))))
       (when process
-        (base:with-optional-value (sb-ext:process-kill process 9))))))
+        (base:with-optional-value (sb-ext:process-kill process 9)))
+      (dolist (kind '("fasl" "state"))
+        (ignore-errors
+          (uiop:delete-directory-tree (%verification-path stamp kind)
+                                      :validate t))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Public entry points

@@ -12,6 +12,7 @@
 | 用户 / 想跑起来 | [`../README.md`](../README.md) | [trial.md](trial.md)、[runbook.md](runbook.md) |
 | 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md)、[command-layer.md](command-layer.md) |
 | 想改工作台核心 | [architecture.md](architecture.md) | [document-model.md](document-model.md)、[document-contract.md](document-contract.md) |
+| 想改自修改/自扩展边界 | [self-modification.md](self-modification.md) | [no-gates.md](no-gates.md)、[extending.md](extending.md)、[SE1 任务页](tasks/SE1-self-modification-extension.md) |
 | 想改 document / 光标 / 交互 | [document-model.md](document-model.md) | [model-and-interaction.md](model-and-interaction.md)、[caret.md](caret.md)、[interaction-state.md](interaction-state.md)、[focus-model.md](focus-model.md) |
 | 想改公式 / 表格 / 排版 | [math-mode.md](math-mode.md)、[typesetting.md](typesetting.md) | [tables.md](tables.md)、[eikon-mode.md](eikon-mode.md)、[rich-text.md](rich-text.md) |
 | 想改导言展示函数 / 展示槽 | [display-functions.md](display-functions.md) | [DE2 任务页](tasks/DE2-preamble-display-functions.md) |

@@ -1127,33 +1127,43 @@ for a harness-only caller."
       dst)))
 
 (defun %probe-shell (workdir probe env seconds &key rev)
-  (let ((command (format nil
-                         "cd ~s && env SDL_VIDEODRIVER=offscreen ~@[~a ~]timeout ~d sbcl --non-interactive --disable-debugger --load ~s 2>&1; printf '~%@@@ EXIT:%d~%' $?"
-                         (namestring workdir)
-                         (and env (plusp (length env)) env)
-                         seconds
-                         (namestring probe))))
-    (when rev
-      ;; The worktree has no fasls and no sibling checkouts; point its bootstrap
-      ;; at the real workspace, a build cache inside the worktree, and a state
-      ;; dir under verify-worktrees so the probe cannot touch the live state.
-      (let* ((root (%probe-checkout-root))
-             (workspace (%probe-workspace-root))
-             (state (merge-pathnames "verify-state/" (%probe-state-root)))
-             (fasl (merge-pathnames "_eikonal-fasl/" workdir)))
-        (setf command
-              (format nil
-                      "cd ~s && env SDL_VIDEODRIVER=offscreen EIKONAL_RUN=0 EIKONAL_WORKSPACE=~s EIKONAL_FASL_DIR=~s EIKONAL_STATE_DIR=~s ~@[~a ~]timeout ~d sbcl --non-interactive --disable-debugger --load ~s 2>&1; printf '~%@@@ EXIT:%d~%' $?"
-                      (namestring workdir)
-                      (namestring workspace)
-                      (namestring fasl)
-                      (namestring state)
-                      (and env (plusp (length env)) env)
-                      seconds
-                      (namestring probe)))))
-    (uiop:run-program (list "bash" "-lc" command)
-                      :output '(:string :stripped t)
-                      :ignore-error-status t)))
+  "Run PROBE cold in WORKDIR.
+
+SE1.2: a cold probe never shares the live image's FASL directory.  A detached
+worktree already has its own fixed-content cache; a run in the live checkout
+gets a fresh cache directory that is deleted afterwards, so an old same-second
+FASL can never be mistaken for the new source.
+"
+  (let* ((root (%probe-checkout-root))
+         (workspace (%probe-workspace-root))
+         (state (merge-pathnames (if rev "verify-state/" "probe-state/")
+                                 (%probe-state-root)))
+         (fasl (if rev
+                   (merge-pathnames "_eikonal-fasl/" workdir)
+                   (merge-pathnames
+                    (format nil "cold-fasl-~d-~6,'0x/"
+                            (get-universal-time) (random (expt 16 6)))
+                    (%probe-state-root))))
+         (fresh-fasl (not rev))
+         (command nil))
+    (when fresh-fasl
+      (ensure-directories-exist (merge-pathnames "dummy" fasl)))
+    (setf command
+          (format nil
+                  "cd ~s && env SDL_VIDEODRIVER=offscreen EIKONAL_RUN=0 EIKONAL_WORKSPACE=~s EIKONAL_FASL_DIR=~s EIKONAL_STATE_DIR=~s ~@[~a ~]timeout ~d sbcl --non-interactive --disable-debugger --load ~s 2>&1; printf '~%@@@ EXIT:%d~%' $?"
+                  (namestring workdir)
+                  (namestring workspace)
+                  (namestring fasl)
+                  (namestring state)
+                  (and env (plusp (length env)) env)
+                  seconds
+                  (namestring probe)))
+    (unwind-protect
+         (uiop:run-program (list "bash" "-lc" command)
+                           :output '(:string :stripped t)
+                           :ignore-error-status t)
+      (when (and fresh-fasl (uiop:directory-exists-p fasl))
+        (ignore-errors (uiop:delete-directory-tree fasl :validate t))))))
 
 (defun %probe-output-text (name seconds output)
   (let* ((lines (uiop:split-string output :separator '(#\Newline)))
@@ -1201,8 +1211,9 @@ default timeout is 10 minutes for REV (cold build) and 5 minutes otherwise."
                      (built (and (probe-file (merge-pathnames
                                               "_eikonal-fasl/" worktree))
                                  t))
-                     (text (format nil "rev ~a (~a) worktree ~a; ~dms; built-p ~a; reused ~a~%~a"
+                     (text (format nil "rev ~a (~a) worktree ~a; ~dms; built-p ~a; reused ~a~%~a~a"
                                    sha rev (namestring worktree) elapsed built reused
+                                   (eikonal.selfmod:selfmod-provenance-text)
                                    (%probe-output-text name seconds output))))
                 (record-runtime-snapshot-probe name text elapsed :rev rev)
                 text)))
@@ -1217,8 +1228,9 @@ default timeout is 10 minutes for REV (cold build) and 5 minutes otherwise."
                    (output (%probe-shell workdir probe env seconds))
                    (elapsed (round (* 1000 (- (get-internal-real-time) start))
                                    internal-time-units-per-second))
-                   (text (format nil "~dms~%~a"
+                   (text (format nil "~dms~%~a~a"
                                  elapsed
+                                 (eikonal.selfmod:selfmod-provenance-text)
                                  (%probe-output-text name seconds output))))
               (record-runtime-snapshot-probe name text elapsed)
               text))))))
@@ -1259,12 +1271,15 @@ tool, so the condition text is the model's error message; keep it actionable."
                  new
                  (subseq form-text (+ first (length old))))))
 
-(defun %patch-form-source (args exec &key save load (dry-run :auto))
+(defun %patch-form-source (args exec &key save load (dry-run :auto)
+                                           snapshot-definition)
   "Read one form, apply an OLD→NEW patch, and replace it.
 
-DRY-RUN is :AUTO (read the tool argument) or a boolean.  Returns the platform
-row plus :PATCH-OLD / :PATCH-NEW / :FORM-NAME / :FORM-INDEX so the caller can
-report the delta and roll it back."
+DRY-RUN is :AUTO (read the tool argument) or a boolean.  SNAPSHOT-DEFINITION
+captures the live function/generic/methods before the edit (SE1.6).
+Returns the platform row plus :PATCH-OLD / :PATCH-NEW / :FORM-NAME /
+:FORM-INDEX / :FORM-PACKAGE and, when requested, :DEFINITION-SNAPSHOT so the
+caller can report the delta and roll it back."
   (let* ((path (%source-path-argument args))
          (old (%editor-arg args "old"))
          (new (%editor-arg args "new"))
@@ -1304,7 +1319,13 @@ report the delta and roll it back."
                           passed-revision
                           (not (eql buffer-revision passed-revision))
                           (list :from passed-revision :to buffer-revision)))
-           (row (%platform-query
+           (definition-snapshot
+           (and snapshot-definition (not dry) (getf form-row :name)
+                (ignore-errors
+                  (eikonal.selfmod:selfmod-snapshot-definition
+                   (getf form-row :name)
+                   (getf form-row :package)))))
+         (row (%platform-query
                  :lisp-source-replace-form
                  (list :path path
                        :new-text new-form-text
@@ -1320,6 +1341,8 @@ report the delta and roll it back."
                     :patch-new new
                     :form-name (getf form-row :name)
                     :form-index (getf form-row :index)
+                    :form-package (getf form-row :package)
+                    :definition-snapshot definition-snapshot
                     :revision-override override)))))
 
 (defun %lisp-source-patch-text (row)
@@ -1948,7 +1971,8 @@ cold evidence."
     (when (and env (not (%safe-probe-env-p env)))
       (error "env must be space-separated KEY=VALUE tokens: ~s" env))
     (let ((patch (handler-case
-                     (%patch-form-source args exec :save t :load t :dry-run nil)
+                     (%patch-form-source args exec :save t :load t :dry-run nil
+                                         :snapshot-definition t)
                    (error (condition)
                      (return-from %repair-attempt-text
                        (format nil "REPAIR-ATTEMPT: PATCH FAILED~%~a"
@@ -1975,21 +1999,33 @@ cold evidence."
              (probe-pass (%probe-pass-p probe-text))
              (rolled-back nil)
              (rollback-error nil))
-        (when (and (not probe-pass) rollback)
-          (handler-case
-              (let ((row (%platform-query
-                          :lisp-source-replace-form
-                          (list :path (%source-path-argument args)
-                                :new-text (getf patch :old-text)
-                                :name (getf patch :form-name)
-                                :index (getf patch :form-index)
-                                :revision (getf patch :revision-after)
-                                :save t
-                                :load t)
-                          exec)))
-                (setf rolled-back (eq (getf row :status) :ok)))
-            (error (condition)
-              (setf rollback-error (princ-to-string condition)))))
+        (let ((definition-restored nil)
+              (definition-restore-error nil))
+          (when (and (not probe-pass) rollback)
+            (handler-case
+                (let ((row (%platform-query
+                            :lisp-source-replace-form
+                            (list :path (%source-path-argument args)
+                                  :new-text (getf patch :old-text)
+                                  :name (getf patch :form-name)
+                                  :index (getf patch :form-index)
+                                  :revision (getf patch :revision-after)
+                                  :save t
+                                  :load t)
+                            exec)))
+                  (setf rolled-back (eq (getf row :status) :ok)))
+              (error (condition)
+                (setf rollback-error (princ-to-string condition))))
+            ;; SE1.6: source reload can fail or be refused as structural;
+            ;; restore the captured live definition independently.
+            (when (getf patch :definition-snapshot)
+              (handler-case
+                  (progn
+                    (eikonal.selfmod:selfmod-restore-definition
+                     (getf patch :definition-snapshot))
+                    (setf definition-restored t))
+                (error (condition)
+                  (setf definition-restore-error (princ-to-string condition))))))
         (with-output-to-string (out)
           (format out "REPAIR-ATTEMPT: patched [~a] ~a  revision ~a → ~a~%"
                   (getf patch :form-index) (getf patch :form-name)
@@ -2004,6 +2040,12 @@ cold evidence."
                   (if live "live" "cold"))
           (dolist (line (%verify-probe-failure-lines probe-text :limit 12))
             (format out "  ~a~%" (string-trim " " line)))
+          (when definition-restore-error
+            (format out "DEFINITION ROLLBACK: FAILED: ~a~%" definition-restore-error))
+          (when definition-restored
+            (format out "DEFINITION ROLLBACK: restored ~a~%"
+                    (eikonal.selfmod:selfmod-definition-snapshot-name
+                     (getf patch :definition-snapshot))))
           (cond
             (probe-pass
              (format out "ROLLBACK: not needed~%"))
@@ -2023,7 +2065,7 @@ cold evidence."
                     (rolled-back
                      "the form is back to the old text; revise the patch and retry.")
                     (t
-                     "the failing patch is still loaded; patch again, or restore it with lisp-source replace-form."))))))))
+                     "the failing patch is still loaded; patch again, or restore it with lisp-source replace-form.")))))))))
 
 (defun %editor-tool-repair-attempt-definition ()
   "The `lisp-source {op:\"repair-attempt\"}' patch+probe+rollback tool."
@@ -2334,6 +2376,20 @@ in the verdict; a write failure turns the verdict into NOT ACCEPTED."
     (multiple-value-bind (turn-id turn-start session)
         (%finish-turn-context exec)
       (declare (ignore session))
+      ;; SE1.2: a structural change mid-turn makes pending-restart a legal
+      ;; terminal.  Do not keep testing the old image and do not force a fake
+      ;; PASS: say what was validated and how to continue after restart.
+      (let ((pending (ignore-errors
+                       (eikonal.selfmod:selfmod-pending-restart-state))))
+        (when (and pending (not restarted))
+          (return-from %editor-finish-verdict
+            (values :pending-restart
+                    nil
+                    nil
+                    (format nil "FINISH: PENDING-RESTART~%~aThis is a legal turn terminal, not an accepted fix.~%"
+                            (or (ignore-errors
+                                  (eikonal.selfmod:selfmod-pending-restart-summary))
+                                (format nil "pending state: ~s~%" pending)))))))
       (when screenshot
         (let ((current-scene (and exec
                                   (ignore-errors

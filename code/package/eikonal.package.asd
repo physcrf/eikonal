@@ -7,6 +7,7 @@
   :license "BSD"
   :description "Emacs package.el-style package manager for eikonal"
   :depends-on ("eikonal.base"
+               "eikonal.selfmod"
                "asdf")
   :serial t
   :components ((:file "packages")
@@ -16,6 +17,9 @@
                (:file "manifest")
                (:file "registry")
                (:file "registry-state")
+               ;; transaction defines PACKAGE-DEV-DIRECTORY, which the top-level
+               ;; registry-define scan uses through DISCOVER-PACKAGES.
+               (:file "transaction")
                (:file "registry-define")
                (:file "registry-load")
                (:file "installed")

@@ -78,11 +78,17 @@ while source edits can be disabled without disabling eval/compile."
              +platform-compile-operators+ operator))
     (when (member operator '("DEFUN" "DEFMACRO" "DEFGENERIC") :test #'string=)
       (platform-write-check-name-package (second form)))
+    ;; SE1: definitions and destructive setf/setq on the boundary are refused
+    ;; for every agent path, whether or not this call came from the model.
+    (eikonal.selfmod:selfmod-check-form form :operation :compile)
     (when (and (string= operator "DEFGENERIC")
                (%defgeneric-lambda-list-restart-p form))
-      (error 'load-restart-required
-             :path nil :operator operator
-             :reason "DEFGENERIC 的 lambda list 与已加载的 generic 不同，已编译调用点会失效"))
+      (let ((condition
+              (make-condition 'load-restart-required
+                              :path nil :operator operator
+                              :reason "DEFGENERIC 的 lambda list 与已加载的 generic 不同，已编译调用点会失效")))
+        (%selfmod-note-restart-required condition)
+        (error condition)))
     (eikonal.editor.platform:call-with-image-change-result
      (lambda ()
        (let ((value (eikonal.editor.platform:call-with-image-write
@@ -111,6 +117,17 @@ image and the editor image is never evaluated.  The result carries
 :guarded t and :image with :profile :child; frame/buffer probes are unavailable
 in this mode.  Child eval needs no live write gate (it cannot touch the image),
 so the deployment gate is skipped on this path only."
+  ;; SE1: the static boundary check runs on both the live and guarded paths.
+  ;; It only rejects definitions/setf on protected symbols; reading or calling
+  ;; them stays available.
+  (eikonal.selfmod:selfmod-check-form-string
+   form-string
+   :package (or (and (stringp package) (find-package package))
+                (and session-id
+                     (eval-session-package-name session-id)
+                     (find-package (eval-session-package-name session-id)))
+                *package*)
+   :operation :eval)
   (if (eikonal.editor.platform:platform-agent-guarded-p)
       (let ((*eval-approval* approval))
         (append
@@ -180,6 +197,21 @@ Each later form is evaluated in the package the previous result left behind."
                         (and (stringp form) (plusp (length form))))
                       forms))
     (error "RUNTIME_COMPILE_REFUSED: forms 必须是 1..20 个非空字符串"))
+  (when package
+    (unless (find-package package)
+      (error "RUNTIME_COMPILE_REFUSED: 没有这个包 ~a" package)))
+  ;; SE1: check every form before evaluating any of them.
+  (let ((check-package
+          (or (and (stringp package) (find-package package))
+              (and session-id
+                   (eval-session-package-name session-id)
+                   (find-package (eval-session-package-name session-id)))
+              *package*)))
+    (loop for form across forms
+          do (eikonal.selfmod:selfmod-check-form-string
+              form
+              :package check-package
+              :operation :eval)))
   (let* ((package (and (stringp package) (plusp (length package)) package))
          (*eval-approval* approval))
     (eval-result-plist
@@ -273,6 +305,7 @@ forms (newest REPLAY-LIMIT, default 20, oldest first).  That needs :WORKSPACE (a
     (unless (and (>= (length name) 7)
                  (string-equal "eikonal" name :end2 7))
       (error "RUNTIME_COMPILE_REFUSED: 只能加载 eikonal* 系统，~s 不合法" name))
+    (eikonal.selfmod:selfmod-check-system name :initiator :agent)
     (eikonal.editor.platform:call-with-image-change-result
      (lambda ()
        (eikonal.editor.platform:call-with-image-write
@@ -322,6 +355,17 @@ forms (newest REPLAY-LIMIT, default 20, oldest first).  That needs :WORKSPACE (a
 A distinct class lets the source tools answer :RESTART-REQUIRED without matching
 on message text.  The report keeps the historical RUNTIME_COMPILE_REFUSED text so
 socket callers and older probes still see the same phrase."))
+
+(defun %selfmod-note-restart-required (condition)
+  "Record CONDITION as the image-wide pending-restart reason (SE1.2)."
+  (when (typep condition 'load-restart-required)
+    (eikonal.selfmod:selfmod-request-pending-restart
+     (princ-to-string condition)
+     :operation :restart-required
+     :target (or (load-restart-required-path condition)
+                 (load-restart-required-operator condition))
+     :image-id (ignore-errors (getf (eikonal.editor.platform:image-identity)
+                                    :image-id)))))
 
 (defparameter +platform-declaim-whitelist+ '("SPECIAL" "INLINE" "FTYPE")
   "DECLAIM declarations a live load may still apply.
@@ -475,10 +519,18 @@ bind that package instead of re-reading the file."
     (%read-source-unit-from in path package)))
 
 (defun validate-source-unit (unit)
-  "Apply the top-level operator whitelist to UNIT without evaluating anything."
-  (dolist (entry (source-unit-forms unit))
-    (%load-file-check-form (source-unit-path unit)
-                           (source-unit-form-form entry)))
+  "Apply the top-level operator whitelist to UNIT without evaluating anything.
+
+SE1: also runs the protected-symbol check on every form and records a
+structural refusal as pending restart before re-signalling."
+  (handler-bind ((load-restart-required #'%selfmod-note-restart-required))
+    (dolist (entry (source-unit-forms unit))
+      (let ((form (source-unit-form-form entry)))
+        (eikonal.selfmod:selfmod-check-form
+         form
+         :operation :load-file
+         :initiator :agent)
+        (%load-file-check-form (source-unit-path unit) form))))
   unit)
 
 (defun eval-source-unit (unit)
@@ -533,6 +585,7 @@ file is not read twice."
          (truename (and path (uiop:probe-file* path))))
     (unless truename
       (error "RUNTIME_COMPILE_REFUSED: 找不到要装载的文件 ~s" file))
+    (eikonal.selfmod:selfmod-check-path truename :operation :load-file)
     (when (and require-repo
                (not (eikonal.editor.platform:image-source-root-p truename)))
       (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库、工作区或 EIKONAL_DEV_ROOTS 里的文件，~a"
@@ -579,6 +632,7 @@ while reading, exactly as in a file."
           (truename (and path (uiop:probe-file* path))))
     (unless truename
       (error "RUNTIME_COMPILE_REFUSED: 找不到要装载的文件 ~s" file))
+    (eikonal.selfmod:selfmod-check-path truename :operation :load-form)
     (when (not (eikonal.editor.platform:image-source-root-p truename))
       (error "RUNTIME_COMPILE_REFUSED: 只允许装载 eikonal 仓库、工作区或 EIKONAL_DEV_ROOTS 里的文件，~a"
              truename))

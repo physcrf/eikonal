@@ -1,6 +1,6 @@
 # SE1 自修改与自扩展：live image 优先的能力平台与可信边界
 
-> 状态：`design`（第六版·能力隔离确认，2026-12-17，未开工）。
+> 状态：`in-progress`（第六版·能力隔离确认；2026-12-19 完成工具/进程层实现与探针，外部 capability broker/OS 只读部署尚未落地）。
 > 来源：作者 2026-12-17 关于「live image 特性怎么充分利用」「自扩展、自演进」「`lisp-inspect` 直接读取 live image」「核心改动需重启时直接通知用户」「绝对核心由谁审查」的连续讨论；以及当天 CM 轮廓重绘卡顿、段首缩进再次改引擎、自开发验证被旧 FASL 阻塞的实例；以及作者随后澄清「不追求充分的自演化，主要是聚焦于自修改」，并确定判定口径、单人 owner、按能力隔离的能力矩阵与边界例外。
 > 范围：eikonal 的扩展能力目录与热加载、`lisp-inspect` 自我模型、函数级与结构级的自修改、重启与会话恢复、不可自修改边界、TCB、最小信任根及审查边界。不重做 package/harness，不把全部功能核心冻结；不做完整自演化（周期自审、自动提案/应用、能力退役指标、自主等级）。
 > 相关：[chat.md](../chat.md)、[extending.md](../extending.md)、[package-system.md](../package-system.md)、[architecture.md](../architecture.md)、[runbook.md](../runbook.md)、[no-gates.md](../no-gates.md)、[harness-devtools.lisp](../../code/chat/harness/harness-devtools.lisp)、[harness-mode-prompt.lisp](../../code/chat/harness/harness-mode-prompt.lisp)、[platform-write.lisp](../../code/gui/clim-esa/platform-write.lisp)、[eval-agent.lisp](../../code/gui/clim-esa/eval-agent.lisp)。
@@ -238,13 +238,13 @@ worker 在 OS 层被限制为不能写这些存储、不能控制 supervisor。�
 
 | 切片 | 优先级 | 状态 | 依赖 |
 | :--- | :--- | :--- | :--- |
-| SE1.1 不可自修改边界、TCB 与最小信任根 | P0 | 未开工 | — |
-| SE1.2 可信验证、旧缓存治理与重启边界 | P0 | 未开工 | SE1.1 的 TCB 范围（缓存/身份可并行） |
-| SE1.3 `lisp-inspect` 自我模型与能力发现 | P1 | 未开工 | SE1.1 的 TCB 范围 |
-| SE1.4 扩展清单、能力注册与事务生命周期 | P1 | 未开工 | SE1.1；与 SE1.3 共享能力协议后可并行 |
-| SE1.5 自扩展快环 MVP | P1 | 未开工 | SE1.3、SE1.4 |
-| SE1.6 函数级核心补丁快环 | P2 | 未开工 | SE1.2、SE1.1 |
-| SE1.7 结构变化、重启 supervisor 与会话恢复 | P2 | 未开工 | SE1.1、SE1.2 |
+| SE1.1 不可自修改边界、TCB 与最小信任根 | P0 | in-progress（工具/进程层已实现；外部 OS 隔离待落地） | — |
+| SE1.2 可信验证、旧缓存治理与重启边界 | P0 | in-progress（FASL 隔离/provenance/pending-restart 已实现；可信证据不可改依赖 SE1.1） | SE1.1 的 TCB 范围（缓存/身份可并行） |
+| SE1.3 `lisp-inspect` 自我模型与能力发现 | P1 | in-progress（capabilities/extension-points/self 与 prompt 注入已实现） | SE1.1 的 TCB 范围 |
+| SE1.4 扩展清单、能力注册与事务生命周期 | P1 | in-progress（事务/能力目录/工具桥/开发提升已实现） | SE1.1；与 SE1.3 共享能力协议后可并行 |
+| SE1.5 自扩展快环 MVP | P1 | in-progress（样例扩展 load/unload/promote 探针通过；效果待确认） | SE1.3、SE1.4 |
+| SE1.6 函数级核心补丁快环 | P2 | in-progress（定义快照回滚接入 repair-attempt，探针通过） | SE1.2、SE1.1 |
+| SE1.7 结构变化、重启 supervisor 与会话恢复 | P2 | in-progress（supervisor/持久重启请求/最近重启恢复已实现；GUI 演练待作者确认） | SE1.1、SE1.2 |
 
 ### SE1.1 不可自修改边界、TCB 与最小信任根（P0）
 
@@ -410,4 +410,25 @@ worker 在 OS 层被限制为不能写这些存储、不能控制 supervisor。�
 
 ## 5. 结果
 
-尚未开工；本页目前是设计稿（判定口径、owner、不可自修改边界/TCB/最小信任根术语、能力隔离矩阵与验收判据已于 2026-12-17 收口）。按作者要求先不开工；执行时按切片写回：改了哪些文件、执行过的命令、探针/截图/数字、失败与遗留；不把中间数字散落到本索引或别处。
+2026-12-19：按作者「按推荐直接干完」推进 SE1.1–SE1.7 的工具/进程层实现（外部 OS 隔离除外）。
+
+改动文件：
+
+- 新增 `code/selfmod/`（系统 `eikonal.selfmod`）与 `dev/self-modification.sexp`：边界/TCB 清单、路径/符号检查、审计/修改记录、pending-restart、能力注册表、自我模型/provenance、定义快照。
+- `code/gui/clim-esa/platform-write.lisp`、`eval-agent.lisp`、`files.lisp`、`eval-child.lisp`：在 compile/eval/load/save 入口拒绝边界写入并记审计；结构拒绝写 pending-restart；run-audit/run-test/run-probe 使用独立 FASL/state 与三仓 provenance。
+- `code/package/`：清单新增 capabilities/permissions/agent-tools/extensions；load/unload 同步能力目录；`package-transactional-load/unload`、开发扩展目录与 `package-promote`。
+- `code/chat/harness/`：`lisp-inspect` 新增 `capabilities`/`extension-points`/`self`；自开发 prompt 注入紧凑自我快照；能力→harness 工具桥（owner 批准 + 自开发动作空间可见性）；工具层边界 gate；`editor finish` 把 pending-restart 当合法终态；`repair-attempt` 增加定义快照回滚；`run-probe` 冷缓存隔离与 provenance。
+- `dev/self-supervisor.sh`、`dev/probes/check-self-modification.lisp`、`dev/probes/check-self-supervisor.sh`、`dev/extensions/se1-sample/`、`Makefile`：重启 supervisor、SE1 导出探针与样例开发扩展。
+- `documentation/self-modification.md`、`no-gates.md`、`architecture.md`、`documentation/README.md`：当前口径与限制。
+
+执行过的命令/结果：
+
+- `make test`：核心检查 388/0；加载后检查通过。
+- `make self-modification`：SE1 Lisp 探针 41/0；supervisor 探针通过（worker 重启 1 次、pending-restart 被消费）。
+- 探针覆盖：清单/保护路径与符号、普通定义放行、owner 路径、审计、pending-restart 与 finish 终态、三仓 provenance、函数/setf/generic 方法快照回滚、能力注册/审批、扩展 dev 发现/加载/卸载/提升、能力→工具定义与批准可见性、`lisp-inspect` 新 op 注册。
+- 未做真实 GUI 窗口演练；样例扩展的页面/命令效果仍需作者在活窗口确认。
+
+遗留/未满足：
+
+- 本机没有可用的非特权 user namespace（`bwrap`/`unshare` 被内核拒绝）也没有 sudo；外部 capability broker/OS 级只读部署未安装，因此 SE1.1 的“部署层/OS 层阻断”与 SE1.2 的“验收证据不可被 agent 单方面改删”仍是目标形态；当前工具层拒绝不等于对任意 `lisp-eval` 的安全边界。
+- 自动自修改路径按设计不启用；白名单只是登记，批准/审计载体（PR/受控部署/签名）等 §4.9 待定事项未变。

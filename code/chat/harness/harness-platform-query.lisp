@@ -333,6 +333,87 @@ read 全文比 bash 截断更贵。默认关，保留 opt-in 让后续实验能�
                     (list :kind :deny :reason reason))))))
         (funcall next))))
 
+;;; ---------------------------------------------------------------------------
+;;; SE1: boundary / capability gate (tool level)
+;;; ---------------------------------------------------------------------------
+
+(defun %selfmod-argument-path (arguments key)
+  (multiple-value-bind (value present)
+      (eikonal.harness.util.json:json-object-field arguments key)
+    (and present (stringp value) (plusp (length value)) value)))
+
+(defun %selfmod-protected-arg-p (arguments)
+  "The first protected path named by one of the file arguments, or NIL."
+  (loop for key in '("file_path" "path" "file" "target")
+        for value = (%selfmod-argument-path arguments key)
+        when (and value (ignore-errors
+                          (eikonal.selfmod:selfmod-protected-path-p value)))
+          return value))
+
+(defun %selfmod-command-protected-tokens (command)
+  "Protected paths appearing as shell tokens in COMMAND (best effort)."
+  (when (and (stringp command) (plusp (length command)))
+    (loop for token in (uiop:split-string command
+                                          :separator '(#\Space #\Tab #\Newline))
+          for cleaned = (string-trim "'\"()" token)
+          when (and (plusp (length cleaned))
+                    (or (find #\/ cleaned)
+                        (member (string-downcase
+                                 (or (pathname-type
+                                      (ignore-errors
+                                        (uiop:parse-native-namestring cleaned)))
+                                     ""))
+                                '("lisp" "asd" "sh") :test #'string=)))
+            when (ignore-errors
+                   (eikonal.selfmod:selfmod-protected-path-p cleaned))
+              return cleaned)))
+
+(defun %selfmod-boundary-gate (exec next)
+  "tools/pre-execute listener: refuse protected writes and unapproved tools.
+
+This is the tool-level first line (SE1.1).  It does not replace the OS/TCB
+boundary: an agent can still call LISP-EVAL to run arbitrary code, which is why
+the same check is repeated at the load/compile/save entry points and the external
+supervisor remains the target shape.
+"
+  (let* ((tool (or (eikonal.harness.api.values:execution-name exec) ""))
+         (arguments (eikonal.harness.api.values:execution-arguments exec))
+         (path (and (member (string-downcase tool) '("write" "edit" "create" "move" "copy")
+                               :test #'string=)
+                    (%selfmod-protected-arg-p arguments)))
+         (command (multiple-value-bind (value present)
+                      (eikonal.harness.util.json:json-object-field
+                       arguments "command")
+                    (and present (stringp value) value)))
+         (protected-token
+           (and (member (string-downcase tool) '("bash" "shell") :test #'string=)
+                (%selfmod-command-protected-tokens command)))
+         (declared-tools (eikonal.selfmod:selfmod-agent-tool-names)))
+    (cond
+      (path
+       (eikonal.selfmod:selfmod-record-audit
+        (list :kind :boundary-denial :initiator :agent :operation :tool-write
+              :target path :entry :tool-gate :outcome :denied
+              :tool tool))
+       (list :kind :deny
+             :reason (format nil "SELFMOD_BOUNDARY: ~a 是受保护的边界/TCB 文件；只能由 owner 在镜像外修改。" path)))
+      (protected-token
+       (eikonal.selfmod:selfmod-record-audit
+        (list :kind :boundary-denial :initiator :agent :operation :shell
+              :target protected-token :entry :tool-gate :outcome :denied
+              :tool tool))
+       (list :kind :deny
+             :reason (format nil "SELFMOD_BOUNDARY: shell 命令提到受保护路径 ~a；边界/TCB 只能由 owner 在镜像外修改。" protected-token)))
+      ((and (member tool declared-tools :test #'string-equal)
+            (not (eikonal.selfmod:selfmod-agent-tool-authorized-p tool)))
+       (eikonal.selfmod:selfmod-record-audit
+        (list :kind :capability-denial :initiator :agent :operation :tool-call
+              :target tool :entry :approval :outcome :denied
+              :reason "owner approval missing"))
+       (list :kind :deny
+             :reason (format nil "CAPABILITY_UNAPPROVED: ~a 是新声明的 agent 工具，owner 尚未批准。" tool)))
+      (t (funcall next)))))
+
 (defun %editor-command-gate (exec next)
   "tools/pre-execute listener: ask before destructive editor/runtime actions.
 

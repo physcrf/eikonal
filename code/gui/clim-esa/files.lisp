@@ -134,6 +134,11 @@ BASE:CALL-WITH-ATOMIC-OUTPUT-FILE（0600 的文件存完仍是 0600，别把秘�
 写不成功就报错，**不**动 filepath、不更新写盘时间 —— 没写成的文件不该被当成本缓冲区
 以后的地方。"
   (let ((path (pathname path)))
+    ;; SE1: an agent save path must not write a boundary/TCB file.  The owner's
+    ;; interactive commands run without *SELFMOD-AGENT-OPERATION*.
+    (when (and eikonal.selfmod:*selfmod-agent-operation*
+               (eikonal.selfmod:selfmod-protected-path-p path))
+      (eikonal.selfmod:selfmod-check-path path :operation :save-buffer))
     ;; 存盘前钩子：可以在这里拒绝写盘（报错），此时旧文件一个字节都还没动。
     (base:run-hook-for-buffer base:before-save-hook buffer buffer path)
     (base:call-with-atomic-output-file

@@ -1200,6 +1200,8 @@ preview without touching the document."
                :new-text new-text
                :diff (%source-diff old-text new-text)))
         (t
+         (when path
+           (eikonal.selfmod:selfmod-check-path path :operation :write-source))
          (unless (integerp revision)
            (%source-error "DOCUMENT_CHANGED"
                           "replace 需要 revision；先 lisp-source-outline 再带回来。"))
@@ -1306,6 +1308,8 @@ previews.  SAVE/LOAD are the same chain as REPLACE-FORM."
                :new-text new-text
                :diff (%source-diff old-text new-text)))
         (t
+         (when path
+           (eikonal.selfmod:selfmod-check-path path :operation :write-source))
          (unless (integerp revision)
            (%source-error "DOCUMENT_CHANGED"
                           "write-file 需要 revision；先 lisp-source-outline 再带回来。"))
@@ -1380,6 +1384,7 @@ the in-process tool never does (loading is the separate gated LISP-LOAD-FILE).
                  (eikonal.editor.platform:image-source-root-p truename))
       (error "RUNTIME_COMPILE_REFUSED: 只允许编译 eikonal 仓库、工作区或 EIKONAL_DEV_ROOTS 里的文件，~a"
              file))
+    (eikonal.selfmod:selfmod-check-path truename :operation :compile-file)
     ;; --compile-load must not become a second, unwhitelisted loader: apply the
     ;; same top-level operator check before COMPILE-FILE runs EVAL-WHEN.
     (when load

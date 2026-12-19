@@ -1,0 +1,93 @@
+;;; EIKONAL.SELFMOD --- self-modification boundary, audit, pending restart,
+;;; capabilities and live-image self model (SE1).
+;;;
+;;; This system is deliberately below the editor/package layers: platform-write
+;;; and eikonal.package depend on it, while the harness reaches the reports by
+;;; symbol lookup.  It never opens a window and never starts a child process.
+(cl:defpackage #:eikonal.selfmod
+  (:use #:common-lisp)
+  (:export
+   ;; Manifest
+   #:selfmod-manifest
+   #:selfmod-manifest-path
+   #:selfmod-manifest-source
+   #:selfmod-reload-manifest
+   #:selfmod-owner
+   #:selfmod-boundary-entries
+   #:selfmod-tcb-entries
+   #:selfmod-capability-matrix
+   #:selfmod-privileged-capabilities
+   #:selfmod-whitelist
+   #:selfmod-update-path
+   #:selfmod-rollback-path
+   #:selfmod-checkout-roots
+   #:selfmod-checkout-root
+   #:selfmod-workspace-root
+   #:selfmod-protected-path-p
+   #:selfmod-protected-path-entry
+   #:selfmod-protected-package-p
+   #:selfmod-protected-symbol-p
+   #:selfmod-boundary-violation
+   #:selfmod-boundary-violation-target
+   #:selfmod-boundary-violation-entry
+   #:selfmod-boundary-violation-operation
+   #:selfmod-check-path
+   #:selfmod-check-form
+   #:selfmod-check-form-string
+   #:selfmod-check-source-unit
+   #:selfmod-check-system
+   ;; Audit and modification records
+   #:selfmod-state-directory
+   #:*selfmod-agent-operation*
+   #:selfmod-audit-directory
+   #:selfmod-audit-file
+   #:selfmod-record-audit
+   #:selfmod-read-audit
+   #:selfmod-record-modification
+   #:selfmod-modification-log
+   #:selfmod-modification-file
+   ;; Pending restart
+   #:selfmod-pending-restart-state
+   #:selfmod-pending-restart-p
+   #:selfmod-request-pending-restart
+   #:selfmod-clear-pending-restart
+   #:selfmod-pending-restart-summary
+   #:selfmod-last-restart
+   #:selfmod-pending-restart-file
+   ;; Capability registry
+   #:selfmod-register-capability
+   #:selfmod-unregister-capability
+   #:selfmod-find-capability
+   #:selfmod-list-capabilities
+   #:selfmod-clear-capabilities
+   #:selfmod-capability-snapshot
+   #:selfmod-restore-capabilities
+   #:selfmod-capability-p
+   #:selfmod-capability-id
+   #:selfmod-capability-provider
+   #:selfmod-capability-type
+   #:selfmod-capability-status
+   #:selfmod-capability-agent-tools
+   #:selfmod-capability-permissions
+   #:selfmod-capability-version
+   #:selfmod-capability-description
+   #:selfmod-register-package-capabilities
+   #:selfmod-unregister-package-capabilities
+   #:selfmod-package-capabilities
+   #:selfmod-add-capability-hook
+   #:selfmod-agent-tool-names
+   #:selfmod-agent-tool-authorized-p
+   #:selfmod-approve-tool
+   #:selfmod-tool-approved-p
+   #:selfmod-approval-file
+   #:selfmod-approvals
+   ;; Self model / extension points / provenance
+   #:selfmod-extension-points
+   #:selfmod-self-snapshot
+   #:selfmod-provenance
+   #:selfmod-provenance-text
+   ;; Definition snapshots (SE1.6)
+   #:selfmod-snapshot-definition
+   #:selfmod-restore-definition
+   #:selfmod-definition-snapshot-p
+   #:selfmod-definition-snapshot-name))

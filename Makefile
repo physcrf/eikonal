@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-esa test-fast doc-refs smoke import-audit startup-budget stop-paths source-checkpoint source-checkpoint-buffer source-checkpoint-buffer-unsaved package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check focus-rederive focus-rederive-check cursor-writes cursor-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages project-test clean archive typesetting-test repro repro-all agent-eval agent-eval-model agent-eval-preflight agent-eval-model-nightly headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt
+.PHONY: chrome-icons test test-esa test-fast doc-refs smoke import-audit startup-budget stop-paths source-checkpoint source-checkpoint-buffer source-checkpoint-buffer-unsaved package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check focus-rederive focus-rederive-check cursor-writes cursor-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages project-test clean archive typesetting-test repro repro-all agent-eval agent-eval-model agent-eval-preflight agent-eval-model-nightly headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt self-modification
 
 # 日常：4 个核心检查文件（document model / transaction / paths / api-surface）
 # + document/typesetting/chat/focus 纯层套件 + 文档引用检查。无锁、可重复。
@@ -225,6 +225,11 @@ source-checkpoint-buffer-unsaved:
 # B6：包安装/配置的回合快照与回滚。
 package-checkpoint:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-package-checkpoint.lisp
+
+# SE1：自修改边界/审计/pending-restart/能力目录/扩展事务/定义回滚（手动探针）。
+self-modification:
+	sbcl --non-interactive --disable-debugger --load dev/probes/check-self-modification.lisp
+	./dev/probes/check-self-supervisor.sh
 
 # B7：授权闸拆分（runtime/source 分开；符号闸删除）。
 permissions:

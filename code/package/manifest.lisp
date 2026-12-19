@@ -84,7 +84,8 @@ NIL 表示老包没声明，按兼容处理；比当前版本大就拒绝。低�
   "运行时包目录，按优先级从低到高：内置主题、已安装包、环境变量。"
   (remove-duplicates
    (append (list (builtin-package-directory)
-                 (installed-package-directory))
+                 (installed-package-directory)
+                 (package-dev-directory))
            (environment-package-directories))
    :test #'equal :key #'namestring))
 

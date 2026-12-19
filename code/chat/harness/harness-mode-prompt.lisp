@@ -364,6 +364,40 @@ or re-read the same range while the source has not changed."
 (defvar *agent-mode-lock* (bt:make-lock "eikonal agent mode prompt")
   "护 *AGENT-MODE-SECTIONS*：agent 创建（回合线程）与状态栏装配都可能读。")
 
+(defun %selfmod-live-snapshot-text ()
+  "Compact SE1 self model for the self-development prompt.
+
+Details stay behind lisp-inspect {op:\"self\"/\"capabilities\"/\"extension-points\"}.
+A broken manifest or missing bridge must not stop the agent from starting, so
+this always degrades to NIL.
+"
+  (handler-case
+      (let* ((snapshot (eikonal.selfmod:selfmod-self-snapshot))
+             (image (getf snapshot :image))
+             (manifest (getf snapshot :manifest))
+             (capabilities (getf snapshot :capabilities))
+             (points (getf snapshot :extension-points))
+             (pending (getf snapshot :pending-restart))
+             (last-restart (getf snapshot :last-restart)))
+        (format nil
+                "Live image self model: image ~a boot ~a load ~a code ~a; pending-restart ~a~@[; last-restart ~a~]; capabilities ~a (agent-tools ~{~a~^,~}); extension-points modes ~a hooks ~a commands ~a object-kinds ~a; boundary owner ~a (~a entries, ~a TCB). Before proposing an extension or patch, query lisp-inspect capabilities/extension-points/self; after load/unload/rollback, re-query capabilities and tool-surface.~%"
+                (getf image :image-id)
+                (getf image :boot-mode)
+                (getf image :load-generation)
+                (getf image :code-generation)
+                (if pending "YES" "no")
+                (and last-restart (getf last-restart :file))
+                (getf capabilities :count)
+                (getf capabilities :agent-tools)
+                (getf points :modes)
+                (getf points :hooks)
+                (getf points :commands)
+                (getf points :object-kinds)
+                (getf manifest :owner)
+                (getf manifest :boundary-count)
+                (getf manifest :tcb-count)))
+    (error () nil)))
+
 (defun mode-prompt-texts (action-space)
   "本模式的四段文本（identity/routing/evidence/self-hosting）。
 
@@ -439,9 +473,18 @@ or re-read the same range while the source has not changed."
            (delivery
              (and (member action-space '(:runtime-dev :repair))
                   +mode-self-dev-delivery-text+))
+           (self-model
+             (and (member action-space
+                          '(:runtime-dev :runtime-dev-lite :standard :repair))
+                  (%selfmod-live-snapshot-text)))
            (routing
              (concatenate 'string
                           (second with-page)
+                          (if self-model
+                              (concatenate 'string
+                                           (string #\Newline) (string #\Newline)
+                                           self-model)
+                              "")
                           (if budget
                               (concatenate 'string
                                            (string #\Newline) (string #\Newline)

@@ -83,10 +83,10 @@ node-at-point/document/page（2026-12-05 合并，见 HARNESS-DEVTOOLS 的
     "lisp-disassemble" "lisp-project")
   "`:runtime-read` 在只读集之外多出来的 11 个只读工具。
 
-`lisp-inspect` 一个 op 工具取代了 18 个只读镜像工具（describe/apropos/
+`lisp-inspect` 一个 op 工具取代了 22 个只读镜像工具（describe/apropos/
 find-definition/methods/slots/who-references/state/tool-surface/system/
 image-status/inspect/debug-report/session/transcript/checkpoint/stale/
-source-outline/source-form，见
+source-outline/source-form/capabilities/extension-points/self，见
 HARNESS-DEVTOOLS 的 +LISP-INSPECT-OPS+）。余下 10 个是保留的窄工具；
 可能执行编译期 `eval-when` 的 `compile-file` 是 `lisp-load` 的 op，随它留在
 `:runtime-dev`。")
@@ -103,7 +103,7 @@ HARNESS-DEVTOOLS 的 +LISP-INSPECT-OPS+）。余下 10 个是保留的窄工具�
 
 它按 op 覆盖 describe/apropos/find-definition/methods/slots/who-references/state/
 system/image-status/inspect/debug-report/session/transcript/checkpoint/
-source-outline/source-form —— 自开发常用的镜像查询一个不少，schema 只占一份。")
+source-outline/source-form/capabilities/extension-points/self —— 自开发常用的镜像查询一个不少，schema 只占一份。")
 
 (defparameter +action-space-lite-runtime-dev-tools+
   '("lisp-eval" "lisp-load" "lisp-source")

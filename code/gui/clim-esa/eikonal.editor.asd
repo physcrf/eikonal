@@ -313,7 +313,8 @@
 (defsystem "eikonal.editor/files"
   :version "1.0.0"
   :license "BSD"
-  :depends-on ("eikonal.editor/chat")
+  :depends-on ("eikonal.editor/chat"
+               "eikonal.selfmod")
   :serial t
   :components (
                ;; 查询替换的「从光标处开始」起点（从 isearch 拆出，ratchet）。
@@ -423,6 +424,8 @@
   :version "1.0.0"
   :license "BSD"
   :depends-on ("eikonal.editor/help"
+               ;; SE1: boundary/audit/pending-restart/capability registry.
+               "eikonal.selfmod"
                ;; EDITOR-SNAPSHOT writes the CLIM mirror as PNG; the encoder is
                ;; a real dependency, not a runtime ASDF surprise.
                "zpng")

@@ -39,6 +39,10 @@
    #:package-desc-hooks
    #:package-desc-commands
    #:package-desc-provides
+   #:package-desc-capabilities
+   #:package-desc-permissions
+   #:package-desc-agent-tools
+   #:package-desc-extensions
    #:package-desc-modes
    #:package-desc-file-types
    #:package-desc-kind
@@ -136,6 +140,14 @@
    #:package-load
    #:package-unload
    #:package-runtime-status
+   ;; SE1.4: transaction snapshots and dev-extension paths
+   #:package-runtime-snapshot
+   #:package-runtime-restore
+   #:package-transactional-load
+   #:package-transactional-unload
+   #:package-dev-directory
+   #:package-dev-p
+   #:package-promote
 
    ;; 启动自动加载
    #:*package-auto-load-mode*

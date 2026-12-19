@@ -43,6 +43,14 @@ shim）；不接 CI、不设门禁（`make test`/`smoke`/`test-fast` 是按需�
 排序；安全边界按可信本地用户（`.eikon` 页面是可执行 Lisp）；删除优先于兼容；验收靠试用。
 文档仍须准确、测试仍是探针/可执行文档、关键设计理由仍要成文。
 
+**自修改（SE1）**：`eikonal.selfmod` 用仓库内清单 `dev/self-modification.sexp` 固定不可自
+修改边界与 TCB 目标，工具/装载/保存入口按能力拒绝 agent 写入，pending-restart 作为结构
+变化的合法回合终态并交给外部 supervisor；能力目录、扩展事务与 `lisp-inspect` 自我模型
+复用现有 package/扩展协议。普通人工开发仍按 no-gates；边界/TCB 对 agent 一律不可直接写，
+与发起者无关；自动自修改（agent 自发起且无用户请求）本任务不实现。外部 capability
+broker/OS 只读部署是目标形态，尚未落地；当前工具层拒绝不是任意 `lisp-eval` 的安全边界。
+详见 [self-modification.md](self-modification.md)。
+
 ## 2. 总体架构
 
 ```
@@ -70,6 +78,7 @@ shim）；不接 CI、不设门禁（`make test`/`smoke`/`test-fast` 是按需�
 侧翼：
   eikonal.chat / eikonal.chat.harness   聊天模型与可选后端
   eikonal.package + eikonal.api         归档/依赖/安装 + 运行时发现/生命周期 + 公共 API
+  eikonal.selfmod                        自修改边界/审计/pending-restart/能力目录/自我模型
   eikonal.theme                         命名 face 与可加载主题
   eikonal.markdown                      可选包（同级 checkout）
   eikonal.eikon / math / image / sketch core 内置文档与内容子系统

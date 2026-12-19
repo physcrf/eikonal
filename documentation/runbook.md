@@ -69,6 +69,10 @@ sbcl --non-interactive --load dev/probes/check-api-counts.lisp  # API 数字生�
   `autosave/recovered/` sidecar，不直接覆盖原文件。
 - **演练**：`M-x autosave-drill`（24MB 合成快照，结束时删除）；或
   `dev/probes/check-restore-drill.lisp`。
+- **结构变化/重启**：`pending-restart` 会让 `editor finish` 返回合法终态
+  `FINISH: PENDING-RESTART`，不要在旧 image 继续测试。用 `./dev/self-supervisor.sh -- ./run.sh`
+  启动时，supervisor 会消费请求并重启，重启后 `lisp-inspect {op:"self"}` 显示最近一次
+  `last-restart`。细节见 [self-modification.md](self-modification.md)。
 - **卡住的回合**：`M-x stop-all` → 宽限期后仍活的留下说明并 dump 栈；
   `M-x repair-stale-turns` 复位「状态 running 但线程已不在」的会话；
   `M-x restart-last-turn` 重发最后一条用户消息。
@@ -103,6 +107,7 @@ checkout <commit>`，`dev/fresh-checkout.sh` 复核干净构建。**没有发布
 | 窗口位置/大小与聊天列宽 | `config.lisp` 的 `;;; eikonal-window-position:` 注释行 |
 | 临时文件/诊断日志 | `/tmp/eikonal/`（`$TMPDIR` 优先）；日志在 `logs/` 下 |
 | 跨重启开发状态（source-checkpoints/agent-eval-sessions） | `~/.eikonal.d/` |
+| SE1 审计/pending-restart/能力审批 | 状态目录的 `selfmod/` |
 | 包安装 | `~/.eikonal.d/packages/`（`auto-load.sexp` 决定启动模式） |
 | core | 由 `dev/make-core.lisp` 生成；只给 headless |
 

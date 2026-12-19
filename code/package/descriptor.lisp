@@ -177,6 +177,13 @@ PATHNAME 可以是清单文件或包目录。ARCHIVE 是来源归档名，BUILTI
                       (%string-list (%provides-value provides :hooks))))
            (commands (or (%string-list (%manifest-value plist :commands))
                          (%string-list (%provides-value provides :commands))))
+           ;; SE1.4: optional capability/permission declarations.  They are kept
+           ;; as data; the capability registry normalizes them when the package
+           ;; loads.  Older manifests simply have NIL here.
+           (capabilities (%manifest-value plist :capabilities))
+           (permissions (%manifest-value plist :permissions))
+           (agent-tools (%manifest-value plist :agent-tools))
+           (extensions (%manifest-value plist :extensions))
            (description (%manifest-value plist :description))
            (summary (or (%manifest-value plist :summary) description)))
       (unless version
@@ -198,6 +205,10 @@ PATHNAME 可以是清单文件或包目录。ARCHIVE 是来源归档名，BUILTI
                   (%string-list (%provides-value provides :modes)))
        :file-types (or (%string-list (%manifest-value plist :file-types))
                        (%string-list (%provides-value provides :file-types)))
+       :capabilities capabilities
+       :permissions permissions
+       :agent-tools agent-tools
+       :extensions extensions
        :kind (%package-kind plist systems themes)
        :directory (uiop:ensure-directory-pathname directory)
        :archive archive
@@ -232,7 +243,8 @@ PATHNAME 可以是清单文件或包目录。ARCHIVE 是来源归档名，BUILTI
              (:constructor %make-package-desc
                  (&key name version summary description requires systems
                        entry-system themes api-version hooks commands provides
-                       modes file-types kind directory archive
+                       modes file-types capabilities permissions agent-tools
+                       extensions kind directory archive
                        builtin-p installed-p source status error loaded-p
                        enabled-p hook-snapshots)))
   "一个可安装/已安装的包。"
@@ -250,6 +262,11 @@ PATHNAME 可以是清单文件或包目录。ARCHIVE 是来源归档名，BUILTI
   (provides '())
   (modes '() :read-only t)
   (file-types '() :read-only t)
+  ;; SE1.4 capability declarations (raw manifest data; normalized on load).
+  (capabilities '())
+  (permissions '())
+  (agent-tools '())
+  (extensions '())
   (kind :runtime :read-only t)
   (directory nil)
   (archive nil)
