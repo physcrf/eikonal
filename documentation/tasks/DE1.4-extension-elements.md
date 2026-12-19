@@ -292,8 +292,8 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
   同时包含 theorem/lemma/definition/proof、主题索引标记与生成块、术语表条目的
   页面。检查顶层 7 个节点的 kind 顺序 `(:theorem :lemma :definition :proof
   :paragraph :thematic-index :glossary)`、生成的索引条目 `("Alpha" "Zeta")`（源
-  页面为 Zeta/Alpha）、无缺字，并写出 `.scratch/de1.4-provider-visual.ppm`；
-  probe **6/0**。
+  页面为 Zeta/Alpha）、无缺字，检查定理/证明/术语表前缀进入实框版面，并写出
+  `.scratch/de1.4-provider-visual.ppm`；probe **7/0**（前缀冲突修复见 §19）。
 - 实框打开发现并修复：在命令事务（例如当前聊天/文本缓冲区）中打开另一个
   `.eikon` 页时，`eikon-document-load` 的生成块更新会在新文档上开启事务，被
   document 层的跨文档事务防嵌套拒绝。`eikon-document.lisp` 新增
@@ -307,3 +307,23 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
   （既有 `check-eikon-mode` 96/1）。
 - 仍待作者确认：provider 的页面语法、计数/排序/链接策略、LaTeX 形态与实框样张
   的视觉验收。
+
+## 19. 实施记录（2026-12-19）：block 前缀 provider 注册表
+
+- 实框样张发现：theorem 与 glossary 两个 provider 都对
+  `eikonal.document:block` 定义了 `typeset-block-prefix :around`；后加载的
+  provider 会替换前一个同 specializer/qualifier 的方法，结果同时加载两者时
+  theorem/lemma/definition/proof 前缀消失（只保留 glossary 前缀）。
+- 新增 `code/eikon/prefix-hooks.lisp`：`register-eikon-block-prefix` /
+  `unregister-eikon-block-prefix` / `find-eikon-block-prefix` 按 block kind 登记
+  前缀函数 `(node context)`。core 的 `typeset-block-prefix` 主方法处理完 caption/
+  front-matter 后，对未知 kind 再查注册表；provider 不再共用 block 类上的
+  :around 方法。
+- `eikonal.theorem` / `eikonal.glossary` 改为注册前缀函数；定理前缀在标题/编号后
+  补两个空格，使实框里前缀与正文有间隔。theorem 测试增加
+  `Theorem 1.  Title A  Body A`、`Proof.  Body P` 断言。
+- 新增 `code/eikon/tests/check-eikon-provider-prefixes.lisp`：同时加载三个
+  provider，检查 theorem 与 glossary 前缀同时在 fixed-metrics 版面，以及注册表
+  条目；**2/0**。实框 provider visual 增至 **7/0**，截图更新。
+- 基线：make test 388/0、typesetting 6424/0、math 678/0、eikon 各检查、
+  export/latex tests 15/0、GUI/MF1 探针通过（既有 `check-eikon-mode` 96/1）。

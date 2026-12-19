@@ -114,10 +114,12 @@
                 (search "Title A" text)
                 (search "Theorem 2." text)
                 (search "Lemma 1." text)
-                (search "Definition 1." text))
+                (search "Definition 1." text)
+                (search "Theorem 1.  Title A  Body A" text))
            text)
     (check "proof 无编号但有 Proof. 前缀"
            (and (search "Proof." text)
+                (search "Proof.  Body P" text)
                 (not (search "Proof. 1" text)))
            text))
   (eikonal.eikon:eikon-document-save document *page-path*)

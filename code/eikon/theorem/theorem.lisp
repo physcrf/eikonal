@@ -129,16 +129,17 @@ provider uses DEFINITION-BLOCK for this block kind."
       ((plusp (length base)) base)
       (t ""))))
 
-(defmethod eikonal.typesetting:typeset-block-prefix :around
-    ((node eikonal.document:block) context)
-  (if (member (eikonal.document:node-block-kind node)
-              +theorem-kinds+ :test #'eq)
-      (let* ((document (eikonal.typesetting:typeset-context-document context))
-             (prefix (theorem-block-label document node)))
-        (if (plusp (length prefix))
-            prefix
-            (call-next-method)))
-      (call-next-method)))
+(defun %theorem-block-prefix (node context)
+  (let ((prefix (theorem-block-label
+                 (eikonal.typesetting:typeset-context-document context)
+                 node)))
+    (when (plusp (length prefix))
+      (concatenate 'string prefix "  "))))
+
+(eval-when (:load-toplevel :execute)
+  (dolist (kind +theorem-kinds+)
+    (eikonal.eikon:register-eikon-block-prefix
+     kind #'%theorem-block-prefix)))
 
 (defun %latex-exporter (out node book-p)
   (let* ((document

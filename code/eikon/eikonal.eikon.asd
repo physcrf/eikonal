@@ -24,6 +24,7 @@
                (:file "export-hooks")
                (:file "generated-hooks")
                (:file "cross-reference-hooks")
+               (:file "prefix-hooks")
                (:file "node")
                (:file "eikonal-document")
                ;; DE1.3: inline footnote with its content document.

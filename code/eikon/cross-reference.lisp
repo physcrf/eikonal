@@ -653,7 +653,13 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
            (if (stringp label)
                (concatenate 'string label "  ")
                (append (if (listp label) label (list label))
-                       (list "  ")))))))))
+                       (list "  "))))))
+      (t
+       (let ((provider
+               (find-eikon-block-prefix
+                (eikonal.document:node-block-kind node))))
+         (when provider
+           (funcall provider node context)))))))
 
 (defmethod eikonal.typesetting:typeset-block-paragraph-style
     ((node eikonal.document:block) paragraph context)

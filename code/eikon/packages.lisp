@@ -188,6 +188,10 @@
    #:find-eikon-cross-reference-kind
    #:eikon-effective-cross-reference-spec
    #:eikon-effective-cross-reference-specs
+   ;; DE1.4/EX1: provider block-prefix registry.
+   #:register-eikon-block-prefix
+   #:unregister-eikon-block-prefix
+   #:find-eikon-block-prefix
    #:eikon-export-latex
    #:eikon-export-pdf
    #:eikon-citation-keys-of-object

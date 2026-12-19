@@ -44,16 +44,16 @@
   (eikonal.page:register-block-page-form-writer
    :glossary-entry #'%write-glossary-entry-page-form))
 
-(defmethod eikonal.typesetting:typeset-block-prefix :around
-    ((node eikonal.document:block) context)
+(defun %glossary-entry-prefix (node context)
   (declare (ignore context))
-  (if (eq (eikonal.document:node-block-kind node) :glossary-entry)
-      (let* ((attributes (eikonal.document:node-attributes node))
-             (term (or (getf attributes :term) "")))
-        (if (plusp (length term))
-            (concatenate 'string term "  ")
-            (call-next-method)))
-      (call-next-method)))
+  (let* ((attributes (eikonal.document:node-attributes node))
+         (term (or (getf attributes :term) "")))
+    (when (plusp (length term))
+      (concatenate 'string term "  "))))
+
+(eval-when (:load-toplevel :execute)
+  (eikonal.eikon:register-eikon-block-prefix
+   :glossary-entry #'%glossary-entry-prefix))
 
 (defun %glossary-latex-exporter (out node book-p)
   (write-string "\\begin{description}~%" out)

@@ -57,6 +57,26 @@
   (incf *checks*) (unless ok (incf *failures*))
   (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name detail) ok)
 
+(defun layout-text (layout)
+  (let ((pieces '()))
+    (labels ((walk (box)
+               (cond
+                 ((typep box 'eikonal.typesetting:text-box)
+                  (push (eikonal.typesetting:text-box-string box) pieces))
+                 ((typep box 'eikonal.typesetting:block-box)
+                  (dolist (child (eikonal.typesetting:vbox-children box))
+                    (walk child)))
+                 ((typep box 'eikonal.typesetting:line-box)
+                  (dolist (child (eikonal.typesetting:line-box-boxes box))
+                    (walk child)))
+                 ((typep box 'eikonal.typesetting:hbox)
+                  (dolist (child (eikonal.typesetting:hbox-children box))
+                    (walk child)))
+                 (t nil))))
+      (loop for line across (eikonal.typesetting:layout-lines layout)
+            do (walk line)))
+    (apply #'concatenate 'string (nreverse pieces))))
+
 (defvar *frame* nil)
 (defvar *process* nil)
 (defvar *done* nil)
@@ -65,6 +85,7 @@
 (defvar *node-count* -1)
 (defvar *node-kinds* nil)
 (defvar *index-terms* nil)
+(defvar *layout-text* nil)
 
 (cl:in-package #:eikonal.editor.base)
 (define-internal-command (com-probe-de1.4-provider-visual :command-table global-table) ()
@@ -92,6 +113,9 @@
                               (eikonal.document:node-block-kind node)
                               (eikonal.document:node-kind node)))
                         nodes))
+          (setf cl-user::*layout-text*
+                (cl-user::layout-text
+                 (eikonal.editor.surface:document-surface-pane-layout pane)))
           (let ((index (find :thematic-index nodes
                              :key (lambda (node)
                                     (and (typep node 'eikonal.document:block)
@@ -142,6 +166,12 @@
              (check "provider 样张生成主题索引条目"
                     (equal *index-terms* '("Alpha" "Zeta"))
                     (format nil "terms=~s" *index-terms*))
+             (check "provider 样张定理/证明前缀进入实框版面"
+                    (and (search "Theorem 1.  Main theorem" *layout-text*)
+                         (search "Lemma 1." *layout-text*)
+                         (search "Definition 1." *layout-text*)
+                         (search "Proof." *layout-text*))
+                    *layout-text*)
              (check "provider 样张没有缺字"
                     (zerop *missing*)
                     (format nil "missing=~s" *missing*))
