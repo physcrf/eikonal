@@ -1,6 +1,6 @@
 # MF1 数学公式字符的分类缩放规则（对照 main_v1.pdf）
 
-> 状态：`in-progress`（2026-12-19；作者决策：CM 保持默认，MnSymbol 作为可选模式；
+> 状态：`completed`（待作者效果确认；2026-12-19；作者决策：CM 保持默认，MnSymbol 作为可选模式；
 > §2.2 的 special 绑定根因已修；§7 清点、§8 接入设计、§9 数据层、§10 第一片
 > simple/fallback、§11 第二片 big-op、§12 alphabet、§13 composite、§14 fence/radical、
 > §15 mode 公式属性/页面往返、§16 离屏 GUI 验收已实现：全部 110 个已用字形均有模式

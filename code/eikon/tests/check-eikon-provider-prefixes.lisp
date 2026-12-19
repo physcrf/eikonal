@@ -18,7 +18,8 @@
   (asdf:load-system "eikonal.eikon.generic")
   (asdf:load-system "eikonal.theorem")
   (asdf:load-system "eikonal.thematic-index")
-  (asdf:load-system "eikonal.glossary"))
+  (asdf:load-system "eikonal.glossary")
+  (ql:quickload "eikonal.export/latex" :silent t))
 
 (defparameter *dir* (merge-pathnames "eikonal-provider-prefixes-test/"
                                      (uiop:temporary-directory)))
@@ -85,7 +86,36 @@
          text)
   (check "两个 provider 注册的 block 前缀均在注册表中"
          (and (eikonal.eikon:find-eikon-block-prefix :theorem)
-              (eikonal.eikon:find-eikon-block-prefix :glossary-entry))))
+              (eikonal.eikon:find-eikon-block-prefix :glossary-entry)))
+  (let* ((saved-path (merge-pathnames "provider-prefixes-saved.eikon" *dir*)))
+    (eikonal.eikon:eikon-document-save document saved-path)
+    (let* ((reopened (eikonal.eikon:eikon-document-load saved-path))
+           (text2 (layout-text
+                    (eikonal.typesetting:typeset-document
+                     reopened (eikonal.typesetting:make-fixed-metrics)
+                     :width 600))))
+      (check "组合页面保存重开后两个 provider 前缀仍在"
+             (and (search "Theorem 1.  A" text2)
+                  (search "Alpha  First definition" text2)
+                  (search "Proof.  Proof body" text2))
+             text2)))
+  (let* ((out-dir (merge-pathnames "latex/" *dir*))
+         (paths (progn
+                  (ensure-directories-exist out-dir)
+                  (eikonal.export:export-document document out-dir
+                                                  :format :latex
+                                                  :basename "providers"))))
+    (declare (ignore paths))
+    (let ((text (uiop:read-file-string
+                 (merge-pathnames "providers.tex" out-dir)
+                 :external-format :utf-8)))
+      (check "组合页面 LaTeX 导出两个 provider 的标签与正文"
+             (and (search "\\textbf{Theorem 1.  A}" text)
+                  (search "Proof." text)
+                  (search "\\begin{description}" text)
+                  (search "\\item[Alpha]" text)
+                  (search "First definition" text))
+             text))))
 
 (format t "~&@@@ PROVIDER-PREFIXES：检查数 = ~d，失败数 = ~d~%"
         *checks* *failures*)

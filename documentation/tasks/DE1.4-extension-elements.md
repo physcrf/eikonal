@@ -1,6 +1,6 @@
 # DE1.4 扩展元素：主题索引、术语表、定理环境
 
-> 状态：in-progress（设计草案 + EX1 前六片 + EX2 定理、EX3 主题索引、EX4 术语表 provider 样例与实框样张，2026-12-19；其余协议与具体 provider 待作者确认）。
+> 状态：completed（待作者效果确认；设计草案 + EX1 前六片 + EX2 定理、EX3 主题索引、EX4 术语表 provider 样例与实框样张，2026-12-19；页面语法/计数/排序/链接/LaTeX 形态等作者决策仍待确认）。
 > 相关：[DE1 generic 文档元素集](DE1-document-elements.md) §3.6、
 > [扩展协议](../extension-protocol.md)、[DE2 展示槽](DE2-preamble-display-functions.md)。
 
@@ -323,7 +323,8 @@ core 知道某个 provider 的名字。编号必须由 index/style 的同一来�
   补两个空格，使实框里前缀与正文有间隔。theorem 测试增加
   `Theorem 1.  Title A  Body A`、`Proof.  Body P` 断言。
 - 新增 `code/eikon/tests/check-eikon-provider-prefixes.lisp`：同时加载三个
-  provider，检查 theorem 与 glossary 前缀同时在 fixed-metrics 版面，以及注册表
-  条目；**2/0**。实框 provider visual 增至 **7/0**，截图更新。
+  provider，检查 theorem 与 glossary 前缀同时在 fixed-metrics 版面、注册表条目、
+  组合页面保存重开与组合页面 LaTeX 导出；**4/0**。实框 provider visual 增至
+  **7/0**，截图更新。
 - 基线：make test 388/0、typesetting 6424/0、math 678/0、eikon 各检查、
   export/latex tests 15/0、GUI/MF1 探针通过（既有 `check-eikon-mode` 96/1）。
