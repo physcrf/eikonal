@@ -339,14 +339,52 @@ newlines.  The parser is deliberately small and does not execute anything."
   data
   error)
 
+(defstruct drawing-data-file-entry
+  stamp
+  hash
+  text
+  error)
+
 (defvar *drawing-data-cache* (make-hash-table :test #'equal)
-  "Data cache keyed by (resolved path, format, options, render generation).")
+  "Parsed data keyed by (resolved path, format, options, render generation).")
+
+(defvar *drawing-data-file-cache* (make-hash-table :test #'equal)
+  "Raw file snapshots keyed by resolved path; shared by all readers/options.")
+
+(defvar *drawing-data-watch-objects* (make-hash-table :test #'eq
+                                                     :weakness :key)
+  "Weak image-object key -> list of resolved data-file path strings.")
+
+(defvar *drawing-data-lock* (bordeaux-threads:make-lock)
+  "Serializes data/file cache updates, watch sweeps and watcher registration.")
 
 (defun clear-drawing-data-cache ()
-  "Clear parsed drawing data; the next render re-reads declared files."
-  (let ((count (hash-table-count *drawing-data-cache*)))
-    (clrhash *drawing-data-cache*)
-    count))
+  "Clear parsed drawing data and raw file snapshots.
+
+The next render re-reads declared files.  Image data watchers stay registered;
+their next sweep sees new file entries.  Returns the number of parsed data
+entries removed."
+  (bordeaux-threads:with-lock-held (*drawing-data-lock*)
+    (let ((count (hash-table-count *drawing-data-cache*)))
+      (clrhash *drawing-data-cache*)
+      (clrhash *drawing-data-file-cache*)
+      count)))
+
+(defun clear-drawing-data-cache-for-paths (paths)
+  "Drop file snapshots and parsed entries for resolved data path strings/objects."
+  (bordeaux-threads:with-lock-held (*drawing-data-lock*)
+    (dolist (path paths)
+      (let* ((name (namestring path))
+             (keys '()))
+        (remhash name *drawing-data-file-cache*)
+        (maphash (lambda (key value)
+                   (declare (ignore value))
+                   (when (equal (first key) name)
+                     (push key keys)))
+                 *drawing-data-cache*)
+        (dolist (key keys)
+          (remhash key *drawing-data-cache*)))))
+  (values))
 
 (defun %drawing-data-file-stamp (path)
   (let ((probe (probe-file path)))
@@ -382,6 +420,83 @@ newlines.  The parser is deliberately small and does not execute anything."
               while (plusp count)
               do (write-string buffer out :end count))))))
 
+(defun %drawing-data-file-error-message (stamp path)
+  (cond
+    ((eq stamp :missing)
+     (format nil "数据文件不存在或无法读取：~a" (namestring path)))
+    ((and (consp stamp) (eq (first stamp) :unreadable))
+     (format nil "数据文件无法读取：~a" (namestring path)))
+    (t nil)))
+
+(defun %drawing-data-file-refresh (path)
+  "Refresh PATH's raw snapshot and return (values ENTRY CHANGED-P).
+
+ENTRY is NIL while the file is observed changing underneath a read; callers wait
+for a later tick instead of publishing a partial read.  CHANGED-P is true only
+when content identity (or error state) changed, not when only the stamp changed."
+  (let* ((key (namestring path))
+         (old (gethash key *drawing-data-file-cache*))
+         (before (%drawing-data-file-stamp path)))
+    (cond
+      ((and old (equal before (drawing-data-file-entry-stamp old)))
+       (values old nil))
+      ((or (eq before :missing)
+           (and (consp before) (eq (first before) :unreadable)))
+       (let* ((message (%drawing-data-file-error-message before path))
+              (same-error (and old
+                               (drawing-data-file-entry-error old)
+                               (equal (drawing-data-file-entry-error old)
+                                      message))))
+         (if same-error
+             (progn
+               (setf (drawing-data-file-entry-stamp old) before)
+               (values old nil))
+             (let ((new (make-drawing-data-file-entry
+                         :stamp before :hash nil :text nil :error message)))
+               (setf (gethash key *drawing-data-file-cache*) new)
+               (values new t)))))
+      (t
+       (labels ((accept (text stamp)
+                  (let ((hash (%fnv1a-64-string text)))
+                    (if (and old
+                             (null (drawing-data-file-entry-error old))
+                             (equal hash (drawing-data-file-entry-hash old)))
+                        (progn
+                          (setf (drawing-data-file-entry-stamp old) stamp)
+                          (values old nil))
+                        (let ((new (make-drawing-data-file-entry
+                                    :stamp stamp :hash hash :text text :error nil)))
+                          (setf (gethash key *drawing-data-file-cache*) new)
+                          (values new t))))))
+         (handler-case
+             (let* ((text (%drawing-data-read-text path))
+                    (after (%drawing-data-file-stamp path)))
+               (if (equal before after)
+                   (accept text after)
+                   ;; The file changed while being read.  Retry once; if it is
+                   ;; still moving, keep the old snapshot and wait for the next
+                   ;; sweep rather than publishing a partial read.
+                   (let* ((retry-before (%drawing-data-file-stamp path))
+                          (text2 (%drawing-data-read-text path))
+                          (after2 (%drawing-data-file-stamp path)))
+                     (if (equal retry-before after2)
+                         (accept text2 after2)
+                         (if old
+                             (values old nil)
+                             (values nil nil))))))
+           (error (condition)
+             (let ((message (format nil "数据文件读取失败：~a" condition)))
+               (if (and old
+                        (drawing-data-file-entry-error old)
+                        (equal (drawing-data-file-entry-error old) message))
+                   (progn
+                     (setf (drawing-data-file-entry-stamp old) before)
+                     (values old nil))
+                   (let ((new (make-drawing-data-file-entry
+                               :stamp before :hash nil :text nil :error message)))
+                     (setf (gethash key *drawing-data-file-cache*) new)
+                     (values new t)))))))))))
+
 (defun %drawing-data-cache-key (path format options)
   (list (namestring path) format options *drawing-render-generation*))
 
@@ -395,58 +510,102 @@ newlines.  The parser is deliberately small and does not execute anything."
         (merge-pathnames path-name
                          (uiop:pathname-directory-pathname base)))))
 
+(defun drawing-data-declaration-paths (declarations base-directory)
+  "Resolve DECLARATIONS to unique data-file path strings; does not open files."
+  (remove-duplicates
+   (mapcar (lambda (declaration)
+             (namestring
+              (%drawing-data-resolve-path
+               (drawing-data-declaration-path declaration) base-directory)))
+           declarations)
+   :test #'equal))
+
+(defun register-drawing-data-watcher (object paths)
+  "Remember PATHS as OBJECT's data dependencies (weak object registry)."
+  (bordeaux-threads:with-lock-held (*drawing-data-lock*)
+    (if paths
+        (setf (gethash object *drawing-data-watch-objects*) paths)
+        (remhash object *drawing-data-watch-objects*)))
+  object)
+
+(defun clear-drawing-data-watchers ()
+  "Forget all active drawing data dependencies (e.g. on module unload)."
+  (bordeaux-threads:with-lock-held (*drawing-data-lock*)
+    (clrhash *drawing-data-watch-objects*))
+  (values))
+
 (defun load-drawing-data (declaration base-directory)
   "Load and validate DECLARATION's data file; return (values DATA ENTRY).
 
-The file is read only when its stamp changed.  A stamp change with the same
-content hash updates the stamp and reuses the parsed value.  Errors are cached
-by stamp so repeated renders do not retry a broken file until it changes."
-  (let* ((path (%drawing-data-resolve-path
+Raw file reads are shared through *DRAWING-DATA-FILE-CACHE*.  Parsed values are
+cached per (path, format, options, generation).  Stamp-only changes reuse the
+parsed value; content changes re-run the reader; errors are cached by stamp."
+  (bordeaux-threads:with-lock-held (*drawing-data-lock*)
+   (let* ((path (%drawing-data-resolve-path
                 (drawing-data-declaration-path declaration) base-directory))
          (format (drawing-data-declaration-format declaration))
          (options (drawing-data-declaration-options declaration))
          (key (%drawing-data-cache-key path format options))
-         (stamp (%drawing-data-file-stamp path))
          (entry (gethash key *drawing-data-cache*)))
-    (if (and entry (equal stamp (drawing-data-cache-entry-stamp entry)))
-        (if (drawing-data-cache-entry-error entry)
-            (%drawing-error "~a" (drawing-data-cache-entry-error entry))
-            (values (drawing-data-cache-entry-data entry) entry))
-        (handler-case
-            (let* ((text (%drawing-data-read-text path))
-                   (hash (%fnv1a-64-string text)))
-              (if (and entry
-                       (not (drawing-data-cache-entry-error entry))
-                       (equal hash (drawing-data-cache-entry-hash entry))
-                       (drawing-data-cache-entry-data entry))
-                  (progn
-                    (setf (drawing-data-cache-entry-stamp entry) stamp
-                          (drawing-data-cache-entry-hash entry) hash)
-                    (values (drawing-data-cache-entry-data entry) entry))
-                  (let* ((reader (find-drawing-data-reader format))
-                         (data (progn
-                                 (unless reader
-                                   (%drawing-error "数据格式没有 reader：~s" format))
-                                 (funcall reader text options))))
-                    (unless (drawing-data-p data)
-                      (%drawing-error "数据 reader ~s 没有返回数据表" format))
-                    (let ((new-entry
-                            (make-drawing-data-cache-entry
-                             :stamp stamp :hash hash :path path
-                             :data data :error nil)))
-                      (setf (gethash key *drawing-data-cache*) new-entry)
-                      (values data new-entry)))))
-          (error (condition)
-            (let* ((message (format nil "数据 ~s（~a）读取失败：~a"
-                                    (drawing-data-declaration-id declaration)
-                                    (namestring path)
-                                    condition))
-                   (new-entry
-                     (make-drawing-data-cache-entry
-                      :stamp stamp :hash nil :path path
-                      :data nil :error message)))
-              (setf (gethash key *drawing-data-cache*) new-entry)
-              (error 'drawing-error :message message)))))))
+    (multiple-value-bind (file-entry file-changed)
+        (%drawing-data-file-refresh path)
+      (declare (ignore file-changed))
+      (unless file-entry
+        (%drawing-error "数据 ~s（~a）正在被改写，稍后重试"
+                        (drawing-data-declaration-id declaration)
+                        (namestring path)))
+      (let ((stamp (drawing-data-file-entry-stamp file-entry))
+            (hash (drawing-data-file-entry-hash file-entry))
+            (text (drawing-data-file-entry-text file-entry))
+            (file-error (drawing-data-file-entry-error file-entry)))
+        (cond
+          (file-error
+           (let ((message (format nil "数据 ~s（~a）读取失败：~a"
+                                  (drawing-data-declaration-id declaration)
+                                  (namestring path) file-error)))
+             (setf (gethash key *drawing-data-cache*)
+                   (make-drawing-data-cache-entry
+                    :stamp stamp :hash nil :path path :data nil :error message))
+             (error 'drawing-error :message message)))
+          (t
+           (labels ((parse-reader ()
+                      (handler-case
+                          (let* ((reader (find-drawing-data-reader format))
+                                 (data (progn
+                                         (unless reader
+                                           (%drawing-error "数据格式没有 reader：~s" format))
+                                         (funcall reader text options))))
+                            (unless (drawing-data-p data)
+                              (%drawing-error "数据 reader ~s 没有返回数据表" format))
+                            (let ((new-entry
+                                    (make-drawing-data-cache-entry
+                                     :stamp stamp :hash hash :path path
+                                     :data data :error nil)))
+                              (setf (gethash key *drawing-data-cache*) new-entry)
+                              (values data new-entry)))
+                        (error (condition)
+                          (let ((message (format nil "数据 ~s（~a）读取失败：~a"
+                                                 (drawing-data-declaration-id declaration)
+                                                 (namestring path) condition)))
+                            (setf (gethash key *drawing-data-cache*)
+                                  (make-drawing-data-cache-entry
+                                   :stamp stamp :hash hash :path path
+                                   :data nil :error message))
+                            (error 'drawing-error :message message))))))
+             (cond
+               ((and entry
+                     (null (drawing-data-cache-entry-error entry))
+                     (equal hash (drawing-data-cache-entry-hash entry))
+                     (drawing-data-cache-entry-data entry))
+                (setf (drawing-data-cache-entry-stamp entry) stamp
+                      (drawing-data-cache-entry-hash entry) hash)
+                (values (drawing-data-cache-entry-data entry) entry))
+               ((and entry
+                     (drawing-data-cache-entry-error entry)
+                     (equal hash (drawing-data-cache-entry-hash entry))
+                     (equal stamp (drawing-data-cache-entry-stamp entry)))
+                (%drawing-error "~a" (drawing-data-cache-entry-error entry)))
+               (t (parse-reader)))))))))))
 
 (defun drawing-resolve-data (declarations base-directory)
   "Load every declaration; return (values ID->DATA FINGERPRINT)."
@@ -465,6 +624,39 @@ by stamp so repeated renders do not retry a broken file until it changes."
                     (drawing-data-cache-entry-hash entry))
               fingerprint)))
     (values table (nreverse fingerprint))))
+
+(defun sweep-drawing-data ()
+  "Stat active drawings' data files; invalidate patterns whose content changed.
+
+Each watched file is statted once per sweep.  A stamp-only change does not
+invalidate any drawing; an error becoming valid (or vice versa), or a content
+hash change, invalidates only drawings that declared the file.  Returns the
+number of invalidated image objects.  The caller requests redraw."
+  (bordeaux-threads:with-lock-held (*drawing-data-lock*)
+   (let ((paths (make-hash-table :test #'equal))
+         (changed (make-hash-table :test #'equal))
+         (invalidated 0))
+    (maphash (lambda (object path-list)
+               (declare (ignore object))
+               (dolist (path path-list)
+                 (setf (gethash path paths) t)))
+             *drawing-data-watch-objects*)
+    (maphash (lambda (path key)
+               (declare (ignore key))
+               (multiple-value-bind (entry changed-p)
+                   (%drawing-data-file-refresh (pathname path))
+                 (declare (ignore entry))
+                 (when changed-p
+                   (setf (gethash path changed) t))))
+             paths)
+    (maphash (lambda (object path-list)
+               (when (some (lambda (path)
+                             (gethash path changed))
+                           path-list)
+                 (ignore-errors (refresh-image-object object))
+                 (incf invalidated)))
+             *drawing-data-watch-objects*)
+    invalidated)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Restricted data expressions

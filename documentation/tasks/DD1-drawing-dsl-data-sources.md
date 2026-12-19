@@ -1,8 +1,8 @@
 # DD1 绘图 DSL 数据源、映射与刷新
 
-> 状态：in-progress（DD1.1 已实现，DD1.2/DD1.3 未开工）；最后设计：2026-12-18。
+> 状态：in-progress（DD1.1/DD1.2 已实现，DD1.3 未开工）；最后设计：2026-12-18。
 > 范围：`eikonal.image` 的 `:dsl` 代码绘图，包括数据声明/读取、从数据到形状的
-> 映射，以及数据变化后的刷新。本文是设计；DD1.1 的落地记录见 §8；
+> 映射，以及数据变化后的刷新。本文是设计；DD1.1/DD1.2 的落地记录见 §8/§9；
 > 当前实现见 [image.md](../image.md) 与 `code/eikon/image/dsl.lisp` /
 > `dsl-data.lisp`。
 
@@ -290,14 +290,14 @@ reader 结果状态。文件不可访问时仍要保留该路径的监视，才�
 - 文档可以显式读取本地文件作为图像数据，这是本地编辑器的信任模型；相对路径是默认
   可移植形式。导出到别处时，缺失的数据文件必须暴露为错误。
 
-## 7. 切片与验收（DD1.1 已实现）
+## 7. 切片与验收（DD1.1/DD1.2 已实现）
 
-DD1.1 已按 §8 实现；DD1.2/DD1.3 未开工。默认一次推进一个切片，跨任务的重叠协议先约定。
+DD1.1/DD1.2 已按 §8/§9 实现；DD1.3 未开工。默认一次推进一个切片，跨任务的重叠协议先约定。
 
 | 切片 | 优先级 | 状态 | 出口 | 依赖 |
 | :--- | :--- | :--- | :--- | :--- |
 | DD1.1 数据声明、读取与数据展开 | P0 | 已实现（待效果确认） | 顶层 `(data …)`、CSV/TSV reader、路径基准、模板/展开分层、数据缓存/内容身份；`for-each`/`expr` 把行展开成普通形状并做展开后校验；错误占位 | — |
-| DD1.2 文件监视与自动刷新 | P0 | 未开工 | 低频 sweep；仅 stamp 变化时读；哈希不变不重画；发布版本、失效依赖 pattern、请求重画；missing/错误恢复；手动重载 | DD1.1 |
+| DD1.2 文件监视与自动刷新 | P0 | 已实现（待效果确认） | 低频 sweep；仅 stamp 变化时读；哈希不变不重画；发布版本、失效依赖 pattern、请求重画；missing/错误恢复；手动重载 | DD1.1 |
 | DD1.3 导出一致性与依赖 | P1 | 未开工 | 导出哈希含数据身份、导出用当前数据、依赖清单包含数据文件、导出失败不落旧资产 | DD1.1；DD1.2 的版本/状态接口 |
 
 首批可用版本是 DD1.1 + DD1.2；没有 DD1.2 时只有手动重载，不算达到「数据文件变化
@@ -376,3 +376,46 @@ DD1.1 已按 §8 实现；DD1.2/DD1.3 未开工。默认一次推进一个切片
     `OBJECT-NAME` 显示槽输出 NIL 失败，属于独立既有问题，未在本切片改动。
 - 仍待：DD1.2 低频文件监视/自动重画、手动强制重读；DD1.3 导出依赖/哈希与
   `image-object-dependencies`/export-hash 接线；reader/表达式语法的作者效果确认。
+
+## 9. 实施记录（2026-12-19）：DD1.2 文件监视与自动刷新
+
+- 数据读取拆成两层缓存：
+  - **文件快照** `*drawing-data-file-cache*` 按解析路径共享关键信息（stamp、内容
+    哈希、原文、读取错误），同一文件被多个绘图/多个 reader/options 引用时只读一次。
+    读取期间再次 stat；若仍在变化，重试一次，仍不稳定则不发布半读快照，等下一拍。
+  - **解析值**仍按（路径、格式、options、渲染代际）缓存；stamp 变化但内容哈希相同
+    只更新 stamp，不重跑 reader；内容变化才重新解析；解析/读取错误按 stamp 缓存。
+- 活动依赖与 sweep：
+  - `drawing-object-pattern` 在展开前把 image-object 的声明路径登记到弱哈希表
+    `*drawing-data-watch-objects*`；对象被回收后记录可自然消失。
+    `clear-drawing-data-watchers` 供模块卸载/测试清理。
+  - `sweep-drawing-data` 对当前被声明的文件去重后每个只 stat 一次；
+    `%drawing-data-file-refresh` 仅在 stamp 变化时读取，用内容哈希判断是否真正变化。
+    只有内容变化、错误↔有效状态变化才调用 `refresh-image-object` 使依赖文件的对象
+    失效；stamp-only 变化不使任何绘图失效。返回失效对象数。
+  - 数据刷新不修改 document tree，不标脏、不进撤销；每次 sweep 只动匹配文件依赖的
+    image-object。
+  - 缓存、watcher 注册和 sweep 共用一把 `*drawing-data-lock*`；GUI DSL 图像本来就走
+    异步解码，观察 tick 的 sweep 读取只发生在 stamp 变化时且有文件大小上限。当前
+    sweep 在帧线程执行（同步读取变更文件），更细的异步/文件通知留待后续。
+- GUI 接线：`document-watch-tick` 事件处理器增加可选
+  `sweep-image-data-watches`（运行时查找 `EIKONAL.IMAGE:SWEEP-DRAWING-DATA`，
+  GUI 不硬依赖 image）；有对象失效时对当前 frame 重画。`image` 未加载时返回 NIL。
+- 手动重载：`clear-drawing-data-cache-for-source` 解析该 drawing 的声明并只清对应
+  文件/解析缓存；`reload-drawing-at-point` 在 `refresh-image-object` 前调用它，强制
+  重读该图依赖。`reload-all-drawings`/`invalidate-drawing-render-cache` 清全部数据
+  与文件快照缓存。
+- 验证：
+  - 新增 `check-drawing-data-watch.lisp` **15/0**：内容变化只失效依赖该文件的绘图、
+    无关绘图 pattern 键保持；stamp 变内容同不失效；缺失→出现→删除→恢复的错误
+    占位与恢复；手动清 source 缓存强制重读；数据刷新不改 document revision/
+    modified 标记。
+  - 新增实框探针 `dev/probes/check-drawing-data-auto-refresh.lisp` **4/0**：live
+    editor frame 打开数据绘图页面，改盘上 CSV 后等 watch tick，绘图 pattern 指纹
+    更新且文档 revision 保持 0。
+  - 既有 image 检查：provider 42/0、render 6/0、cache 16/0、async 7/0、image 42/0、
+    APNG 51/0、sketch 30/0；静态居中数学字体探针 14/0；make test 388/0、
+    typesetting 6424/0。
+- 仍待：DD1.3 导出依赖/哈希与导出侧数据一致性；作者对监视节拍、同步读取策略及
+  自动刷新样张的效果确认。`check-eikon-image-formats` 的既有 `OBJECT-NAME` 失败
+  与数据源无关（clean HEAD 同样失败）。

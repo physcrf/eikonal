@@ -705,6 +705,9 @@ BASE-DIRECTORY 是相对数据路径的基准目录；省略时用
          (natural-width (getf template :width))
          (natural-height (getf template :height))
          (base-directory (image-object-data-directory object)))
+    (register-drawing-data-watcher
+     object
+     (drawing-data-declaration-paths (getf template :data) base-directory))
     (multiple-value-bind (target-width)
         (image-display-size-for
          natural-width natural-height
@@ -793,6 +796,15 @@ BASE-DIRECTORY 是相对数据路径的基准目录；省略时用
             (api:refresh-current-pane eikonal.clim:*application-frame*))
           object))))
 
+(defun clear-drawing-data-cache-for-source (source &optional base-directory)
+  "Drop cached file/parsed data for SOURCE's declarations; used by manual reload."
+  (handler-case
+      (let* ((template (parse-drawing source))
+             (paths (drawing-data-declaration-paths
+                     (getf template :data) base-directory)))
+        (clear-drawing-data-cache-for-paths paths))
+    (error () nil)))
+
 (api:define-user-command (reload-drawing-at-point
                            :name "Reload the code drawing at point"
                            :command-table api:global-table) ()
@@ -803,6 +815,9 @@ BASE-DIRECTORY 是相对数据路径的基准目录；省略时用
           (eikonal.clim.esa.minibuffer:display-message "光标处没有代码绘图。")
           nil)
         (progn
+          (clear-drawing-data-cache-for-source
+           (image-object-source object)
+           (image-object-data-directory object))
           (refresh-image-object object)
           (api:refresh-current-pane eikonal.clim:*application-frame*)
           object))))

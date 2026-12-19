@@ -118,6 +118,8 @@
    #:drawing-data-row-values
    #:drawing-data-cell
    #:clear-drawing-data-cache
+   #:clear-drawing-data-watchers
+   #:sweep-drawing-data
    #:+drawing-data-max-bytes+
    #:+drawing-data-max-rows+
    #:+drawing-data-max-columns+

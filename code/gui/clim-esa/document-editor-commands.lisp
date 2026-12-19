@@ -440,12 +440,28 @@ document-editor 时连 frame 的 session 槽一起换；命令表由
    (%frame-document-panes (eikonal.clim:frame-top-level-sheet frame))
    frame))
 
+(defun sweep-image-data-watches ()
+  "Optional image-package sweep for drawing data files; NIL when image is absent.
+
+The image package is optional, so discover SWEEP-DRAWING-DATA at runtime rather
+than making the GUI package depend on it.  Returns the number of invalidated
+image objects."
+  (let* ((package (find-package "EIKONAL.IMAGE"))
+         (symbol (and package
+                      (find-symbol "SWEEP-DRAWING-DATA" package))))
+    (when (and symbol (fboundp symbol))
+      (funcall symbol))))
+
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event document-watch-tick-event))
   (declare (ignore event))
   (let ((frame (with-noted-errors () (eikonal.clim:pane-frame sheet))))
     (when (and frame (member (eikonal.clim:frame-state frame) '(:enabled :shrunk)))
-      (with-noted-errors () (document-external-reload-sweep frame)))
+      (with-noted-errors () (document-external-reload-sweep frame))
+      (let ((changed (with-noted-errors () (sweep-image-data-watches))))
+        (when (and changed (plusp changed))
+          (with-noted-errors ()
+            (eikonal.clim:redisplay-frame-panes frame :force-p t)))))
     (when frame
       (%arm-document-watch-tick frame))))
 
