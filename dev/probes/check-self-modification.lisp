@@ -58,6 +58,28 @@
 (defun protected-symbol-form ()
   (list 'defun (intern "SE1-PROBE-PROTECTED" :eikonal.selfmod) '() nil))
 
+(defun write-broken-extension ()
+  "Write a dev extension that fails at load; the transaction must roll back."
+  (let ((target (merge-pathnames "se1-broken/" *dev-root*)))
+    (ensure-directories-exist (merge-pathnames "dummy" target))
+    (with-open-file (out (merge-pathnames "eikonal-package.sexp" target)
+                         :direction :output :if-exists :supersede
+                         :external-format :utf-8)
+      (write-string
+       "(:name \"se1-broken\" :version \"1.0.0\" :api-version 15 :systems (\"eikonal.se1.broken\") :entry-system \"eikonal.se1.broken\" :capabilities ((:id :se1-broken-command :type :command :agent-tools (\"se1-broken-tool\"))))\n"
+       out))
+    (with-open-file (out (merge-pathnames "eikonal.se1.broken.asd" target)
+                         :direction :output :if-exists :supersede
+                         :external-format :utf-8)
+      (write-string
+       "(defsystem \"eikonal.se1.broken\" :depends-on (\"eikonal.api\") :components ((:file \"sample\")))\n"
+       out))
+    (with-open-file (out (merge-pathnames "sample.lisp" target)
+                         :direction :output :if-exists :supersede
+                         :external-format :utf-8)
+      (write-string "(error \"SE1 broken extension fixture\")\n" out))
+    target))
+
 (defun clean-up ()
   (setf eikonal.package:*package-directory* *old-package-directory*)
   (if *old-state-env*
@@ -286,6 +308,17 @@
               (and (not (eikonal.package:package-loaded-p "se1-sample"))
                    (null (eikonal.selfmod:selfmod-find-capability
                           :se1-sample-command))))
+       (write-broken-extension)
+       (eikonal.package:discover-packages :directories (list *dev-root*))
+       (let ((failed nil))
+         (handler-case
+             (eikonal.package:package-transactional-load "se1-broken")
+           (error () (setf failed t)))
+         (check "broken extension load fails and rolls package state back"
+                (and failed
+                     (not (eikonal.package:package-loaded-p "se1-broken"))
+                     (null (eikonal.selfmod:selfmod-find-capability
+                            :se1-broken-command)))))
        (let ((descriptor (eikonal.package:find-runtime-package "se1-sample")))
          (check "dev extension is marked as dev"
                 (eikonal.package:package-dev-p descriptor)))

@@ -424,7 +424,7 @@ worker 在 OS 层被限制为不能写这些存储、不能控制 supervisor。�
 执行过的命令/结果：
 
 - `make test`：核心检查 388/0；加载后检查通过。
-- `make self-modification`：SE1 Lisp 探针 41/0；supervisor 探针通过（worker 重启 1 次、pending-restart 被消费）。
+- `make self-modification`：SE1 Lisp 探针 42/0；supervisor 探针通过（worker 重启 1 次、pending-restart 被消费）。
 - 探针覆盖：清单/保护路径与符号、普通定义放行、owner 路径、审计、pending-restart 与 finish 终态、三仓 provenance、函数/setf/generic 方法快照回滚、能力注册/审批、扩展 dev 发现/加载/卸载/提升、能力→工具定义与批准可见性、`lisp-inspect` 新 op 注册。
 - 未做真实 GUI 窗口演练；样例扩展的页面/命令效果仍需作者在活窗口确认。
 

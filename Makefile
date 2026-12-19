@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-esa test-fast doc-refs smoke import-audit startup-budget stop-paths source-checkpoint source-checkpoint-buffer source-checkpoint-buffer-unsaved package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check focus-rederive focus-rederive-check cursor-writes cursor-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages project-test clean archive typesetting-test repro repro-all agent-eval agent-eval-model agent-eval-preflight agent-eval-model-nightly headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt self-modification
+.PHONY: chrome-icons test test-esa test-fast doc-refs smoke import-audit startup-budget stop-paths source-checkpoint source-checkpoint-buffer source-checkpoint-buffer-unsaved package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check focus-rederive focus-rederive-check cursor-writes cursor-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages project-test clean archive typesetting-test repro repro-all agent-eval agent-eval-model agent-eval-preflight agent-eval-model-nightly headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt self-modification supervise
 
 # 日常：4 个核心检查文件（document model / transaction / paths / api-surface）
 # + document/typesetting/chat/focus 纯层套件 + 文档引用检查。无锁、可重复。
@@ -230,6 +230,10 @@ package-checkpoint:
 self-modification:
 	sbcl --non-interactive --disable-debugger --load dev/probes/check-self-modification.lisp
 	./dev/probes/check-self-supervisor.sh
+
+# SE1：在外部 supervisor 下启动/重启应用（手工入口，不是门禁）。
+supervise:
+	./dev/self-supervisor.sh -- ./run.sh
 
 # B7：授权闸拆分（runtime/source 分开；符号闸删除）。
 permissions:
