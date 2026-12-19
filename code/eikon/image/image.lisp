@@ -28,6 +28,10 @@
    ;; 文档目录，之后绘制/度量不再受进程 cwd 影响。SOURCE 本身保持原样，写回 .eikon 的
    ;; 仍是相对路径。
    (%resolved :initform nil :accessor %resolved)
+   ;; DD1.1: DS1 data declarations resolve relative paths against the directory
+   ;; of the document that created/loaded the drawing (runtime only, never saved).
+   (%data-directory :initarg :data-directory :initform nil
+                    :accessor image-object-data-directory)
    (%pattern :initform nil :accessor %pattern)
    ;; RD3.1: the display-size pixel copy.  One entry per image object,
    ;; keyed by the source pattern (its identity is the generation), target
@@ -149,7 +153,11 @@ SOURCE 是字符串/路径名（按路径延迟解码），或一个 `(unsigned-
                    (image-object-source object)))
           (t
            (merge-pathnames (pathname (image-object-source object))
-                            *default-pathname-defaults*)))))
+                            *default-pathname-defaults*))))
+  (when (and (eq (image-object-format object) :dsl)
+             (null (image-object-data-directory object)))
+    (setf (image-object-data-directory object)
+          (uiop:pathname-directory-pathname *default-pathname-defaults*))))
 
 (defmethod print-object ((object image-object) stream)
   (print-unreadable-object (object stream :type t)
@@ -266,6 +274,8 @@ REFRESH，所以调用方只要让窗格重画（Api:REFRESH-CURRENT-PANE）即�
 返回新的代际。"
   (incf *drawing-render-generation*)
   (clear-image-pattern-cache)
+  (when (fboundp 'clear-drawing-data-cache)
+    (funcall 'clear-drawing-data-cache))
   (setf *drawing-math-font-family* :unknown
         *svg-tool-state* :unknown
         *svg-fontconfig-file* :unknown)
@@ -1464,7 +1474,9 @@ DIRECTORY 是导出目录（绝对路径）；文件写进 DIRECTORY/assets/。�
                (list :path (asset (format nil "~a.png" base))
                      :format :png :vector nil)))))
         ((eq format :dsl)
-         (let* ((svg (drawing-source->svg source))
+         (let* ((svg (drawing-source->svg
+                      source
+                      :base-directory (image-object-data-directory object)))
                 (target-pdf (merge-pathnames (format nil "~a.pdf" base) assets))
                 (target-png (merge-pathnames (format nil "~a.png" base) assets)))
            (handler-case

@@ -37,6 +37,7 @@
                              (:file "animation")
                              (:file "apng")
                              (:file "image")
+                             (:file "dsl-data")
                              (:file "dsl")
                              (:file "figure")
                              (:file "eikon-image-commands")))))

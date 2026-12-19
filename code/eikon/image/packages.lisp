@@ -13,6 +13,7 @@
    #:make-image-from-bytes
    #:image-object-source
    #:image-object-resolved-source
+   #:image-object-data-directory
    #:image-object-format
    #:image-object-bytes-p
    #:image-object-alt
@@ -101,6 +102,26 @@
    #:invalidate-drawing-render-cache
    #:drawing-error
    #:drawing-error-message
+   ;; DD1.1: data reader registry and immutable table values.
+   #:register-drawing-data-reader
+   #:unregister-drawing-data-reader
+   #:find-drawing-data-reader
+   #:drawing-data
+   #:drawing-data-p
+   #:make-drawing-data
+   #:drawing-data-columns
+   #:drawing-data-rows
+   #:drawing-data-row
+   #:drawing-data-row-p
+   #:make-drawing-data-row
+   #:drawing-data-row-columns
+   #:drawing-data-row-values
+   #:drawing-data-cell
+   #:clear-drawing-data-cache
+   #:+drawing-data-max-bytes+
+   #:+drawing-data-max-rows+
+   #:+drawing-data-max-columns+
+   #:+drawing-data-max-cell-length+
    #:+drawing-max-source-bytes+
    #:+drawing-max-shapes+
    #:+max-image-animation-bytes+

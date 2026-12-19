@@ -1,9 +1,10 @@
 # DD1 绘图 DSL 数据源、映射与刷新
 
-> 状态：design；最后设计：2026-12-18。
+> 状态：in-progress（DD1.1 已实现，DD1.2/DD1.3 未开工）；最后设计：2026-12-18。
 > 范围：`eikonal.image` 的 `:dsl` 代码绘图，包括数据声明/读取、从数据到形状的
-> 映射，以及数据变化后的刷新。本文是设计，不是当前能力说明；
-> 当前实现见 [image.md](../image.md) 与 `code/eikon/image/dsl.lisp`。
+> 映射，以及数据变化后的刷新。本文是设计；DD1.1 的落地记录见 §8；
+> 当前实现见 [image.md](../image.md) 与 `code/eikon/image/dsl.lisp` /
+> `dsl-data.lisp`。
 
 ## 0. 结论
 
@@ -289,13 +290,13 @@ reader 结果状态。文件不可访问时仍要保留该路径的监视，才�
 - 文档可以显式读取本地文件作为图像数据，这是本地编辑器的信任模型；相对路径是默认
   可移植形式。导出到别处时，缺失的数据文件必须暴露为错误。
 
-## 7. 切片与验收（未开工）
+## 7. 切片与验收（DD1.1 已实现）
 
-以下全部未开工；本页目前是设计稿。默认一次推进一个切片，跨任务的重叠协议先约定。
+DD1.1 已按 §8 实现；DD1.2/DD1.3 未开工。默认一次推进一个切片，跨任务的重叠协议先约定。
 
 | 切片 | 优先级 | 状态 | 出口 | 依赖 |
 | :--- | :--- | :--- | :--- | :--- |
-| DD1.1 数据声明、读取与数据展开 | P0 | 未开工 | 顶层 `(data …)`、CSV/TSV reader、路径基准、模板/展开分层、数据缓存/内容身份；`for-each`/`expr` 把行展开成普通形状并做展开后校验；错误占位 | — |
+| DD1.1 数据声明、读取与数据展开 | P0 | 已实现（待效果确认） | 顶层 `(data …)`、CSV/TSV reader、路径基准、模板/展开分层、数据缓存/内容身份；`for-each`/`expr` 把行展开成普通形状并做展开后校验；错误占位 | — |
 | DD1.2 文件监视与自动刷新 | P0 | 未开工 | 低频 sweep；仅 stamp 变化时读；哈希不变不重画；发布版本、失效依赖 pattern、请求重画；missing/错误恢复；手动重载 | DD1.1 |
 | DD1.3 导出一致性与依赖 | P1 | 未开工 | 导出哈希含数据身份、导出用当前数据、依赖清单包含数据文件、导出失败不落旧资产 | DD1.1；DD1.2 的版本/状态接口 |
 
@@ -321,3 +322,57 @@ reader 结果状态。文件不可访问时仍要保留该路径的监视，才�
 11. 数据行通过 `for-each` 展开为形状，字段表达式可映射到坐标/尺寸/颜色/文字；多行
     聚合（折线/多边形）可用；展开后形状仍通过原 DSL 校验和数量上限，不出现隐式
     mark、自动坐标轴或猜测的坐标单位。
+
+## 8. 实施记录（2026-12-19）：DD1.1 数据声明、读取、展开与缓存
+
+- 新增 `code/eikon/image/dsl-data.lisp`（在 `dsl.lisp` 之前加载），包含
+  `drawing-error` / 数据声明结构、reader 注册表、CSV/TSV reader、受限数据表达式、
+  数据文件 stamp/内容哈希缓存与数据指纹。`parse-drawing` 现在只产出模板：
+  `(:width :height :background :data DECLARATIONS :shapes SHAPE-TEMPLATES)`；
+  `drawing->svg` / pattern provider 才加载数据并展开。
+- `(data :id :path :format :options …)` 是 drawing 顶层声明，id 规范化为关键字并
+  去重；路径必须是字面量字符串，拒绝远程 URL。`drawing`、`make-drawing`、
+  `parse-drawing`、intrinsic size 都不打开数据文件。相对路径按 image-object 创建/
+  载入时捕获的 runtime `%data-directory` 解析（根页面、include 子页各用自身目录；
+  该字段不写回 `.eikon`）。
+- reader 注册表：`register-drawing-data-reader` / `unregister-…` /
+  `find-drawing-data-reader`，reader 收到完整文本 + 静态 `:options`，不做文件 I/O。
+  内置 `:csv` / `:tsv`：
+  - `:header`（默认 `t`）；`:types` 是 `((列 :string|:number|:integer) …)`，
+    `:number`/`:integer` 解析失败、列数不一致、表头重复/为空、未知列/选项都报
+    `drawing-error`。
+  - 支持双引号字段、引号内逗号和换行、BOM、CRLF/LF；列名查找大小写不敏感；无表头
+    时列名为 `"0"`, `"1"`, …。
+  - 上限：数据文件 4MiB、100000 行、1024 列、单元格 65536 字符；所有上限明确报错。
+- 数据表达式/展开：
+  - 属性值 `(expr FORM)` 标记表达式；`(for-each (VAR ITERATION) 形状…)` 在形状位置
+    展开，可嵌套、可位于 `group` 内；迭代形式支持 `(rows :id)` 或表达式。
+  - 白名单函数：`rows`、`cell`、`xy-points`，`+ - * /`、`min/max`、比较/布尔、
+    `if`、`number`/`integer`、`abs/floor/ceiling/round/truncate/sqrt/expt/mod/rem`。
+    模板阶段检查未知函数、未绑定变量、表达式深度；展开后仍走原 `%validate-shape`
+    的必填属性/类型/颜色/路径/大小校验，并在展开过程中执行形状总数上限。
+  - 数据只提供值；没有隐式 mark、坐标轴、比例尺或自动坐标系。多行聚合用
+    `(expr (xy-points (rows :id) "x" "y"))`。
+- 缓存与身份：
+  - 数据缓存键为（解析路径、格式、options、渲染代际）；条目记录文件 stamp
+    （mtime+size 或 missing/unreadable）、内容哈希、数据值或缓存错误。stamp 未变不
+    重读；stamp 变且内容哈希相同只更新 stamp、不重新调用 reader；内容变才重新
+    解析。错误按 stamp 缓存，文件变化/重开时重试。
+  - pattern 缓存键是 `(:dsl 源码哈希 目标宽 渲染代际 数据指纹)`；数据指纹含每个
+    声明的 id、解析路径、格式、options 和内容哈希/错误。源码解析和 intrinsic size
+    不读数据，数据变化只会影响依赖它的图（DD1.2 的自动监视尚未实现）。
+  - `clear-drawing-data-cache` 与 `invalidate-drawing-render-cache` 联动；
+    `image-object-latex-asset` 的 DSL 导出传入对象的 data directory。
+- 验证：
+  - 新增 `code/eikon/tests/check-drawing-data.lisp` **34/0**：CSV/TSV 读取、引号/
+    换行、无表头、类型/表头/列数错误；解析阶段不读缺文件、intrinsic size；for-each/
+    expr 展开、文本/颜色/坐标、`xy-points`；展开后校验与形状上限；未知函数/变量/
+    数据 id/列；数据缓存只读一次、mtime 变内容同不重解析、内容变重解析、跨绘图共享；
+    pattern 键含数据指纹；根页面与 include 子页各自的数据目录。
+  - 既有 image 检查通过：provider/SVG/DSL 42/0、render 6/0、image cache 16/0、
+    image async 7/0、image 42/0、image APNG 51/0、sketch 30/0；静态
+    `check-drawing-centered-math-font` 14/0。make test 388/0、typesetting 6424/0。
+  - 说明：`check-eikon-image-formats` 在 clean HEAD（d000c333）也因无 style 页面的
+    `OBJECT-NAME` 显示槽输出 NIL 失败，属于独立既有问题，未在本切片改动。
+- 仍待：DD1.2 低频文件监视/自动重画、手动强制重读；DD1.3 导出依赖/哈希与
+  `image-object-dependencies`/export-hash 接线；reader/表达式语法的作者效果确认。

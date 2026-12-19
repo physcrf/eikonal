@@ -19,11 +19,6 @@
 (defparameter +drawing-default-height+ 300)
 (defparameter +drawing-max-dimension+ 100000)
 
-(define-condition drawing-error (error)
-  ((message :initarg :message :initform "" :reader drawing-error-message))
-  (:report (lambda (condition stream)
-             (format stream "绘图 DSL 错误：~a" (drawing-error-message condition)))))
-
 (defparameter +drawing-shapes+
   '("drawing" "rect" "circle" "ellipse" "line" "polyline" "polygon"
     "path" "text" "group"))
@@ -42,9 +37,6 @@
     ("text" :x :y :text :font-size :font-family :text-anchor :fill :stroke
      :stroke-width :opacity :transform)
     ("group" :transform)))
-
-(defun %drawing-error (format-control &rest arguments)
-  (error 'drawing-error :message (apply #'format nil format-control arguments)))
 
 (defun %drawing-name (thing)
   (when (symbolp thing)
@@ -268,8 +260,246 @@
           (%drawing-error "ellipse 的 ~s 必须是正数" key))))
     (list :name name :attributes attributes :children children)))
 
+(defun %drawing-expression-form-p (value)
+  (and (consp value)
+       (symbolp (first value))
+       (string-equal (symbol-name (first value)) "expr")))
+
+(defun %drawing-expression-unwrap (value where)
+  (if (%drawing-expression-form-p value)
+      (progn
+        (unless (= (length value) 2)
+          (%drawing-error "~a 的 expr 需要一个表达式" where))
+        (second value))
+      value))
+
+(defun %drawing-parse-template-attribute (key value where scope)
+  (if (%drawing-expression-form-p value)
+      (progn
+        (unless (= (length value) 2)
+          (%drawing-error "~a 的 expr 需要一个表达式" where))
+        (%drawing-validate-expression (second value) scope)
+        value)
+      (progn
+        (%drawing-attribute-value key value where)
+        value)))
+
+(defun %drawing-parse-shape-template (form depth scope)
+  "Parse FORM as a shape or for-each template; never reads data files."
+  (when (> depth +drawing-max-depth+)
+    (%drawing-error "嵌套超过 ~d 层" +drawing-max-depth+))
+  (cond
+    ((and (consp form)
+          (symbolp (first form))
+          (string-equal (symbol-name (first form)) "for-each"))
+     (let* ((arguments (rest form))
+            (binding (first arguments))
+            (body (rest arguments)))
+       (unless (and (consp binding) (= (length binding) 2))
+         (%drawing-error "for-each 需要 (变量 迭代) 绑定：~s" form))
+       (let ((variable (first binding))
+             (iteration (second binding)))
+         (unless (and (symbolp variable)
+                      (not (keywordp variable))
+                      (not (%drawing-data-boolean-symbol-p variable)))
+           (%drawing-error "for-each 变量必须是符号：~s" variable))
+         (when (null body)
+           (%drawing-error "for-each 至少需要一个形状"))
+         (let ((iteration-form
+                 (%drawing-expression-unwrap
+                  iteration "for-each 迭代")))
+           (%drawing-validate-expression iteration-form scope)
+           (let ((body-templates
+                   (loop for child in body
+                         collect (%drawing-parse-shape-template
+                                  child (1+ depth) (cons variable scope)))))
+             (when (> (length body-templates) +drawing-max-shapes+)
+               (%drawing-error "for-each 子形状超过 ~d 个" +drawing-max-shapes+))
+             (list :for-each t
+                   :variable variable
+                   :iteration iteration-form
+                   :body body-templates))))))
+    ((%drawing-shape-p form)
+     (let* ((name (%drawing-name (first form)))
+            (arguments (rest form))
+            (allowed (%drawing-attribute-names name))
+            (attributes '())
+            (children '()))
+       (loop while (and arguments (keywordp (first arguments)))
+             do (unless (rest arguments)
+                  (%drawing-error "~a 的属性 ~s 缺值" name (first arguments)))
+                (let ((key (pop arguments))
+                      (value (pop arguments)))
+                  (unless (member key allowed :test #'eq)
+                    (%drawing-error "~a 不接受属性 ~s" name key))
+                  (push key attributes)
+                  (push (%drawing-parse-template-attribute
+                         key value (format nil "~a ~s" name key) scope)
+                        attributes)))
+       (setf attributes (nreverse attributes))
+       (when (and (string-equal name "text")
+                  (stringp (first arguments))
+                  (null (getf attributes :text)))
+         (setf (getf attributes :text)
+               (%drawing-attribute-value :text (pop arguments)
+                                         "text :text")))
+       (cond
+         ((string-equal name "group")
+          (when (> (length arguments) +drawing-max-shapes+)
+            (%drawing-error "group 子形状超过 ~d 个" +drawing-max-shapes+))
+          (dolist (child arguments)
+            (push (%drawing-parse-shape-template
+                   child (1+ depth) scope)
+                  children))
+          (setf children (nreverse children)))
+         (t
+          (when arguments
+            (%drawing-error "~a 在属性之后还有多余参数：~s" name arguments))))
+       (dolist (required (case (intern (string-upcase name) :keyword)
+                           (:rect '(:x :y :width :height))
+                           (:circle '(:cx :cy :r))
+                           (:ellipse '(:cx :cy :rx :ry))
+                           (:line '(:x1 :y1 :x2 :y2))
+                           ((:polyline :polygon) '(:points))
+                           (:path '(:d))
+                           (:text '(:x :y :text))
+                           (t '())))
+         (unless (getf attributes required)
+           (%drawing-error "~a 缺少属性 ~s" name required)))
+       (when (string-equal name "rect")
+         (dolist (key '(:width :height))
+           (let ((value (getf attributes key)))
+             (unless (%drawing-expression-form-p value)
+               (when (<= value 0)
+                 (%drawing-error "rect 的 ~s 必须是正数" key))))))
+       (when (string-equal name "circle")
+         (let ((value (getf attributes :r)))
+           (unless (%drawing-expression-form-p value)
+             (when (<= value 0)
+               (%drawing-error "circle 的半径必须是正数")))))
+       (when (string-equal name "ellipse")
+         (dolist (key '(:rx :ry))
+           (let ((value (getf attributes key)))
+             (unless (%drawing-expression-form-p value)
+               (when (<= value 0)
+                 (%drawing-error "ellipse 的 ~s 必须是正数" key))))))
+       (list :name name :attributes attributes :children children)))
+    (t
+     (%drawing-error "不是白名单形状：~s" (and (consp form) (first form))))))
+
+(defun %drawing-parse-data-declaration (form)
+  (let ((arguments (rest form))
+        (id nil) (id-p nil)
+        (path nil) (path-p nil)
+        (format nil) (format-p nil)
+        (options nil) (options-p nil)
+        (seen '()))
+    (unless (evenp (length arguments))
+      (%drawing-error "data 声明必须是 plist：~s" form))
+    (loop while arguments
+          do (let ((key (pop arguments)))
+               (when (null arguments)
+                 (%drawing-error "data 的选项 ~s 缺值" key))
+               (when (member key seen :test #'eq)
+                 (%drawing-error "data 的选项 ~s 重复" key))
+               (push key seen)
+               (let ((value (pop arguments)))
+                 (case key
+                   (:id (setf id value id-p t))
+                   (:path (setf path value path-p t))
+                   (:format (setf format value format-p t))
+                   (:options (setf options value options-p t))
+                   (t (%drawing-error "data 不接受选项 ~s" key))))))
+    (unless id-p
+      (%drawing-error "data 缺少 :id：~s" form))
+    (unless (or (keywordp id) (symbolp id) (stringp id))
+      (%drawing-error "data 的 :id 必须是名字：~s" form))
+    (unless path-p
+      (%drawing-error "data 缺少 :path：~s" form))
+    (unless (stringp path)
+      (%drawing-error "data 的 :path 必须是字符串：~s" form))
+    (when (zerop (length path))
+      (%drawing-error "data 的 :path 不能为空"))
+    (when (or (search "://" path)
+              (and (> (length path) 1)
+                   (char= (char path 0) #\/)
+                   (char= (char path 1) #\/)))
+      (%drawing-error "data 的 :path 不支持远程 URL：~s" path))
+    (unless format-p
+      (%drawing-error "data 缺少 :format：~s" form))
+    (unless (or (keywordp format) (symbolp format) (stringp format))
+      (%drawing-error "data 的 :format 必须是格式名：~s" form))
+    (let* ((id-key (%drawing-data-id-key id))
+           (format-key (%drawing-data-format-key format)))
+      (unless (find-drawing-data-reader format-key)
+        (%drawing-error "未知数据格式：~s" format))
+      (unless (or (not options-p) (listp options))
+        (%drawing-error "data 的 :options 必须是 plist"))
+      (make-drawing-data-declaration
+       :id id-key :path path :format format-key :options options))))
+
+(defun %drawing-eval-attribute-value (value environment data-table)
+  (if (%drawing-expression-form-p value)
+      (drawing-eval-expression (second value) environment data-table)
+      value))
+
+(defun %drawing-expand-shape-template (template environment data-table counter)
+  "Expand one shape/for-each template into a list of concrete DSL forms."
+  (if (getf template :for-each)
+      (let ((rows (drawing-eval-expression
+                   (getf template :iteration) environment data-table))
+            (variable (getf template :variable))
+            (body (getf template :body)))
+        (unless (listp rows)
+          (%drawing-error "for-each 的迭代值不是列表：~s" rows))
+        (loop for item in rows
+              append (loop for child in body
+                           append (%drawing-expand-shape-template
+                                   child (acons variable item environment)
+                                   data-table counter))))
+      (progn
+        (incf (aref counter 0))
+        (when (> (aref counter 0) +drawing-max-shapes+)
+          (%drawing-error "展开后的形状超过 ~d 个" +drawing-max-shapes+))
+        (let* ((name (getf template :name))
+               (attributes (getf template :attributes))
+               (children (getf template :children))
+               (form-arguments
+                 (loop for (key value) on attributes by #'cddr
+                       append (list key
+                                    (%drawing-eval-attribute-value
+                                     value environment data-table))))
+               (child-forms
+                 (loop for child in children
+                       append (%drawing-expand-shape-template
+                               child environment data-table counter))))
+          (list (cons (intern (string-upcase name) :keyword)
+                      (append form-arguments child-forms)))))))
+
+(defun %drawing-expand-template (template base-directory)
+  "Load the template's data and expand it to requested concrete shapes.
+
+Return (values expanded-drawing data-fingerprint)."
+  (multiple-value-bind (data-table fingerprint)
+      (drawing-resolve-data (getf template :data) base-directory)
+    (let* ((counter (vector 0))
+           (forms (loop for child in (getf template :shapes)
+                        append (%drawing-expand-shape-template
+                                child nil data-table counter)))
+           (shapes (mapcar (lambda (form) (%validate-shape form 0))
+                           forms)))
+      (values (list :width (getf template :width)
+                    :height (getf template :height)
+                    :background (getf template :background)
+                    :shapes shapes)
+              fingerprint))))
+
 (defun parse-drawing (source)
-  "解析/校验 DSL 源码，返回 (:WIDTH W :HEIGHT H :BACKGROUND C :SHAPES (...))。"
+  "Parse/validate DSL source into a template; never opens data files.
+
+Return a plist (:width W :height H :background C :data DECLARATIONS
+:shapes SHAPE-TEMPLATES).  DATA files are loaded only by the expansion step (DRAWING->SVG / provider).
+"
   (let* ((form (%drawing-read-source source)))
     (unless (and (consp form) (string-equal (%drawing-name (first form)) "drawing"))
       (%drawing-error "顶层必须是 (drawing ...) 形式"))
@@ -277,7 +507,9 @@
           (width +drawing-default-width+)
           (height +drawing-default-height+)
           (background nil)
-          (shapes '()))
+          (declarations '())
+          (templates '())
+          (declaration-ids (make-hash-table :test #'eq)))
       (loop while (and arguments (keywordp (first arguments)))
             do (unless (rest arguments)
                  (%drawing-error "drawing 的属性 ~s 缺值" (first arguments)))
@@ -292,12 +524,28 @@
                    (<= width +drawing-max-dimension+)
                    (<= height +drawing-max-dimension+))
         (%drawing-error "画布尺寸必须在 0–~d 像素之间" +drawing-max-dimension+))
-      (when (> (length arguments) +drawing-max-shapes+)
-        (%drawing-error "形状超过 ~d 个" +drawing-max-shapes+))
-      (dolist (shape arguments)
-        (push (%validate-shape shape 0) shapes))
-      (list :width width :height height :background background
-            :shapes (nreverse shapes)))))
+      (dolist (argument arguments)
+        (if (and (consp argument)
+                 (symbolp (first argument))
+                 (string-equal (symbol-name (first argument)) "data"))
+            (let ((declaration (%drawing-parse-data-declaration argument)))
+              (when (gethash (drawing-data-declaration-id declaration)
+                             declaration-ids)
+                (%drawing-error "数据 id 重复：~s"
+                                (drawing-data-declaration-id declaration)))
+              (setf (gethash (drawing-data-declaration-id declaration)
+                             declaration-ids)
+                    t)
+              (push declaration declarations))
+            (push (%drawing-parse-shape-template argument 0 nil) templates)))
+      (let ((declarations (nreverse declarations))
+            (templates (nreverse templates)))
+        (when (> (length templates) +drawing-max-shapes+)
+          (%drawing-error "形状超过 ~d 个" +drawing-max-shapes+))
+        (when (> (length declarations) +drawing-data-max-declarations+)
+          (%drawing-error "数据声明超过 ~d 个" +drawing-data-max-declarations+))
+        (list :width width :height height :background background
+              :data declarations :shapes templates)))))
 
 (defun %xml-escape (string &key attribute)
   (with-output-to-string (out)
@@ -413,12 +661,10 @@
                    (%xml-escape (or (getf attributes :text) "")))
            (format stream "/>"))))))
 
-(defun drawing->svg (source)
-  "把 DSL 源码编译成 SVG 字符串；非法输入报 DRAWING-ERROR。"
-  (let* ((drawing (parse-drawing source))
-         (width (getf drawing :width))
-         (height (getf drawing :height))
-         (background (getf drawing :background)))
+(defun %drawing-to-svg (drawing)
+  (let ((width (getf drawing :width))
+        (height (getf drawing :height))
+        (background (getf drawing :background)))
     (with-output-to-string (out)
       (format out "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"~a\" height=\"~a\" viewBox=\"0 0 ~a ~a\">"
               (%drawing-svg-number width) (%drawing-svg-number height)
@@ -431,9 +677,19 @@
         (%emit-shape shape out))
       (format out "</svg>"))))
 
-(defun drawing-source->svg (source)
+(defun drawing->svg (source &key base-directory)
+  "把 DSL 源码编译成 SVG 字符串；非法输入或数据错误报 DRAWING-ERROR。
+
+BASE-DIRECTORY 是相对数据路径的基准目录；省略时用
+`*DEFAULT-PATHNAME-DEFAULTS*`。源码解析不读数据文件。"
+  (multiple-value-bind (drawing fingerprint)
+      (%drawing-expand-template (parse-drawing source) base-directory)
+    (declare (ignore fingerprint))
+    (%drawing-to-svg drawing)))
+
+(defun drawing-source->svg (source &key base-directory)
   "IMAGE.LISP 的导出钩子：DSL 源码 → SVG 字符串。"
-  (drawing->svg source))
+  (drawing->svg source :base-directory base-directory))
 
 ;;; ---------------------------------------------------------------------------
 ;;; IMAGE-OBJECT 的 DSL provider
@@ -445,22 +701,27 @@
 
 (defun drawing-object-pattern (object)
   (let* ((source (image-object-source object))
-         (drawing (parse-drawing source))
-         (natural-width (getf drawing :width))
-         (natural-height (getf drawing :height)))
+         (template (parse-drawing source))
+         (natural-width (getf template :width))
+         (natural-height (getf template :height))
+         (base-directory (image-object-data-directory object)))
     (multiple-value-bind (target-width)
         (image-display-size-for
          natural-width natural-height
          (image-object-width object)
          (image-object-max-width object))
-      ;; 代际进键：源码没变但渲染实现变了（例如 math 字体/发射器），旧键不可复用。
-      (let ((key (list :dsl (%fnv1a-64-string source) target-width
-                       *drawing-render-generation*)))
-        (setf (%cache-key object) key)
-        (or (cached-image-pattern-by-key key)
-            (cache-image-pattern-by-key
-             key
-             (svg-pattern-from-string (drawing->svg source) target-width)))))))
+      (multiple-value-bind (drawing fingerprint)
+          (%drawing-expand-template template base-directory)
+        ;; 代际进键：源码没变但渲染实现变了（例如 math 字体/发射器），旧键不可复用。
+        ;; 数据内容身份也进键：文件内容真的变了才生成新的 pattern 身份。
+        (let ((key (list :dsl (%fnv1a-64-string source) target-width
+                         *drawing-render-generation* fingerprint)))
+          (setf (%cache-key object) key)
+          (or (cached-image-pattern-by-key key)
+              (cache-image-pattern-by-key
+               key
+               (svg-pattern-from-string (%drawing-to-svg drawing)
+                                        target-width))))))))
 
 (defun drawing-object-export-spec (object)
   (list :format :dsl
