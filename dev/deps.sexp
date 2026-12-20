@@ -8,5 +8,5 @@
  :quicklisp-dist "2026-01-01"
  :checkouts
   ((:name "eikonal" :commit "eb829cad" :version "1.0.0")
-   (:name "eikonal.clim" :commit "29b9c17" :version "1.0.0")
+   (:name "eikonal.clim" :commit "5ade304" :version "1.0.0")
    (:name "eikonal.harness" :commit "0709981" :version "0.1.0")))

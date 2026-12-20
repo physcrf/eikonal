@@ -1,6 +1,6 @@
 # RD4 显示热路径：脏区、默认端口与输出记录平移
 
-> 状态：`in-progress`（2026-12-20 开窗；RD4.1 已测未达性能目标，RD4.2/4.4/4.5/4.6 完成；RD4.3 未开始）。
+> 状态：`completed`（2026-12-21 全部切片完成；RD4.1 性能目标未达但保留清理与探针，RD4.2/4.3/4.4/4.5/4.6 完成）。
 > 来源：作者 2026-12-20 从 GUI 工程师视角评价 `eikonal.clim` 后追问运行效率；
 > 已确认 HarfBuzz/Pango 必要性较低（它们是文字整形/排版能力，不是当前效率杠杆），
 > 本页把效率规划收口为任务。
@@ -325,11 +325,53 @@ miter 且线宽小于边长时直接构造 strokes 的两个轮廓，其余 cap/
 `eikonal.clim/test`、`eikonal.clim.raster-image/test`（96/0）、`eikonal.clim.sdl3/test`
 与 `make normal-check` 5/5 通过。
 
+2026-12-21：RD4.3 完成（选择 setter 快路；没有新增直接槽批量原语，也没有改应用层
+视图偏移）。改动三处：
+
+- `with-output-record-offset` 宏在读取旧位置时直接调用
+  `bounding-rectangle-position`；当前仓库里 `output-record-position` 只有
+  `basic-output-record` 上的一个方法，且就是返回 `bounding-rectangle-position`，因此
+  对现有记录类型等价，所有使用该宏的 setter 都省掉一次泛型分发。
+- `displayed-output-record` 的 `(setf output-record-position) :around` 先在流上
+  `stream-redisplaying-p` 为真时才读旧包围盒并传播 `propagate-to-updating-output`；
+  非 redisplay 的增量重画/历史平移直接 `call-next-method`。
+- `gs-ink-mixin` 的 `(setf output-record-position) :before` 对位置无关的
+  `color` / `opacity` / `uniform-compositum` / `standard-flipping-ink` /
+  `indirect-ink` 跳过 `transform-region`（这些 design 的 translation 变换本来也会
+  返回原对象）。
+
+涉及类：`basic-output-record`、`compound-output-record` /
+`standard-tree-output-record`、`coord-seq-mixin`、`displayed-output-record`、
+`gs-ink-mixin`，以及所有用 `with-output-record-offset` 的 setter（`draw-point`、
+`draw-line`、`draw-rectangle`、`draw-ellipse`、`clipping-output-record`、
+`gs-transformation-mixin` 等）。不适用路径：非 displayed 记录没有 bbox/传播分支；
+redisplaying stream 上的 displayed 记录仍走旧 bbox 与 updating-output 传播；
+图案/非恒定 ink 仍走 `transform-region`；compound 递归、`coord-seq`、各类坐标槽更新、
+band 索引和 extent 语义全部保持原样；也没有引入新的公开协议。只做了 setter 层的
+内部快路，没有把应用层改成“只记视图偏移”。
+
+同一 soft/offscreen profile（400 行、300 步、278 个滚动样本，缓存 FASL）：
+`DOCUMENT-SURFACE-TRANSLATE-CONTENT` 总样本 314/2804（11.2%）→ 268/2831（9.5%）；
+`OUTPUT-RECORD-POSITION-STAR` EMF 339（12.1%）→ 286（10.1%）；
+`displayed-output-record` :around 132（4.7%）→ 102（3.6%）；
+`gs-ink-mixin` :before 34（1.2%）→ 25（0.9%）；滚动 p50 7→7ms、p95 19→18ms。
+`eikonal.clim/test` 2236/0、`raster-image/test` 96/0、`sdl3/test` 180/0；
+应用侧 `make normal-check` 5/5。交互/平移探针：
+`check-caret-code-scroll-selection` 6/0、`check-document-scrollbar-gadget` 5/0、
+`check-page-reuse` 6/0、`check-scroll-display-erases` 4/0、
+`check-caret-editor-scroll` 6/0、`check-hit-test-fallback` 4/0、
+`check-object-hit-test` 11/0、`check-block-record-ink-presentation` 8/0、
+`check-selection-single-truth` 40/0。`check-block-click-translator` 与
+`check-sdl-click-translator` 的点击后 caret 不动在同一工作树（去掉 RD4.3 改动）下也
+同样失败，属于既有问题，不是本片回归；`check-selection-single-truth` 曾出现过一次
+`DOCUMENT-SURFACE-CACHE-MISMATCH` 的偶发失败，随后连续 3 次 40/0，未能在基线复现。
+eikonal.clim 改到 `5ade304`，`dev/deps.sexp` 的 eikonal.clim pin 同步为 `5ade304`。
+
 | 切片 | 状态 | 改动文件 | 验证命令与结果 | 遗留 |
 | :--- | :--- | :--- | :--- | :--- |
 | RD4.1 | 已测，性能目标未达（保留清理） | `code/gui/clim-esa/document-surface-repaint.lisp`（移除 blit-scroll 末尾整 pane 补报）；新增 `dev/probes/check-scroll-dirty-region.lisp`，加入 `dev/probes/run-all.sh` | 离屏 400 行/60 步（38 滚动步）：整 pane notify 38→0，像素与整块刷新差 0；但 present 面积 633916（pane 610812 + info 条）前后不变、p50/p95 约 12ms 不变；`check-caret-editor-scroll` 6/0、`check-scroll-display-erases` 4/0、`check-page-reuse` 6/0、`check-caret-scroll-stream-ghost` 3/0；`make test` 388/0、`make test-fast` 通过、`make smoke` 通过 | 搬运目的区（height−distance）+ 露出带/光标区本就在并集上覆盖整个 pane，单靠去掉补报不能缩小 present；要缩小需窗口表面跟随滚动或改走硬件呈现（RD4.2 对照）；未做真实窗口 L3 验收，只有离屏证据 |
 | RD4.2 | 完成 | `dev/probes/profile-editor-caret-long.lisp`（端口/显示驱动选择）、`../eikonal.clim/silex/windowing/ports.lisp`、`../eikonal.clim/README.md`、`../eikonal.clim/backends/sdl3/README.org`、`dev/deps.sexp` | 6 组同探针对照（offscreen/X11/Wayland × soft/hw）：hw p50 6ms、sw 7–9ms；p95 hw 17–18、sw 18–20；真实 X11/Wayland 都能创建并完成 300 步；默认搜索顺序改 `:sdl3-hw`→`:sdl3-soft`→`:null` 且创建失败回退；eikonal.clim 三套件通过；`make smoke`/`normal-check` 通过；真实 X11/Wayland `check-ny1-real-window` 5/5 | renderer driver 名称未采集（`nvidia-smi` 不可用、SDL3 自动选择）；Wayland wall 含显示服务器等待；没有自动化测试覆盖回退分支 |
-| RD4.3 | 未开始 | — | — | — |
+| RD4.3 | 完成（setter 快路） | `../eikonal.clim/toolkits/clim/extended-output/output-record.lisp`、`../eikonal.clim/toolkits/clim/extended-output/redisplay.lisp`、`dev/deps.sexp` | `with-output-record-offset` 直接读 bounding rect、displayed 非 redisplay 跳过 bbox/传播、gs-ink 常量 design 跳过 transform-region；soft/offscreen profile translate 314/2804→268/2831、setter 339→286、displayed 132→102、gs-ink 34→25；`eikonal.clim` 三套件通过；`make normal-check` 5/5；交互/页复用/像素探针通过（两个 click 探针失败为基线既有） | 未做直接槽批量原语/应用层视图偏移（风险更高，当前收益已足够）；非 displayed / redisplaying / 图案 ink / coord-seq 等路径保持原行为；一次偶发 cache mismatch 未复现 |
 | RD4.4 | 完成（调查结论：保留） | 无生产代码改动（profile 探针复用 RD4.2 参数） | profile graph 定位触发源：`DOCUMENT-SURFACE-CARET-MOVED` → `REFRESH-EDITOR-INFO-PANE` → `REFRESH-INFO-PANE` → `redisplay-frame-pane :force-p t` 刷新独立 info 窗格；不是正文 pane 增量重画后的重复全量回放，删除会让状态行停旧；保留行为并记录 | 若以后要省这部分，应做 info 窗格的增量更新，不在本片范围 |
 | RD4.5 | 完成 | `../eikonal.clim/extensions/render/backend/medium.lisp`、`../eikonal.clim/backends/rasterimage/test/output-to-image.lisp`、`dev/deps.sexp` | 轴对齐直线/矩形边框精确多边形快路 + 回退；新像素对照测试 96/0；soft/offscreen 同 profile `AA-STROKE-PATHS` 194/2843→163/2804、p50 8→7ms、p95 18→19ms；`make normal-check` 5/5 | 其他非轴对齐/曲线/非 miter 仍走通用 stroke；未在 2× 屏上单独复测；Wayland 大 wall 属显示服务器等待（见 RD4.2） |
 | RD4.6 | 完成 | `../eikonal.clim/extensions/render/utilities.lisp`、`dev/deps.sexp`、`dev/probes/profile-editor-caret-long.lisp`（共用探针） | 背景 alpha=#xff 时用 `%lerp` 快路，透明/其它走原路径；soft/offscreen 同探针 glyph 合成采样 108/2910→73/2780，`OCTET-BLEND-FUNCTION*` 43→无采样；p50 8→8ms、p95 19→18ms；像素差 0；eikonal.clim 三套件通过；`make normal-check` 5/5 | 未在 2× 高分屏上单独复测；`nvidia-smi`/driver 名称仍不可查（见 RD4.2） |
