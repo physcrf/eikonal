@@ -2,13 +2,18 @@
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
 ;;;     --load dev/probes/profile-editor-caret-long.lisp
+;;;   EIKONAL_PROFILE_PORT=soft|hw|hw-software 选择呈现端口；
+;;;   EIKONAL_PROFILE_VIDEODRIVER=x11|wayland 选择真实显示驱动（默认 offscreen）。
 ;;;
 ;;; 打开 400 行纯文本，做 300 步光标带动滚动，同时用 sb-sprof（1ms）采样，
 ;;; 报告写到 .scratch/profile-editor-caret-long.{flat,graph}.txt。
 ;;; p50/p95 与采样占比一起看；profile 的占比是调用栈样本，不是可线性相减的墙钟。
 ;;;
 ;;; 手动 profile 脚本，不进 make test。
-(setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
+(let ((driver (uiop:getenv "EIKONAL_PROFILE_VIDEODRIVER")))
+  (setf (uiop:getenv "SDL_VIDEODRIVER") (if (and driver (plusp (length driver)))
+                                             driver
+                                             "offscreen")))
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
 (setf (uiop:getenv "EIKONAL_STATE_DIR")
       (namestring (merge-pathnames
@@ -18,6 +23,16 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.editor.api" :silent t))
+
+(let ((port (uiop:getenv "EIKONAL_PROFILE_PORT")))
+  (when (and port (plusp (length port)))
+    (setf eikonal.clim:*default-server-path*
+          (cond ((string= port "soft") '(:sdl3-soft))
+                ((string= port "hw") '(:sdl3-hw))
+                ((string= port "hw-software")
+                 '(:sdl3-hw :renderer "software"))
+                (t (error "unknown EIKONAL_PROFILE_PORT: ~a" port))))
+    (format t "~&@@@ profile port = ~s~%" eikonal.clim:*default-server-path*)))
 
 (require :sb-sprof)
 

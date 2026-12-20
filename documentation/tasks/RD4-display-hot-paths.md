@@ -1,6 +1,6 @@
 # RD4 显示热路径：脏区、默认端口与输出记录平移
 
-> 状态：`in-progress`（2026-12-20 开窗；RD4.1 已测，性能目标未达）。
+> 状态：`in-progress`（2026-12-20 开窗；RD4.1 已测未达性能目标，RD4.2/4.4 完成；RD4.3/4.5/4.6 未开始）。
 > 来源：作者 2026-12-20 从 GUI 工程师视角评价 `eikonal.clim` 后追问运行效率；
 > 已确认 HarfBuzz/Pango 必要性较低（它们是文字整形/排版能力，不是当前效率杠杆），
 > 本页把效率规划收口为任务。
@@ -266,11 +266,46 @@ compound、coord-seq、rectangle、ink、transformation 等通用方法；profil
 `check-caret-editor-scroll` / `check-scroll-display-erases` / `check-page-reuse` /
 `check-caret-scroll-stream-ghost`、`make test`/`test-fast`/`smoke` 均通过；未做真实窗口 L3。
 
+2026-12-21：RD4.2 完成。环境：TRX40 / AMD Ryzen Threadripper 3990X、SBCL 2.6.0.debian、
+SDL3 3.4.2、NVIDIA RTX 3090（本会话 `nvidia-smi` 不可用，SDL3 `:sdl3-hw` 的
+renderer driver 由程序自动选择）；同一 `profile-editor-caret-long.lisp` 用
+`EIKONAL_PROFILE_PORT=soft|hw` 与 `EIKONAL_PROFILE_VIDEODRIVER=offscreen|x11|wayland`
+运行，300 步光标里 278 步带动滚动：
+
+| 驱动 | 端口 | 滚动 p50/p95 ms | user CPU (s) | sys CPU (s) | wall (s) | samples |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| offscreen | soft | 8 / 19 | 14.22 | 4.10 | 12.12 | 2910 |
+| offscreen | hw | 6 / 18 | 7.98 | 3.57 | 11.76 | 2235 |
+| X11 (:0) | soft | 7 / 18 | 14.24 | 3.77 | 12.15 | 2435 |
+| X11 (:0) | hw | 6 / 18 | 15.30 | 3.56 | 11.83 | 2273 |
+| Wayland | soft | 9 / 20 | 15.00 | 3.95 | 72.83 | 3234 |
+| Wayland | hw | 6 / 18 | 15.02 | 3.82 | 71.81 | 2437 |
+
+硬件端口在三类驱动下 p50 都是 6ms（软件 7–9ms），p95 不高于软件；offscreen 的 user CPU
+明显更低。Wayland 的 wall 含显示服务器空闲等待，user/sys 与 X11 同量级。两种显式端口
+都可用且稳定，因此默认选择改为依赖 eikonal.clim 的搜索顺序：
+`*server-path-search-order* = (:sdl3-hw :sdl3-soft :null)`，`find-port` 在硬件端口创建失败
+时回退到软件端口，显式 `(:sdl3-soft)` / `(:sdl3-hw)` 保持可用；默认不放应用层是为了
+让 CLIM 的所有调用方共享同一规则。eikonal.clim 改到 `cebfd3c`，`dev/deps.sexp` 的
+eikonal.clim pin 同步为 `cebfd3c`。`eikonal.clim/test`、`eikonal.clim.raster-image/test`、
+`eikonal.clim.sdl3/test` 通过；应用默认端口下 `make smoke`、`make normal-check` 5/5 通过，
+真实 X11 与 Wayland 的 `check-ny1-real-window` 各 5/5；README 与 SDL3 README 同步。
+
+2026-12-21：RD4.4 调查完成（保留现有行为，不改代码）。同一 profile 的 graph 显示
+`DOCUMENT-SURFACE-APPLY-CARET` 下 `DOCUMENT-SURFACE-REPAINT-CARET-MOVE` 约 705 samples、
+`REDISPLAY-FRAME-PANE` 约 442 samples；后者来自 `DOCUMENT-SURFACE-CARET-MOVED` →
+`REFRESH-EDITOR-INFO-PANE` → `REFRESH-INFO-PANE` → `redisplay-frame-pane :force-p t`，
+目标是独立的底部 info 窗格（刷新行号/路径），不是刚做完增量绘制的正文 pane 的重复
+回放。该 redisplay 是必要路径（删除会让状态行停旧），因此本片只留调查记录，不改行为。
+可复现命令即 RD4.2 的 profile 命令（例如
+`EIKONAL_PROFILE_PORT=soft EIKONAL_PROFILE_VIDEODRIVER=x11 sbcl --non-interactive --load
+dev/probes/profile-editor-caret-long.lisp`）。
+
 | 切片 | 状态 | 改动文件 | 验证命令与结果 | 遗留 |
 | :--- | :--- | :--- | :--- | :--- |
 | RD4.1 | 已测，性能目标未达（保留清理） | `code/gui/clim-esa/document-surface-repaint.lisp`（移除 blit-scroll 末尾整 pane 补报）；新增 `dev/probes/check-scroll-dirty-region.lisp`，加入 `dev/probes/run-all.sh` | 离屏 400 行/60 步（38 滚动步）：整 pane notify 38→0，像素与整块刷新差 0；但 present 面积 633916（pane 610812 + info 条）前后不变、p50/p95 约 12ms 不变；`check-caret-editor-scroll` 6/0、`check-scroll-display-erases` 4/0、`check-page-reuse` 6/0、`check-caret-scroll-stream-ghost` 3/0；`make test` 388/0、`make test-fast` 通过、`make smoke` 通过 | 搬运目的区（height−distance）+ 露出带/光标区本就在并集上覆盖整个 pane，单靠去掉补报不能缩小 present；要缩小需窗口表面跟随滚动或改走硬件呈现（RD4.2 对照）；未做真实窗口 L3 验收，只有离屏证据 |
-| RD4.2 | 未开始 | — | — | — |
+| RD4.2 | 完成 | `dev/probes/profile-editor-caret-long.lisp`（端口/显示驱动选择）、`../eikonal.clim/silex/windowing/ports.lisp`、`../eikonal.clim/README.md`、`../eikonal.clim/backends/sdl3/README.org`、`dev/deps.sexp` | 6 组同探针对照（offscreen/X11/Wayland × soft/hw）：hw p50 6ms、sw 7–9ms；p95 hw 17–18、sw 18–20；真实 X11/Wayland 都能创建并完成 300 步；默认搜索顺序改 `:sdl3-hw`→`:sdl3-soft`→`:null` 且创建失败回退；eikonal.clim 三套件通过；`make smoke`/`normal-check` 通过；真实 X11/Wayland `check-ny1-real-window` 5/5 | renderer driver 名称未采集（`nvidia-smi` 不可用、SDL3 自动选择）；Wayland wall 含显示服务器等待；没有自动化测试覆盖回退分支 |
 | RD4.3 | 未开始 | — | — | — |
-| RD4.4 | 未开始 | — | — | — |
+| RD4.4 | 完成（调查结论：保留） | 无生产代码改动（profile 探针复用 RD4.2 参数） | profile graph 定位触发源：`DOCUMENT-SURFACE-CARET-MOVED` → `REFRESH-EDITOR-INFO-PANE` → `REFRESH-INFO-PANE` → `redisplay-frame-pane :force-p t` 刷新独立 info 窗格；不是正文 pane 增量重画后的重复全量回放，删除会让状态行停旧；保留行为并记录 | 若以后要省这部分，应做 info 窗格的增量更新，不在本片范围 |
 | RD4.5 | 未开始 | — | — | — |
 | RD4.6 | 未开始 | — | — | — |
