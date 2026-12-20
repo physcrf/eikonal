@@ -1,6 +1,6 @@
 # RD4 显示热路径：脏区、默认端口与输出记录平移
 
-> 状态：`in-progress`（2026-12-20 开窗；RD4.1 已测未达性能目标，RD4.2/4.4/4.6 完成；RD4.3/4.5 未开始）。
+> 状态：`in-progress`（2026-12-20 开窗；RD4.1 已测未达性能目标，RD4.2/4.4/4.5/4.6 完成；RD4.3 未开始）。
 > 来源：作者 2026-12-20 从 GUI 工程师视角评价 `eikonal.clim` 后追问运行效率；
 > 已确认 HarfBuzz/Pango 必要性较低（它们是文字整形/排版能力，不是当前效率杠杆），
 > 本页把效率规划收口为任务。
@@ -312,11 +312,24 @@ design 仍走原 `octet-blend-function*`。同一 soft/offscreen profile（400 �
 `eikonal.clim/test`、`eikonal.clim.raster-image/test`、`eikonal.clim.sdl3/test` 通过，
 应用侧 `make normal-check` 5/5 通过。
 
+2026-12-21：RD4.5 完成。`extensions/render/backend/medium.lisp` 给水平/垂直线的
+butt/no-end-point、无 dash 线型直接构造与 `stroke-path` 等价的多边形，矩形边框在
+miter 且线宽小于边长时直接构造 strokes 的两个轮廓，其余 cap/join/dash/非轴对齐/超粗
+都回退原来的通用 stroke。`backends/rasterimage/test/output-to-image.lisp` 新增
+`axis-aligned-stroke-pixel-parity`：把旧路径（`stroke-path` + `%medium-stroke-paths`）
+逐像素对照新路径，覆盖水平/垂直、奇偶线宽、1.5px/半像素坐标、square/round 回退、
+非轴对齐与超粗矩形；96/0 通过。同一 soft/offscreen profile（400 行、300 步、278 个
+滚动样本，已缓存 FASL）：`AA-STROKE-PATHS` 194/2843（6.8%）→ 163/2804（5.8%），
+`%STROKE-PATHS` 206→166；滚动步 p50 8→7ms、p95 18→19ms。eikonal.clim 改到
+`29b9c17`，`dev/deps.sexp` 的 eikonal.clim pin 同步为 `29b9c17`；
+`eikonal.clim/test`、`eikonal.clim.raster-image/test`（96/0）、`eikonal.clim.sdl3/test`
+与 `make normal-check` 5/5 通过。
+
 | 切片 | 状态 | 改动文件 | 验证命令与结果 | 遗留 |
 | :--- | :--- | :--- | :--- | :--- |
 | RD4.1 | 已测，性能目标未达（保留清理） | `code/gui/clim-esa/document-surface-repaint.lisp`（移除 blit-scroll 末尾整 pane 补报）；新增 `dev/probes/check-scroll-dirty-region.lisp`，加入 `dev/probes/run-all.sh` | 离屏 400 行/60 步（38 滚动步）：整 pane notify 38→0，像素与整块刷新差 0；但 present 面积 633916（pane 610812 + info 条）前后不变、p50/p95 约 12ms 不变；`check-caret-editor-scroll` 6/0、`check-scroll-display-erases` 4/0、`check-page-reuse` 6/0、`check-caret-scroll-stream-ghost` 3/0；`make test` 388/0、`make test-fast` 通过、`make smoke` 通过 | 搬运目的区（height−distance）+ 露出带/光标区本就在并集上覆盖整个 pane，单靠去掉补报不能缩小 present；要缩小需窗口表面跟随滚动或改走硬件呈现（RD4.2 对照）；未做真实窗口 L3 验收，只有离屏证据 |
 | RD4.2 | 完成 | `dev/probes/profile-editor-caret-long.lisp`（端口/显示驱动选择）、`../eikonal.clim/silex/windowing/ports.lisp`、`../eikonal.clim/README.md`、`../eikonal.clim/backends/sdl3/README.org`、`dev/deps.sexp` | 6 组同探针对照（offscreen/X11/Wayland × soft/hw）：hw p50 6ms、sw 7–9ms；p95 hw 17–18、sw 18–20；真实 X11/Wayland 都能创建并完成 300 步；默认搜索顺序改 `:sdl3-hw`→`:sdl3-soft`→`:null` 且创建失败回退；eikonal.clim 三套件通过；`make smoke`/`normal-check` 通过；真实 X11/Wayland `check-ny1-real-window` 5/5 | renderer driver 名称未采集（`nvidia-smi` 不可用、SDL3 自动选择）；Wayland wall 含显示服务器等待；没有自动化测试覆盖回退分支 |
 | RD4.3 | 未开始 | — | — | — |
 | RD4.4 | 完成（调查结论：保留） | 无生产代码改动（profile 探针复用 RD4.2 参数） | profile graph 定位触发源：`DOCUMENT-SURFACE-CARET-MOVED` → `REFRESH-EDITOR-INFO-PANE` → `REFRESH-INFO-PANE` → `redisplay-frame-pane :force-p t` 刷新独立 info 窗格；不是正文 pane 增量重画后的重复全量回放，删除会让状态行停旧；保留行为并记录 | 若以后要省这部分，应做 info 窗格的增量更新，不在本片范围 |
-| RD4.5 | 未开始 | — | — | — |
+| RD4.5 | 完成 | `../eikonal.clim/extensions/render/backend/medium.lisp`、`../eikonal.clim/backends/rasterimage/test/output-to-image.lisp`、`dev/deps.sexp` | 轴对齐直线/矩形边框精确多边形快路 + 回退；新像素对照测试 96/0；soft/offscreen 同 profile `AA-STROKE-PATHS` 194/2843→163/2804、p50 8→7ms、p95 18→19ms；`make normal-check` 5/5 | 其他非轴对齐/曲线/非 miter 仍走通用 stroke；未在 2× 屏上单独复测；Wayland 大 wall 属显示服务器等待（见 RD4.2） |
 | RD4.6 | 完成 | `../eikonal.clim/extensions/render/utilities.lisp`、`dev/deps.sexp`、`dev/probes/profile-editor-caret-long.lisp`（共用探针） | 背景 alpha=#xff 时用 `%lerp` 快路，透明/其它走原路径；soft/offscreen 同探针 glyph 合成采样 108/2910→73/2780，`OCTET-BLEND-FUNCTION*` 43→无采样；p50 8→8ms、p95 19→18ms；像素差 0；eikonal.clim 三套件通过；`make normal-check` 5/5 | 未在 2× 高分屏上单独复测；`nvidia-smi`/driver 名称仍不可查（见 RD4.2） |
