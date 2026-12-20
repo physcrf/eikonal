@@ -78,6 +78,7 @@ Lists the entries of DEFAULT's directory as full namestrings (directories keep
 their trailing slash), so TAB in DIRED-COPY/RENAME/MKDIR/DIRED shows siblings.
 NIL when the directory cannot be resolved.
 "
+  ; swallow-ok: dired path completions 的路径解析回落
   (let* ((path (ignore-errors (uiop:parse-native-namestring default)))
          (dir (and path (uiop:pathname-directory-pathname path))))
     (when (and dir (uiop:directory-exists-p dir))

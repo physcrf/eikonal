@@ -37,6 +37,7 @@ raised \"document-position 的路径不能为空\").
 
 (defun %object-box-document-path (box)
   "对象盒对应的文档路径；不是对象盒/没有路径给 NIL。"
+  ; swallow-ok: 排版对象来源/行位置查询回落；文档数据不变
   (let ((source (ignore-errors (box-source box))))
     (and source
          (vectorp source)
@@ -117,6 +118,7 @@ different places, which is what made arrow keys asymmetrical at line ends."
                 end start)))
       (flet ((canonical (position)
                (and position
+                    ; swallow-ok: 排版对象来源/行位置查询回落；文档数据不变
                     (or (ignore-errors
                           (eikonal.document:document-position-canonical
                            document position))
@@ -266,6 +268,7 @@ skipped; nested block/table/cell lines are included with absolute Y."
 `(i+1,0)` 在这里是同一件事。没有 document 的旧版面/手工布局原样返回。"
   (let ((document (layout-document layout)))
     (if (and document position (not (consp position)))
+        ; swallow-ok: 排版对象来源/行位置查询回落；文档数据不变
         (or (ignore-errors (eikonal.document:document-position-canonical
                             document position))
             position)
@@ -646,6 +649,7 @@ content box (the line end).
 同方向键才进出对象（用户 2026-12-15：最左/最右要有个位置表明光标在公式外面）。"
   (let* ((document (layout-document layout))
          (node (and document position
+                    ; swallow-ok: 排版对象来源/行位置查询回落；文档数据不变
                     (ignore-errors
                       (eikonal.document:document-node-at-path
                        document

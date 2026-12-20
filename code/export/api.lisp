@@ -26,6 +26,7 @@
                            :justify justify
                            :cjk-spacing cjk-spacing
                            :equation-numbers equation-numbers))
+      ; swallow-ok: 导出测量后关闭 device 的清理
       (ignore-errors (clim:device-end device)))))
 
 (defun select-pages (pages selection)

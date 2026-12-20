@@ -184,6 +184,7 @@ STACK 是加载栈（绝对路径字符串），同一路径已在栈里 → `:c
 
 (defun eikon-include-file-size (path)
   (and path (probe-file path)
+       ; swallow-ok: include 文件大小是可选预算元数据
        (ignore-errors
          (with-open-file (in path :element-type '(unsigned-byte 8))
            (file-length in)))))

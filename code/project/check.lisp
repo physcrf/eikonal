@@ -65,10 +65,12 @@
   (let ((reports '()))
     (dolist (system (project-index-system-list index))
       (unless (project-system-external-p system)
+        ; swallow-ok: 项目描述/声明的可选元数据查询回落
         (let ((source (ignore-errors
                        (asdf:find-system (project-system-name system) nil))))
           (when source
             (dolist (component (%system-component-objects source))
+              ; swallow-ok: 项目描述/声明的可选元数据查询回落
               (let ((declared (ignore-errors
                                (asdf/component:component-description component))))
                 (when (and (stringp declared)

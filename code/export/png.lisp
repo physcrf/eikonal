@@ -73,6 +73,7 @@ bitmaps/opticl；常驻 GUI 镜像不应该为一次 SVG 导出背整套编码�
              (paint-page-onto (clim:device-medium device) page))
            (clim:device-finish-output device)
            (write-png-file (clim:device-image device) pathname))
+      ; swallow-ok: PNG 渲染后关闭 device 的清理
       (ignore-errors (clim:device-end device)))))
 
 (defmethod backend-page ((backend png-backend) page pathname

@@ -81,6 +81,7 @@
   (values 220 16 4))
 
 (defun embedded-document-ink ()
+  ; swallow-ok: 嵌入文档链接主题 ink 查询回落默认颜色
   (or (ignore-errors (api:theme-face-ink :link :foreground nil))
       (clim:make-rgb-color 0.20 0.35 0.75)))
 

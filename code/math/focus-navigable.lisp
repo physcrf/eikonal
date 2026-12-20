@@ -42,6 +42,7 @@
 (defmethod print-object ((navigable formula-navigable) stream)
   (print-unreadable-object (navigable stream :type t)
     (format stream "identity=~a path=~a"
+            ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
             (ignore-errors (formula-identity (formula-navigable-formula navigable)))
             (formula-navigable-path navigable))))
 
@@ -61,6 +62,7 @@
 view-state 拿不到 session，这里直接问 document 的只读标志（buffer/document 都实现
 `EIKONAL.BASE:DOCUMENT-READ-ONLY-P`）。
 "
+  ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
   (if (ignore-errors
         (eikonal.base:document-focus-read-only-p
          (formula-navigable-document navigable)))
@@ -107,10 +109,12 @@ view-state 拿不到 session，这里直接问 document 的只读标志（buffer
         :anchor (formula-edit-state-anchor state)))
 
 (defun %formula-restore (state snapshot)
+  ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
   (ignore-errors
     (formula-editor-focus state (formula-edit-state-formula-or-error state)
                           (getf snapshot :path)
                           (getf snapshot :offset)))
+  ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
   (ignore-errors (setf (formula-edit-state-anchor state) (getf snapshot :anchor)))
   state)
 
@@ -238,6 +242,7 @@ FORMULA-EDITOR-MOVE 执行同一套显式规则；没有可走的归属层返回
   (let* ((document (formula-navigable-document navigable))
          (path (formula-navigable-path navigable))
          (end (api:make-document-position-path path 0)))
+    ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
     (let ((after (ignore-errors
                    (eikonal.document:document-gap-next document
                                                        (eikonal.document:document-position-canonical
@@ -277,18 +282,22 @@ FORMULA-EDITOR-MOVE 执行同一套显式规则；没有可走的归属层返回
            (equalp (getf snapshot :node-path) (formula-navigable-path navigable)))
          (valid-path
            (and same-formula
+                ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
                 (ignore-errors
                   (formula-path-valid-p (formula-node formula)
                                         (getf snapshot :path))))))
     (when (and same-formula same-path valid-path)
+      ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
       (ignore-errors
         (formula-editor-focus state formula
                               (getf snapshot :path)
                               (getf snapshot :offset)))
+      ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
       (ignore-errors (setf (formula-edit-state-anchor state)
                            (getf snapshot :anchor)))
       (let ((position (%current-formula-position navigable)))
         (when (and position
+                   ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
                    (ignore-errors
                      (eikonal.document:document-position-valid-p document
                                                                  position)))

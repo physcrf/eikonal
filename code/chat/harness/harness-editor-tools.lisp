@@ -46,6 +46,7 @@ the eval layer to its shared \"default\" session."
 EDITOR-READ-FILE and EDITOR-SNAPSHOT use it as one of their allowed roots, so a
 headless/direct caller still gets the eikonal-checkout root from the platform."
   (let ((session (%editor-session exec)))
+    ; swallow-ok: 编辑器 workspace 锚点探测回落
     (and session (ignore-errors (eikonal.chat:chat-session-anchor session)))))
 
 (defun %editor-session-key (exec)

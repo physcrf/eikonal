@@ -7,10 +7,12 @@
 
 (defun %manual-compaction-error-text (condition)
   "把 manual-compaction-error 翻成给人看的一句结果。"
+  ; swallow-ok: 手动压缩错误文案提取回落；原条件仍在
   (let ((message (or (ignore-errors
                        (eikonal.harness.native.compaction:manual-compaction-error-message
                         condition))
                      (princ-to-string condition))))
+    ; swallow-ok: 手动压缩错误文案提取回落；原条件仍在
     (case (ignore-errors
             (eikonal.harness.native.compaction:manual-compaction-error-code condition))
       (:busy "上一回合还在跑，或上一次压缩还没结束。")

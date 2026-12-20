@@ -276,6 +276,7 @@ NIL，也就是**不起**（照 dsh web：卡住的请求交给传输层的 stre
          (publish (and on-message
                        (lambda (message)
                          (chat-append session message)
+                         ; swallow-ok: 回合消息 on-message UI 回调与 stale-turn 线程探针回落；消息已记录
                          (ignore-errors (funcall on-message message)))))
          ;; 交给**后端**的那个回调：先记进度、再走 PUBLISH。看门狗自己写的那条说明**不走
          ;; 这一层** —— 它不算进度新消息，否则同一次停滞会被它自己清掉标记、反复 dump。
@@ -374,6 +375,7 @@ CHAT-REPAIR-STALE-TURNS resets them explicitly."
         for thread = (chat-session-turn-thread session)
         when (and (eq :running (chat-session-state session))
                   (or (null thread)
+                      ; swallow-ok: 回合消息 on-message UI 回调与 stale-turn 线程探针回落；消息已记录
                       (not (ignore-errors (bt:thread-alive-p thread)))))
           collect session))
 

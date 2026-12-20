@@ -505,11 +505,13 @@ CHAT-FINISH-TURN（它自己会把后端错误落成一条 :error）还有存盘
 Answers SENDER's value, or NIL with a message when there is nothing to restart:
 no session, no user message, or a turn still running.  SENDER is a seam for the
 probe; the command uses the real SEND-CHAT-MESSAGE."
+  ; swallow-ok: restart-last-turn 的 frame/session 状态探测回落；重启路径另行报告
   (let ((session (and frame (ignore-errors (frame-chat-session frame)))))
     (cond
       ((null session)
        (display-message "没有可重开的聊天会话")
        nil)
+      ; swallow-ok: restart-last-turn 的 frame/session 状态探测回落；重启路径另行报告
       ((eq :running (ignore-errors (eikonal.chat:chat-session-state session)))
        (display-message "回合还在跑；等它结束或先 M-x eikonal.editor.platform:stop-all")
        nil)

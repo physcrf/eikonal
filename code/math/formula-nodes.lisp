@@ -116,6 +116,7 @@ NIL.  The deep walk is only the fallback after the top-level index misses."
   (and document index formula
        (<= 0 index)
        (< index (api:document-node-count document))
+       ; swallow-ok: 节点下标校验探测回落
        (let ((node (ignore-errors (api:document-node-at document index))))
          (and node
               (eq (api:node-kind node) :inline-object)
@@ -192,6 +193,7 @@ formula can still decode them."
   "PATH 处行内对象节点的 document range；路径失效/节点没有后继给 NIL。"
   (when (and document path)
     (let ((start (api:make-document-position-path path 0)))
+      ; swallow-ok: 节点路径范围探测回落
       (let ((after (ignore-errors
                      (eikonal.document:document-gap-next document start))))
         (when after
@@ -211,6 +213,7 @@ scan then refreshes it, and the next keystroke is O(1) again."
   (let ((path (formula-edit-state-node-path state))
         (index (formula-edit-state-node-index state)))
     (or (and path document
+             ; swallow-ok: 编辑状态节点范围探测回落
              (let ((node (ignore-errors
                            (api:document-node-at-path document path))))
                (and node

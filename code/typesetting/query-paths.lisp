@@ -182,6 +182,7 @@ STRICT-END 语义见 `%LAYOUT-PATH-ENTRY-AT`。
        (lambda (box bx by line)
          (declare (ignore line))
          (unless found
+           ; swallow-ok: 排版对象路径查询回落；文档数据不变
            (let ((source (ignore-errors (box-source box))))
              (when (and source
                         (not (typep box 'text-box))

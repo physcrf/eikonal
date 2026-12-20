@@ -181,6 +181,7 @@ run FUNCTION.
     (when (and (find-package "EBIB")
                (fboundp 'eikon-load-document-bibliography)
                (eikon-document-field document "eikonal-bibliography"))
+      ; swallow-ok: 文档加载时 bibliography 载入失败不阻断页面（设计明确允许）
       (ignore-errors (eikon-load-document-bibliography document)))
     ;; 生成块（TOC/标题页/参考文献）内容按当前 style 算在内存里；写盘仍只写声明。
     ;; 缺 provider 的字段页面只读打开，跳过求值，避免布局前就把函数跑崩。

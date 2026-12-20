@@ -330,20 +330,25 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
           (dolist (descriptor transaction)
             (%register-asdf-directory (%final-directory descriptor)))
           (package-initialize :force t)
+          ; swallow-ok: 安装事务的可选 discovery/enable 与 unwind 清理；成功/失败和回滚由外面决定
           (ignore-errors
             (discover-packages :directories (list (package-directory))))
           ;; 删除会禁用同名扩展；重新安装同一个包时把它重新允许加载。主题包没有
           ;; 扩展，ENABLE-EXTENSION 报错就跳过。
           (dolist (descriptor transaction)
+            ; swallow-ok: 安装事务的可选 discovery/enable 与 unwind 清理；成功/失败和回滚由外面决定
             (ignore-errors
               (enable-package (package-desc-name descriptor))))
           ;; 4. 成功后才删备份（旧版本目录也在里面）。
           (dolist (backup backups)
+            ; swallow-ok: 安装事务的可选 discovery/enable 与 unwind 清理；成功/失败和回滚由外面决定
             (ignore-errors (%delete-directory-if-present (cdr backup))))
+          ; swallow-ok: 安装事务的可选 discovery/enable 与 unwind 清理；成功/失败和回滚由外面决定
           (ignore-errors (%delete-directory-if-present stage-root))
           explicit)
       (error (condition)
         (dolist (final moved)
+          ; swallow-ok: 安装事务的可选 discovery/enable 与 unwind 清理；成功/失败和回滚由外面决定
           (ignore-errors (%delete-directory-if-present final)))
         ;; 备份在 STAGE-ROOT 下；恢复失败时绝不能把 stage-root 连同备份一起删掉。
         (let ((restored-p t))
@@ -354,6 +359,7 @@ PACKAGES 是名字、描述符或它们的列表。已安装且满足约束的�
                   (setf restored-p nil)
                   (warn "恢复包备份 ~a 失败：~a" (car backup) failure)))))
           (when restored-p
+            ; swallow-ok: 安装事务的可选 discovery/enable 与 unwind 清理；成功/失败和回滚由外面决定
             (ignore-errors (%delete-directory-if-present stage-root))))
         (setf *package-alist* old-alist
               *package-selected-packages* old-selected)

@@ -28,6 +28,7 @@
                 'eikon-insert-image))
 
 (defun eikon-open-image (object)
+  ; swallow-ok: 图片打开时的候选路径探测回落；后续仍检查 probe-file
   (let ((path (or (ignore-errors (image-object-candidate-path object))
                   (let ((source (image-object-source object)))
                     (and (stringp source) source)))))

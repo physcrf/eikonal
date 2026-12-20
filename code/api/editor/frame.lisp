@@ -18,5 +18,6 @@ them; the caller decides, this function does not pick a size."
     (eikonal.base:note-editor-thread)
     ;; FM1.3：多 frame 焦点路由的 registry；adopt-frame 在不同后端上不一定每次
     ;; 都会为第二个 frame 触发，所以在创建点也登记一次。
+    ; swallow-ok: 创建 frame 后登记 UI 通知失败不影响 frame/文档
     (ignore-errors (eikonal.editor.base::note-eikonal-frame frame))
     frame))

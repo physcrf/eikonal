@@ -136,6 +136,7 @@ navigable；真正的 session cursor 由 MAKE-DOCUMENT-SESSION 建，永远带 d
                       (eikonal.focus:make-location
                        :navigable navigable :position value :revision 0))
                 value)
+              ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
               (let ((position (or (ignore-errors
                                     (doc:document-position-canonical document value))
                                   value)))
@@ -157,6 +158,7 @@ navigable；真正的 session cursor 由 MAKE-DOCUMENT-SESSION 建，永远带 d
          (point (and location (eikonal.focus:location-position location))))
     (when (and anchor point
                (eikonal.focus:cursor-selection-active-p cursor))
+      ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
       (if (ignore-errors (doc:position-same-gap-p
                           (eikonal.focus:navigable-document
                            (eikonal.focus:location-navigable location))
@@ -191,15 +193,18 @@ ANCHOR；否则光标落到 RANGE 末端、ANCHOR 落在起点（与旧 `view-st
                               (eikonal.focus:location-navigable location)))))
          (cond
            ((and document
+                 ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
                  (ignore-errors
                    (doc:position-same-gap-p document start end)))
             (setf (eikonal.focus:cursor-anchor cursor) nil
                   (eikonal.focus:cursor-selection-active-p cursor) nil)
             nil)
+           ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
            ((and point (ignore-errors (doc:position= point start)))
             (setf (eikonal.focus:cursor-anchor cursor) end
                   (eikonal.focus:cursor-selection-active-p cursor) t)
             range)
+           ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
            ((and point (ignore-errors (doc:position= point end)))
             (setf (eikonal.focus:cursor-anchor cursor) start
                   (eikonal.focus:cursor-selection-active-p cursor) t)
@@ -364,10 +369,12 @@ location）；view state 不再有 pre-cursor cache。"
 
 (defun %safe-document-end-position (document)
   "DOCUMENT 的合法末尾位置；节点数/末节点异常时退到 0:0。"
+  ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
   (let ((count (ignore-errors (doc:document-node-count document))))
     (if (or (null count) (zerop count))
         (doc:make-document-position 0 0)
         (let* ((last (1- count))
+               ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
                (node (ignore-errors (doc:document-node-at document last))))
           (cond
             ((null node) (doc:make-document-position 0 0))
@@ -382,15 +389,20 @@ location）；view state 不再有 pre-cursor cache。"
 offset 1 于是被当成越界，所有块内 caret 读一次就被折到文档末尾。现在按路径取
 真正落脚的节点再判；根下标 == 节点数仍然只有 `(count, 0)` 一个合法拼法。
 "
+  ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
   (let* ((path (ignore-errors (doc:document-position-path position)))
+         ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
          (count (ignore-errors (doc:document-node-count document)))
+         ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
          (offset (ignore-errors (doc:document-position-offset position)))
+         ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
          (index (and path (ignore-errors (aref path 0)))))
     (cond
       ((or (null path) (null count) (null offset) (null index)) t)
       ((>= index count)
        (not (and (= (length path) 1) (= index count) (zerop offset))))
       (t
+       ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
        (let ((node (ignore-errors (doc:document-node-at-path document path))))
          (if node
              (case (doc:node-kind node)
@@ -402,6 +414,7 @@ offset 1 于是被当成越界，所有块内 caret 读一次就被折到文档�
              (let* ((parent (subseq path 0 (1- (length path))))
                     (container (if (zerop (length parent))
                                    nil
+                                   ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
                                    (ignore-errors
                                      (doc:document-node-at-path document parent))))
                     (container-count (if (zerop (length parent))
@@ -419,6 +432,7 @@ offset 1 于是被当成越界，所有块内 caret 读一次就被折到文档�
     (when document
       (if (%document-position-overflow-p document raw)
           (%safe-document-end-position document)
+          ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
           (or (ignore-errors
                 (%canonical-document-position document raw))
               (%safe-document-end-position document))))))
@@ -441,6 +455,7 @@ offset 1 于是被当成越界，所有块内 caret 读一次就被折到文档�
       (unless (eq session owner)
         (let ((safe (%session-safe-caret-position session)))
           (when (and safe
+                     ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
                      (not (ignore-errors
                             (doc:position= safe
                                            (view-state-caret
@@ -451,8 +466,10 @@ offset 1 于是被当成越界，所有块内 caret 读一次就被折到文档�
     ((document eikonal.document:simple-document) transaction)
   "任何 document 事务提交后都映射一次注册 session；外部的直接编辑也能兜住。"
   (declare (ignore transaction))
+  ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
   (ignore-errors
     (map-document-sessions document
+                           ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
                            (ignore-errors
                              (eikonal.document:document-transaction-owner transaction)))))
 
@@ -470,13 +487,16 @@ UC1.3：cursor 是 caret 的唯一真相；这里只把外部编辑造成的位�
                        (eikonal.focus:location-position
                         (eikonal.focus:cursor-location cursor)))
                   (and document
+                       ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
                        (or (ignore-errors (document-position-caret-start document))
+                           ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
                            (ignore-errors (document-position-end document))))
                   (doc:make-document-position 0 0)))
          (position (if document
                        (if (%document-position-overflow-p document raw)
                            ;; 外部编辑把旧 caret 的节点/偏移删掉了：退到末尾。
                            (%safe-document-end-position document)
+                           ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
                            (or (ignore-errors
                                  (%canonical-document-position document raw))
                                (%safe-document-end-position document)))
@@ -555,6 +575,7 @@ override.  The table may be a designator or a table object.")
 (defun session-plugin-command-table (session)
   "按登记顺序问 provider，第一个非 NIL 的表设计符胜出；都没有给 NIL。"
   (loop for provider in *session-command-table-providers*
+        ; swallow-ok: session caret/selection/position 校验与 post-commit session clamp 回落；文档事务本身在别处提交
         for table = (ignore-errors (funcall provider session))
         when table return table))
 

@@ -633,6 +633,7 @@ read-only and needs no approval."
       (format out "pending-restart ~a~%"
               (if (getf snapshot :pending-restart) "YES" "no"))
       (when (getf snapshot :pending-restart)
+        ; swallow-ok: self 文本输出探测回落
         (write-string (or (ignore-errors
                             (eikonal.selfmod:selfmod-pending-restart-summary))
                           "")

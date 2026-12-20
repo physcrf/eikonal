@@ -12,6 +12,7 @@
 (defun eikon-resolve-bibliography-path (document field)
   "相对页路径解析 .bib；无页路径时相对 cwd。"
   (let ((path (uiop:parse-native-namestring field))
+        ; swallow-ok: bibliography 相对路径的当前页路径探测回落
         (document-path (ignore-errors (eikonal.document:document-pathname document))))
     (if document-path
         (merge-pathnames path (uiop:pathname-directory-pathname document-path))
@@ -64,6 +65,7 @@
 
 (defun eikon-current-bibliography-database ()
   "当前 eikon 文档的书级 database；给 ebib 的 *CITATION-DATABASE-PROVIDER* 用。"
+  ; swallow-ok: 当前 bibliography database 的 session 探测回落
   (let* ((session (ignore-errors (api:current-document-session)))
          (document (and session (api:session-document session))))
     (and (typep document 'eikon-document)

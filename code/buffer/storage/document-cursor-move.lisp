@@ -25,7 +25,9 @@
       (error 'document-cursor-detached :operation operation))
     (or (document-position-gap (document-cursor-document cursor) position)
         (error 'document-cursor-range-error
+               ; swallow-ok: cursor gap 查询回落默认值；实际移动由调用方完成
                :line (or (ignore-errors (edit:cursor-line-number cursor)) 0)
+               ; swallow-ok: cursor gap 查询回落默认值；实际移动由调用方完成
                :column (or (ignore-errors (edit:cursor-column cursor)) 0)))))
 
 (defun %document-cursor-set-gap (cursor target)
@@ -118,6 +120,7 @@ cursor 的区间（region 的 target/mark 就是这样传进来的）。"
                  ;; 位置坐标不动），这时不能再比较 BEFORE：它可能已经指向被删
                  ;; 掉的节点，canonical 化会报 DOCUMENT-BOUNDARY-ERROR。
                  (when (= revision (doc:document-revision document))
+                   ; swallow-ok: cursor gap 查询回落默认值；实际移动由调用方完成
                    (let ((after (ignore-errors (%document-cursor-gap cursor))))
                      (when (or (null after)
                                (doc:position-same-gap-p document before after))

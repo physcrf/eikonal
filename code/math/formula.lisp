@@ -358,9 +358,11 @@ A document surface has a session; a plain audit buffer is itself a text-buffer,
 which implements the document protocol.  NIL outside both.
 `*FORMULA-EDIT-DOCUMENT*` wins when bound (headless tests, batch jobs)."
   (or *formula-edit-document*
+      ; swallow-ok: 公式编辑文档上下文探测回落；无上下文时返回 NIL
       (let ((session (ignore-errors (api:current-document-session))))
         (if session
             (api:session-document session)
+            ; swallow-ok: 公式编辑文档上下文探测回落；无上下文时返回 NIL
             (ignore-errors (api:current-buffer))))))
 
 (defun formula-edit-state-node-object (state &optional document)
@@ -369,10 +371,12 @@ which implements the document protocol.  NIL outside both.
 The identity check is what makes the index a hint instead of an identity: a stale
 index that now points at a *different* formula must not revive this edit state."
   (let* ((index (formula-edit-state-node-index state))
+         ; swallow-ok: 编辑状态节点身份探测回落
          (document (or document (ignore-errors (formula-edit-document))))
          (identity (formula-edit-state-identity state))
          (count (and document index (api:document-node-count document))))
     (when (and document index count (<= 0 index) (< index count))
+      ; swallow-ok: 编辑状态节点身份探测回落
       (let ((node (ignore-errors (api:document-node-at document index))))
         (when (and node (eq (api:node-kind node) :inline-object))
           (let ((object (api:node-object node)))
@@ -401,6 +405,7 @@ With a document, a state whose identity cannot be found is *finished*: the
 formula was deleted, or an old object was replaced without copying the id.  It
 must not fall back to the cached object, or Tab/typing would act on a ghost.
 Without a document (preview/headless audits) the cached slot is the only truth."
+  ; swallow-ok: 编辑状态公式对象探测回落
   (let* ((document (or document (ignore-errors (formula-edit-document))))
          (identity (formula-edit-state-identity state))
          (index (formula-edit-state-node-index state))
@@ -425,6 +430,7 @@ Without a document (preview/headless audits) the cached slot is the only truth."
            ;; one document location, not a cached fallback.
            (let ((path (formula-node-path-by-identity document identity)))
              (when path
+               ; swallow-ok: 编辑状态公式对象探测回落
                (let ((node (ignore-errors (api:document-node-at-path document path))))
                  (when (and node
                             (eq (api:node-kind node) :inline-object)
@@ -2066,6 +2072,7 @@ source-tagged box, so a synthetic style path can never be returned."
       ;; on a glyph; a stretched parent cell must not capture a neighbour.
       (dolist (path cells)
         (multiple-value-bind (text kind)
+            ; swallow-ok: 公式位置路径探测回落
             (ignore-errors
               (formula-text-leaf-value (formula-path-value node path)))
           (declare (ignore kind))

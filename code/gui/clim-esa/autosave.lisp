@@ -429,6 +429,7 @@ M-x or headless (dev/probes/check-restore-drill.lisp)."
                    :read-ms read-ms
                    :restored-characters (length (getf entry :text))
                    :snapshot (namestring snapshot))))
+      ; swallow-ok: autosave restore drill 后删除快照的清理路径
       (ignore-errors (delete-file snapshot))
       (remhash (namestring path) *autosave-revisions*))))
 

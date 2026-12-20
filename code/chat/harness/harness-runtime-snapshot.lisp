@@ -228,6 +228,7 @@ TEXT 是 %RUN-DEV-PROBE 的渲染结果（含 `@@@' 行）；这里只留 `@@@' 
 
 (defun %snapshot-scene (agent)
   "活窗口的 :scene；没有 bridge/超时/出错时 NIL（不拖垮装配）。"
+  ; swallow-ok: 运行时快照的 session 探测回落
   (let* ((session (and agent (ignore-errors (chat-session-of-agent agent)))))
     (when (and session (chat:editor-bridge-active-p))
       (handler-case

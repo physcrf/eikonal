@@ -223,6 +223,7 @@ PATHNAME 可以是清单文件或包目录。ARCHIVE 是来源归档名，BUILTI
       (pathname (namestring source))
       (string source)
       (null nil)
+      ; swallow-ok: package source 位置字符串回落；包描述数据不变
       (t (or (ignore-errors (base:source-location-string source))
              (princ-to-string source))))))
 

@@ -25,6 +25,7 @@
 (defun %snapshot-hooks (descriptor)
   "记下 DESCRIPTOR 的钩子在包初始化前的函数列表。"
   (loop for designator in (package-desc-hooks descriptor)
+        ; swallow-ok: hook 快照查找失败时该 hook 按无快照处理
         for hook = (ignore-errors (base:find-hook designator))
         collect (cons designator
                      (and hook (copy-list (base:hook-functions hook))))))
@@ -186,8 +187,10 @@
       (loop for table being the hash-values of (symbol-value tables)
             for designator = (and table-name
                                  (fboundp table-name)
+                                 ; swallow-ok: 退役时移除运行时命令是尽力而为清理
                                  (ignore-errors (funcall table-name table)))
             do (when (and designator
+                          ; swallow-ok: 退役时移除运行时命令是尽力而为清理
                           (ignore-errors
                            (funcall remove symbol designator :errorp nil)))
                  (incf removed))))
@@ -206,6 +209,7 @@
       (incf count (base:unregister-document-formats-for-package system)))
     (let ((snapshots (package-desc-hook-snapshots descriptor)))
       (dolist (designator (package-desc-hooks descriptor))
+        ; swallow-ok: 退役时清理钩子查找与能力注销是尽力而为清理
         (let ((hook (ignore-errors (base:find-hook designator))))
           (when hook
             (if snapshots
@@ -223,6 +227,7 @@
     (dolist (command (package-desc-commands descriptor))
       (incf count (%remove-runtime-command command descriptor)))
     ;; SE1.4: the capability catalog follows the same retire path.
+    ; swallow-ok: 退役时清理钩子查找与能力注销是尽力而为清理
     (ignore-errors
       (eikonal.selfmod:selfmod-unregister-package-capabilities
        (package-desc-name descriptor)))

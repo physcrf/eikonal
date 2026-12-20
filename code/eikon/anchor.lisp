@@ -74,6 +74,7 @@
         (let ((path (subseq target 0 hash))
               (anchor (subseq target (1+ hash))))
           (when (or (zerop (length path))
+                    ; swallow-ok: 锚点目标/当前页路径探测回落；锚点数据不变
                     (ignore-errors
                       (string-equal "eikon" (pathname-type (pathname path)))))
             (values (if (zerop (length path)) nil path) anchor)))))))
@@ -93,6 +94,7 @@
 
 (defun eikon-resolve-anchor-path (document path)
   "把锚点里的相对 PATH 解析成绝对路径；当前页没有路径时就按 cwd。"
+  ; swallow-ok: 锚点目标/当前页路径探测回落；锚点数据不变
   (let ((current (ignore-errors (eikonal.document:document-pathname document))))
     (if current
         (merge-pathnames path (uiop:pathname-directory-pathname current))

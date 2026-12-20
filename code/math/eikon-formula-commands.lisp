@@ -6,6 +6,7 @@
 
 (defun eikon-formula-edit-state ()
   "当前 view 的公式编辑状态；不在这条路径上就是 NIL。"
+  ; swallow-ok: 公式编辑状态探测回落；无状态时命令再报告
   (ignore-errors (current-formula-edit-state)))
 
 (defun eikon-formula-active-p ()

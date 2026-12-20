@@ -129,6 +129,7 @@
            (dolist (name remove)
              (let ((disposer (gethash name table)))
                (when (functionp disposer)
+                 ; swallow-ok: 同步能力工具时清理旧 disposer
                  (ignore-errors (funcall disposer)))
                (remhash name table)))
            (maphash

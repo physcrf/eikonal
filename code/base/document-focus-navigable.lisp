@@ -43,6 +43,7 @@ PAGE 显式不支持（document-position-move 会报 unsupported）。"
       (document-position-end document)))
 
 (defmethod eikonal.focus:navigable-item-at ((document doc:document) position)
+  ; swallow-ok: 焦点位置合法性校验回落；无效位置交回 manager 处理
   (and (ignore-errors (doc:document-position-valid-p document position))
        position))
 
@@ -65,6 +66,7 @@ PAGE 显式不支持（document-position-move 会报 unsupported）。"
 
 (defmethod eikonal.focus:navigable-restore-focus-state ((document doc:document)
                                                         state)
+  ; swallow-ok: 焦点位置合法性校验回落；无效位置交回 manager 处理
   (and (ignore-errors (doc:document-position-valid-p document state))
        (values (doc:document-position-canonical document state) state)))
 

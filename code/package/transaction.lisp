@@ -76,6 +76,7 @@ never deleted."
                                (package-desc-name descriptor))))
             (when (and (package-desc-loaded-p descriptor)
                        (not (member package-name before :test #'string=)))
+              ; swallow-ok: 加载失败时退役已加载包的清理
               (ignore-errors (retire-package (package-desc-name descriptor))))))
         (package-runtime-restore snapshot)
         (error condition)))))
@@ -106,8 +107,10 @@ packages but are marked as dev by PACKAGE-DEV-P."
 
 (defun package-dev-p (descriptor)
   "True when DESCRIPTOR's directory lives under the development directory."
+  ; swallow-ok: 开发包目录/子路径探测回落
   (let ((directory (ignore-errors (package-desc-directory descriptor))))
     (and directory
+         ; swallow-ok: 开发包目录/子路径探测回落
          (ignore-errors
            (uiop:subpathp (uiop:ensure-directory-pathname directory)
                           (package-dev-directory)))

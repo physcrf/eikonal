@@ -864,6 +864,7 @@ half-finished in-image mutation stays done.  The agent's :CHILD path is untouche
                    (copy-list *active-worker-evals*))))
     (dolist (thread threads)
       (unless (eq thread sb-thread:*current-thread*)
+        ; swallow-ok: 取消运行中的 worker eval 是尽力而为的线程中断；结果路径另行记录
         (ignore-errors
           (sb-thread:interrupt-thread
            thread (lambda () (error 'eval-cancelled))))))

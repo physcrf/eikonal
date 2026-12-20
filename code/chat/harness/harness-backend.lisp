@@ -394,6 +394,7 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
                     (uiop:split-string stated :separator '(#\:))
                     +standing-write-roots+)))
     (loop for root in roots
+          ; swallow-ok: 写根 truename 解析回落 lexical path；边界仍按路径检查
           for truename = (ignore-errors
                            (probe-file (%expand-home-directory root)))
           when truename
@@ -422,6 +423,7 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
     (if stated
         stated
         (let ((workspace (and workspace
+                              ; swallow-ok: 额外写根探测是可选的目录元数据
                               (ignore-errors
                                 (%strip-directory-separator
                                  (uiop:native-namestring
@@ -481,6 +483,7 @@ sandbox-policy，`workspace-write' 于是除页面所在目录外还允许写这
   它报告**实际生效的**驱动配置（含调用方 CONFIG-OVERRIDES 与动作空间）：
   自开发/修复档是 0.2，其他档沿用 compaction-basic 的上游缺省 0.8。
   状态行的黄/红是独立的显示阈值，不再由这个压缩阈值决定。"
+  ; swallow-ok: 压缩阈值配置探测回落默认值
   (let* ((config (ignore-errors
                    (harness.driver.config
                     (harness.chat.backend.profile backend)

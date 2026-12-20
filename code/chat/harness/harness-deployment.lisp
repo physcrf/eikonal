@@ -132,8 +132,10 @@ disposer**（standard 档才有，见上一节）、**eikonal 界面上下文的
   (let ((ctx (getf deployment :ctx))
         (tool-names (getf deployment :tool-names)))
     (when (getf deployment :action-space-guard)
+      ; swallow-ok: 重装时旧 guard 调用清理
       (ignore-errors (funcall (getf deployment :action-space-guard))))
     (when (getf deployment :mode-prompt-guard)
+      ; swallow-ok: 重装时旧 guard 调用清理
       (ignore-errors (funcall (getf deployment :mode-prompt-guard))))
     (setf (getf deployment :action-space) mode)
     (setf (getf deployment :action-space-guard)

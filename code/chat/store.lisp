@@ -106,6 +106,7 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
   (list* :id (chat-session-id session)
         :anchor (let ((anchor (chat-session-anchor session)))
                   (and anchor (namestring anchor)))
+        ; swallow-ok: 会话落盘的 backend-name 元数据、临时文件清理与错误通知 hook 回落；主保存错误已报告
         :backend (ignore-errors (chat-backend-name (chat-session-backend session)))
         ;; 后端的持久身份（dsh 是 session id）：不写出去，重启后就没法续上同一条模型会话
         :backend-session (chat-session-backend-session session)
@@ -315,6 +316,7 @@ signalling: chat must keep working when the disk is full or read-only.
           t)
       (error (condition)
         ;; 失败时别把临时文件留在状态目录里（会被坚果云同步上去）。
+        ; swallow-ok: 会话落盘的 backend-name 元数据、临时文件清理与错误通知 hook 回落；主保存错误已报告
         (ignore-errors (delete-file temporary))
         (let* ((user (base:present-user-error :chat/save :detail condition
                                              :show nil))
@@ -324,6 +326,7 @@ signalling: chat must keep working when the disk is full or read-only.
           ;; frame thread instead of calling display-message from here.
           (warn "会话落盘失败（聊天照常）：~a" condition)
           (when *chat-store-error-hook*
+            ; swallow-ok: 会话落盘的 backend-name 元数据、临时文件清理与错误通知 hook 回落；主保存错误已报告
             (ignore-errors (funcall *chat-store-error-hook* message))))
         nil))))
 

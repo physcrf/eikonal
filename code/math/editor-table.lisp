@@ -68,6 +68,7 @@ Created on first use so the parent table can be looked up after the editor core
 is loaded.  The table is a singleton: command-table identity is what the focus
 target compares and what key lookup caches."
   (or *formula-editor-table*
+      ; swallow-ok: 公式命令表的父表/session view 查询回落；表格仍会建立
       (let* ((parent (or (ignore-errors (api:document-editor-command-table))
                          'api:global-table))
              (table (or (eikonal.clim:find-command-table 'formula-editor-table
@@ -109,6 +110,7 @@ Read-only: asking which table applies must not create an edit state.  A state
 whose formula was deleted resolves to NIL and stops overriding, so the next key
 falls back to ordinary document editing."
   (let* ((document (api:session-document session))
+         ; swallow-ok: 公式命令表的父表/session view 查询回落；表格仍会建立
          (view-state (ignore-errors (api:session-view-state session)))
          (state (and view-state (formula-edit-state-of view-state))))
     (when (and state

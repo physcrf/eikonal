@@ -78,6 +78,7 @@
 
 (defun %pane-export-pathname (document)
   "`<文档目录>/<basename>-pane.svg`；重名时加 -2、-3…"
+  ; swallow-ok: 导出命令的当前文档路径探测回落
   (let* ((path (ignore-errors (eikonal.document:document-pathname document)))
          (directory (if path
                         (uiop:pathname-directory-pathname path)

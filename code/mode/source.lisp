@@ -20,6 +20,7 @@
   "把 SOURCE（`SB-C:SOURCE-LOCATION` 的对象或 NIL）写成可读的文件名，拿不到给 NIL。"
   (declare (ignorable source))
   (and source
+       ; swallow-ok: source-location-string 是可选的来源元数据回落
        (ignore-errors
          (sb-c:definition-source-location-namestring source))))
 

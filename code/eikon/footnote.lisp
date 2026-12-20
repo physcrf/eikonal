@@ -288,6 +288,7 @@ DOCUMENT-OBJECTS."
 
 (defun eikon-in-footnote-body-edit-p ()
   "当前 surface 是否正在编辑某条脚注的正文。"
+  ; swallow-ok: 脚注编辑会话/caret/页面切换探测回落；正文事务仍走主文档
   (not (null (gethash (ignore-errors (api:current-document-session))
                       *footnote-edit-states*))))
 
@@ -307,6 +308,7 @@ DOCUMENT-OBJECTS."
 The main-document undo closure calls the body document's own undo/redo, so
 in-place object edits (formula/link edits inside the note) stay linked to the
 body's history."
+  ; swallow-ok: 脚注编辑会话/caret/页面切换探测回落；正文事务仍走主文档
   (let ((caret (ignore-errors
                  (base:view-state-caret
                   (api:session-view-state main-session)))))
@@ -339,6 +341,7 @@ body's history."
 The current document stays alive in the main session; only the main surface's
 session changes.  Exiting restores that session and records the body edit as a
 main-document object edit."
+  ; swallow-ok: 脚注编辑会话/caret/页面切换探测回落；正文事务仍走主文档
   (let* ((main-session (ignore-errors (api:current-document-session)))
          (frame eikonal.clim:*application-frame*))
     (cond
@@ -374,9 +377,11 @@ main-document object edit."
            (base:session-set-caret
             body-session (eikonal.document:make-document-position 0 0))
            (api:show-session-in-main-surface frame body-session)
+           ; swallow-ok: 脚注编辑会话/caret/页面切换探测回落；正文事务仍走主文档
            (unless (eq (ignore-errors (api:current-document-session))
                        body-session)
              (mini:display-message "切换到脚注正文编辑失败。")
+             ; swallow-ok: 脚注编辑会话/caret/页面切换探测回落；正文事务仍走主文档
              (ignore-errors (api:show-session-in-main-surface frame main-session))
              (return-from eikon-enter-footnote-body-edit nil))
            (let ((state (make-footnote-edit-state
@@ -399,6 +404,7 @@ main-document object edit."
 
 (defun eikon-exit-footnote-body-edit ()
   "Leave a footnote-body object-edit session and restore the main session."
+  ; swallow-ok: 脚注编辑会话/caret/页面切换探测回落；正文事务仍走主文档
   (let* ((session (ignore-errors (api:current-document-session)))
          (state (and session (gethash session *footnote-edit-states*))))
     (unless state

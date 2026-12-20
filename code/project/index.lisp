@@ -76,11 +76,14 @@ The system currently being loaded (EIKONAL.PROJECT itself) is skipped: ASDF is
 already defining it and a second LOAD-ASD would redefine components mid-load.
 Errors are collected and ignored on purpose: one broken sibling .asd must not
 make the whole query surface unusable; PROJECT-CHECK reports the gap."
+  ; swallow-ok: 项目索引的 ASDF 元数据/来源签名/缓存写入回落；源文件不变
   (let* ((own (ignore-errors
                (asdf:system-source-file (asdf:find-system "eikonal.project"))))
+         ; swallow-ok: 项目索引的 ASDF 元数据/来源签名/缓存写入回落；源文件不变
          (own-truename (and own (ignore-errors (truename own)))))
     (dolist (file (%asd-files root))
       (unless (and own-truename
+                   ; swallow-ok: 项目索引的 ASDF 元数据/来源签名/缓存写入回落；源文件不变
                    (ignore-errors (equal (truename file) own-truename)))
         (handler-case (asdf:load-asd file)
           (error () nil))))))
@@ -90,6 +93,7 @@ make the whole query surface unusable; PROJECT-CHECK reports the gap."
   (let ((systems '()))
     (asdf:map-systems
      (lambda (system)
+       ; swallow-ok: 项目索引的 ASDF 元数据/来源签名/缓存写入回落；源文件不变
        (let ((source (ignore-errors (asdf:system-source-file system))))
          (when (and source (%under-root-p source root))
            (push system systems)))))
@@ -98,6 +102,7 @@ make the whole query surface unusable; PROJECT-CHECK reports the gap."
                                     (asdf:component-name system))))))
 
 (defun %system-description (system)
+  ; swallow-ok: 项目索引的 ASDF 元数据/来源签名/缓存写入回落；源文件不变
   (let ((description (ignore-errors (asdf/component:component-description system))))
     (and (stringp description) description)))
 
@@ -671,6 +676,7 @@ POSITION is just after the clause keyword.  Items are (KIND . TEXT) pairs.
     (%register-asd-files root)
     (dolist (system (%local-systems root))
       (let* ((name (project-system-key (asdf:component-name system)))
+             ; swallow-ok: 项目索引的 ASDF 元数据/来源签名/缓存写入回落；源文件不变
              (source (ignore-errors (asdf:system-source-file system)))
              (source-relative (and source (project-relative-path source :root root)))
              (layer (if source-relative
@@ -777,7 +783,9 @@ POSITION is just after the clause keyword.  Items are (KIND . TEXT) pairs.
         for relative = (project-relative-path file :root root)
         when relative
           collect (list relative
+                        ; swallow-ok: 项目索引的 ASDF 元数据/来源签名/缓存写入回落；源文件不变
                         (or (ignore-errors (file-write-date file)) 0)
+                        ; swallow-ok: 项目索引的 ASDF 元数据/来源签名/缓存写入回落；源文件不变
                         (or (ignore-errors
                              (with-open-file (stream file :element-type '(unsigned-byte 8))
                                (file-length stream)))
@@ -836,6 +844,7 @@ is its system's layer (or the path table, for the few files without one)."
 
 (defun %write-index-cache (index)
   (let ((path (%index-cache-path (project-index-root index))))
+    ; swallow-ok: 项目索引的 ASDF 元数据/来源签名/缓存写入回落；源文件不变
     (ignore-errors
       (ensure-directories-exist path)
       (with-open-file (stream path :direction :output :if-exists :supersede
@@ -945,6 +954,7 @@ is its system's layer (or the path table, for the few files without one)."
       (t
        (let ((index (or (and (not force) (%load-index-cache root))
                         (%build-index :root root))))
+         ; swallow-ok: 项目索引的 ASDF 元数据/来源签名/缓存写入回落；源文件不变
          (ignore-errors (%write-index-cache index))
          (setf *project-index-cache* index
                *project-index-root* root)

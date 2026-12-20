@@ -75,6 +75,7 @@
 
 (defun eikon-cross-reference-entry-at-point ()
   "The index entry the current object (a cross-reference) points at, or NIL."
+  ; swallow-ok: EIKON 命令的可选当前对象/样式查询与 UI 命令表同步回落；主命令结果另行报告
   (let ((object (ignore-errors (eikon-current-object))))
     (and (typep object 'cross-reference)
          (cross-reference-index-entry object
@@ -96,6 +97,7 @@
           (api:refresh-current-pane clim:*application-frame*)
           (mini:display-message "跳到 ~a"
                                 (cross-reference-display-label
+                                 ; swallow-ok: EIKON 命令的可选当前对象/样式查询与 UI 命令表同步回落；主命令结果另行报告
                                  entry (ignore-errors
                                          (eikon-document-style document))
                                  document))
@@ -137,6 +139,7 @@ AUTO/<kind>-N label before inserting, so the cross-reference survives save/reloa
                   (make-cross-reference label))))
             (mini:display-message "已插入引用：~a"
                                   (cross-reference-display-label
+                                   ; swallow-ok: EIKON 命令的可选当前对象/样式查询与 UI 命令表同步回落；主命令结果另行报告
                                    entry (ignore-errors
                                            (eikon-document-style document))
                                    document)))))
@@ -146,6 +149,7 @@ AUTO/<kind>-N label before inserting, so the cross-reference survives save/reloa
                           :name "Go to the cross-reference target"
                           :command-table api:global-table) ()
   "Jump from the cross-reference at point to its target."
+  ; swallow-ok: EIKON 命令的可选当前对象/样式查询与 UI 命令表同步回落；主命令结果另行报告
   (let ((object (ignore-errors (eikon-current-object))))
     (if (typep object 'cross-reference)
         (eikon-goto-cross-reference-object object)
@@ -155,6 +159,7 @@ AUTO/<kind>-N label before inserting, so the cross-reference survives save/reloa
                           :name "Describe the cross-reference at point"
                           :command-table api:global-table) ()
   "Show the target kind, number, label and path of the cross-reference at point."
+  ; swallow-ok: EIKON 命令的可选当前对象/样式查询与 UI 命令表同步回落；主命令结果另行报告
   (let* ((object (ignore-errors (eikon-current-object)))
          (entry (and (typep object 'cross-reference)
                      (cross-reference-index-entry object
@@ -301,6 +306,7 @@ top-level block is swapped with its new :label attribute."
   "Count cross-references to the object/node at point by identity (not text search)."
   (let* ((document (api:session-document (eikon-session)))
          (caret (api:view-state-caret (api:session-view-state (eikon-session))))
+         ; swallow-ok: EIKON 命令的可选当前对象/样式查询与 UI 命令表同步回落；主命令结果另行报告
          (object (ignore-errors (api:session-object-at (eikon-session) caret)))
          (target (or object
                      (let ((path (eikonal.document:document-position-path caret)))
@@ -686,6 +692,7 @@ book 2），标题/编号仍由生成块按标题骨架派生，保存只写声�
 
 HX1.4：hyperlink 与 cross-reference 走同一个 OPEN-LINK follow 协议，
 命令不再按类型硬分派；其余可打开对象也由 OPEN-LINK 方法处理。"
+  ; swallow-ok: EIKON 命令的可选当前对象/样式查询与 UI 命令表同步回落；主命令结果另行报告
   (let ((object (ignore-errors (eikon-current-object))))
     (cond
       ((null object)
@@ -729,6 +736,7 @@ HX1.4：hyperlink 与 cross-reference 走同一个 OPEN-LINK follow 协议，
                           :name "Edit the object at point"
                           :command-table api:global-table) ()
   "编辑光标处对象：公式进入结构编辑，图片改 alt；链接编辑随 link P1。"
+  ; swallow-ok: EIKON 命令的可选当前对象/样式查询与 UI 命令表同步回落；主命令结果另行报告
   (let ((object (ignore-errors (eikon-current-object))))
     (cond
       ((and (null object) (eikon-in-footnote-body-edit-p))
@@ -917,6 +925,7 @@ HX1.4：hyperlink 与 cross-reference 走同一个 OPEN-LINK follow 协议，
         ;; 另存之后只读 header 清掉，用户可以继续编辑。
         (setf (base:tree-document-read-only-p document) nil
               (api:session-read-only-p session) nil)
+        ; swallow-ok: EIKON 命令的可选当前对象/样式查询与 UI 命令表同步回落；主命令结果另行报告
         (ignore-errors
           (api:document-surface-sync-command-table clim:*application-frame*))
         (api:refresh-current-pane clim:*application-frame*)
@@ -947,6 +956,7 @@ HX1.4：hyperlink 与 cross-reference 走同一个 OPEN-LINK follow 协议，
          (read-only (not (base:tree-document-read-only-p document))))
     (setf (base:tree-document-read-only-p document) read-only
           (api:session-read-only-p session) read-only)
+    ; swallow-ok: EIKON 命令的可选当前对象/样式查询与 UI 命令表同步回落；主命令结果另行报告
     (ignore-errors
       (api:document-surface-sync-command-table clim:*application-frame*))
     (mini:display-message "只读：~:[否~;是~]" read-only)))

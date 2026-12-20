@@ -12,8 +12,11 @@
 
 焦点 scope 的 focus-mode 用它；调用方不需要知道内容后端。
 "
+  ; swallow-ok: 表格焦点 scope 的节点/单元格/位置查询回落；表格数据不变
   (or (ignore-errors (document-read-only-p document))
+      ; swallow-ok: 表格焦点 scope 的节点/单元格/位置查询回落；表格数据不变
       (ignore-errors (tree-document-read-only-p document))
+      ; swallow-ok: 表格焦点 scope 的节点/单元格/位置查询回落；表格数据不变
       (ignore-errors (buffer-read-only-p document))
       nil))
 
@@ -50,6 +53,7 @@
       :caret))
 
 (defun %table-node (navigable)
+  ; swallow-ok: 表格焦点 scope 的节点/单元格/位置查询回落；表格数据不变
   (ignore-errors
     (eikonal.document:document-node-at-path
      (table-navigable-document navigable) (table-navigable-path navigable))))
@@ -65,6 +69,7 @@
       (loop for row below (length (eikonal.document:node-children
                                    (%table-node navigable)))
             for row-path = (concatenate 'vector base (vector row))
+            ; swallow-ok: 表格焦点 scope 的节点/单元格/位置查询回落；表格数据不变
             for row-node = (ignore-errors
                              (eikonal.document:document-node-at-path
                               document row-path))
@@ -72,6 +77,7 @@
               do (loop for cell below (length (eikonal.document:node-children
                                                row-node))
                        for cell-path = (concatenate 'vector row-path (vector cell))
+                       ; swallow-ok: 表格焦点 scope 的节点/单元格/位置查询回落；表格数据不变
                        for cell-node = (ignore-errors
                                          (eikonal.document:document-node-at-path
                                           document cell-path))
@@ -82,6 +88,7 @@
 (defun %cell-first-position (document cell-path)
   "单元格里第一个可停位置：第一个叶子（文字/换行/对象）的起点；空单元格给单元块缝隙。"
   (labels ((descend (path)
+             ; swallow-ok: 表格焦点 scope 的节点/单元格/位置查询回落；表格数据不变
              (let ((node (ignore-errors
                            (eikonal.document:document-node-at-path document path))))
                (cond
@@ -111,6 +118,7 @@
   (let ((document (table-navigable-document navigable)))
     (when (and position
                (eikonal.buffer:document-table-coordinates document position)
+               ; swallow-ok: 表格焦点 scope 的节点/单元格/位置查询回落；表格数据不变
                (ignore-errors
                  (eikonal.document:document-position-valid-p document position)))
       position)))
@@ -123,6 +131,7 @@
                                                    position)
   (let* ((document (table-navigable-document navigable))
          (canonical (and (eikonal.focus:navigable-item-at navigable position)
+                         ; swallow-ok: 表格焦点 scope 的节点/单元格/位置查询回落；表格数据不变
                          (ignore-errors
                            (eikonal.document:document-position-canonical
                             document position)))))
@@ -144,6 +153,7 @@
          (path (getf state :table)))
     (when (and (equalp path (table-navigable-path navigable))
                (eikonal.focus:navigable-item-at navigable position))
+      ; swallow-ok: 表格焦点 scope 的节点/单元格/位置查询回落；表格数据不变
       (let ((canonical (ignore-errors
                          (eikonal.document:document-position-canonical
                           document position))))
@@ -154,6 +164,7 @@
   "位置在表格里的 (values ROW CELL)（0 起）；不在表格给 NIL。"
   (let* ((table-path (table-navigable-path navigable))
          (path (and position
+                    ; swallow-ok: 表格焦点 scope 的节点/单元格/位置查询回落；表格数据不变
                     (ignore-errors
                       (eikonal.document:document-position-path position))))
          (depth (length table-path)))

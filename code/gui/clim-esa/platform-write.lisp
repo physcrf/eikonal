@@ -369,6 +369,7 @@ socket callers and older probes still see the same phrase."))
        :pending-verification
        (list (format nil "cold-start verify ~a" (or target "the structural change"))
              "re-run the related probe / repair-verify and finish evidence")
+       ; swallow-ok: selfmod pending-restart 的 image-id 是可选诊断元数据
        :image-id (ignore-errors (getf (eikonal.editor.platform:image-identity)
                                       :image-id))))))
 

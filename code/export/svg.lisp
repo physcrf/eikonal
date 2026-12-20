@@ -314,6 +314,7 @@ OFFSETS（text-box 的逐字符 x 偏移）给出时，字形原点直接用排�
             (drew nil))
         (dotimes (index (length string) drew)
           (let ((character (char string index))
+                ; swallow-ok: SVG 字形查找/kerning 回落；导出继续
                 (glyph (ignore-errors
                          (zpb-ttf:find-glyph (char string index) loader))))
             (when (and offsets (< index (length offsets)))
@@ -321,6 +322,7 @@ OFFSETS（text-box 的逐字符 x 偏移）给出时，字形原点直接用排�
             (when (and glyph (null offsets) (plusp index))
               (incf cursor
                     (* units
+                       ; swallow-ok: SVG 字形查找/kerning 回落；导出继续
                        (or (ignore-errors
                              (zpb-ttf:kerning-offset
                               (char string (1- index)) character font))
@@ -501,7 +503,9 @@ record 里的 origin 是**用户坐标**、transformation 是当时的 medium �
 字体解析不出来才退回 <text>。"
   (let* ((string (slot-value record 'climi::string))
          (style (slot-value record 'climi::text-style))
+         ; swallow-ok: SVG 文本记录 ink/transformation 探测回落
          (ink (ignore-errors (climi::graphics-state-ink record)))
+         ; swallow-ok: SVG 文本记录 ink/transformation 探测回落
          (transformation (ignore-errors
                            (climi::graphics-state-transformation record)))
          (x (slot-value record 'climi::origin-x))
@@ -519,6 +523,7 @@ record 里的 origin 是**用户坐标**、transformation 是当时的 medium �
       (svg-write canvas "</g>"))))
 
 (defun svg-emit-line-record (canvas record)
+  ; swallow-ok: SVG 线记录 ink 探测回落
   (let ((ink (ignore-errors (climi::graphics-state-ink record))))
     (svg-write canvas "<line x1=\"~a\" y1=\"~a\" x2=\"~a\" y2=\"~a\" stroke=\"~a\" stroke-width=\"1\"/>"
                (svg-number (slot-value record 'climi::point-x1))
@@ -531,6 +536,7 @@ record 里的 origin 是**用户坐标**、transformation 是当时的 medium �
   "多边形：填充的就是公式的分数线/根号/大括号轮廓，未填充的描边。"
   (let* ((coords (slot-value record 'climi::coord-seq))
          (filled (slot-value record 'climi::filled))
+         ; swallow-ok: SVG 多边形记录 ink 探测回落
          (ink (ignore-errors (climi::graphics-state-ink record)))
          (color (if ink (css-color ink) "rgba(0,0,0,1.000)")))
     (when (plusp (length coords))
@@ -549,6 +555,7 @@ record 里的 origin 是**用户坐标**、transformation 是当时的 medium �
 
 (defun svg-emit-rectangle-record (canvas record)
   "矩形记录：公式的分数线/根号横线走的就是这条（draw-rectangle*）。"
+  ; swallow-ok: SVG 矩形记录 ink 探测回落
   (let ((ink (ignore-errors (climi::graphics-state-ink record))))
     (svg-rect canvas
               (slot-value record 'climi::left) (slot-value record 'climi::top)
@@ -580,6 +587,7 @@ MEDIUM-DRAW-POLYGON-CONTOURS*."
 The contours are already in the recording stream's user coordinates (the
 record's MEDIUM-DRAW-POLYGON-CONTOURS* method applies the medium transform
 before recording), so no extra transform is needed here."
+  ; swallow-ok: SVG 轮廓记录 ink 探测回落
   (let* ((ink (ignore-errors (climi::graphics-state-ink record)))
          (color (if ink (css-color ink) "rgba(0,0,0,1.000)")))
     (let ((path (with-output-to-string (out)

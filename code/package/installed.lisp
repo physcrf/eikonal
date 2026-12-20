@@ -20,6 +20,7 @@ The package system does not depend on the editor, so the GUI installs the hook;
 errors in the hook never block the change.")
 (defun note-package-change (action)
   (when *package-change-hook*
+    ; swallow-ok: package-change hook 是可选通知
     (ignore-errors (funcall *package-change-hook* action))))
 
 (defun package-selected-file ()
@@ -50,6 +51,7 @@ errors in the hook never block the change.")
 
 只定义系统，不加载依赖；真正 LOAD 仍由 EIKONAL.PACKAGE.RUNTIME 的 LOAD-PLUGIN 做。"
   (pushnew directory asdf:*central-registry* :test #'equal)
+  ; swallow-ok: ASDF 目录扫描是可选的包元数据
   (dolist (asd (ignore-errors (directory (merge-pathnames "*.asd" directory))))
     (handler-case
         (asdf:load-asd asd)

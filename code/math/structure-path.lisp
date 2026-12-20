@@ -70,6 +70,7 @@ atom with scripts; the name itself stays metadata in the node arguments."
   (when (and (consp path) (eql (first (last path)) 0))
     (let* ((parent-path (butlast path))
            (parent (if parent-path
+                       ; swallow-ok: 公式结构路径值探测回落；结构数据不变
                        (ignore-errors (node-path-value expression parent-path))
                        expression)))
       (cond

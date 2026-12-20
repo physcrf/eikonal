@@ -149,6 +149,7 @@ BEFORE-RENAME 是给审计用的失败注入点；它抛错时临时文件会被
            pathname)
       (unless complete
         (when (probe-file temporary)
+          ; swallow-ok: 原子写失败后的临时文件清理
           (ignore-errors (delete-file temporary)))))))
 
 ;;; ---------------------------------------------------------------------------

@@ -79,6 +79,7 @@ detached cursor 没有 navigable，不能凭空写位置。"
           (when (null document)
             (error 'document-cursor-detached
                    :operation 'document-cursor-position))
+          ; swallow-ok: document cursor 位置 canonical 化回落；cursor 数据仍由调用方设置
           (let ((canonical (or (ignore-errors
                                 (doc:document-position-canonical
                                  document position))
@@ -101,6 +102,7 @@ detached cursor 没有 navigable，不能凭空写位置。"
 (defun make-document-cursor (document position)
   "在 DOCUMENT 的 POSITION 上造一个 document cursor；NIL position = detached。"
   (let ((canonical (and position
+                        ; swallow-ok: document cursor 位置 canonical 化回落；cursor 数据仍由调用方设置
                         (or (ignore-errors
                               (doc:document-position-canonical document position))
                             position))))

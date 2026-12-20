@@ -444,6 +444,7 @@ deletes both after the process exits.
       (when process
         (base:with-optional-value (sb-ext:process-kill process 9)))
       (dolist (kind '("fasl" "state"))
+        ; swallow-ok: cold audit 的临时目录清理；审计结果/条件已在别处报告
         (ignore-errors
           (uiop:delete-directory-tree (%verification-path stamp kind)
                                       :validate t))))))
@@ -582,6 +583,7 @@ is not enough; add PID and a per-image counter."
       (when process
         (base:with-optional-value (sb-ext:process-kill process 9)))
       (dolist (kind '("fasl" "state"))
+        ; swallow-ok: cold test 的临时目录清理；测试结果/条件已在别处报告
         (ignore-errors
           (uiop:delete-directory-tree (%verification-path stamp kind)
                                       :validate t))))))

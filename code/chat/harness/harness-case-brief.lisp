@@ -77,6 +77,7 @@
     (values (nreverse probes) (nreverse files))))
 
 (defun %case-brief-resolve (root token)
+  ; swallow-ok: case brief 路径解析回落
   (let ((path (ignore-errors (uiop:ensure-pathname token))))
     (when path
       (let ((full (if (uiop:absolute-pathname-p path)

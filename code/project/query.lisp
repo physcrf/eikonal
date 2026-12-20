@@ -287,6 +287,7 @@ with :DECLARED-P saying whether the importing system declares the dependency in
   (let* ((index (ensure-project-index))
          (as-system (gethash (project-system-key target)
                              (project-index-systems index)))
+         ; swallow-ok: 项目依赖/组件查询回落；索引数据不变
          (as-file (ignore-errors (%file-record target)))
          (mode (cond (as-system :system) (as-file :file)
                      (t (project-fail :target-not-found
@@ -325,6 +326,7 @@ with :DECLARED-P saying whether the importing system declares the dependency in
         (t (intern (string-upcase (string operation)) :asdf))))
 
 (defun %component-path (component root)
+  ; swallow-ok: 项目依赖/组件查询回落；索引数据不变
   (let* ((pathname (ignore-errors (asdf:component-pathname component)))
          (relative (and pathname (project-relative-path pathname :root root))))
     (if pathname
@@ -339,6 +341,7 @@ checkout are relative; sibling-checkout components stay absolute and are marked
 external.  Returns (:TARGET :OPERATION :COMPONENTS :TOTAL :TRUNCATED)."
   (let* ((system (%system-record target))
          (name (project-system-name system))
+         ; swallow-ok: 项目依赖/组件查询回落；索引数据不变
          (asdf-system (ignore-errors (asdf:find-system name nil)))
          (operation (%operation-designator operation))
          (index (ensure-project-index))

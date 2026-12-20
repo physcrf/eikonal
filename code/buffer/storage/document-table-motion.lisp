@@ -14,11 +14,13 @@
 (defun document-table-path-at (document position)
   "POSITION 所在的 :table block 路径；不在表格里给 NIL（只取最外层）。"
   (let ((path (and position
+                   ; swallow-ok: 表格路径/单元格/退出位置查询回落；文档数据不变
                    (ignore-errors
                      (doc:document-position-path position)))))
     (loop for length from 1 to (and path (length path))
           for prefix = (and path (subseq path 0 length))
           for node = (and prefix
+                          ; swallow-ok: 表格路径/单元格/退出位置查询回落；文档数据不变
                           (ignore-errors
                             (doc:document-node-at-path document prefix)))
           when (and node
@@ -28,6 +30,7 @@
 
 (defun document-table-row-nodes (document table-path)
   "TABLE-PATH 下的 :table-row 节点（跳过非行子节点）。"
+  ; swallow-ok: 表格路径/单元格/退出位置查询回落；文档数据不变
   (let ((table (ignore-errors
                  (doc:document-node-at-path document table-path))))
     (when table
@@ -39,6 +42,7 @@
               'vector))))
 
 (defun document-table-cell-nodes (document row-path)
+  ; swallow-ok: 表格路径/单元格/退出位置查询回落；文档数据不变
   (let ((row (ignore-errors
                (doc:document-node-at-path document row-path))))
     (when row
@@ -56,6 +60,7 @@
   "POSITION 的 (values TABLE-PATH ROW CELL)；不在单元格里给 NIL。"
   (let* ((table-path (document-table-path-at document position))
          (path (and table-path
+                    ; swallow-ok: 表格路径/单元格/退出位置查询回落；文档数据不变
                     (ignore-errors
                       (doc:document-position-path position))))
          (depth (and table-path (length table-path))))
@@ -71,6 +76,7 @@
 
 (defun document-table-cell-position (document cell-path)
   "单元格里第一个可停位置：第一个文字/对象子节点的起点；空单元格落到格起点。"
+  ; swallow-ok: 表格路径/单元格/退出位置查询回落；文档数据不变
   (let ((node (ignore-errors
                 (doc:document-node-at-path document cell-path))))
       (labels ((descend (path node)
@@ -176,17 +182,21 @@
                        0)))
              ;; 块的末尾缝隙 (#(table-path child-count) 0) 与下一个根缝隙是同一个
              ;; gap；退出要落在表外，取它的下一个缝隙（块后第一个可停位置）。
+             ; swallow-ok: 表格路径/单元格/退出位置查询回落；文档数据不变
              (let ((canonical (ignore-errors
                                 (doc:document-position-canonical document end))))
                (and canonical
+                    ; swallow-ok: 表格路径/单元格/退出位置查询回落；文档数据不变
                     (or (ignore-errors (doc:document-gap-next document canonical))
                         canonical)))))
           (first-p
            ;; 表前：表格块起点之前的缝隙（块路径 + 0，再取前一个缝隙）。
            (let* ((block-start (doc:make-document-position-path table-path 0))
+                  ; swallow-ok: 表格路径/单元格/退出位置查询回落；文档数据不变
                   (folded (ignore-errors
                             (doc:document-position-canonical document block-start))))
              (and folded
+                  ; swallow-ok: 表格路径/单元格/退出位置查询回落；文档数据不变
                   (ignore-errors (doc:document-gap-prev document folded)))))
           (t nil))))))
 

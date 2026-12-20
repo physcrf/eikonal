@@ -373,6 +373,7 @@ DENY 为空（`:runtime-dev`）时不动注册表，但仍记录允许集并做�
              (getf (gethash agent *agent-action-spaces*)
                    :restriction-disposer))))
     (when previous
+      ; swallow-ok: 重设动作空间时清理旧 guard
       (ignore-errors (funcall previous)))
     (setf *action-space-global*
           (list :mode mode

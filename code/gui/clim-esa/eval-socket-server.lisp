@@ -23,6 +23,7 @@ debugger hook, which quits the whole editor (2026-11-30 crash)."
     (error (condition)
       ;; Even an unexpected write failure is the connection's problem, not the
       ;; image's; report it and let the connection die.
+      ; swallow-ok: eval socket 客户端错误日志/连接收尾；坏客户端不能带崩镜像
       (ignore-errors
         (format *error-output* "~&eikonal eval socket: response write failed: ~a~%"
                 condition))
@@ -71,6 +72,7 @@ another connection is still waiting on a child eval."
               ;; quitting the image.  A bad client must never cost the editor.
               (handler-case (serve-eval-socket-connection connection)
                 (error (condition)
+                  ; swallow-ok: eval socket 客户端错误日志/连接收尾；坏客户端不能带崩镜像
                   (ignore-errors
                     (format *error-output*
                             "~&eikonal eval socket: client thread error: ~a~%"

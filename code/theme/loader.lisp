@@ -40,6 +40,7 @@
                                 (find-symbol "PACKAGE-DIRECTORY"
                                              "EIKONAL.PACKAGE")))
          (root (if (and package-function (fboundp package-function))
+                   ; swallow-ok: 已安装包目录探测是可选的主题发现元数据回落
                    (ignore-errors (funcall package-function))
                    (merge-pathnames ".eikonal.d/packages/"
                                     (user-homedir-pathname))))

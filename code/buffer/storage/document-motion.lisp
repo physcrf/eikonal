@@ -59,18 +59,21 @@
 (defun document-position-gap (document position)
   "POSITION 的 canonical gap；不是合法位置时返回 NIL（不 signal）。"
   (and position
+       ; swallow-ok: document position/gap 查询回落；文档数据不变
        (ignore-errors
          (and (doc:document-position-valid-p document position)
               (doc:document-position-canonical document position)))))
 
 (defun document-position-start (document)
   "文档的第一个 caret 缝隙。空文档就是尾隙。"
+  ; swallow-ok: document position/gap 查询回落；文档数据不变
   (ignore-errors
     (doc:document-position-canonical
      document (doc:make-document-position 0 0))))
 
 (defun document-position-end (document)
   "文档的尾隙。"
+  ; swallow-ok: document position/gap 查询回落；文档数据不变
   (ignore-errors
     (doc:document-position-canonical
      document (doc:make-document-position
@@ -86,6 +89,7 @@
   "第一个真正可停的 caret 缝隙（块文档要进入第一个块，而不是停在块节点前）。"
   (let ((start (document-position-start document)))
     (or (and start
+             ; swallow-ok: document position/gap 查询回落；文档数据不变
              (let ((node (ignore-errors
                            (doc:document-node-at-path
                             document (doc:document-position-path start)))))
@@ -120,6 +124,7 @@
 (defun document-position-boundary-p (document position direction unit)
   "从 POSITION 按 UNIT/DIRECTION 走一步是否到边界/不动。"
   (let* ((gap (document-position-gap document position))
+         ; swallow-ok: document position/gap 查询回落；文档数据不变
          (target (and gap (ignore-errors
                             (document-position-move document gap unit direction)))))
     (or (null gap)
@@ -133,6 +138,7 @@
 (defun %document-motion-atom (document gap side)
   "GAP 左/右侧的 atom plist；文档边缘/结构点返回 NIL。"
   (multiple-value-bind (left right)
+      ; swallow-ok: document position/gap 查询回落；文档数据不变
       (ignore-errors (doc:document-gap-atoms document gap))
     (if (eq side :left) left right)))
 

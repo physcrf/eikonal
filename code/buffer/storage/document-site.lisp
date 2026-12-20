@@ -103,6 +103,7 @@ MARK-ACTIVE-P / PREFERRED-COLUMN / MARK-STACK 全部投影到 cursor 状态或�
              (%document-site-mark-cursor site) nil)
        nil)
       (t
+       ; swallow-ok: site mark 的 buffer position 转换回落；mark 仍是可选投影
        (let ((position (ignore-errors (document-cursor-position value))))
          (when position
            (setf (eikonal.focus:cursor-anchor point) position

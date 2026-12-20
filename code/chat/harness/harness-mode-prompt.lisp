@@ -549,6 +549,7 @@ never collide and the next system-prompt assembly sees only the new mode."
             (prog1 (gethash agent *agent-mode-sections*)
               (remhash agent *agent-mode-sections*)))))
     (dolist (dispose previous)
+      ; swallow-ok: 替换模式 prompt 时清理旧 disposer
       (ignore-errors (funcall dispose))))
   (ensure-agent-mode-sections agent action-space))
 
