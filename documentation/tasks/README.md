@@ -1,6 +1,6 @@
 # 任务
 
-> 状态：current；最后核对：2026-12-19。任务文件是工作记忆，不是发布文档；
+> 状态：current；最后核对：2026-12-20。任务文件是工作记忆，不是发布文档；
 > 历史任务查 git 提交历史。
 
 状态：`design`（未开工）/ `in-progress`（已开窗）/ `completed`（待效果确认）/
@@ -18,6 +18,9 @@
 | [MF2 main_v1.tex 公式的 LaTeX 默认字体基准](MF2-latex-default-math-baseline.md) | completed | MF2.1/MF2.4 全量导入；display 142 与 inline 2678 最终重导/重比均 0 失败、0 clipping；CM cmr/cmmi/cmsy/cmex/cmmib/cmbx 与 MSAM/MSBM 真轮廓已接，`\lesssim`/`\gtrsim`/`\mathbb` 不再走 FreeSerif；SVG 导出、cases 30pt 花括号与 `\text` 宿主正文已落地（CM 基准可关闭）；display H/D max 1.000、IoU median 0.578，inline IoU median 0.7707；离屏 frame 样张无缺字；待作者效果确认 |
 | [RD2 渲染效率：块记录与整页重录](RD2-rendering-efficiency.md) | completed | RD2.0–RD2.2 已落地；RD2.3 采用“安全恢复页复用”路径完成，页复用默认开启（`check-page-reuse` 6/6，代表样本 retained 13ms vs 强制重录 33ms，同页滚动复用同一 content record、像素一致）；块记录跨页缓存作为后续优化保留；待作者效果确认 |
 | [RD3 图片对象绘制与显示缓存](RD3-image-rendering-cache.md) | completed | RD3.0 缩放修复、RD3.1 显示尺寸 pattern 缓存、RD3.2 渲染后端快速路径已落地；RD3.4 与页复用整合通过（Figure 4 图片页首绘 69ms、retained 15ms、强制整帧重录 34ms，均 <500ms）；RD3.3 清晰度复核后保持 96dpi 显示、不改默认 DPI；待作者效果确认 |
+| [LQ1 Lisp 惯用法、错误恢复与长期可维护性](LQ1-lisp-idioms-and-maintenance.md) | design | 2026-12-20 评价收口，未开工：restart/错误策略收敛（LQ1.1）、任务编号注释迁移（LQ1.2）、常态回归探针（LQ1.3）、special/CLOS 试点（LQ1.4）、超大文件与 SBCL 依赖边界（LQ1.5）；切片优先级与待确认项见任务页 |
+| [SE2 自开发模式：活镜像状态、验收独立性与重启闭环](SE2-self-development-workflow.md) | design | 2026-12-20 自开发模式评价收口，不考虑团队化，未开工：活镜像状态覆盖/回滚（SE2.1）、验收独立性与探针溯源（SE2.2）、重启续验（SE2.3）、自述数字生成（SE2.4）、个人回路记录（SE2.5）；切片与待确认项见任务页 |
+| [RD4 显示热路径：脏区、默认端口与输出记录平移](RD4-display-hot-paths.md) | in-progress | 2026-12-20 开窗；RD4.1 已测：去掉 blit-scroll 的整 pane 补报（整 pane notify 38→0、像素不变），但搬运目的区+露出带本就覆盖整个 pane，present 面积与 p50/p95 不变（性能目标未达，保留清理与探针）；RD4.2–RD4.6 未开始 |
 
 ## 规则
 
