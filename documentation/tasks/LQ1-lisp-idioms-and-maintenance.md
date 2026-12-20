@@ -1,6 +1,6 @@
 # LQ1 Lisp 惯用法、错误恢复与长期可维护性
 
-> 状态：`in-progress`（2026-12-20 开窗；LQ1.1 部分完成（吞错标注 829/885，剩余 56），LQ1.2/LQ1.3/LQ1.4/LQ1.5 完成）。
+> 状态：`completed`（2026-12-21；LQ1.1 triage 收口：835 approved + 50 显式 debt，待作者确认；LQ1.2/LQ1.3/LQ1.4/LQ1.5 完成）。
 > 来源：作者 2026-12-20 要求「以 Lisp 大师和 Lisp 工程师的视角评价 eikonal」；评价中可落地的
 > 改进收口为本任务，尚未开工。
 > 范围：跨切面的代码质量工作——错误恢复/restart 策略、任务编号注释、回归探针、全局 special
@@ -290,9 +290,19 @@ verification identity、editor-apply-edit。这些是主操作、安全或证据
 “可选回落”理由标注；若要继续清零，需要逐个改为带 report 的 handler-case/restart 或由
 作者确认保留。
 
+2026-12-21（收尾）：LQ1.1 triage 收口。剩余 50 个核心生产点（自修改 checkpoint/revert、
+权限/证据、公式编辑主路径、包生命周期、显示/绘图刷新、编辑应用）全部改为
+`; swallow-debt: <原因和后续>` 标注，不是 `swallow-ok`；[error-policy.md](../error-policy.md)
+§3 定义该标记，§6 按函数组列出为什么仍在债务里以及要求。`dev/tools/count-swallows.py`
+现在报告 `total=885, approved=835, debt=50, unannotated=0`；这里的 `unannotated=0`
+表示每个吞错点都有显式理由，`debt=50` 表示它们仍需改成带 report 的 handler-case/restart
+或由作者决定，不能算批准吞错。LQ1.1 的可做 triage 收口，LQ1 全部切片完成；待作者确认
+50 处债务和整体效果。验证：`make test` 388/0、`make test-fast` 通过、`make normal-check`
+5/5、`make self-modification` 42/0 + supervisor、`make doc-refs` 0 失败。
+
 | 切片 | 状态 | 改动文件 | 验证命令与结果 | 遗留 |
 | :--- | :--- | :--- | :--- | :--- |
-| LQ1.1 | 部分完成（恢复点/策略表完成；第二至六批共 770 处吞错已补理由；剩余 56 处均为生产主操作/安全/证据路径） | 第一批见上；第二批 UI/诊断/清理 38 个文件；第三批 GUI 显示/公式显示/图像元数据/样式回退 45 个文件；第四批 base/buffer/project/typesetting/package/chat/gui/math/export 的查询、校验、清理与元数据回落；第五批 eval-agent 路径/snapshot、selfmod mtime/path、LaTeX 导出、citation kind、package cleanup/持久化；第六批测试 teardown、post-commit clamp、formula metadata、repair/finish metadata/cleanup（详见 §7）；`dev/tools/count-swallows.py` 跳过注释行 | 保存/页面加载/命令边界三面恢复点；保存 :retry/:abort（缓冲与 tree document）、原子写 :retry、tree 加载 :retry、命令边界 :use-value；恢复项去重；`check-error-restarts` 6/0、`check-live-restart` 9/0；第六批后 `ignore-errors` 829/885 已标注、未标注 56（基线未标注约 865），`make test` 388/0、`test-fast` 通过、`normal-check` 5/5、`self-modification` 42/0 | 全仓仍有 56 处未标注，全部在生产代码：eval-agent checkpoint/revert、harness 权限/能力/repair-attempt/finish verdict、math commit/input 主路径、package initialize/promote、eval-form timeout、verification identity、eikon generated-block/sweep、editor-apply-edit；需要 handler-case/restart 或作者确认，不能按可选回落标注；GUI 真窗口恢复选择未验收；页面形式级 restart 未加（占位路径在外层恢复） |
+| LQ1.1 | 完成（恢复点/策略表完成；835 approved + 50 显式 debt，unannotated 0；待作者确认 50 处债务） | 第一批见上；第二批 UI/诊断/清理 38 个文件；第三批 GUI 显示/公式显示/图像元数据/样式回退 45 个文件；第四批 base/buffer/project/typesetting/package/chat/gui/math/export 的查询、校验、清理与元数据回落；第五批 eval-agent 路径/snapshot、selfmod mtime/path、LaTeX 导出、citation kind、package cleanup/持久化；第六批测试 teardown、post-commit clamp、formula metadata、repair/finish metadata/cleanup（详见 §7）；`dev/tools/count-swallows.py` 跳过注释行 | 保存/页面加载/命令边界三面恢复点；保存 :retry/:abort（缓冲与 tree document）、原子写 :retry、tree 加载 :retry、命令边界 :use-value；恢复项去重；`check-error-restarts` 6/0、`check-live-restart` 9/0；`ignore-errors` 835 approved + 50 显式 debt、unannotated 0（total 885；基线未标注约 865），`make test` 388/0、`test-fast` 通过、`normal-check` 5/5、`self-modification` 42/0 | 50 处为显式 `swallow-debt`（error-policy.md §6）：eval-agent checkpoint/revert、harness 权限/证据、math 编辑主路径、package initialize/promote、eval-form timeout、verification identity、eikon generated-block/sweep、editor-apply-edit；仍需 handler-case/restart 或作者确认；GUI 真窗口恢复选择未验收；页面形式级 restart 未加（占位路径在外层恢复） |
 | LQ1.2 | 完成（试点） | `code/focus/{packages,tests,types,protocol,projection,picker,manager,transaction}.lisp`、`code/document/test/table.lisp`、`code/file-io/tree-document-text.lisp` | 试点文件头加稳定设计文档链接（focus-model/document-model/document-contract），明确 FM/UC/DE/EL 前缀只是历史标识、不再作为定位设计理由的入口；`make doc-refs` 扫描 1485 文件 0 失败；未删除任务页，无悬空引用 | 只试点 focus/document/file-io；全仓任务号注释未清；任务页删除时仍需复查悬空引用 |
 | LQ1.3 | 完成 | `dev/tools/normal-check.sh`、`Makefile`（`normal-check`）、`README.md`、`documentation/runbook.md` | `make normal-check` 5/5 通过并写 `.scratch/normal-check-latest.sexp`；坏 pin 报 `PIN-UNRESOLVED`/`failures=pins`/退出 1；坏的 `sbcl` 让 core 报 `failures=core`/退出 1；现有 `make test`/`test-fast`/`smoke` 语义不变 | 默认只手动；未接外部定时器/CI；supervisor 未自动调用 |
 | LQ1.4 | 完成（file-io 试点） | `code/file-io/file-io-write.lisp`、`code/file-io/packages.lisp`、`dev/checks/check-buffer-conditions.lisp`、`dev/probes/check-error-restarts.lisp`、`documentation/extending.md` §5.1 | 删除 `*force-save*` 动态上下文，`CALL-WITH-SAVE-RESTARTS` 的 thunk 显式收 `&key force`，`SAVE-ANYWAY` 传 `:force t`，`%CHECK-SAVE-CONFLICT` 按参数判断；file-io special 13→12；保存/冲突测试与 `make test` 388/0、`test-fast` 通过；extending.md 记录写法与透传代价 | 只做一个上下文 special 试点；注册表类 special 未动；是否推广待作者评估 |

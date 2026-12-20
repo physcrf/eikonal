@@ -1,6 +1,6 @@
 # 错误策略：条件、restart 与吞错边界
 
-> 状态：current；最后核对：2026-12-20。与 [error-surface.md](error-surface.md) 的
+> 状态：current；最后核对：2026-12-21。与 [error-surface.md](error-surface.md) 的
 > 「用户看到什么」配套：本文定义错误在哪一层被处理、哪一层可以选 restart、什么
 > 错误可以吞。条件根在 [conditions.lisp](../code/conditions/conditions.lisp)，命令
 > 结果的线格式在 [command-layer.md](command-layer.md) §4.1。
@@ -50,6 +50,11 @@
 triage，能换成带 `:report` 的 `handler-case` 或 restart 的就换，不能换的补理由。
 未逐点标注的旧 `ignore-errors` 是已知维护债务，不是可以继续新增的先例。
 
+对「不能继续吞、但本轮尚未改成 handler-case/restart」的点，用
+`; swallow-debt: <原因和后续>` 标注。它不是批准吞错，而是明确记下该点仍需
+带 report 的处理或作者决定；工具把 approved 与 debt 分开统计，避免把已知债务
+混进「可吞」。
+
 ## 4. 第一批面的恢复点
 
 | 面 | 失败点条件 | 生产者提供的 restart |
@@ -68,3 +73,23 @@ triage，能换成带 `:report` 的 `handler-case` 或 restart 的就换，不�
 - 用户可见错误字段与已知面：[error-surface.md](error-surface.md)
 - 命令结果与恢复项：[command-layer.md](command-layer.md) §4.1
 - 内部不变量与开发期条件：`eikonal.conditions` / [debugging.md](debugging.md)
+
+## 6. LQ1.1 剩余吞错点（显式债务）
+
+2026-12-21 的 LQ1.1 triage 后，`dev/tools/count-swallows.py` 报告
+`approved=835, debt=50, unannotated=0`（`total=885`）。这 50 处都用
+`swallow-debt` 标出，**没有**按 `swallow-ok` 批准；它们仍需要处理，不能作为新代码
+先例。精确位置可用 `python3 dev/tools/count-swallows.py --debt-list` 列出。
+
+| 组 | 函数（数量） | 为什么仍在债务里 |
+| :--- | :--- | :--- |
+| 自修改/恢复 | `eval-agent` 的 `%restore-package-checkpoint` (5)、`%refresh-reverted-buffers` (4)、`%revert-last-turn-raw` (4)、`record-package-checkpoint` (1) | 包目录/缓冲区/文件恢复失败会留下部分状态或漏恢复，需报告/回滚 |
+| 权限与证据 | `harness-deployment` 的 `reconcile-session-permission` (4)、`%repair-attempt-text` (3)、`%editor-finish-verdict` (3)、`%selfmod-command-protected-tokens` (2)、`%selfmod-protected-arg-p` (1)、`%patch-form-source` (1) | 权限收敛、保护路径识别、修复重启/证据 verdict 是安全或证据边界，需 fail-closed/report |
+| 验证/超时 | `%verification-identity` (2)、`eval-form` (2) | provenance/source-hash 和 worker timeout 不能静默缺失 |
+| 公式编辑主路径 | `formula-commit-edit` (2)、`formula-editor-type-character-body` (2)、`formula-note-object-edit` (2)、`formula-editor-delete-formula` (2)、`eikon-insert-formula-with-style` (1)、`toggle-document-mnsymbol-mode` (1)、`formula-replace-in-document` (1)、`formula-editor-write-token-value` (1)、`insert-formula-at-caret` (1) | 提交、键入、粘贴/删除/插入的探测失败会漏操作/丢 undo，需经命令边界报告 |
+| 包生命周期 | `package-initialize` (1)、`package-promote` (1) | 包发现和 promote rename 失败会让包状态不一致 |
+| 显示/绘图数据 | `%eikon-display-configuration-changed` (1)、`sweep-drawing-data` (1) | 生成块/绘图对象刷新失败会留陈旧内容 |
+| 编辑应用 | `editor-apply-edit` (1) | 编辑主路径失败可能半应用且无反馈 |
+
+处理这些点时应优先改成带 `:report`/用户可见描述的 `handler-case` 或 restart，再
+把对应 `swallow-debt` 改成 `swallow-ok` 并补探针。单独删除债务标记不是修复。

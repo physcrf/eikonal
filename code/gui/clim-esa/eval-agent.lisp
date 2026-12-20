@@ -587,6 +587,7 @@ marker so revert can remove it again."
         (cond
           ((and package-dir (probe-file package-dir))
            (ensure-directories-exist dir)
+           ; swallow-debt: 包 checkpoint 的 cp -a 失败会留下不完整快照，需报告/清理
            (ignore-errors
              (uiop:run-program (list "cp" "-a"
                                      (format nil "~a/." (string-right-trim "/" (namestring package-dir)))
@@ -609,22 +610,27 @@ marker so revert can remove it again."
     (cond
       ((probe-file dir)
        (when package-dir
+         ; swallow-debt: 包目录恢复的主写路径；rm/cp/清理失败会留下部分包目录，需 handler-case+report/rollback
          (ignore-errors
            (uiop:run-program (list "rm" "-rf" (namestring package-dir))
                              :output nil :error-output nil))
          (ensure-directories-exist package-dir)
+         ; swallow-debt: 包目录恢复的主写路径；rm/cp/清理失败会留下部分包目录，需 handler-case+report/rollback
          (ignore-errors
            (uiop:run-program (list "cp" "-a"
                                    (format nil "~a/." (string-right-trim "/" (namestring dir)))
                                    (namestring package-dir))
                              :output nil :error-output nil)))
+       ; swallow-debt: 包目录恢复的主写路径；rm/cp/清理失败会留下部分包目录，需 handler-case+report/rollback
        (ignore-errors (uiop:delete-directory-tree dir :validate t))
        t)
       ((probe-file marker)
        (when package-dir
+         ; swallow-debt: 包目录恢复的主写路径；rm/cp/清理失败会留下部分包目录，需 handler-case+report/rollback
          (ignore-errors
            (uiop:run-program (list "rm" "-rf" (namestring package-dir))
                              :output nil :error-output nil)))
+       ; swallow-debt: 包目录恢复的主写路径；rm/cp/清理失败会留下部分包目录，需 handler-case+report/rollback
        (ignore-errors (delete-file marker))
        t)
       (t nil))))
@@ -698,6 +704,7 @@ them as numbers: sorting their namestrings puts \"9\" after \"10\"."
       (setf (symbol-value hook) #'record-package-checkpoint)))
   ;; IS1.4: record the mutation generation at turn start so REVERT can tell
   ;; "this turn only evaluated definitions" from "this turn changed no image".
+  ; swallow-ok: turn meta 与旧 generation 清理是可选元数据/清理；source snapshot 仍记录
   (ignore-errors
     (let ((meta (merge-pathnames "meta.sexp"
                                  (%source-checkpoint-dir *source-checkpoint-generation*))))
@@ -713,6 +720,7 @@ them as numbers: sorting their namestrings puts \"9\" after \"10\"."
                         :at (get-universal-time))
                   :stream out))))))
   ;; Keep only the newest LIMIT generations.
+  ; swallow-ok: turn meta 与旧 generation 清理是可选元数据/清理；source snapshot 仍记录
   (ignore-errors
     (let ((dirs (%source-checkpoint-generations)))
       (loop while (> (length dirs) *source-checkpoint-limit*)
@@ -824,6 +832,7 @@ restored without being written to disk.  Other paths are read back from disk."
       0
       (let ((count 0))
         (dolist (path paths count)
+          ; swallow-debt: revert 后缓冲区恢复依赖磁盘读/替换成功；失败会丢恢复内容或留旧缓冲区，需报告/重试
           (let* ((buffer (ignore-errors
                            (eikonal.editor.base::find-buffer-for-object
                             (base:make-object path :kind :file) frame)))
@@ -841,6 +850,7 @@ restored without being written to disk.  Other paths are read back from disk."
                 (when (if buffer-text
                           (progn
                             (setf (eikonal.editor.base::buffer-file-write-time source)
+                                  ; swallow-debt: revert 后缓冲区恢复依赖磁盘读/替换成功；失败会丢恢复内容或留旧缓冲区，需报告/重试
                                   (ignore-errors (file-write-date (pathname path))))
                             ;; A string-built source has no suffix to infer a
                             ;; format from; keep the buffer's own format.
@@ -848,9 +858,11 @@ restored without being written to disk.  Other paths are read back from disk."
                                   (or (base:buffer-file-format buffer)
                                       (base:buffer-file-format source)))
                             t)
+                          ; swallow-debt: revert 后缓冲区恢复依赖磁盘读/替换成功；失败会丢恢复内容或留旧缓冲区，需报告/重试
                           (ignore-errors
                             (eikonal.editor.base::read-path-into-buffer
                              source (pathname path) :hooks nil)))
+                  ; swallow-debt: revert 后缓冲区恢复依赖磁盘读/替换成功；失败会丢恢复内容或留旧缓冲区，需报告/重试
                   (ignore-errors
                     (eikonal.editor.base::%replace-buffer-from-source buffer source)
                     (setf (base:buffer-read-only-p buffer)
@@ -933,11 +945,13 @@ loads them; a structural change stops before any file is loaded and reports
                          (getf meta :mutation-generation))))
                (paths '())
                (buffer-restores '()))
+          ; swallow-debt: 回滚主路径的目录扫描/路径读取失败会漏恢复或误报无变更，需报告
           (dolist (path-file (ignore-errors (directory (merge-pathnames "*.path" dir))))
             (let* ((base (pathname-name path-file))
                    (snapshot (merge-pathnames (format nil "~a.snapshot" base) dir))
                    (buffer-snapshot (merge-pathnames
                                      (format nil "~a.buffer-snapshot" base) dir))
+                   ; swallow-debt: 回滚主路径的目录扫描/路径读取失败会漏恢复或误报无变更，需报告
                    (original (ignore-errors (string-trim '(#\Space #\Tab #\Newline)
                                                          (%source-checkpoint-read path-file)))))
               (when (and original snapshot (probe-file snapshot))
@@ -954,6 +968,7 @@ loads them; a structural change stops before any file is loaded and reports
           ;; Restore packages before deleting the generation directory.
           (%restore-package-checkpoint
            (parse-integer (car (last (pathname-directory dir)))))
+          ; swallow-debt: 回滚主路径的目录扫描/路径读取失败会漏恢复或误报无变更，需报告
           (ignore-errors (uiop:delete-directory-tree dir :validate t))
           (let* ((paths (nreverse paths))
                  (count (length paths))
@@ -964,6 +979,7 @@ loads them; a structural change stops before any file is loaded and reports
                  (affected
                    (remove-if-not
                     (lambda (path)
+                      ; swallow-debt: 回滚主路径的目录扫描/路径读取失败会漏恢复或误报无变更，需报告
                       (let ((truename (ignore-errors
                                         (uiop:probe-file*
                                          (uiop:parse-native-namestring path)))))

@@ -133,6 +133,7 @@ call.  The log must not claim a per-call approval that never happened."
 
 (defun %tool-op-argument (arguments)
   "The `op' string of a merged tool call; \"\" when it is absent."
+  ; swallow-ok: 合并工具 op 解析失败时回落空 op，按工具名走正常审批
   (let ((op (ignore-errors
               (nth-value 0
                          (eikonal.harness.util.json:json-object-field arguments "op")))))

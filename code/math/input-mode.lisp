@@ -971,6 +971,7 @@ default, and what every existing caller got) or `:INLINE` (text style:
 smaller, limits beside the operator).  It is a property of the formula
 object, not of the insertion path, so both variants are still one
 inline-object node."
+  ; swallow-debt: 插入公式的 session 探测失败会漏插，需报告
   (let* ((session (or session (ignore-errors (api:current-document-session))))
          (view-state (and session (api:session-view-state session)))
          (caret (and view-state (api:view-state-caret view-state))))

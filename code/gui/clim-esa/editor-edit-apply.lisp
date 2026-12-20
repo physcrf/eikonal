@@ -297,6 +297,7 @@ codes when refused.  An error inside the transaction rolls the whole batch back
                  (setf mark (%editor-map-edit-position
                              document mark mark-flat start end delta)))
                (when goal-position
+                 ; swallow-debt: 编辑应用主路径失败可能半应用且无反馈；需走命令边界报告
                  (let ((mapped (ignore-errors
                                  (%editor-map-edit-position
                                   document goal-position goal-flat

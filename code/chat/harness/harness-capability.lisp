@@ -61,12 +61,15 @@ NIL 退回旧行为：bash 每次弹审批。用户 2026-12-10：「审批太频
 (defun %capability-permission-mode (agent)
   "AGENT 这条会话此刻真正生效的权限模式；拿不到就给 NIL（→ 照旧问）。"
   (and agent
+       ; swallow-ok: 权限模式探测失败回落 NIL，gate 会走普通询问
        (ignore-errors (status-permission-mode nil nil agent))))
 
 (defun %capability-gate (exec next)
   "tools/pre-execute listener：边界内的 execute 直接放行，其余交给下一个 listener。"
+  ; swallow-ok: 权限/执行名探测失败时回落普通审批/询问路径，不自动放行
   (let ((tool (ignore-errors
                 (eikonal.harness.api.values:execution-name exec)))
+        ; swallow-ok: 权限/执行名探测失败时回落普通审批/询问路径，不自动放行
         (agent (ignore-errors
                  (eikonal.harness.api.values:execution-agent exec))))
     (if (capability-allow-p tool (%capability-permission-mode agent))

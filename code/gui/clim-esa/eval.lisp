@@ -1068,6 +1068,7 @@ never falls back to the live image: child failure is a failed result."
                     (sb-thread:with-mutex (lock)
                       (unless done (setf fire t)))
                     (when fire
+                      ; swallow-debt: worker eval 超时中断失败会继续执行；需报告/重试
                       (ignore-errors
                         (sb-thread:interrupt-thread
                          current
@@ -1093,6 +1094,7 @@ never falls back to the live image: child failure is a failed result."
            (sb-thread:with-mutex (*active-worker-evals-lock*)
              (setf *active-worker-evals*
                    (delete current *active-worker-evals* :test #'eq)))
+           ; swallow-debt: worker eval 超时中断失败会继续执行；需报告/重试
            (ignore-errors
              (sb-thread:interrupt-thread
               watchdog (lambda () (sb-thread:terminate-thread watchdog)))))))

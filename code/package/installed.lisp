@@ -78,6 +78,7 @@ errors in the hook never block the change.")
             *package-initialized-p* t)
       ;; 让包发现器看见已安装包 + `*PACKAGE-DIRECTORIES*`（默认含环境包路径、
       ;; 内置主题）的清单；只登记，不加载。
+      ; swallow-debt: 启动包发现失败会让可用包集合缺失；需报告
       (ignore-errors (discover-packages))
       (package-load-selected))
     (values *package-alist*)))

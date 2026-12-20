@@ -251,6 +251,7 @@ following it across the commit instead of going stale."
 不在文档里时退回**原地重排**（返回 FORMULA 本身，行为与 K1a 之前相同）。替换是
 一次 document 事务，所以撤销/重做由 document undo 承担。"
   (let* ((session (or session
+                      ; swallow-debt: 公式替换主路径的 session 探测失败会漏替换，需报告
                       (ignore-errors (api:current-document-session))))
          (document (and session (api:session-document session)))
          (range (and document (formula-node-range-in document formula))))
@@ -291,6 +292,7 @@ presentation 的 replace API 与 check-formula-nodes 仍用这条路径。
 BEFORE/AFTER 是节点（不是 quoted-list）；AFTER 不给就取公式对象的当前节点。"
   (let* ((formula (formula-edit-state-formula-or-error state))
          (after (if after-p after (formula-node formula)))
+         ; swallow-debt: 公式提交上下文/光标同步探测失败会漏提交或丢光标，需报告
          (session (or session (ignore-errors (api:current-document-session))))
          (document (and session (api:session-document session)))
          (range (and document (formula-edit-state-node-range state document formula)))
@@ -347,6 +349,7 @@ BEFORE/AFTER 是节点（不是 quoted-list）；AFTER 不给就取公式对象�
           ;; 公式编辑的字必须继续进这个对象，所以把光标放回节点上。不放回的话下一次
           ;; 按键找不到行内对象，就当成普通文本插到公式后面（用户 2026-11-22：
           ;; 「只有第一个字符在数学模式里面」）。
+          ; swallow-debt: 公式提交上下文/光标同步探测失败会漏提交或丢光标，需报告
           (let ((view-state (and session (ignore-errors
                                            (api:session-view-state session)))))
             (when (and view-state index)

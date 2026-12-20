@@ -653,6 +653,7 @@ number of invalidated image objects.  The caller requests redraw."
                (when (some (lambda (path)
                              (gethash path changed))
                            path-list)
+                 ; swallow-debt: 绘图数据刷新失败会让图片对象陈旧；需报告/重试
                  (ignore-errors (refresh-image-object object))
                  (incf invalidated)))
              *drawing-data-watch-objects*)

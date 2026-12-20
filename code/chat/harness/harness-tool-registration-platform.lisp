@@ -1339,6 +1339,7 @@ caller can report the delta and roll it back."
                           (list :from passed-revision :to buffer-revision)))
            (definition-snapshot
            (and snapshot-definition (not dry) (getf form-row :name)
+                ; swallow-debt: 定义快照失败会让 repair 回滚缺定义恢复点，需报告
                 (ignore-errors
                   (eikonal.selfmod:selfmod-snapshot-definition
                    (getf form-row :name)
@@ -2055,6 +2056,7 @@ cold evidence."
         (when (member load-status '(:failed :restart-required))
           (when (and (eq load-status :restart-required)
                      (eikonal.selfmod:selfmod-pending-restart-p))
+            ; swallow-debt: 修复结构变更后的 pending-restart 请求与 loop-log 失败会漏重启/审计，需报告
             (ignore-errors
               (eikonal.selfmod:selfmod-request-pending-restart
                (format nil "repair-attempt saved a structural change to ~a"
@@ -2067,6 +2069,7 @@ cold evidence."
               :pending-verification
                (list (format nil "run probe ~a cold after restart" probe)
                      (format nil "repair-verify ~a (HEAD green, parent red)" probe)))))
+          ; swallow-debt: 修复结构变更后的 pending-restart 请求与 loop-log 失败会漏重启/审计，需报告
           (ignore-errors
             (eikonal.selfmod:selfmod-record-loop-event
              (list :kind :repair-attempt
@@ -2147,6 +2150,7 @@ cold evidence."
                           probe-pass rollback rolled-back
                           (getf patch :definition-snapshot)
                           definition-restored coverage)))
+            ; swallow-debt: 修复结构变更后的 pending-restart 请求与 loop-log 失败会漏重启/审计，需报告
             (ignore-errors
               (eikonal.selfmod:selfmod-record-loop-event
                (list :kind :repair-attempt
@@ -2596,6 +2600,7 @@ in the verdict; a write failure turns the verdict into NOT ACCEPTED."
       ;; SE1.2: a structural change mid-turn makes pending-restart a legal
       ;; terminal.  Do not keep testing the old image and do not force a fake
       ;; PASS: say what was validated and how to continue after restart.
+      ; swallow-debt: finish 的 pending-restart 状态/摘要与 scene 查询失败会影响证据 verdict，需报告
       (let ((pending (ignore-errors
                        (eikonal.selfmod:selfmod-pending-restart-state))))
         (when (and pending (not restarted))
@@ -2604,11 +2609,13 @@ in the verdict; a write failure turns the verdict into NOT ACCEPTED."
                     nil
                     nil
                     (format nil "FINISH: PENDING-RESTART~%~aThis is a legal turn terminal, not an accepted fix.~%"
+                            ; swallow-debt: finish 的 pending-restart 状态/摘要与 scene 查询失败会影响证据 verdict，需报告
                             (or (ignore-errors
                                   (eikonal.selfmod:selfmod-pending-restart-summary))
                                 (format nil "pending state: ~s~%" pending)))))))
       (when screenshot
         (let ((current-scene (and exec
+                                  ; swallow-debt: finish 的 pending-restart 状态/摘要与 scene 查询失败会影响证据 verdict，需报告
                                   (ignore-errors
                                     (%platform-query :scene '() exec)))))
           (multiple-value-setq (screenshot-info screenshot-reasons)

@@ -144,6 +144,7 @@ installed copy, not the editable one.  LOAD T loads the installed package.
                               (uiop:ensure-directory-pathname source-directory))
                              (namestring
                               (uiop:ensure-directory-pathname promoted)))))
+        ; swallow-debt: package promote 的 rename 失败会留下旧目录/不一致；需报告
         (ignore-errors
           (uiop:rename-file-overwriting-target source-directory promoted)))
       (when load

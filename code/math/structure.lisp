@@ -669,9 +669,11 @@ so a document undo cannot be followed by a stale local undo of the same run."
     ;; SESSION-EDIT, so the command transaction may still have no owner.  Stamp
     ;; it here; otherwise C-_ sees owner NIL and refuses the undo (user
     ;; 2026-11-24: "不能在打开的 document 事务进行").
+    ; swallow-debt: 文档/会话探测失败会影响事务 owner/撤销，需报告
     (let* ((doc (ignore-errors (formula-edit-document)))
            (transaction (and doc
                              (eikonal.document:current-document-transaction doc)))
+           ; swallow-debt: 文档/会话探测失败会影响事务 owner/撤销，需报告
            (session (ignore-errors (api:current-document-session))))
       (when (and transaction
                  session
@@ -1263,8 +1265,10 @@ headless tests without a session."
   (let* ((formula (formula-edit-state-formula state))
          (view-state (formula-edit-state-view-state state))
          (session (or session
+                      ; swallow-debt: 删除公式的 session/document 探测失败会漏删或丢撤销，需报告
                       (ignore-errors (api:current-document-session))))
          (document (or (and session (api:session-document session))
+                       ; swallow-debt: 删除公式的 session/document 探测失败会漏删或丢撤销，需报告
                        (ignore-errors (formula-edit-document))))
          (index (formula-edit-state-node-index state)))
     (when (and formula

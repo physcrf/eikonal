@@ -263,11 +263,13 @@ Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:C
 写过去（只改 `sandbox/mode` 会把旧的审批策略留在 `:never`）。极简档没有这个服务，什么
 都不做。"
   (let* ((service
+           ; swallow-debt: 会话权限收敛的服务/会话查询与 set 失败会保留旧权限；安全边界需 fail-closed/report
            (ignore-errors
              (eikonal.harness.api.values:context-get
               ctx
               eikonal.harness.api.values:+permission-presets-service-name+)))
          (harness-session
+           ; swallow-debt: 会话权限收敛的服务/会话查询与 set 失败会保留旧权限；安全边界需 fail-closed/report
            (and agent (ignore-errors
                         (eikonal.harness.api.values:agent-session agent))))
          (configured (getf config :permission-mode))
@@ -276,10 +278,12 @@ Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:C
                  (string (string-downcase configured))
                  (t nil)))
          (current (and service harness-session
+                       ; swallow-debt: 会话权限收敛的服务/会话查询与 set 失败会保留旧权限；安全边界需 fail-closed/report
                        (ignore-errors
                          (eikonal.harness.api.values:permission-preset-service-current
                           service harness-session)))))
     (when (and service harness-session name (not (equal current name)))
+      ; swallow-debt: 会话权限收敛的服务/会话查询与 set 失败会保留旧权限；安全边界需 fail-closed/report
       (ignore-errors
         (eikonal.harness.api.values:permission-preset-service-set
          service harness-session name)))))
