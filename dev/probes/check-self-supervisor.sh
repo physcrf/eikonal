@@ -18,7 +18,7 @@ mkdir -p "$dir"
 echo run >> "$dir/runs"
 if [ ! -f "$dir/once" ]; then
   touch "$dir/once"
-  printf '(:pending t :reasons ("probe"))\n' > "$dir/pending-restart.sexp"
+  printf '(:pending t :reasons ("probe") :operations (:restart-required) :targets ("dev/probes/check-util.lisp") :session-ids ("chat:probe") :pending-verification ("run probe check-util.lisp after restart"))\n' > "$dir/pending-restart.sexp"
   sleep 5
   exit 0
 fi
@@ -35,8 +35,13 @@ ok=1
 [ "$rc" -eq 0 ] || ok=0
 [ "$runs" -eq 2 ] || ok=0
 [ -f "$state/selfmod/last-restart.sexp" ] || ok=0
+ls "$state/selfmod"/restart-request-*.sexp >/dev/null 2>&1 || ok=0
+if [ -f "$state/selfmod/last-restart.sexp" ]; then
+  grep -q 'pending-verification' "$state/selfmod/last-restart.sexp" || ok=0
+  grep -q 'chat:probe' "$state/selfmod/last-restart.sexp" || ok=0
+fi
 if [ "$ok" -eq 1 ]; then
-  printf '@@@ 通过 supervisor 重启一次并记录 pending-restart（runs=%s rc=%s）\n' "$runs" "$rc"
+  printf '@@@ 通过 supervisor 重启一次并保留完整重启请求（runs=%s rc=%s）\n' "$runs" "$rc"
 else
   printf '@@@ 失败 supervisor 行为不符（runs=%s rc=%s）\n' "$runs" "$rc"
   cat "$tmp/supervisor.out" || true

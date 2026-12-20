@@ -46,6 +46,11 @@
    #:selfmod-record-modification
    #:selfmod-modification-log
    #:selfmod-modification-file
+   #:selfmod-loop-log-file
+   #:selfmod-record-loop-event
+   #:selfmod-loop-log
+   #:selfmod-loop-summary
+   #:selfmod-loop-summary-text
    ;; Pending restart
    #:selfmod-pending-restart-state
    #:selfmod-pending-restart-p
@@ -53,7 +58,9 @@
    #:selfmod-clear-pending-restart
    #:selfmod-pending-restart-summary
    #:selfmod-last-restart
+   #:selfmod-last-restart-summary
    #:selfmod-pending-restart-file
+   #:*selfmod-agent-session-id*
    ;; Capability registry
    #:selfmod-register-capability
    #:selfmod-unregister-capability
@@ -90,4 +97,5 @@
    #:selfmod-snapshot-definition
    #:selfmod-restore-definition
    #:selfmod-definition-snapshot-p
-   #:selfmod-definition-snapshot-name))
+   #:selfmod-definition-snapshot-name
+   #:selfmod-definition-coverage))

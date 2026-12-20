@@ -67,10 +67,10 @@
        (member "repair-verify"
                (eikonal.chat.harness::action-space-allowed-tools :repair)
                :test #'equal))
-(check "runtime-dev 不含 repair-verify"
-       (not (member "repair-verify"
-                    (eikonal.chat.harness::action-space-allowed-tools :runtime-dev)
-                    :test #'equal)))
+(check "runtime-dev 含 repair-verify（自开发验收闭环）"
+       (member "repair-verify"
+               (eikonal.chat.harness::action-space-allowed-tools :runtime-dev)
+               :test #'equal))
 (check "repair-verify 免逐次审批（例行验证）"
        (member "repair-verify"
                eikonal.chat.harness::+no-approval-agent-tools+
@@ -91,7 +91,12 @@
          (format nil "~s" text))
   (check "PASS 的 NEXT 指向 ledger/commit/finish"
          (and (search "update documentation/tasks/bugs/" text)
-              (search "editor-finish" text) t)))
+              (search "editor-finish" text) t))
+  (check "repair-verify 摘要带探针来源与哈希"
+         (and (search "PROBE-SOURCE:" text)
+              (search "sha256=" text)
+              (search "evidence-class=" text)
+              t)))
 
 ;;; --- bad probe names never run a child -----------------------------------
 (check "非法探针名在起进程前被拒"

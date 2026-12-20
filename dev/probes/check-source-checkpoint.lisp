@@ -53,6 +53,11 @@
                   (member (getf result :image)
                           '(:no-image-change :reload-required :reloaded)
                           :test #'eq))
+           (check "回滚报告 :rollback-status"
+                  (eq :complete (getf result :rollback-status))
+                  (format nil "image=~a status=~a"
+                          (getf result :image)
+                          (getf result :rollback-status)))
            (check "a 恢复旧内容" (search ":old" (read-text a)))
            (check "b 恢复旧内容" (search ":old" (read-text b))))
          ;; 没有新回合时不再重复回滚。

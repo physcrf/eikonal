@@ -148,7 +148,9 @@
       (check "B 坏文件改名 .corrupt" (probe-file corrupt))
       (check "B 坏文件不阻塞新会话"
              (and session
-                  (zerop (length (eikonal.editor.base::eval-session-transcript session)))))))
+                  (zerop (getf (eikonal.editor.platform:eval-session-transcript-summary
+                                name :limit 1)
+                               :total))))))
 
   ;; 6: socket request's eval-log entry has :session.
   (setf (uiop:getenv "EIKONAL_REPL_LIVE") "1")

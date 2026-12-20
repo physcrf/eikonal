@@ -71,8 +71,15 @@ while :; do
     if [ -f "$pending" ]; then
       mv "$pending" "$consumed" 2>/dev/null || rm -f "$pending"
     fi
-    printf '(:format 1 :at %s :reason "pending-restart" :session-ids nil)\n' \
-      "$(date +%s)" > "$state_dir/last-restart.sexp"
+    if [ -f "$consumed" ]; then
+      # Keep the whole consumed request (reason/operations/targets/sessions/
+      # pending verification): the new image reads last-restart to resume the
+      # interrupted work instead of seeing one generic timestamp.
+      cp "$consumed" "$state_dir/last-restart.sexp"
+    else
+      printf '(:format 1 :at %s :reason "pending-restart" :session-ids nil)\n' \
+        "$(date +%s)" > "$state_dir/last-restart.sexp"
+    fi
     restarts=$((restarts + 1))
     say "restarting worker (count=$restarts, max=$max_restarts)"
     if [ "$restarts" -gt "$max_restarts" ]; then

@@ -19,7 +19,7 @@
 | [RD2 渲染效率：块记录与整页重录](RD2-rendering-efficiency.md) | completed | RD2.0–RD2.2 已落地；RD2.3 采用“安全恢复页复用”路径完成，页复用默认开启（`check-page-reuse` 6/6，代表样本 retained 13ms vs 强制重录 33ms，同页滚动复用同一 content record、像素一致）；块记录跨页缓存作为后续优化保留；待作者效果确认 |
 | [RD3 图片对象绘制与显示缓存](RD3-image-rendering-cache.md) | completed | RD3.0 缩放修复、RD3.1 显示尺寸 pattern 缓存、RD3.2 渲染后端快速路径已落地；RD3.4 与页复用整合通过（Figure 4 图片页首绘 69ms、retained 15ms、强制整帧重录 34ms，均 <500ms）；RD3.3 清晰度复核后保持 96dpi 显示、不改默认 DPI；待作者效果确认 |
 | [LQ1 Lisp 惯用法、错误恢复与长期可维护性](LQ1-lisp-idioms-and-maintenance.md) | design | 2026-12-20 评价收口，未开工：restart/错误策略收敛（LQ1.1）、任务编号注释迁移（LQ1.2）、常态回归探针（LQ1.3）、special/CLOS 试点（LQ1.4）、超大文件与 SBCL 依赖边界（LQ1.5）；切片优先级与待确认项见任务页 |
-| [SE2 自开发模式：活镜像状态、验收独立性与重启闭环](SE2-self-development-workflow.md) | design | 2026-12-20 自开发模式评价收口，不考虑团队化，未开工：活镜像状态覆盖/回滚（SE2.1）、验收独立性与探针溯源（SE2.2）、重启续验（SE2.3）、自述数字生成（SE2.4）、个人回路记录（SE2.5）；切片与待确认项见任务页 |
+| [SE2 自开发模式：活镜像状态、验收独立性与重启闭环](SE2-self-development-workflow.md) | completed | 2026-12-20 SE2.1–SE2.5 全完成（待作者效果确认）：覆盖表与诚实回滚状态（`:COMPLETE`/`:PARTIAL`/`:RESTART-REQUIRED`）、`PROBE-SOURCE` 与 `self-check`/`owner-acceptance`、重启后 `last-restart` 摘要与待验证项（默认只提示）、`make tool-surface` 生成物与去旧计数、本地 `loop-log.sexp` 回滚率/重启/失败分布；探针：`check-repair-attempt` 21/0、`check-probe-provenance` 7/0、`check-restart-continuation` 7/0、`check-tool-surface` 39/0、`check-selfdev-loop-log` 11/0；待作者效果确认（L2/L3 是否强制 owner 探针、是否自动续跑、工具步数未采集） |
 | [RD4 显示热路径：脏区、默认端口与输出记录平移](RD4-display-hot-paths.md) | in-progress | 2026-12-20 开窗；RD4.1 已测：去掉 blit-scroll 的整 pane 补报（整 pane notify 38→0、像素不变），但搬运目的区+露出带本就覆盖整个 pane，present 面积与 p50/p95 不变（性能目标未达，保留清理与探针）；RD4.2–RD4.6 未开始 |
 
 ## 规则

@@ -145,10 +145,10 @@ or variable."
                         (format nil "failed: ~a" (getf row :error)))))))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; lisp-inspect：18 个只读镜像工具合成一个（2026-12-05 工具面收口试点）
+;;; lisp-inspect：只读镜像工具合成一个（2026-12-05 工具面收口试点）
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; 开窗后 35 个平台工具里有 16 个是只读镜像查询，每个请求都带一份 schema；实测
+;;; 开窗后平台工具里有相当一部分是只读镜像查询，每个请求都带一份 schema；实测
 ;;; 257 步自开发会话里它们只被调用十来次。这里把它们合成一个 `lisp-inspect'，
 ;;; `op' 选具体查询，参数原样透传给被合并工具自己的 execute —— 于是渲染、失败信息、
 ;;; 参数校验都不重写，只是入口从 16 个名字变成一个。
@@ -638,7 +638,12 @@ read-only and needs no approval."
                           "")
                       out))
       (when (getf snapshot :last-restart)
-        (format out "last-restart ~a~%" (getf (getf snapshot :last-restart) :file)))
+        (format out "~a"
+                (or (getf snapshot :last-restart-summary)
+                    (format nil "last-restart ~a~%"
+                            (getf (getf snapshot :last-restart) :file)))))
+      (when (getf snapshot :loop-summary)
+        (format out "~a" (getf snapshot :loop-summary)))
       (format out "manifest owner=~a boundary=~a tcb=~a~%"
               (getf manifest :owner)
               (getf manifest :boundary-count)

@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-esa test-fast doc-refs smoke import-audit startup-budget stop-paths source-checkpoint source-checkpoint-buffer source-checkpoint-buffer-unsaved package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check focus-rederive focus-rederive-check cursor-writes cursor-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages project-test clean archive typesetting-test repro repro-all agent-eval agent-eval-model agent-eval-preflight agent-eval-model-nightly headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt self-modification supervise
+.PHONY: chrome-icons test test-esa test-fast doc-refs smoke import-audit startup-budget stop-paths source-checkpoint source-checkpoint-buffer source-checkpoint-buffer-unsaved package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check focus-rederive focus-rederive-check cursor-writes cursor-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages project-test clean archive typesetting-test repro repro-all agent-eval agent-eval-model agent-eval-preflight agent-eval-model-nightly headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt self-modification supervise tool-surface tool-surface-check
 
 # 日常：4 个核心检查文件（document model / transaction / paths / api-surface）
 # + document/typesetting/chat/focus 纯层套件 + 文档引用检查。无锁、可重复。
@@ -20,6 +20,13 @@ test:
 
 doc-refs:
 	python3 dev/tools/check-doc-refs.py
+
+tool-surface:
+	sbcl --non-interactive --disable-debugger --load dev/tools/tool-surface.lisp
+
+tool-surface-check:
+	EIKONAL_TOOL_SURFACE_CHECK=1 sbcl --non-interactive --disable-debugger \
+		--load dev/tools/tool-surface.lisp
 
 # 重建 headless core 镜像：EIKONAL_RUN=0 的构建/子进程会优先用它（3.5s 级）。
 # 改了代码后 core 会过期，run.sh 自动回退源码；需要快的时候再 make core。

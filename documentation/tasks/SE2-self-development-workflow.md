@@ -1,6 +1,6 @@
 # SE2 自开发模式：活镜像状态、验收独立性与重启闭环
 
-> 状态：`design`（未开工）（2026-12-20）。
+> 状态：`completed`（2026-12-20 开窗；SE2.1–SE2.5 完成，待作者效果确认）。
 > 来源：作者 2026-12-20 对 eikonal 自开发模式的评价；明确**不考虑团队化**，按单人、可信本机、
 > 用户发起 agent 执行的工作流收敛。
 > 范围：自开发模式（`runtime-dev` / `runtime-dev-lite` 与 `run.sh` 的 dev 回路）的活镜像状态
@@ -191,12 +191,20 @@
 
 ## 5. 结果
 
-（未开工；无改动、无命令结果。）
+2026-12-20：SE2.1 完成。`selfmod-definition-coverage` 给出表单类别的覆盖分类；
+`repair-attempt` 输出 `DEFINITION COVERAGE` 与 `ROLLBACK-STATUS`
+（`:COMPLETE` / `:PARTIAL` / `:FAILED` / `:SKIPPED` / `:NOT-NEEDED` /
+`:RESTART-REQUIRED`），`defparameter` 等未覆盖表单失败回滚只报 `:PARTIAL`，结构性改动报
+`:RESTART-REQUIRED`；`revert-last-turn` 的结果追加 `:rollback-status`；
+[self-modification.md](../self-modification.md) 新增 §5.1 活镜像状态覆盖表，明确
+checkpoint 不是镜像快照。`check-repair-attempt` 21/0（含未覆盖 special 变量负例、覆盖
+分类、`:COMPLETE`/`:PARTIAL`/`:RESTART-REQUIRED` 输出）。未选状态类做快照试点（任务页
+标为可选），只做覆盖声明与诚实状态。
 
 | 切片 | 状态 | 改动文件 | 验证命令与结果 | 遗留 |
 | :--- | :--- | :--- | :--- | :--- |
-| SE2.1 | 未开始 | — | — | — |
-| SE2.2 | 未开始 | — | — | — |
-| SE2.3 | 未开始 | — | — | — |
-| SE2.4 | 未开始 | — | — | — |
-| SE2.5 | 未开始 | — | — | — |
+| SE2.1 | 完成 | `code/selfmod/definition.lisp`、`code/selfmod/packages.lisp`、`code/chat/harness/harness-tool-registration-platform.lisp`、`code/gui/clim-esa/eval-agent.lisp`、`documentation/self-modification.md`、`dev/probes/check-repair-attempt.lisp`、`dev/probes/check-source-checkpoint.lisp` | `check-repair-attempt` 21/0；`make self-modification` 42/0 + supervisor 通过；`check-source-checkpoint` 10/0、`check-image-revert` 18/0、`check-image-transaction`、`check-package-checkpoint` 2/0、`check-source-checkpoint-buffer` 7/0、`check-source-checkpoint-buffer-unsaved` 8/0；`make test` 388/0、`make test-fast` 通过 | 未做状态类快照试点；真实窗口无 GUI 变化 |
+| SE2.2 | 完成 | `code/chat/harness/harness-tool-registration-platform.lisp`、`documentation/self-modification.md`、`dev/probes/check-probe-provenance.lisp`、`dev/probes/check-repair-verify.lisp` | `run-probe`/`repair-verify`/`repair-attempt` 输出 `PROBE-SOURCE`（路径、SHA256、作者、本回合是否改动、`self-check`/`owner-acceptance`）；finish 读取探针来源并写入证据，缺探针 `NOT ACCEPTED`；`check-probe-provenance` 7/0、`check-repair-verify` 24/0（顺带修正 runtime-dev 含 repair-verify 的旧断言）、`check-finish-evidence` 9/0、`check-scene-finish` 25/0、`check-repair-attempt` 21/0 | 未对 L2/L3 强制 owner-authored 探针（只记录来源）；作者判定是 mtime 启发式，非安全边界 |
+| SE2.3 | 完成 | `code/selfmod/pending-restart.lisp`、`code/selfmod/packages.lisp`、`code/selfmod/self-model.lisp`、`code/gui/clim-esa/platform-write.lisp`、`code/chat/harness/harness-editor-tools.lisp`、`code/chat/harness/harness-tool-registration-platform.lisp`、`code/chat/harness/harness-mode-prompt.lisp`、`code/chat/harness/harness-devtools.lisp`、`dev/self-supervisor.sh`、`dev/probes/check-restart-continuation.lisp`、`dev/probes/check-self-supervisor.sh`、`dev/probes/check-session-persist.lisp`、`documentation/self-modification.md` | agent 工具绑定 session key；结构拒绝写入 session 与待验证项；supervisor 把完整请求复制到 `last-restart.sexp`；`last-restart` 摘要与 self 快照/模式提示展示原因/操作/目标/session/待验证项（保留旧式 `last-restart.sexp` 回退）；默认只提示、不自动续跑。`check-restart-continuation` 7/0、supervisor 演练通过（完整请求保留）、`make self-modification` 42/0、`check-session-persist` 14/0（修正旧内部函数名）、`check-autosave-startup` 通过 | 自动发起下一回合未做（按任务页默认只提示，留给作者确认） |
+| SE2.4 | 完成 | `dev/tools/tool-surface.lisp`、`Makefile`（`tool-surface`/`tool-surface-check`）、`documentation/generated/tool-surface.md`、`documentation/chat.md`、`documentation/tasks/SE1-self-modification-extension.md`、`code/chat/harness/harness-mode.lisp`、`code/chat/harness/harness-devtools.lisp`、`dev/probes/check-tool-surface.lisp`、`../eikonal.harness/docs/platform-contract.md` | 生成物从 `+ACTION-SPACE-*` 与 `+LISP-INSPECT-OPS+` 生成：八档数量（runtime-dev 24、runtime-dev-lite 7、lisp-inspect 22 op）；文档/注释引用生成物并移除旧 19/27/18 等手写数；`make tool-surface-check` 通过；`check-tool-surface` 39/0（含过期生成物报 STALE 且退出非零）；`make doc-refs` 1478 文件 0 失败 | 跨仓 harness 平台契约在工作树更新（引用 eikonal 生成物与 2026-12-20 复核），未改 harness pin；自动生成检查仍是按需探针，不是门禁 |
+| SE2.5 | 完成 | `code/selfmod/audit.lisp`、`code/selfmod/packages.lisp`、`code/selfmod/self-model.lisp`、`code/chat/harness/harness-tool-registration-platform.lisp`、`code/chat/harness/harness-devtools.lisp`、`dev/probes/check-selfdev-loop-log.lisp`、`documentation/self-modification.md` | `repair-attempt`/`repair-verify` 追加 `<state>/selfmod/loop-log.sexp`（live/cold、探针结果、回滚状态、定义恢复、重启请求、head/parent/tests/ok、耗时）；`selfmod-loop-summary-text` 与 `lisp-inspect self` 给出回滚率/重启次数/失败分布，原始 sexp 可读；`check-selfdev-loop-log` 11/0（fake platform 真走两条 repair-attempt + 一次 repair-verify，并核对回滚率 1/2、restarts=1、self 快照含摘要） | 工具步数未采集（现有工具层无回合级计数）；只写本地、无网络/后台；工具记录不是提交门禁 |

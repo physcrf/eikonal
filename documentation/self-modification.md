@@ -55,17 +55,22 @@ agent 改不可自修改边界，结构化记下修改与回退点；结构变�
 
 - 结构/不可热载变化（`load-restart-required`、非白名单顶层算子）在 `validate-source-unit`
   等入口变成镜像级 pending-restart（`selfmod-request-pending-restart`），记住原因、操作、
-  目标与会话 id；落盘 `<state>/selfmod/pending-restart.sexp`。
+  目标、会话 id 与待验证项（`repair-attempt` 额外记下要重跑的探针）；落盘
+  `<state>/selfmod/pending-restart.sexp`。agent 工具执行时绑定的
+  `*selfmod-agent-session-id*` 会随结构拒绝一起写入。
 - 这是合法回合终态：`editor {op:"finish"}` 看到 pending 且未重启时返回
   `FINISH: PENDING-RESTART`，不写假 PASS，也不要求继续在旧 image 重复测试。其他会话查同一
   状态（`lisp-inspect self` / `image-status` 相关 identity）。
 - 多会话/全镜像：状态在整个 image 共享，任一会话触发后所有受影响会话按同一状态收尾。
-- `lisp-inspect {op:"self"}` 显示 pending 和最近一次 supervisor 消费的重启请求
-  （`last-restart`），重启后的 agent 依赖新的 image identity/generation。
+- `lisp-inspect {op:"self"}` 与自开发模式提示显示 pending 和最近一次 supervisor 消费的
+  重启请求（`last-restart`）：原因、操作、目标、session、待验证项都在摘要里（不只是
+  文件路径或时间）；重启后的 agent 依赖新的 image identity/generation。
 
 **重启 supervisor**（`dev/self-supervisor.sh`）：worker 只能请求；supervisor 看
 `pending-restart.sexp`，宽限期后 TERM（必要时 KILL）worker，移走请求到
-`restart-request-<stamp>.sexp`，写 `last-restart.sexp`，再启动 worker。普通退出不重启。
+`restart-request-<stamp>.sexp`，把完整请求复制到 `last-restart.sexp`（旧式通用
+`last-restart.sexp` 也能被 `selfmod-last-restart` 回退读取），再启动 worker。普通退出
+不重启。
 默认命令是 `./run.sh`；也可：
 
 ```sh
@@ -73,7 +78,8 @@ agent 改不可自修改边界，结构化记下修改与回退点；结构变�
 ```
 
 会话/文档仍由现有会话存储与 autosave 恢复；`pending-restart.sexp` 里的 session ids、
-目标与原因保留给重启后的追查。
+目标、原因与待验证项保留给重启后的追查。新 image 默认只展示续验提示，由用户发起下一
+回合；不自动续跑、不自动批准、不自动应用边界。
 
 ## 3. 扩展、能力与事务
 
@@ -130,9 +136,56 @@ agent 改不可自修改边界，结构化记下修改与回退点；结构变�
   （`selfmod-provenance-text`）。
 - **函数级补丁回滚**：`lisp-source {op:"repair-attempt"}` 在 patch 前捕获
   `selfmod-snapshot-definition`（fdefinition、setf、generic/methods），红探针回退时除恢复
-  源码外还独立恢复旧定义；失败/成功都记入结果。新能力的性能证据沿用既有 metrics/probes。
+  源码外还独立恢复旧定义；失败/成功都记入结果。结果明确给出 `ROLLBACK-STATUS`
+  （`:COMPLETE` / `:PARTIAL` / `:FAILED` / `:SKIPPED` / `:NOT-NEEDED` /
+  `:RESTART-REQUIRED`）与 `DEFINITION COVERAGE`；结构性改动走
+  `:RESTART-REQUIRED`，不会声称已恢复。新能力的性能证据沿用既有 metrics/probes。
 - `lisp-source` 仍走 editor transaction / source checkpoint；`editor {op:"finish"}` 的证据门
   不被本机制改成普通开发门禁。
+
+**探针来源与自检标记**：`run-probe`、`repair-verify`、`repair-attempt` 的输出都带一行
+`PROBE-SOURCE: name=… path=… sha256=… author=agent|owner changed-in-turn=… evidence-class=self-check|owner-acceptance`。
+作者按当前回合开始时间与探针文件 mtime 判定：本回合被改动的探针标成
+`self-check`，不会被当作独立验收，但仍可用于自检；未在本回合改动的探针标成
+`owner-acceptance`。`editor {op:"finish"}` 会重新读取探针文件、计算 SHA256 并写入证据
+（`:probe :source` 与 `:probe :class`）；探针不存在或哈希读不出时明确 `NOT ACCEPTED`。
+这只是工具层的来源可见性，不是安全边界，也不替代 SE1 的边界/TCB 口径。
+
+### 5.1 活镜像状态覆盖（回滚不是镜像快照）
+
+`repair-attempt` 的源码回滚和定义快照只覆盖下面「live 可回滚」一栏；其余状态不会因为
+恢复源码或 fdefinition 而回来。`checkpoint` / 源码 checkpoint 仍是可重放的
+load recipe（文件、包目录等），不是活镜像完整快照；`revert-last-turn` 恢复文件后会按
+受影响文件报告 `:reload-required` / `:restart-required` / `:no-image-change`，不把它们
+说成语义级回滚，并附 `:rollback-status`（`:COMPLETE` / `:PARTIAL` /
+`:RESTART-REQUIRED`）。
+
+| 状态 | live 回滚手段 | 覆盖结论 |
+| :--- | :--- | :--- |
+| `fdefinition` / `(setf fdefinition)`（`defun`、`defgeneric` 函数值） | `selfmod-definition-snapshot` 保存函数对象并按身份恢复 | live 可回滚（定义级；已编译/内联调用者不在快照内） |
+| generic function methods | 快照保存方法对象，回滚时删新增、加回旧方法 | live 可回滚 |
+| `defmacro` | 快照能恢复宏函数，但已编译调用者仍用旧展开 | 部分；完整语义要重编调用者或重启 |
+| `defparameter` / `defvar` / `defconstant` 的值、全局 special | 无 | 不可回滚；需重启或手工重设 |
+| `defclass` / `defstruct` / `define-condition` 的类布局与类型 | 无 | 需重启（类布局/类型不可靠热改） |
+| package / ASDF / export / `in-package` 结构 | 无（包 checkpoint 只回滚文件树） | 需重启 |
+| command / mode / hook / file-type / type 注册表、能力目录 | 扩展事务只回滚它自己声明的运行时表；普通热改的注册表副作用不在定义快照里 | 需重启或走对应事务 API 后人工核对 |
+| 缓存（版面、排版、字体、retained content、镜像） | 无 | 不可回滚；恢复后必须让相关缓存失效或重启 |
+| 线程 / 定时器 / 子进程 | 无 | 不可回滚 |
+| 源文件 / buffer / 包目录 | source checkpoint、`replace-form`、`revert-last-turn` | 文件级恢复；图像状态按 §2 的 `reload-required` / `restart-required` 报告 |
+
+负例与探针：`selfmod-definition-coverage` 对未覆盖的表单返回 `:NONE` / `:PARTIAL`；
+`repair-attempt` 对真实 `defparameter` 类补丁的失败回滚会报 `:PARTIAL` 而不是
+`:COMPLETE`。`dev/probes/check-repair-attempt.lisp` 覆盖了状态分类、未覆盖 special 的
+负例与结构性 `:RESTART-REQUIRED`；`make self-modification` 仍覆盖快照恢复能力。
+
+### 5.2 个人自开发回路记录
+
+每次 `repair-attempt` / `repair-verify` 在 `<state>/selfmod/loop-log.sexp` 追加一条本地
+事件：live/cold、探针名与结果、回滚与 `:rollback-status`、定义是否恢复、是否请求重启、
+head/parent/tests/regressions/ok，以及耗时；`restart-request-*.sexp` 的条数作为重启次数。
+`selfmod-loop-summary-text`（`lisp-inspect {op:"self"}` 里也显示）给出事件数、回滚率、
+live/cold 分布、常见回滚状态与 verify 结果分布，并指向原始 sexp；`selfmod-loop-log`
+还可读出原始记录。只写本地文件，无后台进程、无网络、不做自动决策。
 
 ## 6. 已知边界与后续
 

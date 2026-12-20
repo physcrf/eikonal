@@ -378,15 +378,15 @@ this always degrades to NIL.
              (capabilities (getf snapshot :capabilities))
              (points (getf snapshot :extension-points))
              (pending (getf snapshot :pending-restart))
-             (last-restart (getf snapshot :last-restart)))
+             (last-restart-summary (getf snapshot :last-restart-summary)))
         (format nil
-                "Live image self model: image ~a boot ~a load ~a code ~a; pending-restart ~a~@[; last-restart ~a~]; capabilities ~a (agent-tools ~{~a~^,~}); extension-points modes ~a hooks ~a commands ~a object-kinds ~a; boundary owner ~a (~a entries, ~a TCB). Before proposing an extension or patch, query lisp-inspect capabilities/extension-points/self; after load/unload/rollback, re-query capabilities and tool-surface.~%"
+                "Live image self model: image ~a boot ~a load ~a code ~a; pending-restart ~a~@[~%Last restart: ~a~]; capabilities ~a (agent-tools ~{~a~^,~}); extension-points modes ~a hooks ~a commands ~a object-kinds ~a; boundary owner ~a (~a entries, ~a TCB). Before proposing an extension or patch, query lisp-inspect capabilities/extension-points/self; after load/unload/rollback, re-query capabilities and tool-surface.~%"
                 (getf image :image-id)
                 (getf image :boot-mode)
                 (getf image :load-generation)
                 (getf image :code-generation)
                 (if pending "YES" "no")
-                (and last-restart (getf last-restart :file))
+                last-restart-summary
                 (getf capabilities :count)
                 (getf capabilities :agent-tools)
                 (getf points :modes)

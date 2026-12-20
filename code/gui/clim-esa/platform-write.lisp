@@ -359,13 +359,18 @@ socket callers and older probes still see the same phrase."))
 (defun %selfmod-note-restart-required (condition)
   "Record CONDITION as the image-wide pending-restart reason (SE1.2)."
   (when (typep condition 'load-restart-required)
-    (eikonal.selfmod:selfmod-request-pending-restart
-     (princ-to-string condition)
-     :operation :restart-required
-     :target (or (load-restart-required-path condition)
-                 (load-restart-required-operator condition))
-     :image-id (ignore-errors (getf (eikonal.editor.platform:image-identity)
-                                    :image-id)))))
+    (let ((target (or (load-restart-required-path condition)
+                      (load-restart-required-operator condition))))
+      (eikonal.selfmod:selfmod-request-pending-restart
+       (princ-to-string condition)
+       :operation :restart-required
+       :target target
+       :session-id eikonal.selfmod:*selfmod-agent-session-id*
+       :pending-verification
+       (list (format nil "cold-start verify ~a" (or target "the structural change"))
+             "re-run the related probe / repair-verify and finish evidence")
+       :image-id (ignore-errors (getf (eikonal.editor.platform:image-identity)
+                                      :image-id))))))
 
 (defparameter +platform-declaim-whitelist+ '("SPECIAL" "INLINE" "FTYPE")
   "DECLAIM declarations a live load may still apply.

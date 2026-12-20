@@ -1176,7 +1176,7 @@ FASL can never be mistaken for the new source.
           (dolist (line (last lines (min 12 (length lines))))
             (format out "  ~a~%" (string-trim " " line)))))))
 
-(defun %run-dev-probe (name env timeout-ms &key rev cwd)
+(defun %run-dev-probe (name env timeout-ms &key rev cwd exec)
   "Run dev/probes/NAME.lisp offscreen; with REV, inside a detached worktree.
 
 REV makes the probe run against another commit's source: the current probe file
@@ -1208,11 +1208,15 @@ default timeout is 10 minutes for REV (cold build) and 5 minutes otherwise."
                      (output (%probe-shell worktree probe env seconds :rev t))
                      (elapsed (round (* 1000 (- (get-internal-real-time) start))
                                      internal-time-units-per-second))
+                     (source-line (%probe-source-line
+                                   (%probe-source-identity name :exec exec
+                                                           :path probe)))
                      (built (and (probe-file (merge-pathnames
                                               "_eikonal-fasl/" worktree))
                                  t))
-                     (text (format nil "rev ~a (~a) worktree ~a; ~dms; built-p ~a; reused ~a~%~a~a"
+                     (text (format nil "rev ~a (~a) worktree ~a; ~dms; built-p ~a; reused ~a~%~a~%~a~a"
                                    sha rev (namestring worktree) elapsed built reused
+                                   source-line
                                    (eikonal.selfmod:selfmod-provenance-text)
                                    (%probe-output-text name seconds output))))
                 (record-runtime-snapshot-probe name text elapsed :rev rev)
@@ -1228,8 +1232,12 @@ default timeout is 10 minutes for REV (cold build) and 5 minutes otherwise."
                    (output (%probe-shell workdir probe env seconds))
                    (elapsed (round (* 1000 (- (get-internal-real-time) start))
                                    internal-time-units-per-second))
-                   (text (format nil "~dms~%~a~a"
+                   (source-line (%probe-source-line
+                                 (%probe-source-identity name :exec exec
+                                                         :path probe)))
+                   (text (format nil "~dms~%~a~%~a~a"
                                  elapsed
+                                 source-line
                                  (eikonal.selfmod:selfmod-provenance-text)
                                  (%probe-output-text name seconds output))))
               (record-runtime-snapshot-probe name text elapsed)
@@ -1341,6 +1349,7 @@ caller can report the delta and roll it back."
                     :patch-new new
                     :form-name (getf form-row :name)
                     :form-index (getf form-row :index)
+                    :form-kind (getf form-row :kind)
                     :form-package (getf form-row :package)
                     :definition-snapshot definition-snapshot
                     :revision-override override)))))
@@ -1367,19 +1376,15 @@ into the editor's image (no frame/repaint/cold-start assumptions)."
           while line
           thereis (search "LIVE-PROBE" line))))
 
-(defun %live-probe-text (name timeout-ms)
+(defun %live-probe-text (name timeout-ms &key exec)
   "Load dev/probes/NAME.lisp in this image and answer its @@@ lines.
 
 Only marked, GUI-free probes are allowed: loading a frame/repaint probe into the
 live editor would fight the user's window.  The output gets a synthetic
 `@@@ EXIT:0|1' so %PROBE-PASS-P can judge it exactly like a cold probe."
   (let* ((name (string-trim " " (or name "")))
-         (path (and (%safe-probe-name-p name)
-                    (probe-file (merge-pathnames
-                                 (format nil "dev/probes/~a" name)
-                                 (%probe-checkout-root))))))
-    (unless path
-      (error "PROBE_NOT_FOUND: ~a" name))
+         (source (%probe-source-identity name :exec exec))
+         (path (uiop:parse-native-namestring (getf source :path))))
     (unless (%live-probe-marked-p path)
       (error "LIVE_PROBE_NOT_MARKED: ~a has no LIVE-PROBE marker; run it cold (live:false) or add the marker only after proving it is GUI-free." name))
     (let* ((seconds (max 1 (round (or timeout-ms +live-probe-timeout-ms-default+) 1000)))
@@ -1406,6 +1411,8 @@ live editor would fight the user's window.  The output gets a synthetic
            (text (concatenate 'string
                               (format nil "live probe ~a (~dms, timeout ~ds)~%"
                                       name elapsed seconds)
+                              (%probe-source-line source)
+                              (format nil "~%")
                               output
                               (format nil "@@@ EXIT:~d~%" (if failed 1 0)))))
       (record-runtime-snapshot-probe name text elapsed)
@@ -1469,7 +1476,6 @@ the whole form. DRY-RUN previews the diff; SAVE/LOAD default false."
          (list "type" "boolean"
                "description" "Remove cached parent worktrees (TTL/capacity) instead of running a probe."))
    (lambda (args exec)
-     (declare (ignore exec))
      (multiple-value-bind (prune prune-p)
          (%platform-arg-value args "prune")
        (if (and prune-p (not (null prune)))
@@ -1481,7 +1487,8 @@ the whole form. DRY-RUN previews the diff; SAVE/LOAD default false."
                                    (%editor-arg args "env")
                                    (and present timeout)
                                    :rev (%editor-arg args "rev")
-                                   :cwd (%editor-arg args "cwd")))))))))
+                                   :cwd (%editor-arg args "cwd")
+                                   :exec exec))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 工单（BL1.2）：一个症状一张票，跨回合活着
@@ -1596,6 +1603,9 @@ LIST 一票一行（新→旧），其余给出那一张票的行；CLOSE 多一
   (with-output-to-string (out)
     (format out "~a: ~a  ~a~%" label status
             (%verify-probe-first-line text))
+    (dolist (line (uiop:split-string (or text "") :separator '(#\Newline)))
+      (when (search "PROBE-SOURCE:" line)
+        (format out "  ~a~%" (string-trim " " line))))
     (dolist (line (%verify-probe-failure-lines text))
       (format out "  ~a~%" (string-trim " " line)))))
 
@@ -1785,23 +1795,39 @@ NAME 是票号就用它；否则取唯一一张未收口的票。不能收时 PR
          ;; BL1.4：close 自带证据门（没有 ACCEPTED 就不关票），所以它隐含 finish。
          (close (multiple-value-bind (value present)
                     (%platform-arg-value args "close")
-                  (and present (not (null value))))))
+                  (and present (not (null value)))))
+         (start (get-internal-real-time)))
     (unless (%safe-probe-name-p probe)
       (error "probe must be a plain *.lisp file name under dev/probes: ~s" probe))
     (when (and env (not (%safe-probe-env-p env)))
       (error "env must be space-separated KEY=VALUE tokens: ~s" env))
-    (let* ((head-text (%run-dev-probe probe env timeout-ms))
+    (let* ((head-text (%run-dev-probe probe env timeout-ms :exec exec))
            (head-pass (%probe-pass-p head-text)))
       (if (not head-pass)
-          (with-output-to-string (out)
+          (progn
+            (ignore-errors
+              (eikonal.selfmod:selfmod-record-loop-event
+               (list :kind :repair-verify
+                     :probe probe
+                     :session eikonal.selfmod:*selfmod-agent-session-id*
+                     :head-pass nil
+                     :parent-pass nil
+                     :parent-skipped skip-parent
+                     :tests-ok nil
+                     :regressions-ok nil
+                     :ok nil
+                     :elapsed-ms (round (* 1000 (- (get-internal-real-time) start))
+                                       internal-time-units-per-second))))
+            (with-output-to-string (out)
             (format out "VERIFY: FAIL~%~a"
                     (%verify-render-probe "HEAD" "FAIL" head-text))
             (format out "reason: the acceptance probe is red on HEAD.~%")
-            (format out "NEXT: fix the failing line above; do not run the cold parent build, write the ledger or claim fixed.~%"))
+            (format out "NEXT: fix the failing line above; do not run the cold parent build, write the ledger or claim fixed.~%")))
           (let* ((parent-error nil)
                  (parent-text (unless skip-parent
                                 (handler-case
-                                    (%run-dev-probe probe env 600000 :rev parent-rev)
+                                    (%run-dev-probe probe env 600000 :rev parent-rev
+                                                    :exec exec)
                                   (error (condition)
                                     (setf parent-error (princ-to-string condition))
                                     nil))))
@@ -1820,10 +1846,24 @@ NAME 是票号就用它；否则取唯一一张未收口的票。不能收时 PR
             (let* ((regression-results
                      (loop for name in regressions
                            collect (cons name (%probe-pass-p
-                                               (%run-dev-probe name nil timeout-ms)))))
+                                               (%run-dev-probe name nil timeout-ms
+                                                               :exec exec)))))
                    (regressions-ok (every #'cdr regression-results))
                    (tests-ok (or skip-tests (and test-row (eq (getf test-row :status) :ok))))
                    (ok (and parent-ok regressions-ok tests-ok)))
+              (ignore-errors
+                (eikonal.selfmod:selfmod-record-loop-event
+                 (list :kind :repair-verify
+                       :probe probe
+                       :session eikonal.selfmod:*selfmod-agent-session-id*
+                       :head-pass (and head-pass t)
+                       :parent-pass (and parent-pass t)
+                       :parent-skipped skip-parent
+                       :tests-ok (and tests-ok t)
+                       :regressions-ok (and regressions-ok t)
+                       :ok (and ok t)
+                       :elapsed-ms (round (* 1000 (- (get-internal-real-time) start))
+                                         internal-time-units-per-second))))
               (with-output-to-string (out)
                 (format out "VERIFY: ~a~%" (if ok "PASS" "FAIL"))
                 (format out "~a" (%verify-render-probe "HEAD" "PASS" head-text))
@@ -1948,6 +1988,25 @@ NAME 是票号就用它；否则取唯一一张未收口的票。不能收时 PR
 ;;; repair-attempt: patch + one probe + rollback in one call
 ;;; ---------------------------------------------------------------------------
 
+(defun %repair-rollback-status (probe-pass rollback rolled-back definition-snapshot
+                                definition-restored coverage)
+  "Classify what a repair-attempt rollback actually restored.
+
+:COMPLETE needs the source form AND the live definition snapshot restored for
+a form kind the snapshot covers.  A partial restore, an uncovered kind, a
+failed source restore or a missing snapshot is :PARTIAL.  Nothing restored is
+:FAILED; probe PASS is :NOT-NEEDED and rollback:false is :SKIPPED."
+  (cond
+    (probe-pass :not-needed)
+    ((not rollback) :skipped)
+    ((and rolled-back
+          definition-snapshot
+          definition-restored
+          (eq coverage :function))
+     :complete)
+    ((or rolled-back definition-restored) :partial)
+    (t :failed)))
+
 (defun %repair-attempt-text (args exec)
   "Patch one form, load it, run one probe, and restore the form if still red.
 
@@ -1965,7 +2024,8 @@ cold evidence."
                      (if present (not (null value)) t)))
          (timeout (multiple-value-bind (value present)
                       (%platform-arg-value args "timeout_ms")
-                    (and present value))))
+                    (and present value)))
+         (start (get-internal-real-time)))
     (unless (%safe-probe-name-p probe)
       (error "probe must be a plain *.lisp file name under dev/probes: ~s" probe))
     (when (and env (not (%safe-probe-env-p env)))
@@ -1979,11 +2039,52 @@ cold evidence."
                                (princ-to-string condition)))))))
       (let ((load-status (getf patch :load-status)))
         (when (member load-status '(:failed :restart-required))
+          (when (and (eq load-status :restart-required)
+                     (eikonal.selfmod:selfmod-pending-restart-p))
+            (ignore-errors
+              (eikonal.selfmod:selfmod-request-pending-restart
+               (format nil "repair-attempt saved a structural change to ~a"
+                       (or (getf patch :form-name)
+                           (getf patch :form-index)
+                           "a source form"))
+               :operation :restart-required
+               :target (or (getf patch :form-name) (getf patch :form-index))
+               :session-id eikonal.selfmod:*selfmod-agent-session-id*
+              :pending-verification
+               (list (format nil "run probe ~a cold after restart" probe)
+                     (format nil "repair-verify ~a (HEAD green, parent red)" probe)))))
+          (ignore-errors
+            (eikonal.selfmod:selfmod-record-loop-event
+             (list :kind :repair-attempt
+                   :tool "lisp-source"
+                   :op "repair-attempt"
+                   :session eikonal.selfmod:*selfmod-agent-session-id*
+                   :live (and live t)
+                   :probe probe
+                   :form-name (getf patch :form-name)
+                   :form-index (getf patch :form-index)
+                   :form-kind (getf patch :form-kind)
+                   :probe-pass nil
+                   :rolled-back nil
+                   :rollback-status (if (eq load-status :restart-required)
+                                        :restart-required
+                                        :load-failed)
+                   :definition-restored nil
+                   :restart-requested (eq load-status :restart-required)
+                   :elapsed-ms (round (* 1000 (- (get-internal-real-time) start))
+                                     internal-time-units-per-second))))
           (return-from %repair-attempt-text
             (with-output-to-string (out)
               (format out "REPAIR-ATTEMPT: PATCH SAVED BUT NOT LOADED (~a)~%"
                       load-status)
               (format out "~a" (%lisp-source-patch-text patch))
+              (format out "DEFINITION COVERAGE: ~s~%"
+                      (eikonal.selfmod:selfmod-definition-coverage
+                       (getf patch :form-kind)))
+              (format out "ROLLBACK-STATUS: ~a~%"
+                      (if (eq load-status :restart-required)
+                          ":RESTART-REQUIRED"
+                          ":LOAD-FAILED"))
               (format out "NEXT: ~a~%"
                       (if (eq load-status :restart-required)
                           "structural change: restart the image; this cannot hot-load."
@@ -1991,14 +2092,16 @@ cold evidence."
       (let* ((probe-text
                (handler-case
                    (if live
-                       (%live-probe-text probe timeout)
-                       (%run-dev-probe probe env timeout))
+                       (%live-probe-text probe timeout :exec exec)
+                       (%run-dev-probe probe env timeout :exec exec))
                  (error (condition)
                    (format nil "@@@ PROBE ERROR: ~a~%"
                            (princ-to-string condition)))))
              (probe-pass (%probe-pass-p probe-text))
              (rolled-back nil)
-             (rollback-error nil))
+             (rollback-error nil)
+             (coverage (eikonal.selfmod:selfmod-definition-coverage
+                        (getf patch :form-kind))))
         (let ((definition-restored nil)
               (definition-restore-error nil))
           (when (and (not probe-pass) rollback)
@@ -2026,7 +2129,29 @@ cold evidence."
                     (setf definition-restored t))
                 (error (condition)
                   (setf definition-restore-error (princ-to-string condition))))))
-        (with-output-to-string (out)
+          (let* ((status (%repair-rollback-status
+                          probe-pass rollback rolled-back
+                          (getf patch :definition-snapshot)
+                          definition-restored coverage)))
+            (ignore-errors
+              (eikonal.selfmod:selfmod-record-loop-event
+               (list :kind :repair-attempt
+                     :tool "lisp-source"
+                     :op "repair-attempt"
+                     :session eikonal.selfmod:*selfmod-agent-session-id*
+                     :live (and live t)
+                     :probe probe
+                     :form-name (getf patch :form-name)
+                     :form-index (getf patch :form-index)
+                     :form-kind (getf patch :form-kind)
+                     :probe-pass (and probe-pass t)
+                     :rolled-back (and rolled-back t)
+                     :rollback-status status
+                     :definition-restored (and definition-restored t)
+                     :restart-requested (eikonal.selfmod:selfmod-pending-restart-p)
+                     :elapsed-ms (round (* 1000 (- (get-internal-real-time) start))
+                                       internal-time-units-per-second))))
+            (with-output-to-string (out)
           (format out "REPAIR-ATTEMPT: patched [~a] ~a  revision ~a → ~a~%"
                   (getf patch :form-index) (getf patch :form-name)
                   (getf patch :revision-before) (getf patch :revision-after))
@@ -2036,8 +2161,13 @@ cold evidence."
                     (getf (getf patch :revision-override) :from)))
           (format out "DELTA: ~s → ~s~%"
                   (getf patch :patch-old) (getf patch :patch-new))
+          (format out "FORM KIND: ~s; DEFINITION COVERAGE: ~s~%"
+                  (or (getf patch :form-kind) :unknown) coverage)
           (format out "PROBE: ~a (~a)~%" (if probe-pass "PASS" "FAIL")
                   (if live "live" "cold"))
+          (dolist (line (uiop:split-string probe-text :separator '(#\Newline)))
+            (when (search "PROBE-SOURCE:" line)
+              (format out "  ~a~%" (string-trim " " line))))
           (dolist (line (%verify-probe-failure-lines probe-text :limit 12))
             (format out "  ~a~%" (string-trim " " line)))
           (when definition-restore-error
@@ -2056,6 +2186,10 @@ cold evidence."
              (format out "ROLLBACK: FAILED: ~a~%" rollback-error))
             (t
              (format out "ROLLBACK: skipped; the failing patch is still loaded.~%")))
+          (format out "ROLLBACK-STATUS: :~a~%"
+                  (string-upcase (symbol-name status)))
+          (when (eq coverage :function)
+            (format out "ROLLBACK-SCOPE: source form + live function/generic definition; not a semantic rollback of already-compiled/inlined callers, specials, registries, caches or threads.~%"))
           (format out "NEXT: ~a~%"
                   (cond
                     ((and probe-pass live)
@@ -2065,7 +2199,7 @@ cold evidence."
                     (rolled-back
                      "the form is back to the old text; revise the patch and retry.")
                     (t
-                     "the failing patch is still loaded; patch again, or restore it with lisp-source replace-form.")))))))))
+                     "the failing patch is still loaded; patch again, or restore it with lisp-source replace-form."))))))))))
 
 (defun %editor-tool-repair-attempt-definition ()
   "The `lisp-source {op:\"repair-attempt\"}' patch+probe+rollback tool."
@@ -2207,6 +2341,59 @@ the package part of the read-time image."
 (defun %platform-call (name &rest args)
   (let ((function (%platform-function name)))
     (and function (apply function args))))
+
+(defun %probe-source-file (name)
+  "The probe file for NAME under the eikonal checkout's dev/probes, or NIL."
+  (let ((dir (%dev-probes-directory)))
+    (and dir
+         (stringp name)
+         (plusp (length name))
+         (probe-file (merge-pathnames name dir)))))
+
+(defun %probe-source-identity (name &key exec path)
+  "Source provenance for the probe NAME: path, SHA256, author and turn change.
+
+Author is a tool-level heuristic, not a security boundary: a probe whose file
+mtime is at or after the current turn start is marked :AGENT / :SELF-CHECK;
+otherwise :OWNER / :OWNER-ACCEPTANCE.  The hash and changed-in-turn flag are
+always recorded so a changed probe can never be silently presented as an
+independent acceptance probe."
+  (let ((name (string-trim " " (or name ""))))
+    (unless (%safe-probe-name-p name)
+      (error "probe must be a plain *.lisp file name under dev/probes: ~s" name))
+    (let* ((file (or (and path (probe-file path))
+                     (%probe-source-file name)))
+           (full (and file (probe-file file))))
+      (unless full
+        (error "PROBE_NOT_FOUND: ~a under ~a" name (%dev-probes-directory)))
+      (multiple-value-bind (turn-id turn-start session)
+          (%finish-turn-context exec)
+        (declare (ignore session))
+        (let* ((mtime (file-write-date full))
+               (sha (%platform-call "PLATFORM-FILE-SHA256" full))
+               (changed (and mtime turn-start (>= mtime turn-start)))
+               (author (if changed :agent :owner)))
+          (unless sha
+            (error "PROBE_SOURCE_HASH_FAILED: ~a" (namestring full)))
+          (list :name name
+                :path (namestring full)
+                :sha256 sha
+                :author author
+                :changed-in-turn (and changed t)
+                :evidence-class (if changed :self-check :owner-acceptance)
+                :mtime mtime
+                :turn turn-id
+                :turn-start turn-start))))))
+
+(defun %probe-source-line (identity)
+  "One machine-readable PROBE-SOURCE line for a probe identity plist."
+  (format nil "PROBE-SOURCE: name=~a path=~a sha256=~a author=~a changed-in-turn=~a evidence-class=~a"
+          (getf identity :name)
+          (getf identity :path)
+          (getf identity :sha256)
+          (string-downcase (symbol-name (getf identity :author)))
+          (if (getf identity :changed-in-turn) "true" "false")
+          (string-downcase (symbol-name (getf identity :evidence-class)))))
 
 (defun %finish-screenshot-evidence (path turn-start current-scene)
   "Validate PATH: fresh for TURN-START, hashed, and from CURRENT-SCENE.
@@ -2370,6 +2557,16 @@ in the verdict; a write failure turns the verdict into NOT ACCEPTED."
                       (and present (not (null value)) t)))
          (missing '())
          (reasons '())
+         (probe-source
+           (when (and probe-name (plusp (length probe-name)))
+             (handler-case
+                 (%probe-source-identity probe-name :exec exec)
+               (error (condition)
+                 (push (format nil "probe source could not be read: ~a"
+                               (princ-to-string condition))
+                       reasons)
+                 nil))))
+         (probe-class (and probe-source (getf probe-source :evidence-class)))
          (screenshot-info nil)
          (screenshot-reasons '())
          (evidence-path nil))
@@ -2432,7 +2629,10 @@ in the verdict; a write failure turns the verdict into NOT ACCEPTED."
                      :before before :after after :commit commit
                      :probe (list :name probe-name
                                   :parent probe-parent
-                                  :head probe-head))
+                                  :head probe-head
+                                  :source probe-source
+                                  :class probe-class
+                                  :evidence-class probe-class))
                (and screenshot-info (getf screenshot-info :scene))
                screenshot-info)
             (if file
@@ -2453,6 +2653,9 @@ in the verdict; a write failure turns the verdict into NOT ACCEPTED."
                           (format out "missing: ~{~a~^, ~}~%" missing))
                         (when reasons
                           (format out "reasons:~%~{  - ~a~%~}" reasons))))
+                  (when probe-source
+                    (format out "probe-source: ~a~%"
+                            (%probe-source-line probe-source)))
                   (format out "Note: this checks the shape of the evidence, not its truth; a verifier must re-run the probe and inspect the screenshot.~%")))))))
 
 (defun %editor-tool-finish-definition ()

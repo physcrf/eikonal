@@ -88,6 +88,7 @@ history.  NIL (direct callers) keeps the shared default."
          ;; SE1: let the in-image save/source paths tell an agent tool call
          ;; from the owner's interactive command.
          :execute (lambda (args exec)
-                    (let ((eikonal.selfmod:*selfmod-agent-operation* t))
+                    (let ((eikonal.selfmod:*selfmod-agent-operation* t)
+                          (eikonal.selfmod:*selfmod-agent-session-id*
+                            (%editor-session-key exec)))
                       (funcall execute args exec))))))
-

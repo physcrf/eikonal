@@ -25,6 +25,22 @@ time.  This is an in-memory rollback point, not a serialized file."
 (defun selfmod-definition-snapshot-name (snapshot)
   (definition-snapshot-name snapshot))
 
+(defun selfmod-definition-coverage (kind)
+  "What SELFMOD-SNAPSHOT-DEFINITION covers for one top-level form KIND.
+
+The snapshot restores `fdefinition', the `(setf name)' function and a
+generic function's method objects.  That covers :DEFUN/:DEFGENERIC/:DEFMETHOD
+at the definition level (not a semantic rollback of callers already compiled
+or inlined); :DEFMACRO is partial because compiled callers keep the old
+expansion; every other top-level operator (variables, classes, conditions,
+packages, commands, modes, registries, ...) is :NONE.  Repair/rollback output
+must use this distinction instead of calling a source restore a full restore."
+  (case (and kind
+             (intern (string-upcase (string kind)) :keyword))
+    ((:defun :defgeneric :defmethod) :function)
+    (:defmacro :partial)
+    (t :none)))
+
 (defun %definition-symbol (designator package)
   (cond
     ((symbolp designator) designator)

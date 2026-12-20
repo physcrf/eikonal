@@ -306,8 +306,10 @@
   `EIKONAL_CHAT_PROFILE=minimal` 是单工具问答树、不自动续；`standard`（默认）含文件/
   shell/搜索/技能/plan/goal/goal-round-driver，回合结束可自动续。
 - **动作空间**：默认 `editor-act` 下所有 `lisp-*` / `eval` / 审计工具不可见（按名
-  调用得 `UNKNOWN_TOOL`）。`run.sh` 默认 `runtime-dev`（24 个平台工具），`--lite` 切
-  `runtime-dev-lite`（7 个）；`--no-dev` 回 `editor-act`；直接跑后端不设
+  调用得 `UNKNOWN_TOOL`）。`run.sh` 默认 `runtime-dev`，`--lite` 切
+  `runtime-dev-lite`（各档平台工具数量与清单见
+  [generated/tool-surface.md](generated/tool-surface.md)，由 `make tool-surface`
+  生成）；`--no-dev` 回 `editor-act`；直接跑后端不设
   `EIKONAL_CHAT_MODE` 时仍是 `editor-act`。诊断用 `runtime-read`（只读），执行
   `lisp-eval`/`lisp-load` 用 `runtime-dev`。顶栏在自开发档（`runtime-dev` /
   `runtime-dev-lite`）显示「自开发模式」，非自开发档显示「标准模式 / 极简模式」+

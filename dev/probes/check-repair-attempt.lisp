@@ -111,35 +111,50 @@
 ;;; platform queries so the patch/probe/rollback order and the rendered text
 ;;; are exercised here.  The probe runner is real (the smoke probes above).
 (defvar *fake-replace-calls* 0)
+(defvar *fake-form-kind* nil)
+(defvar *fake-form-name* "attempt-sample")
+(defvar *fake-form-text* "(defun attempt-sample () 1)")
+(defvar *fake-load-status* nil)
 
 (defun fake-platform-query (op args exec)
   (declare (ignore exec))
   (case op
     (:lisp-source-form
-     (list :status :ok :index 0 :name "attempt-sample"
-           :start 0 :end 28
-           :text "(defun attempt-sample () 1)"))
+     (list :status :ok :index 0 :name *fake-form-name*
+           :kind *fake-form-kind*
+           :start 0 :end (length *fake-form-text*)
+           :text *fake-form-text*))
     (:read-file
      (list :source :disk :path "fake-sample.lisp"))
     (:lisp-source-replace-form
      (incf *fake-replace-calls*)
-     (list :status :ok :dry-run nil :index 0 :name "attempt-sample"
-           :revision-before 1 :revision-after (1+ *fake-replace-calls*)
-           :old-text "(defun attempt-sample () 1)"
-           :new-text (getf args :new-text)))
+     (append
+      (list :status :ok :dry-run nil :index 0 :name *fake-form-name*
+            :revision-before 1 :revision-after (1+ *fake-replace-calls*)
+            :old-text *fake-form-text*
+            :new-text (getf args :new-text))
+      (when *fake-load-status*
+        (list :load-status *fake-load-status*))))
     (otherwise
      (error "unexpected fake platform op: ~s" op))))
 
-(defun call-repair-attempt (probe rollback)
+(defun call-repair-attempt (probe rollback
+                            &key (kind nil)
+                                 (name "attempt-sample")
+                                 (text "(defun attempt-sample () 1)")
+                                 (load-status nil))
   (let ((original (symbol-function 'eikonal.chat.harness::%platform-query)))
     (setf *fake-replace-calls* 0)
     (unwind-protect
-         (progn
+         (let ((*fake-form-kind* kind)
+               (*fake-form-name* name)
+               (*fake-form-text* text)
+               (*fake-load-status* load-status))
            (setf (symbol-function 'eikonal.chat.harness::%platform-query)
                  #'fake-platform-query)
            (eikonal.chat.harness::%repair-attempt-text
             (list "path" "fake-sample.lisp"
-                  "name" "attempt-sample"
+                  "name" name
                   "revision" 1
                   "old" "1" "new" "2"
                   "probe" probe
@@ -148,20 +163,64 @@
             nil))
       (setf (symbol-function 'eikonal.chat.harness::%platform-query) original))))
 
+(defun attempt-sample () 1)
+(defparameter *se2-attempt-param* 1)
+(defparameter *se2-probe-special* :old)
+
 (let ((text (call-repair-attempt "check-live-probe-smoke.lisp" t)))
   (check "repair-attempt 的 patch+live PASS 输出"
          (and (search "REPAIR-ATTEMPT: patched [0] attempt-sample" text)
               (search "PROBE: PASS (live)" text)
               (search "ROLLBACK: not needed" text)
+              (search "ROLLBACK-STATUS: :NOT-NEEDED" text)
               t)
          (format nil "~s" text)))
 (let ((text (call-repair-attempt "check-live-probe-fail-smoke.lisp" t)))
   (check "repair-attempt 红时回滚并报告"
          (and (search "PROBE: FAIL (live)" text)
               (search "ROLLBACK: restored the old form" text)
+              (search "ROLLBACK-STATUS: :PARTIAL" text)
               (= *fake-replace-calls* 2)
               t)
          (format nil "~s" text)))
+(let ((text (call-repair-attempt "check-live-probe-fail-smoke.lisp" t
+                                 :kind :defun)))
+  (check "defun 红回滚报告 :COMPLETE"
+         (and (search "FORM KIND: :DEFUN; DEFINITION COVERAGE: :FUNCTION" text)
+              (search "ROLLBACK-STATUS: :COMPLETE" text)
+              (search "ROLLBACK-SCOPE:" text)
+              t)
+         (format nil "~s" text)))
+(let ((text (call-repair-attempt "check-live-probe-fail-smoke.lisp" t
+                                 :kind :defparameter
+                                 :name "*SE2-ATTEMPT-PARAM*"
+                                 :text "(defparameter *se2-attempt-param* 1)")))
+  (check "defparameter 红回滚只报 :PARTIAL"
+         (and (search "FORM KIND: :DEFPARAMETER; DEFINITION COVERAGE: :NONE" text)
+              (search "ROLLBACK-STATUS: :PARTIAL" text)
+              (not (search "ROLLBACK-STATUS: :COMPLETE" text))
+              t)
+         (format nil "~s" text)))
+(let ((text (call-repair-attempt "check-live-probe-fail-smoke.lisp" t
+                                 :load-status :restart-required)))
+  (check "结构改动报告 :RESTART-REQUIRED"
+         (and (search "ROLLBACK-STATUS: :RESTART-REQUIRED" text)
+              (not (search "ROLLBACK: restored" text))
+              t)
+         (format nil "~s" text)))
+(check "coverage 分类"
+       (and (eq :function (eikonal.selfmod:selfmod-definition-coverage :defun))
+            (eq :function (eikonal.selfmod:selfmod-definition-coverage :defmethod))
+            (eq :partial (eikonal.selfmod:selfmod-definition-coverage :defmacro))
+            (eq :none (eikonal.selfmod:selfmod-definition-coverage :defparameter))
+            (eq :none (eikonal.selfmod:selfmod-definition-coverage :defclass))
+            t))
+(let ((snapshot (eikonal.selfmod:selfmod-snapshot-definition
+                 '*se2-probe-special*)))
+  (setf *se2-probe-special* :new)
+  (eikonal.selfmod:selfmod-restore-definition snapshot)
+  (check "定义快照不恢复 special 变量的值（未覆盖状态负例）"
+         (eq *se2-probe-special* :new)))
 (let ((text (call-repair-attempt "check-live-probe-fail-smoke.lisp" nil)))
   (check "repair-attempt 关闭回滚时保留失败 patch"
          (and (search "PROBE: FAIL (live)" text)

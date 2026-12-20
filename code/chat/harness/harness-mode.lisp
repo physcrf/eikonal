@@ -1,34 +1,32 @@
-;;; 动作空间模式（AM1）：EIKONAL_CHAT_MODE 的解析、七档允许集、deny 计算，
+;;; 动作空间模式（AM1）：EIKONAL_CHAT_MODE 的解析、八档允许集、deny 计算，
 ;;; 以及装树时挂在树根 `agent/created` 上、逐个 agent 生效的限制。
 ;;;
-;;; 口径（platform-contract.md §2，2026-11-02 已实现）：
+;;; 各档工具数量与名字以 documentation/generated/tool-surface.md 为准（`make
+;;; tool-surface` 从 +ACTION-SPACE-* 生成）；这里只记设计理由：
 ;;;
-;;;   :editor-read   2 个只读编辑器工具（`editor` 的 op 面 + `editor-present`；
-;;;                  2026-12-05 由 11 个合并）
-;;;   :editor-act    3 = 上面 2 + `editor-act`（edit/call-command/undo/redo）（默认）
-;;;   :runtime-read  13 = 上面 2 + 11 个只读工具（lisp-inspect 合并 18 个只读
-;;;                  lisp/image 工具；另留 arglist/callers/macroexpand/class/
-;;;                  who-binds/who-sets/generation/eval-log/disassemble/project；
-;;;                  **不含** editor-act 与 lisp-load）
-;;;   :runtime-dev   24 = editor-act ∪ runtime-read ∪ 10 个写/审计工具（含 eval-batch、
-;;;                  repair-verify 与执行编译期 eval-when 的 lisp-load {op:"compile-file"}）
-;;;   :runtime-dev-lite 7 = 自开发常用集：editor + editor-present + editor-act +
-;;;                  lisp-inspect + 3 个写工具。run.sh 2026-12-05 起默认 runtime-dev
-;;;                  （`--lite` 回这一档）。实测 257 步自开发会话里 598 次工具调用只有
-;;;                  约 12 次落在平台工具上，schema 却每请求都发；2026-12-05 再把
-;;;                  18 个只读镜像工具并成 lisp-inspect。
-;;;   :standard      7 = 日常工作档：与 runtime-dev-lite 同一组平台工具
-;;;                  （editor/editor-present/editor-act + lisp-inspect/lisp-eval/
-;;;                  lisp-load/lisp-source），但 prompt 按日常任务而不是自开发
-;;;                  验收来定；不含 run-test/run-probe/repair-verify/bug 等。
-;;;   :document      3 = EM2 的产品文档档：editor + editor-present + editor-act；
+;;;   :editor-read   只读编辑器工具：`editor` 的 op 面 + `editor-present`
+;;;                  （2026-12-05 由多个只读编辑器工具合并）。
+;;;   :editor-act    默认档；在上面加 `editor-act`（edit/call-command/undo/redo）。
+;;;   :runtime-read  只读镜像诊断：`lisp-inspect` 合并原来那批只读 lisp/image
+;;;                  工具，另留 arglist/callers/macroexpand/class/who-binds/
+;;;                  who-sets/generation/eval-log/disassemble/project；**不含**
+;;;                  editor-act 与 lisp-load。
+;;;   :runtime-dev   自开发档：editor-act ∪ runtime-read ∪ 写/审计工具（含
+;;;                  repair-verify 与执行编译期 eval-when 的 lisp-load
+;;;                  {op:"compile-file"}）。
+;;;   :runtime-dev-lite 自开发常用集；run.sh 2026-12-05 起默认 runtime-dev
+;;;                  （`--lite` 回这一档）。实测 257 步自开发会话里 598 次工具调用
+;;;                  只有约 12 次落在平台工具上，schema 却每请求都发；2026-12-05
+;;;                  再把只读镜像工具并成 lisp-inspect。
+;;;   :standard      日常工作档：与 runtime-dev-lite 同一组平台工具，但 prompt
+;;;                  按日常任务而不是自开发验收来定；不含 run-test/run-probe/
+;;;                  repair-verify/bug 等。
+;;;   :document      EM2 的产品文档档：editor + editor-present + editor-act；
 ;;;                  同时藏掉 bash/write/edit/apply_patch/pty（harness 面），
 ;;;                  模式 prompt 换成文档事务/revision/undo/save。
-;;;   :repair        11 = 修一个已报告 bug 的窄面：editor + editor-present +
-;;;                  editor-act + lisp-inspect + lisp-eval + lisp-load + lisp-source +
-;;;                  run-test + run-probe + repair-verify + bug。EM1 S2；不挂
-;;;                  lisp-build/run-audit/eval。repair-verify 是 EM3 S2 的一键验收
-;;;                  （HEAD/父提交/回归），不是第二个 run-probe。
+;;;   :repair        修一个已报告 bug 的窄面；不含 lisp-build/run-audit/eval。
+;;;                  repair-verify 是 EM3 S2 的一键验收（HEAD/父提交/回归），
+;;;                  不是第二个 run-probe。
 ;;;
 ;;; 裁剪用 `tool-runtime-restrict` 的 `:deny`，**不用 `:allow`**：allow 是白名单，
 ;;; 会把 harness 自带的 bash / read / write / web_fetch 一并藏掉。deny 的基数是
@@ -83,11 +81,12 @@ node-at-point/document/page（2026-12-05 合并，见 HARNESS-DEVTOOLS 的
     "lisp-disassemble" "lisp-project")
   "`:runtime-read` 在只读集之外多出来的 11 个只读工具。
 
-`lisp-inspect` 一个 op 工具取代了 22 个只读镜像工具（describe/apropos/
+`lisp-inspect` 一个 op 工具取代了原来那批只读镜像工具（describe/apropos/
 find-definition/methods/slots/who-references/state/tool-surface/system/
 image-status/inspect/debug-report/session/transcript/checkpoint/stale/
 source-outline/source-form/capabilities/extension-points/self，见
-HARNESS-DEVTOOLS 的 +LISP-INSPECT-OPS+）。余下 10 个是保留的窄工具；
+HARNESS-DEVTOOLS 的 +LISP-INSPECT-OPS+；数量与完整清单由
+`documentation/generated/tool-surface.md` 生成，别在这里手写计数）。余下的是保留的窄工具；
 可能执行编译期 `eval-when` 的 `compile-file` 是 `lisp-load` 的 op，随它留在
 `:runtime-dev`。")
 

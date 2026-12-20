@@ -197,7 +197,8 @@ in the separate lisp-inspect ops."
          (capabilities (selfmod-list-capabilities))
          (extension-points (selfmod-extension-points))
          (image (ignore-errors (%call0 "EIKONAL.EDITOR.PLATFORM" "IMAGE-IDENTITY")))
-         (pending (selfmod-pending-restart-state)))
+         (pending (selfmod-pending-restart-state))
+         (last-restart (selfmod-last-restart)))
     (list :manifest (list :path (selfmod-manifest-source)
                           :owner (getf manifest :owner)
                           :boundary-count (length (getf manifest :boundary))
@@ -207,7 +208,10 @@ in the separate lisp-inspect ops."
                           (getf manifest :privileged-capabilities))
           :image (or image :unavailable)
           :pending-restart pending
-          :last-restart (selfmod-last-restart)
+          :last-restart last-restart
+          :last-restart-summary
+          (and last-restart (selfmod-last-restart-summary last-restart))
+          :loop-summary (selfmod-loop-summary-text)
           :capabilities (list :count (length capabilities)
                               :by-status (%count-by-status capabilities)
                               :providers

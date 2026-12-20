@@ -893,7 +893,7 @@ restored without being written to disk.  Other paths are read back from disk."
                     until (eq record :eof)
                     do (incf count)))))))))
 
-(defun %revert-last-turn (&key frame (reload nil))
+(defun %revert-last-turn-raw (&key frame (reload nil))
   "Copy the newest checkpoint generation's snapshots back; report the image.
 
 U2: restoring source files is not an image rollback.  This function now says so
@@ -1069,6 +1069,24 @@ loads them; a structural change stops before any file is loaded and reports
                                  :reason (format nil "源文件已恢复，并重装了 ~d 个文件"
                                                   (length reloaded))
                                  :image-identity (eikonal.editor.platform:image-identity))))))))))))))
+
+(defun %revert-rollback-status (result)
+  "Classify a revert result as :COMPLETE, :PARTIAL or :RESTART-REQUIRED."
+  (case (getf result :image)
+    ((:reloaded :no-image-change) :complete)
+    (:reload-required :partial)
+    (:restart-required :restart-required)
+    (t :unknown)))
+
+(defun %revert-last-turn (&key frame (reload nil))
+  "Copy the newest checkpoint generation's snapshots back; report the image.
+
+Adds :ROLLBACK-STATUS to the raw result: :COMPLETE when the files came back and
+either no live definition is pending or the reload finished; :PARTIAL when the
+source is back but live definitions still need a reload; :RESTART-REQUIRED when
+a structural change or failed reload leaves the image on the new code."
+  (let ((result (%revert-last-turn-raw :frame frame :reload reload)))
+    (append result (list :rollback-status (%revert-rollback-status result)))))
 
 (defun %source-save-and-load (target save load frame &key form-text form-package)
   "Save TARGET (a buffer) and optionally load it; answer the save/load plist.

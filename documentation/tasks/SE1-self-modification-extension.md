@@ -5,7 +5,7 @@
 > 范围：eikonal 的扩展能力目录与热加载、`lisp-inspect` 自我模型、函数级与结构级的自修改、重启与会话恢复、不可自修改边界、TCB、最小信任根及审查边界。不重做 package/harness，不把全部功能核心冻结；不做完整自演化（周期自审、自动提案/应用、能力退役指标、自主等级）。
 > 相关：[chat.md](../chat.md)、[extending.md](../extending.md)、[package-system.md](../package-system.md)、[architecture.md](../architecture.md)、[runbook.md](../runbook.md)、[no-gates.md](../no-gates.md)、[harness-devtools.lisp](../../code/chat/harness/harness-devtools.lisp)、[harness-mode-prompt.lisp](../../code/chat/harness/harness-mode-prompt.lisp)、[platform-write.lisp](../../code/gui/clim-esa/platform-write.lisp)、[eval-agent.lisp](../../code/gui/clim-esa/eval-agent.lisp)。
 >
-> 第二版按 2026-12-17 评审修订：核对 19 个 `lisp-inspect` op、引用文件与提交号；补
+> 第二版按 2026-12-17 评审修订：核对 `lisp-inspect` op、引用文件与提交号；补
 > 威胁模型、跨仓/并发身份、现有 checkpoint 的真实语义、pending-restart 与 finish
 > 证据门的接口、能力→工具面的适配契约；自动-人工判定等未定口径单列待定。方向、
 > 切片与优先级不变。
@@ -36,7 +36,7 @@
 
 已有基础：
 
-- live image 内有 `lisp-inspect`（当前 19 个只读 op，含 `describe`/`methods`/`slots`/`who-references`/`image-status`/`tool-surface`/`checkpoint`/`stale`/`session`/`transcript`/`source-outline`/`git`）、`lisp-eval`、`lisp-source`、`lisp-load`、image-status、`revert-last-turn`、`run-probe`/`run-test`/`run-audit` 与 finish evidence；其中 `checkpoint` 返回的是 load recipe（不恢复定义/全局变量/缓冲），不是镜像快照。
+- live image 内有 `lisp-inspect`（op 数量与清单见 [tool-surface.md](../generated/tool-surface.md)，由 `make tool-surface` 生成；含 `describe`/`methods`/`slots`/`who-references`/`image-status`/`tool-surface`/`checkpoint`/`stale`/`session`/`transcript`/`source-outline`/`git`/`self` 等）、`lisp-eval`、`lisp-source`、`lisp-load`、image-status、`revert-last-turn`、`run-probe`/`run-test`/`run-audit` 与 finish evidence；其中 `checkpoint` 返回的是 load recipe（不恢复定义/全局变量/缓冲），不是镜像快照。
 - 镜像身份与代数已有字段：`image-identity`/`image-status` 给出 boot mode、root/profile、source-hash（可为 `:unknown`）、load/mutation/code/verified generation、drift/suspect；冷验证与 live image 共用 `_eikonal-fasl/`。
 - 多个对话可以同时跑回合；镜像状态、注册表与证据目录是全镜像共享的。
 - 扩展面已存在：`eikonal.package` 负责安装/加载/卸载/自动加载/锁与生命周期；major/minor mode、hook、file type、command、node 类型、公式/图片等对象、主题与 `eikonal.api` 稳定接口可以用包扩展。
