@@ -58,6 +58,7 @@
         (pushnew key *disabled-runtime-packages* :test #'string=)
         (setf *disabled-runtime-packages*
               (remove key *disabled-runtime-packages* :test #'string=)))
+    ; swallow-ok: 禁用/启用状态已在内存更新；状态文件落盘是可选持久化
     (ignore-errors (save-runtime-package-state))
     key))
 

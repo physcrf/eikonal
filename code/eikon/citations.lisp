@@ -12,6 +12,7 @@
 (defun eikon-citation-keys-of-object (object)
   "OBJECT 是 citation 时给 keys 列表；否则 NIL。"
   (when (and object
+             ; swallow-ok: citation object-kind 探测是可选 ebib 协议路径；取不到时没有 citation keys
              (ignore-errors
                (eq (eikonal.document:document-object-kind object) :citation)))
     (let ((fn (%ebib-page-symbol "CITATION-KEYS")))

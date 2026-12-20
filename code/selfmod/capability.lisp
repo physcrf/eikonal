@@ -227,6 +227,7 @@ loaded packages even when a package declares no sub-capabilities."
 (defun selfmod-approvals ()
   "Owner approval plist: (:format 1 :tools (\"name\" ...))."
   (let* ((file (selfmod-approval-file))
+         ; swallow-ok: 审批文件 mtime 是可选元数据；不改变审批内容
          (mtime (ignore-errors (file-write-date file)))
          (cached *selfmod-approvals-cache*))
     (if (and cached
@@ -273,6 +274,7 @@ Returns the new approvals plist.  This is a normal Lisp function for the owner
           (terpri out)))
       (setf *selfmod-approvals-cache*
             (list :path (namestring file)
+                  ; swallow-ok: 审批文件 mtime 是可选元数据；不改变批准决定
                   :mtime (ignore-errors (file-write-date file))
                   :approvals current)))
     current))

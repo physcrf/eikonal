@@ -1,6 +1,6 @@
 # LQ1 Lisp 惯用法、错误恢复与长期可维护性
 
-> 状态：`in-progress`（2026-12-20 开窗；LQ1.1 部分完成（吞错标注 747/885，剩余 138），LQ1.2/LQ1.3/LQ1.4/LQ1.5 完成）。
+> 状态：`in-progress`（2026-12-20 开窗；LQ1.1 部分完成（吞错标注 779/885，剩余 106），LQ1.2/LQ1.3/LQ1.4/LQ1.5 完成）。
 > 来源：作者 2026-12-20 要求「以 Lisp 大师和 Lisp 工程师的视角评价 eikonal」；评价中可落地的
 > 改进收口为本任务，尚未开工。
 > 范围：跨切面的代码质量工作——错误恢复/restart 策略、任务编号注释、回归探针、全局 special
@@ -261,9 +261,24 @@ commit/paste/delete/输入主路径、base session-edit/undo、export LaTeX，�
 eval-form/verification-identity；不能按 UI/查询理由继续批量标注，需要逐点判断是否改
 handler-case/restart 或写具体理由。
 
+2026-12-21（再再续）：LQ1.1 第五批标注 32 处：
+
+- `eval-agent` 的 source checkpoint 编辑计数/generation 目录、probe-file、当前页
+  snapshot/restore、`platform-agent-query` 目标/路径/修改标记、path resolver；
+- selfmod capability/manifest 的 mtime、canonical path、entry directory、ASDF 源查找；
+- LaTeX 导出的 citation/style/path 探测回落、citation object-kind 探测；
+- package 加载失败时的 capability 清理与 registry-state 持久化回落。
+
+当前 `total=885, annotated=779, unannotated=106`（生产约 78、测试辅助约 28；基线未标注
+约 865）。生产代码剩余 78 处集中在 `eval-agent` 的 checkpoint/revert/restore、
+harness 的 permission/capability/repair/finish evidence、math 的 commit/paste/delete/
+input 主路径、base 的 session-edit/undo/redo、package-initialize/promote、eval-form
+timeout、verification identity、eikon generated-block/sweep 刷新；这些是主操作/安全/证据
+路径，不能再用“可选回落”理由标注，需要换 handler-case/restart 或逐点作者确认。
+
 | 切片 | 状态 | 改动文件 | 验证命令与结果 | 遗留 |
 | :--- | :--- | :--- | :--- | :--- |
-| LQ1.1 | 部分完成（恢复点/策略表完成；第二至四批共 688 处吞错已补理由；全仓 triage 未清） | 第一批见上；第二批 UI/诊断/清理 38 个文件；第三批 GUI 显示/公式显示/图像元数据/样式回退 45 个文件；第四批 base/buffer/project/typesetting/package/chat/gui/math/export 等查询、校验、清理与元数据回落（文件级/函数级，详见 §7）；`dev/tools/count-swallows.py` 跳过注释行 | 保存/页面加载/命令边界三面恢复点；保存 :retry/:abort（缓冲与 tree document）、原子写 :retry、tree 加载 :retry、命令边界 :use-value；恢复项去重；`check-error-restarts` 6/0、`check-live-restart` 9/0；第四批后 `ignore-errors` 747/885 已标注、未标注 138（基线未标注约 865），`make test` 388/0、`test-fast` 通过、`normal-check` 5/5、`self-modification` 42/0 | 全仓仍有 138 处未标注，集中在 eval-agent/checkpoint/revert、harness 自修改/修复/证据、math 编辑主路径、base edit/undo、LaTeX 导出、verification identity；GUI 真窗口恢复选择未验收；页面形式级 restart 未加（占位路径在外层恢复） |
+| LQ1.1 | 部分完成（恢复点/策略表完成；第二至五批共 720 处吞错已补理由；全仓 triage 未清） | 第一批见上；第二批 UI/诊断/清理 38 个文件；第三批 GUI 显示/公式显示/图像元数据/样式回退 45 个文件；第四批 base/buffer/project/typesetting/package/chat/gui/math/export 的查询、校验、清理与元数据回落；第五批 eval-agent 路径/snapshot、selfmod mtime/path、LaTeX 导出、citation kind、package cleanup/持久化（详见 §7）；`dev/tools/count-swallows.py` 跳过注释行 | 保存/页面加载/命令边界三面恢复点；保存 :retry/:abort（缓冲与 tree document）、原子写 :retry、tree 加载 :retry、命令边界 :use-value；恢复项去重；`check-error-restarts` 6/0、`check-live-restart` 9/0；第五批后 `ignore-errors` 779/885 已标注、未标注 106（基线未标注约 865），`make test` 388/0、`test-fast` 通过、`normal-check` 5/5、`self-modification` 42/0 | 全仓仍有 106 处未标注：生产约 78 处集中在 eval-agent checkpoint/revert、harness 权限/能力/repair/finish 证据、math 编辑主路径、base edit/undo、package initialize/promote、eval-form timeout、verification identity、eikon generated-block/sweep；测试辅助约 28 处；GUI 真窗口恢复选择未验收；页面形式级 restart 未加（占位路径在外层恢复） |
 | LQ1.2 | 完成（试点） | `code/focus/{packages,tests,types,protocol,projection,picker,manager,transaction}.lisp`、`code/document/test/table.lisp`、`code/file-io/tree-document-text.lisp` | 试点文件头加稳定设计文档链接（focus-model/document-model/document-contract），明确 FM/UC/DE/EL 前缀只是历史标识、不再作为定位设计理由的入口；`make doc-refs` 扫描 1485 文件 0 失败；未删除任务页，无悬空引用 | 只试点 focus/document/file-io；全仓任务号注释未清；任务页删除时仍需复查悬空引用 |
 | LQ1.3 | 完成 | `dev/tools/normal-check.sh`、`Makefile`（`normal-check`）、`README.md`、`documentation/runbook.md` | `make normal-check` 5/5 通过并写 `.scratch/normal-check-latest.sexp`；坏 pin 报 `PIN-UNRESOLVED`/`failures=pins`/退出 1；坏的 `sbcl` 让 core 报 `failures=core`/退出 1；现有 `make test`/`test-fast`/`smoke` 语义不变 | 默认只手动；未接外部定时器/CI；supervisor 未自动调用 |
 | LQ1.4 | 完成（file-io 试点） | `code/file-io/file-io-write.lisp`、`code/file-io/packages.lisp`、`dev/checks/check-buffer-conditions.lisp`、`dev/probes/check-error-restarts.lisp`、`documentation/extending.md` §5.1 | 删除 `*force-save*` 动态上下文，`CALL-WITH-SAVE-RESTARTS` 的 thunk 显式收 `&key force`，`SAVE-ANYWAY` 传 `:force t`，`%CHECK-SAVE-CONFLICT` 按参数判断；file-io special 13→12；保存/冲突测试与 `make test` 388/0、`test-fast` 通过；extending.md 记录写法与透传代价 | 只做一个上下文 special 试点；注册表类 special 未动；是否推广待作者评估 |

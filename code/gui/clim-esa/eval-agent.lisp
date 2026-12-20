@@ -674,6 +674,7 @@ them as numbers: sorting their namestrings puts \"9\" after \"10\"."
 (defun %source-checkpoint-generations ()
   "((GENERATION . DIRECTORY) ...) for the checkpoint root, oldest first."
   (let ((root (%source-checkpoint-root)))
+    ; swallow-ok: checkpoint generation 目录探测回落为空
     (sort (loop for path in (ignore-errors (uiop:subdirectories root))
                 for generation = (%source-checkpoint-generation-number path)
                 when generation collect (cons generation path))
@@ -770,6 +771,7 @@ buffer's text, including unsaved edits).  It is stored beside the disk snapshot
 so a revert restores both the file and the open buffer without losing what was
 in the buffer before the turn."
   (when (and *source-checkpoint-armed-p* path)
+    ; swallow-ok: probe-file 路径解析回落；不可解析路径没有可快照文件
     (let* ((truename (ignore-errors (probe-file path)))
            (dir (%source-checkpoint-dir *source-checkpoint-generation*))
            (key (and truename (%source-checkpoint-key truename)))
@@ -884,8 +886,10 @@ restored without being written to disk.  Other paths are read back from disk."
 (defun %source-checkpoint-edit-count (dir)
   "How many .edits records the turn recorded (informational)."
   (let ((count 0))
+    ; swallow-ok: edits 计数是信息性诊断；读取失败跳过该文件/按 0
     (dolist (file (ignore-errors (directory (merge-pathnames "*.edits" dir))) count)
       (when file
+        ; swallow-ok: edits 计数是信息性诊断；读取失败跳过该文件/按 0
         (ignore-errors
           (with-open-file (in file :direction :input :external-format :utf-8)
             (let ((*read-eval* nil))
@@ -1153,9 +1157,12 @@ which is classified by type, not by message text."
 缓冲区页返回 BUFFER（让 SHOW-BUFFER 恢复它，保留 line view 等既有语义）；
 `.md` / `.eikon` 这类 tree document 页没有 BUFFER，返回它的 SESSION 对象。"
   (let* ((pane (and frame
+                    ; swallow-ok: 源码修改前的当前页面快照是可选 UI 状态；找不到页面返回 NIL
                     (ignore-errors
                       (eikonal.editor.surface:main-surface-current-pane frame))))
+         ; swallow-ok: 源码修改前的当前页面快照是可选 UI 状态；找不到页面返回 NIL
          (session (and pane (ignore-errors (document-surface-session pane))))
+         ; swallow-ok: 源码修改前的当前页面快照是可选 UI 状态；找不到页面返回 NIL
          (document (and session (ignore-errors (base:session-document session)))))
     (cond
       ((typep document 'base:buffer) document)
@@ -1174,6 +1181,7 @@ PAGE 可能是 BUFFER，也可能是 tree document 的 SESSION（`.md` / `.eikon
 回不去（2026-12-15 报「在编辑面板打开源代码」）。恢复失败也不该把一次成功的写
 算成失败。"
   (when (and page frame)
+    ; swallow-ok: 源码写入后恢复之前页面是可选 UI 恢复；失败不改变写操作成功
     (ignore-errors
       (if (typep page 'base:buffer)
           (eikonal.editor.base:show-buffer page frame)
@@ -1428,14 +1436,18 @@ unresolved `..` makes a legitimate child look outside the root.  TRUENAME
 resolves it; a directory that does not exist yet keeps its lexical form."
   (when path
     (let ((dir (uiop:ensure-directory-pathname path)))
+      ; swallow-ok: 目录 truename 解析回落 lexical path
       (or (ignore-errors (truename dir)) dir))))
 
 (defun %resolve-file-path (path)
   "PATH as a file pathname with a resolved directory (the file need not exist)."
+  ; swallow-ok: 路径 truename/directory/name 解析回落 lexical path
   (or (ignore-errors (truename path))
+      ; swallow-ok: 路径 truename/directory/name 解析回落 lexical path
       (let* ((directory (ignore-errors
                           (uiop:pathname-directory-pathname path)))
              (root (and directory (%resolve-directory-root directory)))
+             ; swallow-ok: 路径 truename/directory/name 解析回落 lexical path
              (name (ignore-errors (file-namestring path))))
         (if (and root name)
             (merge-pathnames name root)
@@ -1519,17 +1531,21 @@ on the frame thread."
     (:read-file
      (let* ((path (getf args :path))
             (workspace (getf args :workspace))
+            ; swallow-ok: agent query 的目标/路径/修改标记/外部变更探测回落为缺省
             (target (and frame (ignore-errors (eikonal.editor.platform:editor-edit-target path frame)))))
        (if target
+           ; swallow-ok: agent query 的目标/路径/修改标记/外部变更探测回落为缺省
            (let ((target-path (or (ignore-errors (document-pathname target)) path)))
              (list :source :buffer
                    :path (if (pathnamep target-path)
                              (namestring target-path)
                              target-path)
                    :text (doc:document-plain-text target)
+                   ; swallow-ok: agent query 的目标/路径/修改标记/外部变更探测回落为缺省
                    :modified (not (null (ignore-errors (base:buffer-modified-p target))))
                    :revision (doc:document-revision target)
                    :disk-stale (and (fboundp 'buffer-external-change-p)
+                                    ; swallow-ok: agent query 的目标/路径/修改标记/外部变更探测回落为缺省
                                     (ignore-errors
                                       (buffer-external-change-p target)))))
            (let ((truename (and path (uiop:probe-file* path))))

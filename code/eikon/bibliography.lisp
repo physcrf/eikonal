@@ -28,6 +28,7 @@
                    (case (eikonal.document:node-kind node)
                      (:inline-object
                       (let ((object (eikonal.document:node-object node)))
+                        ; swallow-ok: citation object-kind 探测是可选协议路径；非 citation 对象跳过
                         (when (eq (ignore-errors
                                    (eikonal.document:document-object-kind object))
                                   :citation)

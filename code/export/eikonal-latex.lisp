@@ -166,6 +166,7 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
 (defun eikon-export-citation-keys (object)
   "Citation keys via the runtime ebib.page protocol (no static dependency)."
   (when (and object
+             ; swallow-ok: LaTeX 导出的 citation/style/path 探测回落；导出继续使用默认或降级文本
              (ignore-errors
                (eq (eikonal.document:document-object-kind object) :citation)))
     (let ((symbol (and (find-package "EIKONAL.EBIB.PAGE")
@@ -174,6 +175,7 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
         (funcall (symbol-function symbol) object)))))
 
 (defun eikon-export-citation-text (object keys)
+  ; swallow-ok: LaTeX 导出的 citation/style/path 探测回落；导出继续使用默认或降级文本
   (or (ignore-errors
         (let ((symbol (and (find-package "EIKONAL.EBIB.PAGE")
                            (find-symbol "CITATION-DISPLAY-TEXT"
@@ -200,6 +202,7 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
 (defun eikon-latex-caption-text (entry caption)
   "CAPTION prefixed with the derived caption label (图 1 / FIG. 1. / TABLE I.), or just CAPTION."
   (let* ((style (and *eikon-export-document*
+                     ; swallow-ok: LaTeX 导出的 citation/style/path 探测回落；导出继续使用默认或降级文本
                      (ignore-errors
                        (eikon-document-style *eikon-export-document*))))
          (number (or (and entry *eikon-export-document*
@@ -553,6 +556,7 @@ to the target's anchor."
 (defun eikon-latex-caption-block (entry caption-block)
   "Generated caption label + the caption block's inline LaTeX content."
   (let* ((style (and *eikon-export-document*
+                     ; swallow-ok: LaTeX 导出的 citation/style/path 探测回落；导出继续使用默认或降级文本
                      (ignore-errors
                        (eikon-document-style *eikon-export-document*))))
          (label (or (and entry *eikon-export-document*
@@ -813,6 +817,7 @@ ASCII 通道）。CITATIONS 是 :HYPERLINK（XR1 默认）或 :CITE。
   ;; automatic sectioning; reject explicitly rather than emit a second layout.
   (when (and (or (and (fboundp 'eikon-heading-display-overridden-p)
                       (eikon-heading-display-overridden-p document))
+                 ; swallow-ok: LaTeX 导出的 citation/style/path 探测回落；导出继续使用默认或降级文本
                  (let ((style (ignore-errors
                                (eikonal.eikon:eikon-document-style document))))
                    (or (and (fboundp 'eikon-style-heading-display-overridden-p)
@@ -971,6 +976,7 @@ ASCII 通道）。CITATIONS 是 :HYPERLINK（XR1 默认）或 :CITE。
   "把当前书导出成 LaTeX 结构（book 类 + \\include 每章）。"
   (handler-case
       (let* ((document (eikon-document))
+             ; swallow-ok: LaTeX 导出的 citation/style/path 探测回落；导出继续使用默认或降级文本
              (default (or (ignore-errors (eikonal.document:document-pathname document))
                           *default-pathname-defaults*))
              (directory (eikon-read-line

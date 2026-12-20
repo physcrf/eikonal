@@ -87,6 +87,7 @@ Otherwise the parent of this checkout is the workspace."
 (defun selfmod-manifest ()
   "The current boundary/TCB manifest plist."
   (let* ((path (selfmod-manifest-path))
+         ; swallow-ok: manifest 文件 mtime 是可选元数据；不改变 manifest 内容
          (mtime (ignore-errors (file-write-date path)))
          (cached *selfmod-manifest-cache*))
     (if (and cached
@@ -142,6 +143,7 @@ Otherwise the parent of this checkout is the workspace."
 (defun %canonical-pathname (path)
   "TRUENAME when it exists, otherwise the absolute lexical pathname."
   (let ((absolute (%absolute-pathname path)))
+    ; swallow-ok: manifest 路径 truename 解析回落 lexical path
     (or (ignore-errors (truename absolute))
         absolute)))
 
@@ -159,6 +161,7 @@ Otherwise the parent of this checkout is the workspace."
   (let ((directory (uiop:ensure-directory-pathname
                     (merge-pathnames (uiop:parse-native-namestring relative)
                                      (%checkout-root-for-entry checkout)))))
+    ; swallow-ok: manifest 条目目录 truename 解析回落 lexical path
     (or (ignore-errors (truename directory)) directory)))
 
 (defun %namestring-prefix-p (prefix path)
@@ -484,6 +487,7 @@ boundary component is allowed: the source write path is what is protected.
 Loading a system whose definition file itself is boundary configuration is not.
 "
   (let* ((system (asdf:find-system system nil))
+         ; swallow-ok: ASDF system-source-file 探测回流；系统检查仍用已有注册信息
          (source (and system (ignore-errors (asdf:system-source-file system)))))
     (when source
       (selfmod-check-path source :operation :load-system :initiator initiator)))

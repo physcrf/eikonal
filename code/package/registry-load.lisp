@@ -126,6 +126,7 @@
                     (setf (package-desc-status failed) :failed
                           (package-desc-error failed) (princ-to-string condition)
                           (package-desc-loaded-p failed) nil))
+                  ; swallow-ok: 加载失败时注销部分已注册 capabilities 的清理
                   (ignore-errors
                     (eikonal.selfmod:selfmod-unregister-package-capabilities
                      (package-desc-name descriptor))))
