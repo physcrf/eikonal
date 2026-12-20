@@ -54,6 +54,7 @@ loads in a bare harness image that has no editor at all (and no platform)."
           (getf row :display)
           (getf row :keys)
           (let ((source (getf row :source)))
+            ; swallow-ok: 平台命令行的 source path 探测是可选元数据
             (and source (ignore-errors (file-namestring source))))
           (getf row :line)))
 

@@ -1725,7 +1725,9 @@ NAME 是票号就用它；否则取唯一一张未收口的票。不能收时 PR
 不报错、也不现开一张（开票是模型的动作，见 `bug {op:\"open\"}`）。"
   (let* ((name (and (stringp name) (string-trim " " name)))
          (named (and name (plusp (length name))
+                     ; swallow-ok: repair 收口时的 bug ticket 查找回落；找不到票由后续文案报告
                      (ignore-errors (chat:bug-ticket-load name))))
+         ; swallow-ok: repair 收口时的 bug ticket 查找回落；找不到票由后续文案报告
          (open (ignore-errors
                  (remove-if (lambda (ticket)
                               (eq (chat:bug-ticket-status ticket) :closed))
@@ -1815,6 +1817,7 @@ NAME 是票号就用它；否则取唯一一张未收口的票。不能收时 PR
            (head-pass (%probe-pass-p head-text)))
       (if (not head-pass)
           (progn
+            ; swallow-ok: repair-verify 的 loop-log 审计记录失败不影响已验证结果
             (ignore-errors
               (eikonal.selfmod:selfmod-record-loop-event
                (list :kind :repair-verify
@@ -1861,6 +1864,7 @@ NAME 是票号就用它；否则取唯一一张未收口的票。不能收时 PR
                    (regressions-ok (every #'cdr regression-results))
                    (tests-ok (or skip-tests (and test-row (eq (getf test-row :status) :ok))))
                    (ok (and parent-ok regressions-ok tests-ok)))
+              ; swallow-ok: repair-verify 的 loop-log 审计记录失败不影响已验证结果
               (ignore-errors
                 (eikonal.selfmod:selfmod-record-loop-event
                  (list :kind :repair-verify
@@ -2306,6 +2310,7 @@ needs one cold repair-verify before editor-finish."
   "True when PATH names an existing image file."
   (and (stringp path)
        (plusp (length path))
+       ; swallow-ok: finish 截图路径解析回落；非法路径按不存在处理
        (let* ((parsed (ignore-errors (uiop:parse-native-namestring path)))
               (full (and parsed (uiop:merge-pathnames* parsed (uiop:getcwd))))
               (type (and full (pathname-type full))))
@@ -2324,9 +2329,11 @@ caller with no chat turn gets a manual id and a 15-minute freshness window."
   (let* ((session (%editor-session exec))
          (now (get-universal-time))
          (serial (and session
+                      ; swallow-ok: finish 回合序列/开始时间探测回落；直接调用使用 manual id 和 15 分钟窗口
                       (ignore-errors
                         (eikonal.chat::chat-session-turn-serial session))))
          (started (and session
+                       ; swallow-ok: finish 回合序列/开始时间探测回落；直接调用使用 manual id 和 15 分钟窗口
                        (ignore-errors
                          (eikonal.chat::chat-session-turn-started-at session))))
          (start (and started
@@ -2419,6 +2426,7 @@ enough to make the claim unverifiable."
                               path)))
         (let* ((parsed (uiop:parse-native-namestring path))
                (full (uiop:merge-pathnames* parsed (uiop:getcwd)))
+               ; swallow-ok: 截图 mtime 读不到会进入失败原因列表，不是静默吞
                (mtime (ignore-errors (file-write-date full)))
                (sha (%platform-call "PLATFORM-FILE-SHA256" full))
                (side (%platform-call "PLATFORM-READ-SCREENSHOT-SCENE" full))
@@ -2506,6 +2514,7 @@ directory.  `git rev-parse --git-common-dir' answers `.git' for the main checkou
 
 (defun %finish-evidence-directory ()
   "The repository's <git-common-dir>/eikonal-evidence/ (worktree-safe), or NIL."
+  ; swallow-ok: 证据目录的 EIKONAL 根探测回落；找不到时后续报告无证据目录
   (let* ((root (ignore-errors (%platform-call "PLATFORM-EIKONAL-ROOT")))
          (git-dir (and root (%git-common-directory root))))
     (and git-dir (merge-pathnames "eikonal-evidence/" git-dir))))
@@ -2539,6 +2548,7 @@ into NOT ACCEPTED."
                           :probe (getf claim :probe)))
                    out)
                   (terpri out))
+                ; swallow-ok: 写证据后 chmod 是权限清理
                 (ignore-errors (sb-posix:chmod (namestring file) #o600))
                 (values (namestring file) nil))
             (error (condition)

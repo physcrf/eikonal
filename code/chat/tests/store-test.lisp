@@ -59,6 +59,7 @@ see the test sessions under the real state directory."
        (if old
            (setf (uiop:getenv "EIKONAL_STATE_DIR") old)
            (sb-posix:unsetenv "EIKONAL_STATE_DIR"))
+       ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
        (ignore-errors (uiop:delete-directory-tree ,variable :validate t)))))
 
 (defun make-session-with-messages (&key (id "round-trip") anchor)

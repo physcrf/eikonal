@@ -16,6 +16,7 @@
 
 (defparameter *dir* (merge-pathnames "eikonal-image-export-test/"
                                      (uiop:temporary-directory)))
+; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
 (ignore-errors (uiop:delete-directory-tree *dir* :validate t))
 (ensure-directories-exist *dir*)
 
@@ -111,6 +112,7 @@
              (and status
                   (probe-file (merge-pathnames "images.pdf" export-dir)))))))
 
+; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
 (ignore-errors (uiop:delete-directory-tree *dir* :validate t))
 
 (report-audit :label "image formats 导出检查")

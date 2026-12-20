@@ -130,6 +130,7 @@
                                          from-string) :format))
                          (eq :svg (getf (eikonal.image:image-object-export-spec
                                          from-path) :format)))))))
+    ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
     (ignore-errors (uiop:delete-directory-tree directory :validate t))))
   (let ((directory (merge-pathnames "eikonal-asset-test/"
                                     (uiop:temporary-directory))))
@@ -145,6 +146,7 @@
                   (format nil "~s" asset))
            (check "同一 SVG 两次导出同名（去重）"
                   (equal (getf again :path) (getf asset :path))))
+      ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
       (ignore-errors (uiop:delete-directory-tree directory :validate t))))
 
 ;;; ---------------------------------------------------------------------------
@@ -273,6 +275,7 @@
                   (equal (getf (eikonal.image:image-object-latex-asset png directory)
                                :path)
                          (getf asset :path)))))
+    ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
     (ignore-errors (uiop:delete-directory-tree directory :validate t))))
 
 ;;; ---------------------------------------------------------------------------

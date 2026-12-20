@@ -100,6 +100,7 @@
                         (= #x121218 (device-pixel-rgb device 5 5)))
                  (check "sketch 画出了小球"
                         (= #x50C8FF (device-pixel-rgb device 240 160))))
+            ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
             (ignore-errors (eikonal.clim:device-end device)))))
 
       ;; 4. 暂停：不再推进，仍是动画对象（点击仍可重画一帧）。
@@ -220,6 +221,7 @@
                   (eikonal.clim:find-command-table
                    'eikonal.eikon::sketch-keys-table))
                  :key (lambda (table)
+                        ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
                         (ignore-errors (eikonal.clim:command-table-name table)))
                  :test (lambda (name table-name)
                          (and table-name

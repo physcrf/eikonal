@@ -101,6 +101,7 @@
                (dolist (character (list #\中 #\文 #\字 #\α #\β #\∞))
                  (multiple-value-bind (segments advance)
                      (eikonal.clim.truetype:font-glyph-outline font character)
+                   ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
                    (let ((info (ignore-errors
                                  (eikonal.clim.truetype:font-glyph-info
                                   font (char-code character) :left-to-right))))
@@ -124,4 +125,5 @@
                                           differences advance
                                           (eikonal.clim.truetype::glyph-info-advance-dx
                                            info)))))))))
+            ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
             (ignore-errors (eikonal.clim:device-end device)))))))

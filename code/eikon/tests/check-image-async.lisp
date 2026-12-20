@@ -62,6 +62,7 @@
          (let ((sync (eikonal.image:make-image path)))
            (check "同步对象默认非异步"
                   (not (eikonal.image:image-object-async-p sync)))))
+    ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
     (ignore-errors (delete-file path))))
 
 (report-audit :label "图片异步解码检查")

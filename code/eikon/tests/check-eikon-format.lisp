@@ -558,6 +558,7 @@
                                (eikonal.document:node-plain-text node))))))
     (eikonal.page:unregister-block-page-form-writer :format-test-theorem)))
 
+; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
 (ignore-errors (uiop:delete-directory-tree *dir* :validate t))
 (report-audit :label "检查")
 (finish-output)

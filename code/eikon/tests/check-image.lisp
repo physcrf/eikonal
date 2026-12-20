@@ -230,6 +230,7 @@
              (check "认不出的文件头给 NIL"
                     (null (eikonal.image::sniff-image-format unknown))))
         (dolist (path (list png gif bmp unknown))
+          ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
           (ignore-errors (delete-file path)))))))
 
 (let* ((dir (uiop:temporary-directory))
@@ -263,6 +264,7 @@
                          (search "文件太大"
                                  (or (eikonal.image:image-object-failure-reason object)
                                      "")))))))
+    ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
     (ignore-errors (delete-file path))))
 
 (check "缺图解码失败带原因"
@@ -358,6 +360,7 @@
                    (check "显式 width 优先于栏宽"
                           (= 60 (eikonal.editor.api:inline-object-metrics explicit nil)))))))
         (dolist (path (list px mm vb mix))
+          ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
           (ignore-errors (delete-file path)))))))
 
 ;;; Markdown 图片的相对路径：按基准目录解析，远程/绝对路径不拼。
@@ -378,6 +381,7 @@
                      (null (let ((eikonal.image:*image-base-directory* dir))
                              (eikonal.image::markdown-image-object
                               "/no/such/file.png" nil))))))
+    ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
     (ignore-errors (delete-file file))))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%@@@ DONE~%" *checks* *failures*)

@@ -53,6 +53,7 @@
                   (setf (view-state-selection state) nil)
                   (%session-note-caret session caret))
                 (%clamp-session-view-state session))))
+        ; swallow-ok: session-undo 后的其他 session caret clamp 是 post-commit UI 修正
         (ignore-errors
           (map-document-sessions document session))
         undone))))
@@ -72,6 +73,7 @@
                   (setf (view-state-selection state) nil)
                   (%session-note-caret session caret))
                 (%clamp-session-view-state session))))
+        ; swallow-ok: session-redo 后的其他 session caret clamp 是 post-commit UI 修正
         (ignore-errors
           (map-document-sessions document session))
         redone))))

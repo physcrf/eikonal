@@ -324,6 +324,7 @@ CARET-AFTER 覆盖这次编辑最终的文档光标（包括事务里记录的 r
   (declare (ignore operation range nodes attributes caret-after))
   (when eikonal.document:*eikonal-strict*
     (eikonal.base:check-document-invariants-strict (session-document session)))
+  ; swallow-ok: session-edit 后的其他 session caret clamp 是 post-commit UI 修正
   (ignore-errors
     (map-document-sessions (session-document session) session)))
 

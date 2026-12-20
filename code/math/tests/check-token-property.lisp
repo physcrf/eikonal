@@ -169,6 +169,7 @@
       (dotimes (step 8)
         (let ((key (random-key)))
           (push key keys)
+          ; swallow-ok: 测试属性探针故意吞掉无效按键/提交，记录违反状态后继续
           (ignore-errors (press state key))))
       ;; 再退格到空；40 次足够覆盖最深的结构。
       (dotimes (step 40)
@@ -187,6 +188,7 @@
             (format t "~&@@@ 退格未收敛 run=~d keys=~s expr=~s~%"
                     run (reverse keys) expression)))
         ;; 再退一次仍是空树（幂等，不会把状态弄坏）。
+        ; swallow-ok: 测试属性探针故意吞掉无效按键/提交，记录违反状态后继续
         (ignore-errors (press state :backspace))
         (unless (or (state-ended-p state)
                     (equal (expression-of state) '(empty)))
@@ -206,7 +208,9 @@
   (dotimes (run 20)
     (let ((state (fresh-state)))
       (dotimes (step 10)
+        ; swallow-ok: 测试属性探针故意吞掉无效按键/提交，记录违反状态后继续
         (ignore-errors (press state (random-key))))
+      ; swallow-ok: 测试属性探针故意吞掉无效按键/提交，记录违反状态后继续
       (ignore-errors (eikonal.math::commit-formula-token state))
       (let ((issue (state-problem state)))
         (when (or issue

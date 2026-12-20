@@ -22,6 +22,7 @@
 (let* ((dir (merge-pathnames "eikonal-image-cache/"
                              (uiop:temporary-directory)))
        (eikonal.image:+image-pattern-cache-limit+ 4))
+  ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
   (ignore-errors (uiop:delete-directory-tree dir :validate t))
   (ensure-directories-exist dir)
   (unwind-protect
@@ -51,6 +52,7 @@
                      t))
          (check "清空缓存"
                 (plusp (eikonal.image:clear-image-pattern-cache))))
+    ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
     (ignore-errors (uiop:delete-directory-tree dir :validate t))))
 
 (let ((missing (eikonal.image:make-image "/nonexistent/eikonal-image.png")))

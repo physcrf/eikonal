@@ -462,6 +462,7 @@ FORMULA-NODE-FOR-HEAD。不读页面，也不转换旧 quoted-list。"
          ;; With a document, document undo is authoritative and the local stacks
          ;; must not offer a second history.  Headless callers (tests, audits)
          ;; have no transaction to record into and keep the local stack.
+         ; swallow-ok: formula object-edit 的 document 探测与失败回滚 retypeset 是回落/清理；提交错误仍传播
          (document (ignore-errors (formula-edit-document))))
     (unless (formula-expression-equal before-node after-node)
       (handler-case
@@ -472,6 +473,7 @@ FORMULA-NODE-FOR-HEAD。不读页面，也不转换旧 quoted-list。"
             ;; at AFTER when the transaction was never recorded.
             (formula-note-object-edit state before))
         (error (condition)
+          ; swallow-ok: formula object-edit 的 document 探测与失败回滚 retypeset 是回落/清理；提交错误仍传播
           (ignore-errors (retypeset-formula formula before-node))
           (error condition)))
       (when document
@@ -1094,6 +1096,7 @@ document) and paste in another view now works through the same ring, not only
 through the private structural clipboard.  Plain text on the ring is parsed
 with the same typed language, so copying `a+b` out of a document and pasting
 into a formula works."
+  ; swallow-ok: 剪贴板当前文本/内联对象探测回落；粘贴在无内容时返回 :EMPTY/:UNPARSED
   (let* ((clipboard-text (ignore-errors (api:clipboard-current-text)))
          (trimmed-text
            (and clipboard-text
@@ -1102,6 +1105,7 @@ into a formula works."
          (has-text-p (and trimmed-text (plusp (length trimmed-text))))
          (value
            (or (formula-edit-state-clipboard state)
+               ; swallow-ok: 剪贴板当前文本/内联对象探测回落；粘贴在无内容时返回 :EMPTY/:UNPARSED
                (let ((objects (ignore-errors
                                 (api:clipboard-current-inline-objects))))
                  (let ((formula (find-if (lambda (object)

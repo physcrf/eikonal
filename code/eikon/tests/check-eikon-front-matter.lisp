@@ -272,6 +272,7 @@
               (search "\\textbf{关键词}" text)
               (search "alpha, beta" text))))
 
+; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
 (ignore-errors (uiop:delete-directory-tree *dir* :validate t))
 (format t "~&@@@ front matter：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (finish-output)

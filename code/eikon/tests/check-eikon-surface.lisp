@@ -67,6 +67,7 @@ GP1.1 之后 document 命令住在 EIKONAL.EDITOR.SURFACE；这里按新家到�
 (unwind-protect
      (progn
        (wait-until (lambda () (eikonal.editor.api:editor-window *frame*)))
+       ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
        (wait-until (lambda () (ignore-errors (eikonal.clim:frame-panes *frame*))))
        (sleep 0.5)
        (let ((eikonal.clim:*application-frame* *frame*))
@@ -355,10 +356,13 @@ GP1.1 之后 document 命令住在 EIKONAL.EDITOR.SURFACE；这里按新家到�
                     (eq (eikonal.editor.api:session-document
                          (eikonal.editor.api:document-surface-session again))
                         document))))))
+  ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
   (ignore-errors (eikonal.clim:frame-exit *frame*))
   (sleep 0.5)
+  ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
   (ignore-errors (eikonal.clim.sys:destroy-process *process*)))
 
+; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
 (ignore-errors (uiop:delete-directory-tree *dir* :validate t))
 (report-audit :label "检查")
 (finish-output)

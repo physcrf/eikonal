@@ -1113,6 +1113,7 @@ which is classified by type, not by message text."
       (cond
         ((not (typep target 'base:buffer))
          (setf save-error "目标不是可保存的文件缓冲区"))
+        ; swallow-ok: buffer-file 属性探测回落；保存路径随后报告没有文件，不吞保存结果
         ((null (ignore-errors (buffer-file target)))
          (setf save-error "缓冲区还没有文件；先给文件命名，save 不会弹出另存为。"))
         (t
@@ -1268,12 +1269,14 @@ preview without touching the document."
                             "缓冲区 revision ~a 与传入的 ~a 不一致。"
                             (doc:document-revision document) revision))
            (let ((form-package (and (typep target 'base:buffer)
+                                    ; swallow-ok: buffer-package/before 文本是 checkpoint 元数据；替换主路径 %SOURCE-APPLY-REPLACE 未吞
                                     (ignore-errors (base:buffer-package target)))))
              ;; IS1.4: record which form and the old/new span (the whole-file
              ;; snapshot above is still the restore source).
              (record-source-checkpoint path
                                        :form-index (getf form :index)
                                        :package form-package
+                                       ; swallow-ok: buffer-package/before 文本是 checkpoint 元数据；替换主路径 %SOURCE-APPLY-REPLACE 未吞
                                        :before (ignore-errors
                                                  (subseq old-text start end))
                                        :after new-text
@@ -1282,6 +1285,7 @@ preview without touching the document."
            (let* ((result (%source-apply-replace
                            target target-revision start end new-text frame))
                   (form-package (and (typep target 'base:buffer)
+                                     ; swallow-ok: buffer-package/before 文本是 checkpoint 元数据；替换主路径 %SOURCE-APPLY-REPLACE 未吞
                                      (ignore-errors (base:buffer-package target)))))
               (prog1
                   (append

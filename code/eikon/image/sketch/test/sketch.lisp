@@ -31,6 +31,7 @@
               (clim:device-finish-output ,device)
               ,@body)
          (unless (raster:raster-device-finished-p ,device)
+           ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
            (ignore-errors (clim:device-end ,device)))))))
 
 ;;; 测试用的演示
@@ -242,6 +243,7 @@
              (sketch:sketch-image-size (clim:device-image device))
            (is (= 10 width))
            (is (= 12 height)))
+      ; swallow-ok: 测试辅助清理/teardown 或测试探针诊断回落；测试断言结果已确定
       (ignore-errors (clim:device-end device))))
   (is (null (sketch:sketch-image-size 42))))
 
