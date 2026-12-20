@@ -95,6 +95,7 @@ REDISPLAY 为 NIL 时不重画即将被调用方摘掉的 pane：CHOOSER 在 CLO
 
 (defun %sheet-inside-overlay-p (sheet overlay-panes)
   "SHEET 是否是某个浮层 pane、或在浮层 pane 的子树里。"
+  ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
   (loop for current = sheet then (ignore-errors (eikonal.clim:sheet-parent current))
         while current
         thereis (member current overlay-panes :test #'eq)))
@@ -114,29 +115,36 @@ REDISPLAY 为 NIL 时不重画即将被调用方摘掉的 pane：CHOOSER 在 CLO
     (when (and overlay-panes
                (not (%sheet-inside-overlay-p sheet overlay-panes)))
       (let* ((root (eikonal.clim:frame-top-level-sheet frame))
+             ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
              (sheet-tr (ignore-errors
                          (eikonal.clim:sheet-delta-transformation sheet root)))
              (damage (and sheet-tr
+                          ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
                           (ignore-errors
                             (eikonal.clim:transform-region sheet-tr region)))))
         (when damage
           (loop for pane in (reverse overlay-panes)
+                ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
                 for pane-tr = (ignore-errors
                                 (eikonal.clim:sheet-delta-transformation pane root))
                 for pane-region =
                   (and pane-tr
+                       ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
                        (ignore-errors
                          (eikonal.clim:transform-region
                           pane-tr (eikonal.clim:sheet-region pane))))
                 when (and pane-tr pane-region
+                          ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
                           (ignore-errors (eikonal.clim:sheet-grafted-p pane)))
                   append
+                  ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
                   (let* ((overlap (ignore-errors
                                     (eikonal.clim:region-intersection
                                      damage pane-region))))
                     (when (and overlap
                                (not (eikonal.clim:region-equal
                                      overlap eikonal.clim:+nowhere+)))
+                      ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
                       (let ((local (ignore-errors
                                      (eikonal.clim:untransform-region
                                       pane-tr overlap))))
@@ -153,6 +161,7 @@ DAMAGE 的 FLUSH 走 REPAINT-SHEET-REGION，不经过 REDISPLAY-FRAME-PANE，
 块镜像的浮层盖掉；浮层没有自己的 mirror，只能由这里在同一个 damage flush 里
 立刻把相交区域从它的 output history 重放回来。
 "
+  ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
   (let* ((frame (ignore-errors (eikonal.clim:pane-frame sheet)))
          (hits (and (typep frame 'eikonal)
                     (%overlay-damage-hits frame sheet region))))
@@ -180,6 +189,7 @@ DAMAGE 的 FLUSH 走 REPAINT-SHEET-REGION，不经过 REDISPLAY-FRAME-PANE，
       (let* ((pane (getf entry :pane))
              (region (and pane (gethash pane collector))))
         (when (and pane region
+                   ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
                    (ignore-errors (eikonal.clim:sheet-grafted-p pane)))
           (eikonal.clim:with-pane-paint-lock (pane)
             (eikonal.clim:repaint-sheet-region pane region)))))))
@@ -191,6 +201,7 @@ DAMAGE 的 FLUSH 走 REPAINT-SHEET-REGION，不经过 REDISPLAY-FRAME-PANE，
 整个选择卡，一帧要重复画几十遍。这里先收集，外层 flush 结束后每个浮层只按合并
 后的区域画一次。
 "
+  ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
   (let ((frame (or (ignore-errors (eikonal.clim:pane-frame target))
                    ;; FRAME-TOP-LEVEL-SHEET 的 PANE-FRAME 是 NIL（它不是从
                    ;; AROUND *APPLICATION-FRAME* 的动态环境里造的）；帧线程里
@@ -198,6 +209,7 @@ DAMAGE 的 FLUSH 走 REPAINT-SHEET-REGION，不经过 REDISPLAY-FRAME-PANE，
                    (let ((current eikonal.clim:*application-frame*))
                      (and (typep current 'eikonal)
                           (eq target
+                              ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
                               (ignore-errors
                                 (eikonal.clim:frame-top-level-sheet current)))
                           current)))))
@@ -247,6 +259,7 @@ AI 提问用的 :question / ASK-PANE 不是 :chooser，不走这里，所以不�
 那正是打开它的入口。让随后的指针事件照常走到入口命令，CHOOSE-FROM-LIST 的
 REQUEST-KEY 会把同一条命令的重复点击合并到现有卡片上；在这里先取消再重开
 会让卡片闪一下，并把一次点击拆成「关→开」两段重画，手感就是点了没反应。"
+  ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
   (let* ((frame (and sheet (ignore-errors (eikonal.clim:pane-frame sheet))))
          (top-sheet (and (typep frame 'eikonal)
                          (eikonal.clim:frame-top-level-sheet frame)))
@@ -255,6 +268,7 @@ REQUEST-KEY 会把同一条命令的重复点击合并到现有卡片上；在�
                        (%top-chooser-pane frame))))
     (when (and chooser
                (not (%sheet-inside-overlay-p sheet (list chooser))))
+      ; swallow-ok: 浮层栈/damage/focus 的 UI 降级；正文不受影响
       (let* ((state (ignore-errors (chooser-pane-state chooser)))
              (anchor (and state (chooser-pane-state-anchor state))))
         (when (and state

@@ -8,6 +8,7 @@
 (defun present-block-label (block)
   "呈现链接的标签：块纯文本前 50 字，空块用 block-kind。"
   (let* ((text (string-trim '(#\Space #\Tab #\Newline #\Return)
+                            ; swallow-ok: 聊天展示标签/路径回落；消息主体不受影响
                             (or (ignore-errors (doc:node-plain-text block)) "")))
          (text (if (plusp (length text)) text
                    (format nil "~(~a~) 块" (doc:node-block-kind block)))))
@@ -40,6 +41,7 @@
            (chat (and (typep frame 'eikonal) (frame-chat-session frame)))
            (label (present-block-label block))
            ;; 有文件路径就用可跨进程的 URL；未保存的页面退回进程内 handle。
+           ; swallow-ok: 聊天展示标签/路径回落；消息主体不受影响
            (pathname (ignore-errors (session-pathname session)))
            (url (if pathname
                     (presented-block-url pathname index)

@@ -828,6 +828,7 @@ returned with TIMED-OUT true.
 
 (defmethod eikonal.focus::%frame-port-focus-apply ((frame ask-pane-focus-frame) target)
   (let* ((port (ask-pane-focus-frame-port frame))
+         ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
          (before (and port (ignore-errors
                              (eikonal.clim:port-keyboard-input-focus port))))
          (target (or target (ask-pane-focus-frame-restore-target frame))))
@@ -835,6 +836,7 @@ returned with TIMED-OUT true.
       (eikonal.clim:activate-sheet-input-focus target))
     (lambda ()
       (when (and port before)
+        ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
         (ignore-errors
           (eikonal.clim:activate-sheet-input-focus before))))))
 
@@ -845,11 +847,13 @@ returned with TIMED-OUT true.
 但 force 整块红画聊天输入框或转录区会把打开手感拖慢（和 QUESTION-FOCUS 里
 同一条教训，2026-12-14 用户报「选择框非常卡顿」）。没有精确 caret 矩形时
 才回退到整窗格重画。"
+  ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
   (let ((pane (ignore-errors
                 (focus-target-caret-pane
                  (eikonal.editor.surface:focus-target frame)))))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (let ((rect (and (typep pane 'eikonal.editor.surface:document-surface-pane)
+                       ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
                        (ignore-errors
                          (eikonal.editor.surface:document-surface-caret-rect pane)))))
         (if rect
@@ -874,6 +878,7 @@ returned with TIMED-OUT true.
                                :port (eikonal.clim:port frame)
                                :restore-target
                                (or restore-target
+                                   ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
                                    (ignore-errors
                                      (eikonal.clim:port-keyboard-input-focus
                                       (eikonal.clim:port frame)))))))
@@ -1043,6 +1048,7 @@ WIDTH/HEIGHT 是整行可点区域（不是值框），点击行内任意位置�
   (let* ((text (or text ""))
          (width (round max-width))
          (measure (lambda (value)
+                    ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
                     (or (ignore-errors
                           (if text-style
                               (eikonal.clim:stream-string-width
@@ -1071,6 +1077,7 @@ WIDTH/HEIGHT 是整行可点区域（不是值框），点击行内任意位置�
          (caret (min (ask-field-caret field) (length text)))
          (prefix (subseq text 0 caret)))
     (+ (second row) +ask-pane-value-x+
+       ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
        (or (ignore-errors
              (eikonal.clim:stream-string-width
               pane prefix :text-style *ui-text-style*))
@@ -1161,8 +1168,10 @@ WIDTH/HEIGHT 是整行可点区域（不是值框），点击行内任意位置�
                     (eikonal.clim:draw-line* pane caret-x caret-top
                                              caret-x (+ caret-top caret-height)
                                              :ink focus-ink)
+                    ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
                     (ignore-errors
                       (note-frame-ime-anchor pane caret-x caret-top 2 caret-height))
+                    ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
                     (ignore-errors
                       (let ((port (eikonal.clim:port pane)))
                         (when port
@@ -1204,6 +1213,7 @@ WIDTH/HEIGHT 是整行可点区域（不是值框），点击行内任意位置�
                (fill (if primary focus-ink field-bg))
                (edge (if primary focus-ink border-ink))
                (ink (if primary card-bg foreground))
+               ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
                (label-width (or (ignore-errors
                                   (eikonal.clim:stream-string-width
                                    pane label :text-style label-style))
@@ -1232,8 +1242,11 @@ WIDTH/HEIGHT 是整行可点区域（不是值框），点击行内任意位置�
 (defun ask-pane-key-press (state event)
   "把一次 key-press 翻译成 ASK-FORM 编辑动作。"
   (let* ((form (ask-pane-state-form state))
+         ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
          (name (ignore-errors (eikonal.clim:keyboard-event-key-name event)))
+         ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
          (character (ignore-errors (eikonal.clim:keyboard-event-character event)))
+         ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
          (modifiers (ignore-errors (eikonal.clim:event-modifier-state event)))
          (shift (and modifiers (logtest modifiers eikonal.clim:+shift-key+)))
          (meta (and modifiers (logtest modifiers eikonal.clim:+meta-key+)))
@@ -1271,7 +1284,9 @@ WIDTH/HEIGHT 是整行可点区域（不是值框），点击行内任意位置�
 (defun ask-pane-pointer-press (state event)
   "点击：字段行 → 字段焦点；OK/Cancel → 提交/取消。"
   (let* ((pane (ask-pane-state-pane state))
+         ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
          (x (ignore-errors (eikonal.clim:pointer-event-x event)))
+         ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
          (y (ignore-errors (eikonal.clim:pointer-event-y event))))
     (when (and x y)
       (let ((button (loop for rect in (ask-pane-button-rects pane)
@@ -1329,6 +1344,7 @@ to drive it programmatically.
 "
   (let* ((frame eikonal.clim:*application-frame*)
          (port (eikonal.clim:port frame))
+         ; swallow-ok: 布局/光标刷新降级；正文内容不受影响
          (previous-focus (and port (ignore-errors
                                      (eikonal.clim:port-keyboard-input-focus port))))
          (parent (extended-command-overlay-parent frame)))

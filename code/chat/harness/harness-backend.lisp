@@ -177,9 +177,13 @@ DEPLOYMENTS 按工作目录存装好的树，AGENTS 按会话存 agent。INTERRU
         (action-space-guard (getf deployment :action-space-guard))
         (persona-guard (getf deployment :persona-guard))
         (mode-prompt-guard (getf deployment :mode-prompt-guard)))
+    ; swallow-ok: 清理解绑 answerer/approval/surface/guard 回调；失败不影响部署已结束
     (when answerer (ignore-errors (funcall answerer)))
+    ; swallow-ok: 清理解绑 answerer/approval/surface/guard 回调；失败不影响部署已结束
     (when approval (ignore-errors (funcall approval)))
+    ; swallow-ok: 清理解绑 answerer/approval/surface/guard 回调；失败不影响部署已结束
     (when surface (ignore-errors (funcall surface)))
+    ; swallow-ok: 清理解绑 answerer/approval/surface/guard 回调；失败不影响部署已结束
     (when action-space-guard (ignore-errors (funcall action-space-guard)))
     (when persona-guard
       (handler-case (funcall persona-guard) (error () nil)))
@@ -234,6 +238,7 @@ agent 在跑或在等下一句都算「还在用」，只有 CHAT-BACKEND-CLOSE 
                  until (harness.chat.backend.reaper-stop backend)
                  do (sleep 1))
            (unless (harness.chat.backend.reaper-stop backend)
+             ; swallow-ok: 回收空闲树失败下次再试
              (ignore-errors (harness.chat.backend.reclaim-idle backend idle)))))
 
 (defmethod initialize-instance :after ((backend harness.chat.backend) &key)
@@ -331,6 +336,7 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
     (when agent
       (setf (chat-session-of-agent agent) nil)
       (revoke-live-write agent))
+    ; swallow-ok: disposer 可选；失败不改变 agent 已被移除
     (when dispose (ignore-errors (funcall dispose))))
   t)
 

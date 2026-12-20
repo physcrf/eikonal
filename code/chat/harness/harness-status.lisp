@@ -107,6 +107,7 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
   (setf (harness.chat.backend.reaper-stop backend) t)
   (let ((reaper (harness.chat.backend.reaper backend)))
     (when (and reaper (bt:thread-alive-p reaper))
+      ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
       (ignore-errors (bt:join-thread reaper))))
   ;; 先锁着把表里的东西**搬到局部**再清表，最后在锁外逐棵拆：拆树要花时间，不能拿着
   ;; 表锁等它；而 MAPHASH 期间别的线程若还在这张表上增删，SBCL 的行为不可靠。
@@ -200,10 +201,12 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
 必须带 AGENT（调用方 STATUS-IDENTITY 有）：身份 section 是**按 agent 作用域**注册的
 （见 HARNESS-PERSONA），而 SYSTEM-PROMPT-ASSEMBLE 只合并 `:SCOPE' 那条链；不传 scope
 时读到的是全局的部署 persona，状态栏会永远显示部署默认。"
+  ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
   (let ((prompts (ignore-errors
                    (eikonal.harness.api.values:context-get
                     ctx eikonal.harness.api.values:+system-prompt-service-name+))))
     (when prompts
+      ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
       (let* ((assembly (ignore-errors
                          (eikonal.harness.api.values:system-prompt-assemble
                           prompts ctx
@@ -224,8 +227,11 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
 An explicit session persona wins; otherwise the automatic default is Lisp
 master.  Without this the identity card said 助手 until the first message built
 the agent and the persona section could be assembled (2026-12-11)."
+  ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
   (let ((persona (and session (ignore-errors (eikonal.chat:chat-session-persona session)))))
+    ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
     (or (and persona (ignore-errors (eikonal.chat:chat-persona-label persona)))
+        ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
         (ignore-errors (eikonal.chat:chat-persona-label :lisp-master))
         "Lisp master")))
 
@@ -267,11 +273,13 @@ the agent and the persona section could be assembled (2026-12-11)."
 
 **动态查符号**：EIKONAL.CHAT.HARNESS 这个系统本身不依赖 subagent 包，直接写包名会在单独
 加载这个系统时（审计就这么做）读不到包。"
+  ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
   (let ((ctx (ignore-errors (eikonal.harness.api.values:agent-ctx agent)))
         (package (find-package "EIKONAL.HARNESS.SUBAGENT.SUBAGENT")))
     (when (and ctx package)
       (let ((function (find-symbol "LIST-CHILDREN" package)))
         (when (and function (fboundp function))
+          ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
           (ignore-errors
             (length (funcall function
                              ctx
@@ -290,24 +298,30 @@ the agent and the persona section could be assembled (2026-12-11)."
 没有 agent（会话还没开）时退回部署配置：RESOLVE-CONFIG 只是拼 plist、读环境变量，和
 CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这一项：状态栏不该因为配置里
 一个错字整条不画。"
+  ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
   (let* ((agent (or agent (ignore-errors (backend-agent backend session))))
          (ctx (and agent
+                   ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
                    (ignore-errors
                      (eikonal.harness.api.values:agent-ctx agent))))
          (harness-session
            (and agent
+                ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
                 (ignore-errors
                   (eikonal.harness.api.values:agent-session agent))))
          (policy (and ctx
+                      ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
                       (ignore-errors
                         (eikonal.harness.api.values:context-get
                          ctx
                          eikonal.harness.api.values:+sandbox-policy-service-name+))))
          (mode (if (and policy harness-session)
+                   ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
                    (ignore-errors
                      (getf (eikonal.harness.api.values:sandbox-policy-resolve
                             policy (list :session harness-session))
                            :mode))
+                   ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
                    (ignore-errors
                      (getf (harness.driver.config
                             (harness.chat.backend.profile backend)
@@ -323,10 +337,13 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
 
 (defmethod chat:chat-backend-status ((backend harness.chat.backend) session)
   "给 AI 状态栏的那份数据；每一项单独兜住，某一项拿不到就不挡别的。"
+  ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
   (let* ((agent (ignore-errors (backend-agent backend session)))
          (harness-session
+           ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
            (and agent (ignore-errors
                         (eikonal.harness.api.values:agent-session agent)))))
+    ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
     (list :identity (ignore-errors (status-identity backend session))
           :mode (if (eq (harness.chat.backend.profile backend) :minimal)
                     :minimal
@@ -336,17 +353,20 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
           ;; :ACTION-SPACE 同值），不读会话事件 —— 事件是持久层给评测用的，状态栏要的是
           ;; 「这一棵树现在是什么」。不在这里 ENSURE-DEPLOYMENT：状态栏 0.25 秒读一次，
           ;; 不能顺手装树。
+          ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
           :action-space (ignore-errors
                           (action-space-label
                            (harness.chat.backend.action-space backend)))
           ;; 原始档名（关键字）：顶栏模式选择卡据此标出当前项，也供非自开发档
           ;; 的文案判断（:standard 是带 Lisp 工具的日常工作档）。
+          ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
           :action-space-mode (ignore-errors
                                (harness.chat.backend.action-space backend))
           ;; 2026-12-13：顶栏把 profile 的「标准模式」改写成「自开发模式」的条件。
           ;; 自开发 = 动作空间落在 runtime-dev / runtime-dev-lite（run.sh 默认档与
           ;; --lite 档）；其余档位仍是「标准模式 / 极简模式」。rdev 短标签本身不再画，
           ;; 只在非自开发档保留（见 GUI 的 AI-STATUS-BAR.LISP）。读部署级模式，不装树。
+          ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
           :self-dev (ignore-errors
                       (and (member (harness.chat.backend.action-space backend)
                                    '(:runtime-dev :runtime-dev-lite)
@@ -356,6 +376,7 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
           ;; 2026-12-13 起不再画 `live` 标签（用户要求）；保留字段给其它消费者。
           :live-write (and agent (live-write-granted-p agent))
           :permission (status-permission-mode backend session agent)
+          ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
           :model (ignore-errors (chat:chat-backend-model backend))
           :state (if (eq (chat:chat-session-state session) :running) :running :idle)
           :subagents (and harness-session

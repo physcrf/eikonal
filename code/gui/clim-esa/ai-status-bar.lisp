@@ -518,9 +518,13 @@ AI-STATUS-SEGMENT-VALUE），其余档位照画英文短标签。"
   (with-noted-errors () (%chat-call "CHAT-BACKEND-STATUS-CACHED" frame))
   (let ((bar (and (typep frame 'eikonal) (frame-ai-status-bar frame))))
     (when (and bar (eikonal.clim:sheet-grafted-p bar))
+      ; swallow-ok: AI 状态栏只做展示；缺元数据时显示为空/默认值
       (let ((key (list (ignore-errors (ai-status-data frame))
+                       ; swallow-ok: AI 状态栏只做展示；缺元数据时显示为空/默认值
                        (ignore-errors (frame-editor-visible-p frame))
+                       ; swallow-ok: AI 状态栏只做展示；缺元数据时显示为空/默认值
                        (ignore-errors (round (eikonal.clim:bounding-rectangle-width bar)))
+                       ; swallow-ok: AI 状态栏只做展示；缺元数据时显示为空/默认值
                        (ignore-errors (round (eikonal.clim:bounding-rectangle-height bar))))))
         (unless (equal key (gethash frame *ai-status-last-keys*))
           (setf (gethash frame *ai-status-last-keys*) key)

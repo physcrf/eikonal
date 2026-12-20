@@ -92,11 +92,13 @@ Noto Sans Symbols2 与 Symbola 再补符号。文件不在就跳过（CG4.5 多�
 
 (defun fontconfig-face-cache-file ()
   (merge-pathnames "font-match-cache.sexp"
+                   ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
                    (or (ignore-errors (editor-state-directory))
                        (merge-pathnames ".eikonal.d/" (user-homedir-pathname)))))
 
 (defun load-fontconfig-face-cache ()
   "把落盘的查询结果读回来；文件已经不在的条目丢掉（字体卸了/换了要重问）。"
+  ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
   (ignore-errors
    (let ((file (fontconfig-face-cache-file)))
      (when (probe-file file)
@@ -107,6 +109,7 @@ Noto Sans Symbols2 与 Symbola 再补符号。文件不在就跳过（CG4.5 多�
                    (path (second entry))
                    (index (third entry)))
                (when (and (stringp query) (stringp path))
+                 ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
                  (let ((true (ignore-errors (probe-file path))))
                    (when true
                      (setf (gethash query *fontconfig-face-cache*)
@@ -114,6 +117,7 @@ Noto Sans Symbols2 与 Symbola 再补符号。文件不在就跳过（CG4.5 多�
 
 (defun save-fontconfig-face-cache ()
   "整表写回（最多几十条，整写比增量维护便宜）。"
+  ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
   (ignore-errors
    (let* ((file (fontconfig-face-cache-file))
           (entries '()))
@@ -131,6 +135,7 @@ Noto Sans Symbols2 与 Symbola 再补符号。文件不在就跳过（CG4.5 多�
   "真的去问 fontconfig：QUERY → (values 文件 脸序号)，见 `%fontconfig-face'。"
   (let ((format-string (concatenate 'string "%{file}" (string #\Tab) "%{index}")))
     (multiple-value-bind (output errors code)
+        ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
         (ignore-errors
           (uiop:run-program (list "fc-match" "-f" format-string query)
                             :output :string :input nil :error-output nil
@@ -139,9 +144,11 @@ Noto Sans Symbols2 与 Symbola 再补符号。文件不在就跳过（CG4.5 多�
       (when (and output (eql code 0))
         (let ((tab (position #\Tab output)))
           (when tab
+            ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
             (values (ignore-errors
                       (probe-file (string-trim '(#\Space #\Newline #\Return)
                                                (subseq output 0 tab))))
+                    ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
                     (or (ignore-errors
                           (parse-integer output :start (1+ tab)
                                                 :junk-allowed t))
@@ -184,11 +191,13 @@ probe 一遍，字体被卸掉就重新去问，不会拿着一条死路径不�
 
 (defun fontconfig-font-path-cache-file ()
   (merge-pathnames "font-path-cache.sexp"
+                   ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
                    (or (ignore-errors (editor-state-directory))
                        (merge-pathnames ".eikonal.d/" (user-homedir-pathname)))))
 
 (defun load-fontconfig-font-path-cache ()
   "把落盘的查找结果读回来；文件已经不在的条目丢掉（字体卸了/换了要重问）。"
+  ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
   (ignore-errors
    (let ((file (fontconfig-font-path-cache-file)))
      (when (probe-file file)
@@ -197,11 +206,13 @@ probe 一遍，字体被卸掉就重新去问，不会拿着一条死路径不�
            (let ((family (first entry))
                  (path (second entry)))
              (when (and (stringp family) (stringp path))
+               ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
                (let ((true (ignore-errors (probe-file path))))
                  (when true
                    (setf (gethash family *fontconfig-font-path-cache*) true)))))))))))
 
 (defun save-fontconfig-font-path-cache ()
+  ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
   (ignore-errors
    (let* ((file (fontconfig-font-path-cache-file))
           (entries '()))
@@ -222,12 +233,14 @@ probe 一遍，字体被卸掉就重新去问，不会拿着一条死路径不�
       ((not (eq entry 'missing))
        (if (or (null entry) (probe-file entry))
            entry
+           ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
            (let ((path (ignore-errors
                          (eikonal.clim.truetype:find-fontconfig-font family))))
              (setf (gethash family *fontconfig-font-path-cache*) path)
              (when path (save-fontconfig-font-path-cache))
              path)))
       (t
+       ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
        (let ((path (ignore-errors
                      (eikonal.clim.truetype:find-fontconfig-font family))))
          (setf (gethash family *fontconfig-font-path-cache*) path)

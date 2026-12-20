@@ -240,11 +240,13 @@ CONTEXT 是 system prompt 的装配 plist（`:AGENT' / `:SCOPE' / …）。没�
 编辑器桥（headless 审计、只加载后端不开窗）时只给静态那段，不编造缓冲区。"
   (let* ((agent (getf context :agent))
          (session (and agent
+                       ; swallow-ok: eikonal surface 上下文提供者失败时回落为缺省
                        (ignore-errors
                          (eikonal.harness.api.values:agent-session agent))))
          ;; 只取 EDITOR-BUFFERS 的描述（名字/路径/改没改/是不是当前），不取整段正文：
          ;; 当前缓冲区可能很大，PROMPT 装配在后台线程上跑，没必要为了一个名字把正文
          ;; 再算一遍（EDITOR-CURRENT-BUFFER 会做 BUFFER-AI-TEXT）。
+         ; swallow-ok: eikonal surface 上下文提供者失败时回落为缺省
          (buffers (ignore-errors (chat:editor-buffers session)))
          (page (handler-case (chat:editor-current-page session)
                    (error (condition)
@@ -351,8 +353,11 @@ image is not that state.~%")
                    :text #'document-context-text
                    :interpolate nil))))
       (lambda ()
+        ; swallow-ok: eikonal surface 上下文提供者失败时回落为缺省
         (ignore-errors (funcall document))
+        ; swallow-ok: eikonal surface 上下文提供者失败时回落为缺省
         (ignore-errors (funcall snapshot))
+        ; swallow-ok: eikonal surface 上下文提供者失败时回落为缺省
         (ignore-errors (funcall surface))))))
 
 ;;; ---------------------------------------------------------------------------

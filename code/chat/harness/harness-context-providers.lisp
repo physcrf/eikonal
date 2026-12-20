@@ -35,9 +35,11 @@
       (when package
         (let ((function (find-symbol "CRASH-LOG-DIRECTORY" package)))
           (when (fboundp function)
+            ; swallow-ok: 症状/上下文诊断；缺数据时回落为不可用
             (let ((directory (ignore-errors (funcall function))))
               (when directory
                 (push (uiop:ensure-directory-pathname directory) directories)))))))
+    ; swallow-ok: 症状/上下文诊断；缺数据时回落为不可用
     (let ((state (ignore-errors (chat:chat-state-directory))))
       (when state
         (push (uiop:ensure-directory-pathname state) directories)))
@@ -47,6 +49,7 @@
   "未收口的票（`:closed` 之外），新的在前，最多 LIMIT 张；读不到给 NIL。
 
   目录即清单：走 BUG-TICKET-LIST，不另建索引，也不去扫 ledger。"
+  ; swallow-ok: 症状/上下文诊断；缺数据时回落为不可用
   (ignore-errors
     (let ((tickets (remove-if (lambda (ticket)
                                 (eq (chat:bug-ticket-status ticket) :closed))
@@ -61,6 +64,7 @@
 
   按写时间取最新，最多读 +SYMPTOM-CRASH-CHARS+ 个字符，砍在 `--- backtrace ---`
   之前，最多 LINES 行。"
+  ; swallow-ok: 症状/上下文诊断；缺数据时回落为不可用
   (ignore-errors
     (let* ((directories (%symptom-crash-directories))
            (files (loop for directory in directories
@@ -99,6 +103,7 @@
   :collect
   (lambda (ctx)
     (declare (ignore ctx))
+    ; swallow-ok: 症状/上下文诊断；缺数据时回落为不可用
     (ignore-errors
       (let ((buffer (eikonal.editor.base:current-buffer)))
         (when buffer
@@ -110,6 +115,7 @@
   :collect
   (lambda (ctx)
     (declare (ignore ctx))
+    ; swallow-ok: 症状/上下文诊断；缺数据时回落为不可用
     (ignore-errors
       (let ((buffer (eikonal.editor.base:current-buffer)))
         (when buffer
@@ -122,6 +128,7 @@
   :collect
   (lambda (ctx)
     (declare (ignore ctx))
+    ; swallow-ok: 症状/上下文诊断；缺数据时回落为不可用
     (ignore-errors
       (let ((entries (eikonal.conditions:error-inbox)))
         (when entries
@@ -137,6 +144,7 @@
   :collect
   (lambda (ctx)
     (declare (ignore ctx))
+    ; swallow-ok: 症状/上下文诊断；缺数据时回落为不可用
     (ignore-errors
       (let ((root (eikonal.project:project-root)))
         (and root (namestring root))))))
@@ -147,6 +155,7 @@
   :collect
   (lambda (ctx)
     (declare (ignore ctx))
+    ; swallow-ok: 症状/上下文诊断；缺数据时回落为不可用
     (ignore-errors
       (let ((history eikonal.editor.base::*lisp-repl-history*))
         (when history
@@ -160,6 +169,7 @@
   :collect
   (lambda (ctx)
     (declare (ignore ctx))
+    ; swallow-ok: 症状/上下文诊断；缺数据时回落为不可用
     (ignore-errors
       (let* ((buffer (eikonal.editor.base:current-buffer))
              (mode (and buffer (eikonal.mode:buffer-mode buffer))))
@@ -191,6 +201,7 @@ agent.  Returns the disposer, or NIL when the tree has no system-prompt service.
   :collect
   (lambda (ctx)
     (declare (ignore ctx))
+    ; swallow-ok: 症状/上下文诊断；缺数据时回落为不可用
     (ignore-errors
       (let ((buffer (eikonal.editor.base:current-buffer)))
         (and buffer (eikonal.buffer:buffer-name buffer))))))
@@ -204,6 +215,7 @@ agent.  Returns the disposer, or NIL when the tree has no system-prompt service.
   :collect
   (lambda (ctx)
     (declare (ignore ctx))
+    ; swallow-ok: 症状/上下文诊断；缺数据时回落为不可用
     (ignore-errors
       (multiple-value-bind (crash lines) (%symptom-crash-head)
         (let ((tickets (%symptom-open-tickets)))

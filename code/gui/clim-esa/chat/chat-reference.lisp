@@ -67,6 +67,7 @@
   (let ((offset (%chat-reference-plain-text-offset document caret)))
     (if (> (doc:document-position-depth caret) 1)
         ;; 块/单元格里的位置：offset 是叶节点内偏移，按整条路径取所在节点的纯文本。
+        ; swallow-ok: 聊天引用片段的可选提取；失败用空/部分片段
         (or (ignore-errors
               (doc:node-plain-text
                (doc:document-node-at-path document (doc:document-position-path caret))))
@@ -75,6 +76,7 @@
           (if (plusp (length (%chat-reference-trim line)))
               line
               ;; 公式/图片这类对象占位：退到光标所在节点的纯文本。
+              ; swallow-ok: 聊天引用片段的可选提取；失败用空/部分片段
               (or (ignore-errors
                     (doc:node-plain-text
                      (doc:document-node-at document
@@ -85,6 +87,7 @@
   "SELECTION 的纯文本；没有选区给 NIL。"
   (and selection
        (%chat-reference-trim
+        ; swallow-ok: 聊天引用片段的可选提取；失败用空/部分片段
         (or (ignore-errors
               (doc:document-fragment-plain-text
                (doc:document-fragment document selection)))

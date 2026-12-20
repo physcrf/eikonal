@@ -213,9 +213,11 @@ maintenance 阶段抢同一份日志。"
                                 session :system text
                                 :kind (if error-p :error :text)
                                 :error-p (and error-p t))
+                               ; swallow-ok: compact 后刷新排队是 UI 通知；压缩结果已记录
                                (ignore-errors
                                  (queue-chat-refresh frame :full t)))
                            (error (condition)
+                             ; swallow-ok: compact 后刷新排队是 UI 通知；压缩结果已记录
                              (ignore-errors
                                (eikonal.chat:chat-append-message
                                 session :system

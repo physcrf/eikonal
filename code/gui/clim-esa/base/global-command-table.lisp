@@ -42,11 +42,13 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
   (labels ((usable (pane)
              ;; 焦点可能落在非窗格的 sheet 上（流、浮层）：只认答得了
              ;; PANE-TEXT-STYLE 的。
+             ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
              (when (and pane (ignore-errors (eikonal.clim:pane-text-style pane) t))
                pane)))
     (let* ((app (and (boundp 'eikonal.clim:*application-frame*)
                      eikonal.clim:*application-frame*))
            (frame (or (and (typep app 'eikonal) app)
+                      ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
                       (and window (ignore-errors (eikonal.clim:pane-frame window))))))
       (or (when (typep frame 'eikonal)
             (usable (case (frame-chat-focus frame)
@@ -54,9 +56,12 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
                       (:input (frame-chat-input frame))
                       (t nil))))
           (usable (and (typep frame 'eikonal)
+                       ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
                        (ignore-errors (%surface-call "DOCUMENT-SURFACE-FOCUS-PANE" frame))))
+          ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
           (usable (let* ((port (and frame (ignore-errors (eikonal.clim:port frame))))
                          (focus (and port
+                                     ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
                                      (ignore-errors
                                        (eikonal.clim:port-keyboard-input-focus
                                         port)))))
@@ -69,6 +74,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
   (let ((window (or (focused-text-pane window) window)))
   ;; :LARGER/:SMALLER/:NORMAL 先折成绝对字号，新窗格才能继承同一个值。
   (let* ((current (or (and window
+                           ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
                            (let ((s (ignore-errors
                                       (eikonal.clim:text-style-size
                                        (eikonal.clim:pane-text-style window)))))
@@ -105,6 +111,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
          *chat-text-style*))
   ;; HACK：不这么写不会生效。
   (when window
+    ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
     (let ((medium (ignore-errors (eikonal.clim:sheet-medium window))))
       (when medium
         ;; 用窗格自己的 style，不是 medium 的旧 default（CLIM 默认是
@@ -119,6 +126,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
           (%refresh-document-surface window))
         ;; 聊天输入框/列表这类非 document surface：至少强制重画当前窗格，
         ;; 否则 setter 改了 text style，屏幕要等下一次自然重绘。
+        ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
         (let ((frame (ignore-errors (eikonal.clim:pane-frame window))))
           (when frame
             (eikonal.clim:redisplay-frame-pane frame window :force-p t))))))))
@@ -138,6 +146,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
   (when (and pane style)
     (with-noted-errors ()
       (setf (eikonal.clim:pane-text-style pane) style))
+    ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
     (let ((medium (ignore-errors (eikonal.clim:sheet-medium pane))))
       (when medium
         (with-noted-errors ()
@@ -156,6 +165,7 @@ WINDOW 反查 frame。都不通再问 port 的键盘焦点。"
     (cond
       ((and app (typep app 'eikonal)) (list app))
       (t (let ((frames '()))
+           ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
            (ignore-errors
              (eikonal.clim:map-over-frames
               (lambda (frame)
@@ -176,6 +186,7 @@ FRAMES 缺省时用 `%FONT-STATE-FRAMES`；没有 frame（启动早期/纯层测
             (mini (minibuffer-text-style))
             (panes (if (fboundp 'theme-frame-panes)
                        (theme-frame-panes frame)
+                       ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
                        (ignore-errors (eikonal.clim:frame-panes frame)))))
         (when (boundp '*info-pane-text-style*)
           (setf *info-pane-text-style* info))
@@ -187,15 +198,18 @@ FRAMES 缺省时用 `%FONT-STATE-FRAMES`；没有 frame（启动早期/纯层测
             ((%pane-class-p pane :eikonal.editor.base "INFO-PANE")
              (%apply-pane-text-style pane info))))
         (%apply-pane-text-style
+         ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
          (ignore-errors (eikonal.clim:frame-standard-input frame)) mini)
         ;; 聊天转录：换 view font profile + 失效版面；不重建 session。
         (let* ((transcript
                  (and (fboundp 'frame-chat-transcript-surface-pane)
+                      ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
                       (ignore-errors
                         (frame-chat-transcript-surface-pane frame))))
                (session (and transcript
                              (%surface-call "DOCUMENT-SURFACE-SESSION" transcript))))
           (when session
+            ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
             (let ((state (ignore-errors
                            (eikonal.base:session-view-state session))))
               (when state
@@ -221,8 +235,10 @@ FRAMES 缺省时用 `%FONT-STATE-FRAMES`；没有 frame（启动早期/纯层测
         (eikonal.typesetting:layout-invalidate-all)
         (dolist (pane (if (fboundp 'theme-frame-panes)
                           (theme-frame-panes frame)
+                          ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
                           (ignore-errors (eikonal.clim:frame-panes frame))))
           (when (%surface-typep pane "DOCUMENT-SURFACE-PANE")
+            ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
             (ignore-errors (%invalidate-document-surface-layout pane))))
         ;; **先失效 layout、再 bump epoch、最后清字体缓存。** 清缓存是唯一
         ;; 让旧 loader 不可用的动作；放在最后，任何并发重画在此之前要么用还
@@ -231,12 +247,14 @@ FRAMES 缺省时用 `%FONT-STATE-FRAMES`；没有 frame（启动早期/纯层测
         ;; 一直在报这个）。in-progress 时由 APPLY-FONT-STATE 统一重画。
         (when (fboundp 'bump-style-epoch)
           (bump-style-epoch :font-p t))
+        ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
         (ignore-errors
           (eikonal.clim.truetype:invalidate-port-font-cache
            (eikonal.clim:port frame)))
         ;; APPLY-FONT-STATE 会先装 face/重建 text style；中间那次整帧重画等最后
         ;; APPLY-FONT-STATE-TO-PANES 一起做（TF1.5：一次主题启停只画一遍）。
         (unless in-progress
+          ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
           (ignore-errors
             (eikonal.clim:redisplay-frame-panes frame :force-p t)))))
     t))
@@ -253,6 +271,7 @@ FRAMES 缺省时用 `%FONT-STATE-FRAMES`；没有 frame（启动早期/纯层测
     (setf (base:view-font-profile state) profile)
     ;; 字体族变了，段落缓存里的行盒/宽度也作废（版面缓存只丢外层不够）。
     (let ((old (%surface-call "DOCUMENT-SURFACE-PANE-LAYOUT" window)))
+      ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
       (when old (ignore-errors (eikonal.typesetting:layout-invalidate old))))
     (%invalidate-document-surface-layout window)
     (%refresh-document-surface window)
@@ -272,6 +291,7 @@ FUNCTION 收 (NODE START END ATTRIBUTES)，返回覆盖后的属性 plist；只�
     (incf (base:view-style-epoch state))
     ;; 样式覆盖变了：段落缓存里的盒是按旧属性量的，必须一起丢。
     (let ((old (%surface-call "DOCUMENT-SURFACE-PANE-LAYOUT" window)))
+      ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
       (when old (ignore-errors (eikonal.typesetting:layout-invalidate old))))
     (%invalidate-document-surface-layout window)
     (%refresh-document-surface window)
@@ -333,6 +353,7 @@ FUNCTION 收 (NODE START END ATTRIBUTES)，返回覆盖后的属性 plist；只�
              (uiop:rename-file-overwriting-target tmp pathname))
         ;; 成功时 tmp 已被 rename 掉；失败时清掉半截临时文件。
         (when (probe-file tmp)
+          ; swallow-ok: UI 焦点/字体状态/布局失效与字体设置临时清理的尽力而为路径；正文数据不受影响
           (ignore-errors (delete-file tmp))))))
   pathname)
 

@@ -105,8 +105,11 @@
             (let ((cached (gethash agent *document-context-cache*)))
               (when (and cached (equal (getf cached :turn) turn))
                 (return-from document-context-text (getf cached :text))))))
+        ; swallow-ok: 文档上下文 provider 是可选上下文；失败回落为空
         (let* ((session (and agent (ignore-errors (chat-session-of-agent agent))))
+               ; swallow-ok: 文档上下文 provider 是可选上下文；失败回落为空
                (page (and session (ignore-errors (chat:editor-current-page session))))
+               ; swallow-ok: 文档上下文 provider 是可选上下文；失败回落为空
                (buffer (and session (ignore-errors (chat:editor-current-buffer session))))
                (doc (cond
                       ((and page (eq (getf page :kind) :document)) page)

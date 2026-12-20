@@ -342,8 +342,10 @@ EXECUTE-FRAME-COMMAND 会排队，由命令循环接走，见 QUESTIONS.LISP 里
   (let* ((package (find-package "EIKONAL.CRASH-LOG"))
          (fn (and package (find-symbol "WRITE-CRASH-LOG" package))))
     (when (and fn (fboundp fn))
+      ; swallow-ok: 回合错误已由调用方报告；这里只补充线程名/状态，失败不影响错误本身
       (ignore-errors
         (funcall fn condition
+                 ; swallow-ok: 回合错误已由调用方报告；这里只补充线程名/状态，失败不影响错误本身
                  :thread (ignore-errors
                            (bordeaux-threads:thread-name
                             (bordeaux-threads:current-thread)))
@@ -359,6 +361,7 @@ CHAT-FINISH-TURN（它自己会把后端错误落成一条 :error）还有存盘
   `(handler-case (progn ,@body)
      (error (condition)
        (%note-turn-thread-error condition)
+       ; swallow-ok: 回合线程错误边界；复位/通知失败不能掩盖已经报告的原错误
        (ignore-errors (eikonal.chat:chat-abort-turn ,session condition))
        nil)))
 

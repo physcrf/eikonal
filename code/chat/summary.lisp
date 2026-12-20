@@ -208,6 +208,7 @@ CHAT-FOLD-ITEM-SUMMARY）。MSG 可以是 NIL（没有消息），给空串。
                           (return-from chat-summary-worker-loop nil))
                         (pop *chat-summary-queue*))))
              (destructuring-bind (message . context) job
+               ; swallow-ok: 摘要 provider/hook/退出 join 都是可选路径；摘要缺失不影响消息
                (let ((summary (ignore-errors (funcall (chat-summary-provider) message))))
                  (if (and (stringp summary)
                           (plusp (length (string-trim '(#\Space #\Tab #\Newline #\Return) summary))))
@@ -233,6 +234,7 @@ CHAT-FOLD-ITEM-SUMMARY）。MSG 可以是 NIL（没有消息），给空串。
     (bt:condition-notify *chat-summary-wakeup*))
   (let ((worker *chat-summary-worker*))
     (when (and worker (bt:thread-alive-p worker))
+      ; swallow-ok: 摘要 provider/hook/退出 join 都是可选路径；摘要缺失不影响消息
       (ignore-errors (bt:join-thread worker))))
   (setf *chat-summary-worker* nil)
   t)
@@ -247,6 +249,7 @@ CHAT-FOLD-ITEM-SUMMARY）。MSG 可以是 NIL（没有消息），给空串。
     (setf (gethash message *chat-summary-cache*) summary))
   (let ((hook (chat-summary-updated-hook)))
     (when hook
+      ; swallow-ok: 摘要 provider/hook/退出 join 都是可选路径；摘要缺失不影响消息
       (ignore-errors (funcall hook context message summary))))
   summary)
 

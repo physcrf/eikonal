@@ -414,10 +414,14 @@ backtrace.  It never kills the thread and never resets the session itself; B5.3'
        (lambda ()
          (sleep grace)
          (dolist (session snapshot)
+           ; swallow-ok: Stop supervisor 是旁观者；线程/状态查询与通知失败不能改变已发出的 Stop 结果
            (let ((thread (ignore-errors (chat-session-turn-thread session))))
+             ; swallow-ok: Stop supervisor 是旁观者；线程/状态查询与通知失败不能改变已发出的 Stop 结果
              (when (and (eq :running (ignore-errors (chat-session-state session)))
                         thread
+                        ; swallow-ok: Stop supervisor 是旁观者；线程/状态查询与通知失败不能改变已发出的 Stop 结果
                         (ignore-errors (bt:thread-alive-p thread)))
+               ; swallow-ok: Stop supervisor 是旁观者；线程/状态查询与通知失败不能改变已发出的 Stop 结果
                (ignore-errors
                  (chat-append-message
                   session :assistant
@@ -425,13 +429,16 @@ backtrace.  It never kills the thread and never resets the session itself; B5.3'
                           grace)
                   :kind :error :error-p t))
                (when *stop-supervisor-dump-backtraces-p*
+                 ; swallow-ok: Stop supervisor 是旁观者；线程/状态查询与通知失败不能改变已发出的 Stop 结果
                  (ignore-errors
                    (bt:interrupt-thread
                     thread
                     (lambda ()
+                      ; swallow-ok: Stop supervisor 是旁观者；线程/状态查询与通知失败不能改变已发出的 Stop 结果
                       (ignore-errors
                         (format *error-output*
                                 "~&--- unstoppable chat turn thread (~a) ---~%"
+                                ; swallow-ok: Stop supervisor 是旁观者；线程/状态查询与通知失败不能改变已发出的 Stop 结果
                                 (ignore-errors (bt:thread-name thread)))
                         (sb-debug:print-backtrace :stream *error-output* :count 50)
                         (finish-output *error-output*))))))))))

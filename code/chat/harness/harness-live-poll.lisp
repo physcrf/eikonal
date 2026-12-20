@@ -90,6 +90,7 @@ TURN-LAST-PROMPT-TOKENS），不是上面那个整回合的合计 —— 合计�
 对话都加了一遍，拿去比模型窗口会超过 100%。窗口取**整个会话**最后一条
 `:request/context' 的 `:context-window'（不是只在本回合里找，见下面的注释）；两样都在
 才记 `(:USED … :WINDOW …)'。"
+  ; swallow-ok: 回合用量/未收尾状态诊断；失败只少显示信息
   (ignore-errors
     ;; SESSION-EVENTS 的第二个参数就是 FROM：直接要 MARK 之后那一截，不要先复制整份
     ;; 事件向量再 SUBSEQ（长会话里每回合都要算一次，省下的是 O(全部事件)）。
@@ -202,6 +203,7 @@ turn/start 之前）才给 NIL。"
 一个回合没有 turn/end 时，说明里要点出还挂着哪个工具 —— 那正是「停了」的地方。harness 的调度器
 保证结果按模型顺序**从头连续**落盘（见其 tool-calls 的 head-of-line 规则），所以第
 （已答数 + 1）个调用就是第一个没答的。读不出来就 NIL。"
+  ; swallow-ok: 回合用量/未收尾状态诊断；失败只少显示信息
   (ignore-errors
    (let* ((events (eikonal.harness.api.values:session-events session))
           (names '())

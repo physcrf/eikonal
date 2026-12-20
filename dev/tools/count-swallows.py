@@ -28,6 +28,9 @@ def main() -> int:
         for index, line in enumerate(lines):
             if "ignore-errors" not in line:
                 continue
+            # A comment that merely mentions the operator is not a swallow site.
+            if line.lstrip().startswith(";"):
+                continue
             total += 1
             previous = lines[index - 1] if index else ""
             if "swallow-ok" in line or "swallow-ok" in previous:

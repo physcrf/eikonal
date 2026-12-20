@@ -411,10 +411,14 @@ scope."
 
 IS1.5 will route LISP-LOAD / compile / LISP-SOURCE / revert through this one
 predicate instead of each tool re-deriving its own root check."
+  ; swallow-ok: 镜像源根探测/元数据回落；事务结果不受影响
   (let ((truename (ignore-errors (uiop:probe-file* path))))
     (when truename
+      ; swallow-ok: 镜像源根探测/元数据回落；事务结果不受影响
       (let ((roots (append (list (ignore-errors (platform-eikonal-root))
+                                 ; swallow-ok: 镜像源根探测/元数据回落；事务结果不受影响
                                  (ignore-errors (platform-workspace-root)))
+                           ; swallow-ok: 镜像源根探测/元数据回落；事务结果不受影响
                            (ignore-errors (image-dev-roots)))))
         (some (lambda (root)
                 (and root (uiop:subpathp truename root)))

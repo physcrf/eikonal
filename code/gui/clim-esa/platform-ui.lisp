@@ -291,9 +291,11 @@ code; a deferred entry means a worker asked and the frame thread drew."
 (defun %paint-mirror-pending (mirror)
   "The mirror's current (not yet presented) dirty region as a rounded rect."
   (when mirror
+    ; swallow-ok: 平台 UI 诊断/状态/截图元数据回落；主场景不受影响
     (let ((dirty (ignore-errors (eikonal.clim.render:image-dirty-region mirror))))
       (when (and dirty (not (eq dirty eikonal.clim:+nowhere+)))
         (multiple-value-bind (x1 y1 x2 y2)
+            ; swallow-ok: 平台 UI 诊断/状态/截图元数据回落；主场景不受影响
             (ignore-errors (eikonal.clim:bounding-rectangle* dirty))
           (when (and x1 y1 x2 y2)
             (list (floor x1) (floor y1) (ceiling x2) (ceiling y2))))))))
@@ -628,6 +630,7 @@ Cheap fields only: IMAGE-IDENTITY never computes the whole-tree hash.  The turn
 prompt puts this next to the worktree line so a hot-loaded image and a cold start
 are visibly different targets; the last minute of the composer bug was spent
 discovering exactly that difference."
+  ; swallow-ok: 平台 UI 诊断/状态/截图元数据回落；主场景不受影响
   (let ((image (ignore-errors (image-identity))))
     (when image
       (format nil "~a~%" (platform-image-text image)))))
@@ -711,9 +714,11 @@ exactly what a repaint fix must see before it chooses a layer."
                 :region (and region
                              (list (round (eikonal.clim:bounding-rectangle-width region))
                                    (round (eikonal.clim:bounding-rectangle-height region))))
+                ; swallow-ok: 平台 UI 诊断/状态/截图元数据回落；主场景不受影响
                 :expanded (and (ignore-errors
                                  (eikonal.editor.chat:chat-composer-expanded-p composer))
                                t)
+                ; swallow-ok: 平台 UI 诊断/状态/截图元数据回落；主场景不受影响
                 :task-bar (and (ignore-errors
                                  (eikonal.editor.chat:chat-task-bar-visible-p frame :peek t))
                                t)))))))
@@ -725,6 +730,7 @@ A UI claim must name this target.  A hot-loaded image and a cold start answer th
 same tool but are different states; SCENE keeps the identity next to the
 geometry so the model does not silently validate the wrong one."
   (let ((ui (platform-ui-state frame :records nil :trace 0)))
+    ; swallow-ok: 平台 UI 诊断/状态/截图元数据回落；主场景不受影响
     (list :image (ignore-errors (image-identity))
           :window (getf ui :window)
           :frame (platform-ui-frame-geometry frame)
@@ -774,6 +780,7 @@ already huge and would make a 20 KB evidence file out of a 1120x910 window."
 
 (defun platform-file-sha256 (path)
   "SHA-256 of PATH, via sha256sum; NIL when the file cannot be hashed."
+  ; swallow-ok: 平台 UI 诊断/状态/截图元数据回落；主场景不受影响
   (let ((line (ignore-errors
                 (uiop:run-program (list "sha256sum" (namestring path))
                                   :output '(:string :stripped t)
@@ -790,6 +797,7 @@ it carries the window/page identity but not the user's text."
   (let* ((path (uiop:ensure-pathname path))
          (sidecar (concatenate 'string (namestring path) ".scene.sexp"))
          (sha (platform-file-sha256 path))
+         ; swallow-ok: 平台 UI 诊断/状态/截图元数据回落；主场景不受影响
          (mtime (ignore-errors (file-write-date path)))
          (summary (platform-scene-summary scene))
          (data (list :schema 1
@@ -803,6 +811,7 @@ it carries the window/page identity but not the user's text."
       (let ((*print-readably* t))
         (write data :stream out)
         (terpri out)))
+    ; swallow-ok: 平台 UI 诊断/状态/截图元数据回落；主场景不受影响
     (ignore-errors (sb-posix:chmod (namestring sidecar) #o600))
     (list :sidecar (namestring sidecar) :sha256 sha :mtime mtime :scene summary)))
 

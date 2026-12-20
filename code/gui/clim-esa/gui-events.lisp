@@ -96,6 +96,7 @@ EVAL-LOG。"
   不能占用帧线程（用户第一次输入前它就该空闲），mirror 从别的线程读，诊断用途允许
   毫秒级的撕裂。"
   (when *startup-frame-snapshots-p*
+    ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
     (ignore-errors
      (let ((delays (list 0.4 1.2)))
        (eikonal.clim.sys:make-process
@@ -151,6 +152,7 @@ EVAL-LOG。"
 
 (defun startup-capture-stack ()
   "抓当前线程的栈顶几帧。只在打断回调里调，跑的就是被采样的线程自己。"
+  ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
   (ignore-errors
    (let ((out (make-string-output-stream)))
      (sb-debug:print-backtrace :stream out :count 14 :start 3)
@@ -159,6 +161,7 @@ EVAL-LOG。"
 (defun startup-sample-once ()
   (let ((thread *startup-sample-thread*))
     (when thread
+      ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
       (ignore-errors
        (sb-thread:interrupt-thread
         thread
@@ -328,6 +331,7 @@ EVAL-LOG。"
      (event eikonal.clim.backend:window-manager-deiconify-event))
   "恢复窗口：可见性回到 :visible；真正的 :active 等 WM focus-gained。"
   (declare (ignore event))
+  ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
       (setf (eikonal.focus:frame-visibility frame) :visible)
@@ -339,6 +343,7 @@ EVAL-LOG。"
      (event eikonal.clim.backend:window-manager-iconify-event))
   "最小化：visibility :minimized + focus :inactive；保留 binding/不更新 IME。"
   (declare (ignore event))
+  ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
       (setf (eikonal.focus:frame-visibility frame) :minimized)
@@ -351,6 +356,7 @@ EVAL-LOG。"
 CLIM/SDL2 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），这里补状态。
 恢复由 focus-gained 把 port focus 还给 activity pane。"
   (declare (ignore event))
+  ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
       (eikonal.focus:handle-frame-focus frame :inactive)
@@ -361,6 +367,7 @@ CLIM/SDL2 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），�
     ((sheet eikonal.clim.internals::top-level-sheet-pane)
      (event eikonal.clim:key-press-event))
   "非 OS-active frame 不收键盘事件（FM1.3）。"
+  ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (if (and (typep frame 'eikonal)
              (not (eikonal.focus:frame-accepts-key-p frame)))
@@ -376,6 +383,7 @@ CLIM/SDL2 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），�
 `ACTIVATE-SHEET-INPUT-FOCUS`/`DEACTIVATE-SHEET-INPUT-FOCUS` 是 CLIM 的公共入口，
 所以不能靠 current == sheet 判断。"
   (declare (ignore event))
+  ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
       (let ((was-active (eq (eikonal.focus:frame-focus-state frame) :active)))
@@ -385,6 +393,7 @@ CLIM/SDL2 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），�
         (dolist (other *eikonal-frames*)
           (when (and (not (eq other frame))
                      (typep other 'eikonal)
+                     ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
                      (eq (ignore-errors (eikonal.clim:frame-state other)) :enabled))
             (eikonal.focus:handle-frame-focus other :inactive)))
         (unless was-active
@@ -398,12 +407,17 @@ OS focus-gained、点击换分窗都走这里；模态浮层打开时不抢焦�
 不再各自拼 caret-pane/`present-pane` 的 `or`。
 "
   (when (typep frame 'eikonal)
+    ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
     (let* ((port (ignore-errors (eikonal.clim:port frame)))
+           ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
            (target (and port (ignore-errors
                                (eikonal.editor.surface:focus-target frame))))
            (pane (and target
+                      ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
                       (or (ignore-errors (focus-target-caret-pane target))
+                          ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
                           (ignore-errors (focus-target-present-pane target)))))
+           ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
            (modal (ignore-errors
                     (find-if (lambda (entry) (getf entry :modal))
                              (frame-chat-overlays frame)))))
@@ -415,6 +429,7 @@ OS focus-gained、点击换分窗都走这里；模态浮层打开时不抢焦�
   "frame -> 最近一次 IME 锚点 plist（:pane :rect）。")
 
 (defun note-frame-ime-anchor (pane x y width height)
+  ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
   (let ((frame (ignore-errors (eikonal.clim:pane-frame pane))))
     (when (typep frame 'eikonal)
       (setf (gethash frame *frame-ime-anchors*)
@@ -463,18 +478,24 @@ isearch 用这个，而不是再自己问 isearch-pane；binding 的 event-targe
     (when (fboundp 'apply-font-state)
       (apply-font-state))
     (dolist (frame *eikonal-frames*)
+      ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
       (when (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled)
         (let ((panes (remove-duplicates
+                      ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
                       (append (ignore-errors
                                 (list (eikonal.editor.base:frame-main-surface-pane frame)))
+                              ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
                               (ignore-errors
                                 (eikonal.editor.base:frame-main-surface-extra-panes frame)))
                       :test #'eq)))
           (dolist (pane panes)
             (when pane
+              ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
               (ignore-errors
                 (eikonal.editor.surface:document-surface-invalidate-layout pane))))
+          ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
           (ignore-errors (eikonal.editor.base:relayout-frame frame))
+          ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
           (ignore-errors
             (eikonal.clim:redisplay-frame-panes frame :force-p t))))))
   scale)
@@ -517,6 +538,7 @@ EIKONAL_UI_SCALE 显式指定），桌面缩放只是用来按比值跟随系统
 
 (defun %scale-poll-worker-run ()
   "在后台线程探测一次桌面缩放并发布结果；不碰任何 GUI/排版状态。"
+  ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
   (let ((scale (ignore-errors (desktop-scale-factor))))
     (when (and (realp scale) (plusp scale))
       (eikonal.clim.sys:with-lock-held (*scale-poll-worker-lock*)
@@ -546,6 +568,7 @@ EIKONAL_UI_SCALE 显式指定），桌面缩放只是用来按比值跟随系统
 (defun scale-poll-schedule (frame)
   "给 FRAME 排下一次缩放宽高轮询；重复排由调用方保证幂等（每 tick 只排一颗）。"
   (when (typep frame 'eikonal)
+    ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
     (ignore-errors
       (eikonal.clim.extensions:schedule-event
        (eikonal.clim:frame-top-level-sheet frame)
@@ -563,11 +586,13 @@ EIKONAL_UI_SCALE 显式指定），桌面缩放只是用来按比值跟随系统
       ((null *scale-poll-baseline*)
        (setf *scale-poll-baseline* scale)
        nil)
+      ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
       ((ignore-errors (= scale *scale-poll-baseline*))
        ;; 回到/停在基线：没应用完的候选作废。
        (setf *scale-poll-pending* nil)
        nil)
       ((and *scale-poll-pending*
+            ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
             (ignore-errors (= scale (car *scale-poll-pending*))))
        (let ((count (1+ (cdr *scale-poll-pending*))))
          (if (>= count +scale-poll-stable-count+)
@@ -589,6 +614,7 @@ EIKONAL_UI_SCALE 显式指定），桌面缩放只是用来按比值跟随系统
 这是给测试/直接调用者的同步入口；运行中的 5s 轮询走后台探测
 （`%SCALE-POLL-KICK`）和 `MAYBE-REFRESH-UI-SCALE-FROM-LATEST`，不在 frame 线程
 起 xrdb/gsettings 子进程。"
+  ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
   (%scale-poll-apply (ignore-errors (desktop-scale-factor))))
 
 (defun maybe-refresh-ui-scale-from-latest ()
@@ -600,14 +626,17 @@ EIKONAL_UI_SCALE 显式指定），桌面缩放只是用来按比值跟随系统
 (defmethod eikonal.clim:handle-event ((sheet eikonal.clim:sheet)
                                       (event scale-poll-event))
   (declare (ignore event))
+  ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (and (typep frame 'eikonal)
+               ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
                (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
       ;; 探测在后台线程；本事件只应用上一拍的结果，避免 frame 线程每 5s 起一次
       ;; xrdb/gsettings 子进程（本机实测一次约 120ms，期间按键/鼠标都排在后面）。
       (%scale-poll-kick)
       (maybe-refresh-ui-scale-from-latest)))
   ;; 总是排下一颗：frame 暂时 :inactive 也要继续看（恢复时才有正确字号）。
+  ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
   (scale-poll-schedule (ignore-errors (eikonal.clim:pane-frame sheet))))
 
 (defun frame-ime-anchor (frame)

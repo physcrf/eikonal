@@ -311,10 +311,13 @@ invalidate 调用，漏一处就回到「四个答案」。"
       ;; command-table/owner 时以 path 为准；没有声明（普通 pane/scope）才回落到
       ;; 解析器的 mode/overlay 推导。这样 modal 的 command-table/owner 不再是
       ;; 第二份独立状态。
+      ; swallow-ok: 焦点目标查询回落；命令循环继续
       (let* ((manager (ignore-errors (frame-focus-manager frame)))
              (path (and manager
+                        ; swallow-ok: 焦点目标查询回落；命令循环继续
                         (ignore-errors (eikonal.focus:focus-manager-path manager))))
              (policies (and path
+                            ; swallow-ok: 焦点目标查询回落；命令循环继续
                             (ignore-errors
                               (eikonal.focus:focus-path-policies manager path))))
              (path-table (and policies (getf policies :command-table)))

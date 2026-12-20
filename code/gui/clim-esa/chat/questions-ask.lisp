@@ -647,6 +647,7 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-surface-pane)
                                       (event eikonal.clim:pointer-motion-event))
   "问答开着时，指针移动也把高亮行跟到指针所在行（卡片仍是模态）。"
+  ; swallow-ok: 问答浮层事件处理中的 frame 查询回落；回落到普通事件分发
   (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
          (pending (and (typep frame 'eikonal) (frame-user-question frame)))
          (state (and pending (pending-question-pane-state pending))))
@@ -661,6 +662,7 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-surface-pane)
                                       (event eikonal.clim:pointer-button-press-event))
   "问答开着时，点卡片选行；点卡片外也不让点击漏到正文（模态 :ignore）。"
+  ; swallow-ok: 问答浮层事件处理中的 frame 查询回落；回落到普通事件分发
   (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
          (pending (and (typep frame 'eikonal) (frame-user-question frame)))
          (state (and pending (pending-question-pane-state pending))))
@@ -680,6 +682,7 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 Enter 进了空输入框，卡片对它是聋的（用户 2026-12-11 报「按 Enter 一点反应都没有」）。
 窗格的公共父类是 DOCUMENT-SURFACE-PANE，所以输入框、编辑窗格也一样转发；问答没开
 （FRAME-USER-QUESTION 为 NIL）或者键不归选择框时，一个键都不碰，照旧 CALL-NEXT-METHOD。"
+  ; swallow-ok: 问答浮层事件处理中的 frame 查询回落；回落到普通事件分发
   (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
          (pending (and (typep frame 'eikonal) (frame-user-question frame)))
          (state (and pending (pending-question-pane-state pending))))

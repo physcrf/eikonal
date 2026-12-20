@@ -256,6 +256,7 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
 
 (defun %chat-note-live-updated (session kind)
   (when *chat-live-updated-hook*
+    ; swallow-ok: live-updated hook 是可选通知；失败不影响消息数据
     (ignore-errors (funcall *chat-live-updated-hook* session kind)))
   nil)
 

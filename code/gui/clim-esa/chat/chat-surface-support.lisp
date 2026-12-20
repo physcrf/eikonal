@@ -158,20 +158,26 @@
 
 **不含滚动量**：滚动由 `DOCUMENT-SURFACE-SCROLL-TO` 自己重画，把滚动量算进指纹会让
 流式跟底期间每一片分片都换键，缓存立刻失效。"
+  ; swallow-ok: 聊天 surface 的缓存键/尺寸探测；失败触发重绘/回落，不丢消息
   (let ((session (ignore-errors (frame-chat-session frame)))
+        ; swallow-ok: 聊天 surface 的缓存键/尺寸探测；失败触发重绘/回落，不丢消息
         (pane (ignore-errors (frame-chat-transcript-surface-pane frame))))
     (when (and session pane)
       (list session
+            ; swallow-ok: 聊天 surface 的缓存键/尺寸探测；失败触发重绘/回落，不丢消息
             (ignore-errors (eikonal.chat:chat-session-message-count session))
             (let ((state (and (boundp '*chat-expanded-messages*)
                               *chat-expanded-messages*)))
               (and state
+                   ; swallow-ok: 聊天 surface 的缓存键/尺寸探测；失败触发重绘/回落，不丢消息
                    (ignore-errors
                      (hash-table-count (eikonal.fold::fold-state-table state)))))
+            ; swallow-ok: 聊天 surface 的缓存键/尺寸探测；失败触发重绘/回落，不丢消息
             (ignore-errors (round (eikonal.clim:bounding-rectangle-height pane)))
             (chat-transcript-surface-follow-p pane)
             ;; 实时思考开始时转录末尾会多一条带计时的“思考”占位行；内容指纹要认得它，
             ;; 否则实时框已经展开、窗格高度没变时这次刷新会被当成“内容没变”跳过。
+            ; swallow-ok: 聊天 surface 的缓存键/尺寸探测；失败触发重绘/回落，不丢消息
             (ignore-errors
               (eikonal.chat:chat-session-live-reasoning-start session))))))
 

@@ -26,6 +26,7 @@
   "问题 binding 的唯一 port-focus 写点：把键盘焦点交给 event-target，并记 undo。
 关闭时恢复打开前的窗格；那个窗格可能已经不在了，忽略错误。"
   (let* ((port (question-focus-frame-port frame))
+         ; swallow-ok: 问答浮层焦点回落；命令循环继续
          (before (and port (ignore-errors
                              (eikonal.clim:port-keyboard-input-focus port))))
          ;; 关闭（TARGET NIL）恢复打开前的窗格；不是恢复 "before"（那是本层窗格）。
@@ -34,6 +35,7 @@
       (eikonal.clim:activate-sheet-input-focus target))
     (lambda ()
       (when (and port before)
+        ; swallow-ok: 问答浮层焦点回落；命令循环继续
         (ignore-errors
           (eikonal.clim:activate-sheet-input-focus before))))))
 
@@ -44,11 +46,13 @@
 `HANDLE-REPAINT` 重装 decoration（光标从层里消失/回来），像素也一起擦/补。
 以前一律 `REDISPLAY-FRAME-PANE :FORCE-P T`：焦点在转录区时弹一次提问框就把
 整段几千条记录的对话重画一遍（2026-12-14 用户报「选择框非常卡顿」）。"
+  ; swallow-ok: 问答浮层焦点回落；命令循环继续
   (let ((pane (ignore-errors
                 (eikonal.editor.base:focus-target-caret-pane
                  (eikonal.editor.surface:focus-target frame)))))
     (when (and pane (eikonal.clim:sheet-grafted-p pane))
       (let ((rect (and (typep pane 'eikonal.editor.surface:document-surface-pane)
+                       ; swallow-ok: 问答浮层焦点回落；命令循环继续
                        (ignore-errors
                          (eikonal.editor.surface:document-surface-caret-rect pane)))))
         (if rect
@@ -72,6 +76,7 @@
                                         :cursor cursor
                                         :event-target pane
                                         :restore-target
+                                        ; swallow-ok: 问答浮层焦点回落；命令循环继续
                                         (ignore-errors
                                           (eikonal.clim:port-keyboard-input-focus
                                            (eikonal.clim:port frame))))))))

@@ -183,6 +183,7 @@
                                :port (eikonal.clim:port frame)
                                :restore-target
                                (or restore-target
+                                   ; swallow-ok: 选择器 UI 事件/绘制的降级路径；正文不受影响
                                    (ignore-errors
                                      (eikonal.clim:port-keyboard-input-focus
                                       (eikonal.clim:port frame)))))))
@@ -353,7 +354,9 @@
       t)))
 
 (defun chooser-pane-key-press (state event)
+  ; swallow-ok: 选择器 UI 事件/绘制的降级路径；正文不受影响
   (let* ((name (ignore-errors (eikonal.clim:keyboard-event-key-name event)))
+         ; swallow-ok: 选择器 UI 事件/绘制的降级路径；正文不受影响
          (character (ignore-errors (eikonal.clim:keyboard-event-character event)))
          (named (and name (string-upcase (symbol-name name)))))
     (cond
@@ -451,12 +454,16 @@
     ((typep event 'eikonal.clim:key-press-event)
      (chooser-pane-key-press state event))
     ((typep event 'eikonal.clim:pointer-button-press-event)
+     ; swallow-ok: 选择器 UI 事件/绘制的降级路径；正文不受影响
      (let ((x (ignore-errors (eikonal.clim:pointer-event-x event)))
+           ; swallow-ok: 选择器 UI 事件/绘制的降级路径；正文不受影响
            (y (ignore-errors (eikonal.clim:pointer-event-y event))))
        (when (and x y)
          (chooser-pane-click state x y))))
     ((typep event 'eikonal.clim:pointer-motion-event)
+     ; swallow-ok: 选择器 UI 事件/绘制的降级路径；正文不受影响
      (let ((x (ignore-errors (eikonal.clim:pointer-event-x event)))
+           ; swallow-ok: 选择器 UI 事件/绘制的降级路径；正文不受影响
            (y (ignore-errors (eikonal.clim:pointer-event-y event))))
        (when (and x y)
          (chooser-pane-hover state x y))))
@@ -515,6 +522,7 @@
   (cond
     ((null anchor) nil)
     ((typep anchor 'eikonal.clim:sheet)
+     ; swallow-ok: 选择器 UI 事件/绘制的降级路径；正文不受影响
      (let ((transform (ignore-errors
                         (eikonal.clim:sheet-delta-transformation anchor parent))))
        (when transform
@@ -540,6 +548,7 @@ CHOOSER 每次打开都会新建一个 pane；如果上一张卡还在（例如�
     (labels ((walk (sheet)
                (when (typep sheet 'chooser-pane)
                  (push (chooser-pane-state sheet) states))
+               ; swallow-ok: 选择器 UI 事件/绘制的降级路径；正文不受影响
                (dolist (child (ignore-errors
                                 (eikonal.clim:sheet-children sheet)))
                  (walk child))))
@@ -606,6 +615,7 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
                               (not (null filter-p))))
            (count (length items))
            (port (eikonal.clim:port frame))
+           ; swallow-ok: 选择器 UI 事件/绘制的降级路径；正文不受影响
            (previous-focus (and port (ignore-errors
                                        (eikonal.clim:port-keyboard-input-focus port))))
            (parent-width (round (eikonal.clim:bounding-rectangle-width parent)))

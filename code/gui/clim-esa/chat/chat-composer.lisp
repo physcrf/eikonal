@@ -620,6 +620,7 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
     (dolist (button old)
       (unless (member button buttons)
         (when (eikonal.clim:sheet-parent button)
+          ; swallow-ok: composer 任务栏按钮同步/清理；按钮可重建
           (ignore-errors
             (eikonal.clim:sheet-disown-child (eikonal.clim:sheet-parent button)
                                              button :errorp nil)))))

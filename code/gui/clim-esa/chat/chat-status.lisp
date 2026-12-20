@@ -152,6 +152,7 @@ drop=−1 时鲸鱼 823–837、正文 824–837 —— 底边齐平。因为正
   大的字号，回合结束那一瞬间整行字会突然变大（用户 2026-12-14 报「思考完之后，输入框上
   面 AI 用量条字体突然变很大」：窗格 14pt，统计行按 +CHAT-STATUS-STATS-MAX-FONT-SIZE+
   挑了 22）。上限跟着窗格自己的 TEXT-STYLE 走，窄面板才往下缩。量不出来时退回那个常量。"
+  ; swallow-ok: 聊天状态栏格式/样式回落；只影响展示
   (or (ignore-errors
         (let ((size (eikonal.clim:text-style-size
                      (eikonal.clim:medium-text-style pane))))

@@ -421,12 +421,14 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
 (defmethod eikonal.focus::%frame-port-focus-apply ((frame smex-focus-frame) target)
   "M-x binding 的唯一 port-focus 写点；关闭（TARGET NIL）恢复打开前窗格。"
   (let* ((port (smex-focus-frame-port frame))
+         ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
          (before (and port (ignore-errors (clim:port-keyboard-input-focus port))))
          (target (or target (smex-focus-frame-restore-target frame))))
     (when (and port target)
       (eikonal.clim:activate-sheet-input-focus target))
     (lambda ()
       (when (and port before)
+        ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
         (ignore-errors
           (eikonal.clim:activate-sheet-input-focus before))))))
 
@@ -445,6 +447,7 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
                          (make-instance 'smex-focus-frame
                                         :port (clim:port frame)
                                         :restore-target
+                                        ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
                                         (ignore-errors
                                           (clim:port-keyboard-input-focus
                                            (clim:port frame))))))))
@@ -484,6 +487,7 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
   "frame -> 正在显示的候选浮层。每个 frame 只挂自己那一层。")
 
 (defun smex-overlay-fill ()
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (or (ignore-errors (theme-face-ink :completion-overlay :background nil))
       clim:+white+))
 
@@ -492,10 +496,12 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
 
 浮层矮一点、窄一点之后，卡片圆角外的像素仍由窗格背景填；用页面底色而不是写死
 白色，深色主题下圆角才不会镶一圈白。"
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (or (ignore-errors (theme-face-background-ink :default nil))
       clim:+white+))
 
 (defun smex-overlay-foreground-ink ()
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (or (ignore-errors (theme-face-ink :completion-overlay :foreground nil))
       clim:+black+))
 
@@ -504,20 +510,24 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
 
 用 `:shadow`（次要文字灰）而不是 `COMPLETION-OVERLAY-BORDER`：后者在浅色主题里是
 #e1e4e8，白底整宽面板上几乎看不见；这里要的是一条能分清「浮层/编辑器」的界线。"
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (or (ignore-errors (theme-face-ink :shadow :foreground nil))
       (clim:make-gray-color 0.55)))
 
 (defun smex-overlay-selected-ink ()
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (or (ignore-errors
         (theme-face-ink :completion-overlay-selected :background nil))
       (clim:make-rgb-color 0.86 0.92 1.00)))
 
 (defun smex-overlay-selected-text-ink ()
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (or (ignore-errors
         (theme-face-ink :completion-overlay-selected :foreground nil))
       clim:+black+))
 
 (defun smex-overlay-key-ink ()
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (or (ignore-errors (theme-face-ink :shadow :foreground nil))
       (clim:make-gray-color 0.45)))
 
@@ -542,6 +552,7 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
 留白按字号缩放（26px 档 22px，0.7 档约 15px），居中；不再贴着窗口两边。
 "
   (let* ((scale (smex-overlay-scale reference))
+         ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
          (parent-width (or (ignore-errors
                              (round (clim:bounding-rectangle-width parent)))
                            800))
@@ -556,8 +567,10 @@ frame 底下是两层同样高的横条（info 行 + 迷你缓冲）。只减迷
 "
   (let* ((scale (smex-overlay-scale reference))
          (gap (round (* 10 scale)))
+         ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
          (minibuffer (ignore-errors (clim:frame-standard-input frame)))
          (minibuffer-height (if minibuffer
+                                ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
                                 (or (ignore-errors
                                       (round (clim:bounding-rectangle-height
                                               minibuffer)))
@@ -567,6 +580,7 @@ frame 底下是两层同样高的横条（info 行 + 迷你缓冲）。只减迷
 
 (defun smex-pane-font-size (pane)
   "PANE 的正文字号；读不到就按本树默认的 26px 估。"
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (or (ignore-errors
         (let ((size (clim:text-style-size (clim:medium-text-style pane))))
           (and (numberp size) size)))
@@ -581,11 +595,17 @@ M-x 浮层是迷你缓冲的加高版，但 APPLICATION-PANE 默认族是 :SANS-
 
 只换族，字号/face 仍按浮层自己的（见 SMEX-OVERLAY-TEXT-STYLE）；拿不到迷你缓冲时
 保持 PANE 自己的族。"
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (let* ((frame (ignore-errors (clim:pane-frame pane)))
+         ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
          (mini (and frame (ignore-errors (clim:frame-standard-input frame))))
+         ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
          (style (and mini (or (ignore-errors (clim:pane-text-style mini))
+                              ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
                               (ignore-errors (clim:medium-text-style mini))))))
+    ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
     (or (and style (ignore-errors (clim:text-style-family style)))
+        ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
         (ignore-errors (clim:text-style-family (clim:pane-text-style pane)))
         :fix)))
 
@@ -594,7 +614,9 @@ M-x 浮层是迷你缓冲的加高版，但 APPLICATION-PANE 默认族是 :SANS-
 
 给 RENDER-NODE 的 context 与 SMEX-KEY-TEXT-STYLE 共用，测量与绘制因此同族。
 PANE 还没 engraft、读不到样式时按 PANE 的字号拼一个。"
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (let ((own (or (ignore-errors (clim:pane-text-style pane))
+                 ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
                  (ignore-errors (clim:medium-text-style pane)))))
     (if own
         (clim:merge-text-styles
@@ -624,6 +646,7 @@ PANE 还没 engraft、读不到样式时按 PANE 的字号拼一个。"
 
 Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首行，避免两行说明把
 行高撑乱。"
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (let ((doc (and command (ignore-errors (documentation command 'function)))))
     (when (and doc (plusp (length doc)))
       (let* ((end (or (position #\Newline doc) (length doc)))
@@ -652,6 +675,7 @@ Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首�
 (defun smex-text-metrics (pane string &key ink text-style)
   "STRING 在 PANE 上的 (宽 ascent descent)；量不到按半字号估宽。"
   (let* ((node (smex-text-node string :ink ink :text-style text-style))
+         ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
          (metrics (ignore-errors
                     (multiple-value-list
                      (node-metrics node pane (smex-render-context pane :ink ink))))))
@@ -724,6 +748,7 @@ M-x 的读键循环读的是迷你缓冲输入流；不抢回来，点完浮层�
 选行仍然只认键盘（鼠标不 hover、不点选）。
 "
   (declare (ignore event))
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (ignore-errors
     (smex-focus-activate (smex-overlay-pane-frame pane))))
 
@@ -810,9 +835,11 @@ M-x 的读键循环读的是迷你缓冲输入流；不抢回来，点完浮层�
 
 (defun smex-overlay-geometry (pane)
   "一次算好浮层的几何与配色；整块绘制与局部重画共用。"
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (let* ((width (max 1 (or (ignore-errors
                              (round (clim:bounding-rectangle-width pane)))
                            800)))
+         ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
          (height (max 1 (or (ignore-errors
                               (round (clim:bounding-rectangle-height pane)))
                             (smex-overlay-height pane))))
@@ -1087,6 +1114,7 @@ SM2.4：绑定 `*SMEX-OVERLAY-INCREMENTAL-P*` 且几何没变时，只重画表�
   (let* ((package (find-package "EIKONAL.EDITOR.BASE"))
          (function (and package (find-symbol "OPEN-OVERLAY" package))))
     (when (and function (fboundp function))
+      ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
       (ignore-errors (funcall function frame :extended-command
                               :pane pane :raise t)))))
 
@@ -1094,11 +1122,13 @@ SM2.4：绑定 `*SMEX-OVERLAY-INCREMENTAL-P*` 且几何没变时，只重画表�
   (let* ((package (find-package "EIKONAL.EDITOR.BASE"))
          (function (and package (find-symbol "CLOSE-OVERLAY" package))))
     (when (and function (fboundp function))
+      ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
       (ignore-errors (funcall function frame :extended-command :restore-focus nil)))))
 
 (defun smex-overlay-create (frame)
   "在迷你缓冲所在的那层 rack 上造一块加高的迷你缓冲；窗口没准备好时给 NIL。"
   (let* ((parent (smex-overlay-parent frame))
+         ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
          (pane (ignore-errors (clim:frame-standard-input frame))))
     (when (and parent (clim:sheet-grafted-p parent))
       (let* ((window-width (round (clim:bounding-rectangle-width parent)))
@@ -1177,6 +1207,7 @@ SM2.4：绑定 `*SMEX-OVERLAY-INCREMENTAL-P*` 且几何没变时，只重画表�
                       ;; 兜底：注册表已经清掉、但 sheet 还挂在 rack 上（上一次清理中途
                       ;; 失败就会这样）。不扫一遍的话它永远留在输入框后面
                       ;; （用户 2026-11-03 报「C-g 之后候选框还在」）。
+                      ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
                       (loop for child in (ignore-errors
                                           (clim:sheet-children
                                            (smex-overlay-parent frame)))
@@ -1189,10 +1220,13 @@ SM2.4：绑定 `*SMEX-OVERLAY-INCREMENTAL-P*` 且几何没变时，只重画表�
         (setf (smex-session-overlay session) nil))
       (let ((parent (clim:sheet-parent overlay)))
         (when parent
+          ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
           (ignore-errors (clim:sheet-disown-child parent overlay))))
+      ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
       (ignore-errors (clim:redisplay-frame-panes frame :force-p t)))
     ;; 找不到 sheet 也要重画一次：注册表被清掉、像素还留在屏幕上时（上一次收尾中途
     ;; 失败就会这样），只按注册表判断就永远收不掉。
+    ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
     (ignore-errors (clim:redisplay-frame-panes frame :force-p t))
     overlay))
 
@@ -1200,23 +1234,28 @@ SM2.4：绑定 `*SMEX-OVERLAY-INCREMENTAL-P*` 且几何没变时，只重画表�
   "浮层是 rack 的**额外**孩子（不在 :LAYOUTS 里），每次重排都会被摆到外面；
 这里把它拉回窗口最底下那一条。只认浮层自己的父，不影响别的 rack。"
   (declare (ignore width))
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (let* ((frame (ignore-errors (clim:pane-frame pane)))
          (overlay (and frame (gethash frame *smex-overlays*))))
     (when (and overlay (eq (clim:sheet-parent overlay) pane))
       (let* ((rack-height (or height 0))
              ;; 加了浮层之后 rack 自己会变高（多出一个孩子）；贴的是**窗口**底，
              ;; 不是 rack 底。
+             ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
              (top (and frame (ignore-errors
                                (clim:frame-top-level-sheet frame))))
              (window-height (if top
                                 (clim:bounding-rectangle-height top)
                                 rack-height))
              (bottom (min rack-height window-height))
+             ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
              (reference (and frame (ignore-errors
                                      (clim:frame-standard-input frame))))
+             ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
              (overlay-width (or (ignore-errors
                                   (round (clim:bounding-rectangle-width overlay)))
                                 0))
+             ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
              (parent-width (or (ignore-errors
                                  (round (clim:bounding-rectangle-width pane)))
                                0))
@@ -1264,6 +1303,7 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
 浮层。历史/次数是共享的。
 "
   (smex-ensure-loaded)
+  ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (let* ((frame (or frame (ignore-errors (clim:pane-frame pane))))
          (session (smex-session-for-frame frame :create t)))
     (smex-session-reset session command-table prompt)
@@ -1290,6 +1330,7 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                (show-heightened-minibuffer ()
                  ;; 浮层画不出来时退回单行显示；错误不能把 M-x 一起带走。
                  (setf overlay
+                       ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
                        (ignore-errors
                          (smex-overlay-show
                           frame command-table
@@ -1304,6 +1345,7 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                  ;; 报「M-x 点开就被刷走」）。
                  ;; 用 FIND-SYMBOL 而不是直接引用：SMEX 只依赖 EIKONAL.API 那一窄面，
                  ;; 不该在编译期就拴到迷你缓冲包上。
+                 ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
                  (ignore-errors
                    (let ((show (find-symbol "SHOW-MINIBUFFER-PROMPT"
                                             "EIKONAL.ESCLADOS.MINIBUFFER")))
@@ -1367,6 +1409,7 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                    ;; 否则点一下浮层焦点落到浮层上，后面的键就没人读了。
                    ((typep raw 'clim:pointer-event)
                     (when (typep raw 'clim:pointer-button-press-event)
+                      ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
                       (ignore-errors (smex-focus-activate frame)))
                     nil)
                    ((or (and (characterp gesture) (char= gesture #\Escape))
@@ -1485,6 +1528,7 @@ M-x 期间把迷你缓冲临时加高：第一行写查询与计数，下面列�
                (push frame frames))
              *smex-sessions*)
     (dolist (frame frames)
+      ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
       (ignore-errors (smex-overlay-hide frame)))
     (clrhash *smex-overlays*)
     (clrhash *smex-sessions*)

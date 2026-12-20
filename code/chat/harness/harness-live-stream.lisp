@@ -69,7 +69,9 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
               ;; 回合线程里抛错时也要收口两件事：已经产生的事件里的用量（下一次启动/
               ;; 面板要显示），和「请求过打断」那张表里的记号（不收的话下一回合会被
               ;; 误报成「被打断了」）。然后原样抛给 CHAT-FINISH-TURN 落错误说明。
+              ; swallow-ok: 实时流刷新/回调的降级；回合结果已记录，失败最多少一次实时更新
               (ignore-errors (note-turn-usage session before mark backend))
+              ; swallow-ok: 实时流刷新/回调的降级；回合结果已记录，失败最多少一次实时更新
               (ignore-errors (backend-take-interrupt backend session))
               (error condition)))
         (note-turn-usage session before mark backend)
@@ -240,6 +242,7 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
 挂在 agent 的 scope 上，所以别的 agent 的事件听不到（见 harness 的 AGENT-CARRIER）。挂不上
 （没有 agent-loop 这一套、或 scope 已经不在）就不挂，返回 NIL —— 实时框没有就算了，不能
 因此把回合弄挂。"
+  ; swallow-ok: 实时流刷新/回调的降级；回合结果已记录，失败最多少一次实时更新
   (ignore-errors
     (eikonal.harness.api:on-event
      (eikonal.harness.api.values:agent-ctx agent)
@@ -310,6 +313,7 @@ agent 的事件听不到。**按 SESSION 再滤一道**：同一个 scope 里可
 FORCE-EVENT-P 给了就先把 EVENT 交给它；返回真时这次 FLUSH 不走 0.1 秒合并间隔。
 工具调用行必须在工具开始跑之前就交给面板，否则长工具跑的那段时间里面板上只会有
 上一段思考——这就是把 :tool/call 强制刷出来的地方。"
+  ; swallow-ok: 实时流刷新/回调的降级；回合结果已记录，失败最多少一次实时更新
   (ignore-errors
     (let ((target (eikonal.harness.api.values:agent-session agent)))
       (eikonal.harness.api:on-event
@@ -387,6 +391,7 @@ lisp-eval 的 form 等）。"
                                                  (setf flush-error-reported t)
                                                  (warn "聊天流式刷新失败（本回合只报一次）：~a"
                                                        condition)))))
+                              ; swallow-ok: 实时流刷新/回调的降级；回合结果已记录，失败最多少一次实时更新
                               (ignore-errors
                                 (let* ((rows (turn-rows-now agent since))
                                        ;; 投影因 compaction 变短时，EMITTED 会大于
@@ -433,11 +438,13 @@ lisp-eval 的 form 等）。"
                        :budget-continue-prompt budget-continue-prompt
                        :recovery-policy
                        (eikonal.harness.boot.standard-driver:default-recovery-policy)))
+             ; swallow-ok: 实时流刷新/回调的降级；回合结果已记录，失败最多少一次实时更新
              (when watch (ignore-errors (funcall watch)))
              (setf done t)
              (when poller (bt:join-thread poller))
              ;; 收尾：把最后一拍之后再长出来的补交给面板。
              (funcall flush t)))
+      ; swallow-ok: 实时流刷新/回调的降级；回合结果已记录，失败最多少一次实时更新
       (when live-watch (ignore-errors (funcall live-watch)))
       ;; 回合收尾兜底：最后那段思考/回答若没等到落盘（出错 / 被打断），实时框也要收掉。
       (chat:chat-session-clear-live-reasoning session)

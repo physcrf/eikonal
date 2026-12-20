@@ -12,9 +12,12 @@
   (list :name name :command function))
 
 (defun open-anything-buffer-suggestions (frame)
+  ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
   (loop for buffer in (ignore-errors (eikonal.clim.esa.frame:buffers frame))
         for name = (with-noted-errors () (eikonal.clim.esa.utils:name buffer))
+        ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
         for path = (ignore-errors (buffer-filepath buffer))
+        ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
         unless (eq buffer (ignore-errors (frame-chat-input-buffer frame)))
           collect (make-suggestion
                    :value buffer
@@ -38,12 +41,14 @@
 (defun open-anything-directory (frame)
   (let* ((document (and frame
                         (eikonal.editor.platform:platform-current-document frame)))
+         ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
          (path (and document (ignore-errors (base:document-pathname document))))
          (file (and path (uiop:file-pathname-p path) path))
          (directory (and file (uiop:pathname-directory-pathname file))))
     (or directory (uiop:getcwd))))
 
 (defun open-anything-file-suggestions (frame)
+  ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
   (ignore-errors
     (let* ((directory (open-anything-directory frame))
            (files (uiop:directory-files directory))
@@ -74,9 +79,12 @@
                     (open-path (namestring path)))))))))
 
 (defun open-anything-command-suggestions (frame)
+  ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
   (ignore-errors
+    ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
     (let* ((table (or (ignore-errors
                         (eikonal.clim.esa.frame:find-applicable-command-table frame))
+                      ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
                       (ignore-errors
                         (eikonal.clim:find-command-table 'global-table :errorp nil)))))
       (when table
@@ -108,6 +116,7 @@
                          *application-frame* (cons command arguments)))))))))))
 
 (defun open-anything-symbol-suggestions ()
+  ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
   (ignore-errors
     (when (fboundp 'help-symbol-name-candidates)
       (let ((names (help-symbol-name-candidates)))
@@ -153,12 +162,16 @@
                         (help-show-topic (list :symbol symbol)))))))))))
 
 (defun open-anything-chat-suggestions ()
+  ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
   (loop for session in (ignore-errors (eikonal.chat:all-chat-sessions))
+        ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
         for folder = (ignore-errors (eikonal.chat:chat-session-folder session))
         collect (make-suggestion
                  :value session
+                 ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
                  :label (or (ignore-errors
                               (eikonal.chat:chat-session-display-title session))
+                            ; swallow-ok: open-anything 候选/建议 UI；失败回落到更小/空候选集
                             (ignore-errors (eikonal.chat:chat-session-id session))
                             "chat")
                  :description (if folder (format nil "~a" folder) "")

@@ -89,6 +89,7 @@
   "后端那边是不是还留着一个没收尾的回合。没有判据就当「没有」。"
   (let ((predicate (chat-watchdog-turn-open-p watchdog)))
     (and predicate
+         ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
          (not (null (ignore-errors (funcall predicate)))))))
 
 (defun chat-watchdog-awaiting-user-p (watchdog)
@@ -98,6 +99,7 @@
 症状是读槽时报「invalid number of arguments」（这个坑本树踩过一次）。"
   (let ((predicate (chat-watchdog-waiting-p watchdog)))
     (and predicate
+         ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
          (not (null (ignore-errors (funcall predicate)))))))
 
 (defun chat-watchdog-nap (watchdog seconds)
@@ -146,12 +148,16 @@ gigabytes in the watchdog itself (2026-12-16 heap exhaustion)."
 `bt:interrupt-thread` 是异步的：打断函数写完会立一个标志，这里等它立起来。目标
 已死、或者正卡在不可中断的调用里，都只是拿不到这一份栈，不影响别的线程。"
   (let ((done (list nil)))
+    ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
     (when (and thread (ignore-errors (bt:thread-alive-p thread)))
+      ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
       (ignore-errors
        (bt:interrupt-thread
         thread
         (lambda ()
+          ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
           (ignore-errors (%chat-watchdog-print-backtrace out))
+          ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
           (ignore-errors (finish-output out))
           (setf (car done) t))))
       (loop repeat (max 1 (round (* wait-seconds 10)))
@@ -167,7 +173,9 @@ gigabytes in the watchdog itself (2026-12-16 heap exhaustion)."
 （每个最多 `+CHAT-WATCHDOG-OTHER-THREAD-WAIT-SECONDS+` 秒）。文件**无条件**写出来：
 哪怕一份栈都没拿到，头部与线程清单也留下来，至少知道当时有几条线程、叫什么。"
   (let* ((target (chat-watchdog-target watchdog))
+         ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
          (self (ignore-errors (bt:current-thread)))
+         ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
          (threads (ignore-errors (bt:all-threads)))
          (answered 0))
     (ensure-directories-exist path)
@@ -181,6 +189,7 @@ gigabytes in the watchdog itself (2026-12-16 heap exhaustion)."
       (finish-output out)
       (flet ((section (label thread wait)
                (format out "~2%=== ~a：~a ===~%" label
+                       ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
                        (or (ignore-errors (bt:thread-name thread)) "(无名)"))
                (finish-output out)
                (when (%chat-watchdog-dump-one-thread thread out wait)
@@ -224,14 +233,17 @@ gigabytes in the watchdog itself (2026-12-16 heap exhaustion)."
                (chat-session-turn-serial session))
     (return-from chat-watchdog-report nil))
   (let* ((path (chat-watchdog-dump-pathname))
+         ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
          (answered (ignore-errors (chat-watchdog-dump-stack session watchdog path))))
     ;; 终端也打一行：万一连「辅助说明落盘/画到面板」那条路也走不动，终端里仍能看到卡了、
     ;; 栈 dump 到了哪 —— 这是排查死锁时最要紧的一条线索。
+    ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
     (ignore-errors
      (format *error-output*
              "~&[eikonal 回合停滞看门狗] 这一回合已 ~d 秒无进展；线程栈 dump 到 ~a（~d 条线程答上了栈）~%"
              seconds path (or answered 0))
      (finish-output *error-output*))
+    ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
     (ignore-errors
      (let ((message (make-chat-message :assistant
                                        (chat-watchdog-stall-text seconds path answered)
@@ -249,6 +261,7 @@ dump 过」的标记；连着 `STALL-SECONDS` 秒不动，就报一次。**同�
 **收工条件是两个**：界面这侧收了（`STOP-P`）**并且**后端那边也关了（`TURN-OPEN-P` 不再是真）。
 只按前者退会漏掉「界面以为结束、后端其实还开着」那种时刻 —— 那正是最该留栈的情形。已在这种
 孤儿状态下报过一次就退出：要的就是那一份栈，没必要一直守着。"
+  ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
   (let ((last-progress (ignore-errors (funcall progress)))
         (last-change (get-internal-real-time))
         (dumped-p nil))
@@ -257,6 +270,7 @@ dump 过」的标记；连着 `STALL-SECONDS` 秒不动，就报一次。**同�
       (when (and (chat-watchdog-stop-p watchdog)
                  (not (chat-watchdog-open-p watchdog)))
         (return))
+      ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
       (let ((now (ignore-errors (funcall progress))))
         (cond
           ;; 正停在面板上等用户回答（问人工具）：**有界的等待，不是停滞** —— 把计时往后推。
@@ -272,6 +286,7 @@ dump 过」的标记；连着 `STALL-SECONDS` 秒不动，就报一次。**同�
           ((and (not dumped-p)
                 (>= (chat-seconds-since last-change) stall-seconds))
            (setf dumped-p t)
+           ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
            (ignore-errors
             (chat-watchdog-report session watchdog
                                   (round (chat-seconds-since last-change))
@@ -320,5 +335,6 @@ dump 过」的标记；连着 `STALL-SECONDS` 秒不动，就报一次。**同�
   (when watchdog
     (setf (chat-watchdog-stop-p watchdog) t)
     (unless (chat-watchdog-open-p watchdog)
+      ; swallow-ok: 看门狗是旁观者；dump/写文件/通知失败不能影响正在跑的回合
       (ignore-errors (bt:join-thread (chat-watchdog-thread watchdog))))
     t))

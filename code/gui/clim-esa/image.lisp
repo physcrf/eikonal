@@ -85,12 +85,16 @@ full hash means the cached core-input hash is still valid.")
   "Eikonal-owned .lisp/.asd files that MAKE-CORE dumps, as namestrings."
   (let ((root (%image-root))
         (paths '()))
+    ; swallow-ok: 镜像源信息/哈希探测；缺元数据时回落为无 source hash/status
     (let ((system (ignore-errors (asdf:find-system "eikonal.editor" nil))))
       (when system
+        ; swallow-ok: 镜像源信息/哈希探测；缺元数据时回落为无 source hash/status
         (let ((asd (ignore-errors (asdf:system-source-file system))))
           (when (and asd (probe-file asd))
             (push (namestring (probe-file asd)) paths)))
+        ; swallow-ok: 镜像源信息/哈希探测；缺元数据时回落为无 source hash/status
         (dolist (component (ignore-errors (asdf:required-components system)))
+          ; swallow-ok: 镜像源信息/哈希探测；缺元数据时回落为无 source hash/status
           (let ((path (ignore-errors (asdf:component-pathname component))))
             (when (and path
                        (member (pathname-type path) '("lisp" "asd") :test #'string-equal)

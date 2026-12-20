@@ -144,10 +144,12 @@ close/shutdown：回合线程还在用那棵树，后端却在拆，最后几条
 拆到一半的 ctx 上。"
   (chat-store-save)
   ;; 摘要线程不在会话/后端结构里，单独退出并 join；不然进程退出会留一条等队列的线程。
+  ; swallow-ok: 退出收尾的尽力而为步骤；会话已先落盘，单个后端/线程收尾失败不影响主保存
   (ignore-errors (chat-summary-shutdown))
   ;; 1. 请求打断；2. 有限等待；3. 关会话；4. 拆后端。
   (dolist (session (all-chat-sessions))
     (when (eq (chat-session-state session) :running)
+      ; swallow-ok: 退出收尾的尽力而为步骤；会话已先落盘，单个后端/线程收尾失败不影响主保存
       (ignore-errors (chat-backend-interrupt (chat-session-backend session) session))))
   (loop repeat 20
         while (some (lambda (session)
@@ -162,10 +164,13 @@ close/shutdown：回合线程还在用那棵树，后端却在拆，最后几条
               while (bt:thread-alive-p thread)
               do (sleep 0.1))
         (unless (bt:thread-alive-p thread)
+          ; swallow-ok: 退出收尾的尽力而为步骤；会话已先落盘，单个后端/线程收尾失败不影响主保存
           (ignore-errors (bt:join-thread thread))))))
   (dolist (session (all-chat-sessions))
+    ; swallow-ok: 退出收尾的尽力而为步骤；会话已先落盘，单个后端/线程收尾失败不影响主保存
     (ignore-errors (chat-backend-close (chat-session-backend session) session)))
   (loop for backend being the hash-values of *chat-backends*
+        ; swallow-ok: 退出收尾的尽力而为步骤；会话已先落盘，单个后端/线程收尾失败不影响主保存
         do (ignore-errors (chat-backend-shutdown backend)))
   t)
 

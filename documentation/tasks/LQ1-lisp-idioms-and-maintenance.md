@@ -1,6 +1,6 @@
 # LQ1 Lisp 惯用法、错误恢复与长期可维护性
 
-> 状态：`in-progress`（2026-12-20 开窗；LQ1.1 部分完成，LQ1.2/LQ1.3/LQ1.4/LQ1.5 完成）。
+> 状态：`in-progress`（2026-12-20 开窗；LQ1.1 部分完成（吞错标注 379/885，剩余 506），LQ1.2/LQ1.3/LQ1.4/LQ1.5 完成）。
 > 来源：作者 2026-12-20 要求「以 Lisp 大师和 Lisp 工程师的视角评价 eikonal」；评价中可落地的
 > 改进收口为本任务，尚未开工。
 > 范围：跨切面的代码质量工作——错误恢复/restart 策略、任务编号注释、回归探针、全局 special
@@ -210,9 +210,25 @@ tree 文档加载的 `:retry`、命令边界的 `:use-value`（恢复项按名�
 跑 core 步骤时报 `failures=core`、退出 1。默认只手动运行，不接 CI、不装 hook，
 也不在 supervisor 里自动定时调用；`make test`/`test-fast`/`smoke` 语义未改。
 
+2026-12-21：LQ1.1 第二批吞错 triage。按 [error-policy.md](../error-policy.md) §3 的
+「可选元数据/探针、展示/交互降级、尽力而为清理、缓存失效」类别，为 320 个高置信站点补了
+文件级或函数级理由，覆盖：chat/harness 状态与看门狗、smex 浮层、gui-events/focus/font/
+overlay/resources/open-anything/chooser/layout、chat composer/presentation/status/
+reference/surface、问答浮层、镜像 metadata/transaction、harness live-stream/live-poll/
+surface/context、chat shutdown/stop supervisor/cleanup 等。没有把主保存、页面解析、
+文档事务提交、TCB/自修改路径按 UI 归类；剩余站点以 core document/buffer/project/package/
+selfmod/eval-agent 为主，仍需逐点审查，不能批量套用 UI 理由。
+
+`dev/tools/count-swallows.py` 现在跳过纯注释行（注释里提到操作符不算吞错点），当前
+`total=885, annotated=379, unannotated=506`；基线是 `total=883, annotated=18`
+（未标注约 865），上一轮是 `59/887`。未标注数量比基线下降约四成，但 LQ1.1 仍未达到
+「每个吞错点有理由」的完成条件。验证：`make test` 388/0、`make test-fast` 通过、
+`make normal-check` 5/5、`make self-modification` 42/0 + supervisor；本轮只有注释与
+计数工具改动，行为不变。
+
 | 切片 | 状态 | 改动文件 | 验证命令与结果 | 遗留 |
 | :--- | :--- | :--- | :--- | :--- |
-| LQ1.1 | 部分完成（恢复点/策略表完成；全仓吞错 triage 未清） | `documentation/error-policy.md`、`documentation/command-layer.md`、`documentation/README.md`、`code/file-io/file-io-write.lisp`、`code/file-io/tree-document.lisp`、`code/gui/clim-esa/document-editor-commands.lisp`、`code/gui/clim-esa/command-outcome.lisp`、`dev/probes/check-error-restarts.lisp`、`dev/probes/check-live-restart.lisp`、`dev/tools/count-swallows.py`、`code/focus/*`、`code/conditions/error-policy.lisp`、`code/selfmod/*` 的吞错标注 | 保存/页面加载/命令边界三面恢复点；保存 :retry/:abort（缓冲与 tree document）、原子写 :retry、tree 加载 :retry、命令边界 :use-value；恢复项去重；`check-error-restarts` 6/0、`check-live-restart` 9/0、`make test` 388/0、`test-fast` 通过、`check-page-reuse` 6/0 | 全仓 `ignore-errors` 仍有约 828 处未标注（定向后 59/887，基线 18/883）；GUI 真窗口恢复选择未验收；页面形式级 restart 未加（占位路径在外层恢复） |
+| LQ1.1 | 部分完成（恢复点/策略表完成；第二批 320 处吞错已补理由；全仓 triage 未清） | 第一批见上；第二批为 38 个 UI/诊断/清理文件的文件级/函数级标注（`code/gui/clim-esa`、`code/chat`、`code/smex` 等，详见 §7）和 `dev/tools/count-swallows.py` 跳过注释行 | 保存/页面加载/命令边界三面恢复点；保存 :retry/:abort（缓冲与 tree document）、原子写 :retry、tree 加载 :retry、命令边界 :use-value；恢复项去重；`check-error-restarts` 6/0、`check-live-restart` 9/0；第二轮后 `ignore-errors` 379/885 已标注、未标注 506（基线未标注约 865），`make test` 388/0、`test-fast` 通过、`normal-check` 5/5、`self-modification` 42/0 | 全仓仍有 506 处未标注，集中在 eikonal/math/export/base/buffer/project/package/selfmod/eval-agent；GUI 真窗口恢复选择未验收；页面形式级 restart 未加（占位路径在外层恢复） |
 | LQ1.2 | 完成（试点） | `code/focus/{packages,tests,types,protocol,projection,picker,manager,transaction}.lisp`、`code/document/test/table.lisp`、`code/file-io/tree-document-text.lisp` | 试点文件头加稳定设计文档链接（focus-model/document-model/document-contract），明确 FM/UC/DE/EL 前缀只是历史标识、不再作为定位设计理由的入口；`make doc-refs` 扫描 1485 文件 0 失败；未删除任务页，无悬空引用 | 只试点 focus/document/file-io；全仓任务号注释未清；任务页删除时仍需复查悬空引用 |
 | LQ1.3 | 完成 | `dev/tools/normal-check.sh`、`Makefile`（`normal-check`）、`README.md`、`documentation/runbook.md` | `make normal-check` 5/5 通过并写 `.scratch/normal-check-latest.sexp`；坏 pin 报 `PIN-UNRESOLVED`/`failures=pins`/退出 1；坏的 `sbcl` 让 core 报 `failures=core`/退出 1；现有 `make test`/`test-fast`/`smoke` 语义不变 | 默认只手动；未接外部定时器/CI；supervisor 未自动调用 |
 | LQ1.4 | 完成（file-io 试点） | `code/file-io/file-io-write.lisp`、`code/file-io/packages.lisp`、`dev/checks/check-buffer-conditions.lisp`、`dev/probes/check-error-restarts.lisp`、`documentation/extending.md` §5.1 | 删除 `*force-save*` 动态上下文，`CALL-WITH-SAVE-RESTARTS` 的 thunk 显式收 `&key force`，`SAVE-ANYWAY` 传 `:force t`，`%CHECK-SAVE-CONFLICT` 按参数判断；file-io special 13→12；保存/冲突测试与 `make test` 388/0、`test-fast` 通过；extending.md 记录写法与透传代价 | 只做一个上下文 special 试点；注册表类 special 未动；是否推广待作者评估 |

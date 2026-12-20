@@ -100,6 +100,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun %resource-file-string (path)
+  ; swallow-ok: 资源诊断/状态采样；读不到就少显示一项
   (ignore-errors
     (with-open-file (in path :direction :input :external-format :ascii)
       (with-output-to-string (out)
@@ -113,6 +114,7 @@
     (when text
       (let ((fields (uiop:split-string text :separator '(#\Space #\Tab #\Newline))))
         (when (second fields)
+          ; swallow-ok: 资源诊断/状态采样；读不到就少显示一项
           (ignore-errors
             (round (* (parse-integer (second fields))
                       4096)
@@ -120,6 +122,7 @@
 
 (defun %resource-fd-count ()
   "/proc/self/fd 的条目数（含目录自身）；读不到给 NIL。"
+  ; swallow-ok: 资源诊断/状态采样；读不到就少显示一项
   (ignore-errors (length (directory #p"/proc/self/fd/*"))))
 
 (defun %resource-thread-count ()
@@ -194,11 +197,15 @@
   source of truth.  A session whose thread died without cleanup would show up as
   absent here; the B5.3 self-check will turn that into a repair."
   (let ((rows '()))
+    ; swallow-ok: 资源诊断/状态采样；读不到就少显示一项
     (dolist (session (ignore-errors (eikonal.chat:all-chat-sessions)) (nreverse rows))
+      ; swallow-ok: 资源诊断/状态采样；读不到就少显示一项
       (let ((thread (ignore-errors (eikonal.chat:chat-session-turn-thread session))))
+        ; swallow-ok: 资源诊断/状态采样；读不到就少显示一项
         (when (and thread (ignore-errors (bt:thread-alive-p thread)))
           (push (list :session session
                       :thread thread
+                      ; swallow-ok: 资源诊断/状态采样；读不到就少显示一项
                       :state (ignore-errors (eikonal.chat:chat-session-state session)))
                 rows))))))
 
@@ -206,6 +213,7 @@
   "B10 的一次性读数：内存/fd/线程/错误数，加上输入与重画的 p50/p95。"
   (list :rss-mb (%resource-rss-mb)
         :dynamic-space-mb (round (sb-ext:dynamic-space-size) 1048576)
+        ; swallow-ok: 资源诊断/状态采样；读不到就少显示一项
         :bytes-consed-mb (ignore-errors
                            (round (sb-ext:get-bytes-consed) 1048576))
         :fds (%resource-fd-count)
@@ -239,6 +247,7 @@
                             (format nil "~a" (getf row :state))
                             (format nil "~a" (getf row :thread))))
           (help-out-field out "—" "没有正在跑的回合线程")))
+    ; swallow-ok: 资源诊断/状态采样；读不到就少显示一项
     (let ((stale (ignore-errors (eikonal.chat:chat-stale-turn-sessions))))
       (help-out-field out "陈旧回合"
                       (if stale

@@ -827,7 +827,9 @@ for a harness-only caller."
   (let* ((package (find-package "EIKONAL.EDITOR.PLATFORM"))
          (symbol (and package (find-symbol "PLATFORM-EIKONAL-ROOT" package)))
          (root (or (and symbol (fboundp symbol)
+                        ; swallow-ok: 开发探针目录探测；失败回落 cwd
                         (ignore-errors (funcall symbol)))
+                   ; swallow-ok: 开发探针目录探测；失败回落 cwd
                    (ignore-errors (uiop:getcwd))))
          (dir (and root (merge-pathnames "dev/probes/" root))))
     (when (and dir (probe-file dir)) dir)))
@@ -985,6 +987,7 @@ for a harness-only caller."
 
 (defun %probe-state-root ()
   "run-probe 的 worktree/state 临时根：`<tmp>/eikonal/`（通常 /tmp/eikonal/）。"
+  ; swallow-ok: 状态目录探测；失败回落默认
   (or (ignore-errors (eikonal.chat:chat-temp-directory))
       (merge-pathnames "eikonal/" (uiop:temporary-directory))))
 
@@ -1020,12 +1023,15 @@ for a harness-only caller."
 
 (defun %probe-worktree-age (dir)
   "DIR 的最近使用时间（universal time），没有 stamp 就退回目录 mtime。"
+  ; swallow-ok: mtime 探测是可选元数据
   (or (ignore-errors (file-write-date (%probe-worktree-stamp dir)))
+      ; swallow-ok: mtime 探测是可选元数据
       (ignore-errors (file-write-date dir))
       0))
 
 (defun %probe-touch-worktree (dir)
   "记下 DIR 刚被用过，供 TTL/容量回收。"
+  ; swallow-ok: 更新 worktree 时间戳是可选元数据
   (ignore-errors
     (with-open-file (out (%probe-worktree-stamp dir)
                          :direction :output :if-exists :supersede
@@ -1037,6 +1043,7 @@ for a harness-only caller."
   "删掉 DIR 的 worktree 注册与目录；只接受 verify-worktrees 下的路径。"
   (let ((root (%probe-worktree-root)))
     (when (%path-prefix-p root dir)
+      ; swallow-ok: 清理临时 worktree/目录；失败下次重试
       (ignore-errors
         (uiop:run-program
          (list "git" "-C" (namestring (%probe-checkout-root))
@@ -1044,6 +1051,7 @@ for a harness-only caller."
          :output '(:string :stripped t) :error-output :output
          :ignore-error-status t))
       (when (uiop:directory-exists-p dir)
+        ; swallow-ok: 清理临时 worktree/目录；失败下次重试
         (ignore-errors (uiop:delete-directory-tree dir :validate t)))
       t)))
 
@@ -1077,6 +1085,7 @@ for a harness-only caller."
                    (> (- now age) ttl)
                    (>= index max))
             do (when (%probe-remove-worktree dir) (incf removed)))
+    ; swallow-ok: 清理临时 worktree/目录；失败下次重试
     (ignore-errors
       (uiop:run-program (list "git" "-C" (namestring (%probe-checkout-root))
                               "worktree" "prune")
@@ -1163,6 +1172,7 @@ FASL can never be mistaken for the new source.
                            :output '(:string :stripped t)
                            :ignore-error-status t)
       (when (and fresh-fasl (uiop:directory-exists-p fasl))
+        ; swallow-ok: 删除临时 fasl 目录；失败只是留下临时产物
         (ignore-errors (uiop:delete-directory-tree fasl :validate t))))))
 
 (defun %probe-output-text (name seconds output)

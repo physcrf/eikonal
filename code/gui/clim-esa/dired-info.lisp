@@ -84,15 +84,18 @@
 只列名字（目录补 `/`），不逐个 lstat：这是光标停在条目上时的预览，不能因为目录大
 就卡住。按「目录优先、再名字」排序；结果按目录 mtime 缓存。"
   (let* ((root (uiop:ensure-directory-pathname directory))
+         ; swallow-ok: dired 预览 UI；失败回落到无预览
          (stamp (ignore-errors (file-write-date root)))
          (cached (gethash root *dired-preview-cache*)))
     (if (and cached (eql stamp (second cached)))
         (values (first cached) (third cached))
         (let ((items '()))
+          ; swallow-ok: dired 预览 UI；失败回落到无预览
           (dolist (path (ignore-errors (uiop:subdirectories root)))
             (let ((name (dired-name-of-directory path)))
               (unless (member name '("." "..") :test #'string=)
                 (push (cons name t) items))))
+          ; swallow-ok: dired 预览 UI；失败回落到无预览
           (dolist (path (ignore-errors (uiop:directory-files root)))
             (let ((name (file-namestring path)))
               (unless (member name '("." "..") :test #'string=)
