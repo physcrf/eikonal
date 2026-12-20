@@ -1,6 +1,6 @@
 # RD4 显示热路径：脏区、默认端口与输出记录平移
 
-> 状态：`in-progress`（2026-12-20 开窗；RD4.1 已测未达性能目标，RD4.2/4.4 完成；RD4.3/4.5/4.6 未开始）。
+> 状态：`in-progress`（2026-12-20 开窗；RD4.1 已测未达性能目标，RD4.2/4.4/4.6 完成；RD4.3/4.5 未开始）。
 > 来源：作者 2026-12-20 从 GUI 工程师视角评价 `eikonal.clim` 后追问运行效率；
 > 已确认 HarfBuzz/Pango 必要性较低（它们是文字整形/排版能力，不是当前效率杠杆），
 > 本页把效率规划收口为任务。
@@ -301,6 +301,17 @@ eikonal.clim pin 同步为 `cebfd3c`。`eikonal.clim/test`、`eikonal.clim.raste
 `EIKONAL_PROFILE_PORT=soft EIKONAL_PROFILE_VIDEODRIVER=x11 sbcl --non-interactive --load
 dev/probes/profile-editor-caret-long.lisp`）。
 
+2026-12-21：RD4.6 完成。`extensions/render/utilities.lisp` 的 `expand-value`
+fill-form 增加「背景 alpha = #xff」快路：用 `%lerp` 直接合成 RGB、alpha 固定 #xff，
+跳过通用 blend 的 gamma 计算与整数除法；背景透明、半透明 ink、flip ink 与其它
+design 仍走原 `octet-blend-function*`。同一 soft/offscreen profile（400 行、300 步、
+278 个滚动样本）缓存 FASL 后对照：`SOFT-RENDER-COMPOSITE-GLYPHS` 采样
+108/2910（3.7%）→ 73/2780（2.6%），`OCTET-BLEND-FUNCTION*` 43（1.5%）→ 无采样；
+滚动步 p50 8→8ms、p95 19→18ms；探针的像素一致性检查差 0。eikonal.clim 改到
+`a14c31e`，`dev/deps.sexp` 的 eikonal.clim pin 同步为 `a14c31e`；
+`eikonal.clim/test`、`eikonal.clim.raster-image/test`、`eikonal.clim.sdl3/test` 通过，
+应用侧 `make normal-check` 5/5 通过。
+
 | 切片 | 状态 | 改动文件 | 验证命令与结果 | 遗留 |
 | :--- | :--- | :--- | :--- | :--- |
 | RD4.1 | 已测，性能目标未达（保留清理） | `code/gui/clim-esa/document-surface-repaint.lisp`（移除 blit-scroll 末尾整 pane 补报）；新增 `dev/probes/check-scroll-dirty-region.lisp`，加入 `dev/probes/run-all.sh` | 离屏 400 行/60 步（38 滚动步）：整 pane notify 38→0，像素与整块刷新差 0；但 present 面积 633916（pane 610812 + info 条）前后不变、p50/p95 约 12ms 不变；`check-caret-editor-scroll` 6/0、`check-scroll-display-erases` 4/0、`check-page-reuse` 6/0、`check-caret-scroll-stream-ghost` 3/0；`make test` 388/0、`make test-fast` 通过、`make smoke` 通过 | 搬运目的区（height−distance）+ 露出带/光标区本就在并集上覆盖整个 pane，单靠去掉补报不能缩小 present；要缩小需窗口表面跟随滚动或改走硬件呈现（RD4.2 对照）；未做真实窗口 L3 验收，只有离屏证据 |
@@ -308,4 +319,4 @@ dev/probes/profile-editor-caret-long.lisp`）。
 | RD4.3 | 未开始 | — | — | — |
 | RD4.4 | 完成（调查结论：保留） | 无生产代码改动（profile 探针复用 RD4.2 参数） | profile graph 定位触发源：`DOCUMENT-SURFACE-CARET-MOVED` → `REFRESH-EDITOR-INFO-PANE` → `REFRESH-INFO-PANE` → `redisplay-frame-pane :force-p t` 刷新独立 info 窗格；不是正文 pane 增量重画后的重复全量回放，删除会让状态行停旧；保留行为并记录 | 若以后要省这部分，应做 info 窗格的增量更新，不在本片范围 |
 | RD4.5 | 未开始 | — | — | — |
-| RD4.6 | 未开始 | — | — | — |
+| RD4.6 | 完成 | `../eikonal.clim/extensions/render/utilities.lisp`、`dev/deps.sexp`、`dev/probes/profile-editor-caret-long.lisp`（共用探针） | 背景 alpha=#xff 时用 `%lerp` 快路，透明/其它走原路径；soft/offscreen 同探针 glyph 合成采样 108/2910→73/2780，`OCTET-BLEND-FUNCTION*` 43→无采样；p50 8→8ms、p95 19→18ms；像素差 0；eikonal.clim 三套件通过；`make normal-check` 5/5 | 未在 2× 高分屏上单独复测；`nvidia-smi`/driver 名称仍不可查（见 RD4.2） |
