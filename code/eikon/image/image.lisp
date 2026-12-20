@@ -282,6 +282,7 @@ REFRESH，所以调用方只要让窗格重画（Api:REFRESH-CURRENT-PANE）即�
   *drawing-render-generation*)
 
 (defun %image-cache-key (path &optional variant)
+  ; swallow-ok: 图片缓存键/mtime/临时文件/刷新当前 pane 的可选/清理路径
   (list (namestring path) (ignore-errors (file-write-date path)) variant))
 
 (defun cached-image-pattern-by-key (key)
@@ -355,12 +356,14 @@ REFRESH，所以调用方只要让窗格重画（Api:REFRESH-CURRENT-PANE）即�
     count))
 
 (defun %file-size (path)
+  ; swallow-ok: 图片缓存键/mtime/临时文件/刷新当前 pane 的可选/清理路径
   (ignore-errors
     (with-open-file (in path :element-type '(unsigned-byte 8))
       (file-length in))))
 
 (defun %image-animation-cache-key (path)
   (list (namestring path)
+        ; swallow-ok: 图片缓存键/mtime/临时文件/刷新当前 pane 的可选/清理路径
         (ignore-errors (file-write-date path))
         (%file-size path)))
 
@@ -917,6 +920,7 @@ the call, so the pattern must already hold the decoded pixels (it does).
                                           :element-type '(unsigned-byte 8))
              (write-sequence bytes out))
            (eikonal.clim:make-pattern-from-bitmap-file temporary))
+      ; swallow-ok: 图片缓存键/mtime/临时文件/刷新当前 pane 的可选/清理路径
       (ignore-errors (delete-file temporary)))))
 
 (defun refresh-image-object (object)
@@ -1098,6 +1102,7 @@ frame must not become the per-object display cache."
   "解码线程里请编辑器重画一次；没有编辑器（headless 测试）就算了。"
   (let ((symbol (find-symbol "REFRESH-CURRENT-PANE" "EIKONAL.API")))
     (when (and symbol (fboundp symbol))
+      ; swallow-ok: 图片缓存键/mtime/临时文件/刷新当前 pane 的可选/清理路径
       (ignore-errors (funcall symbol)))))
 
 (defun image-object-start-async-decode (object)

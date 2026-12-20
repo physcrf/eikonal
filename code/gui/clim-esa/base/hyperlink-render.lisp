@@ -16,6 +16,7 @@
   (declare (ignore ascent))
   (let* ((label (hyperlink-label object))
          (style (clim:medium-text-style stream))
+         ; swallow-ok: 超链接渲染的 theme ink 回落；链接文本/命中仍可用
          (ink (or (ignore-errors (eikonal.theme:theme-face-ink :link :foreground nil))
                   clim:+blue+)))
     (clim:draw-text* stream label x y :ink ink :text-style style)

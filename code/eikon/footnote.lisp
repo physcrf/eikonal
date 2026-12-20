@@ -130,6 +130,7 @@ are rejected just as in MAKE-FOOTNOTE."
       1.0))
 
 (defun %footnote-style-size (style &optional (fallback 10))
+  ; swallow-ok: 脚注显示字号探测回落默认
   (let ((size (and style (ignore-errors (eikonal.clim:text-style-size style)))))
     (if (numberp size) size fallback)))
 
@@ -144,6 +145,7 @@ are rejected just as in MAKE-FOOTNOTE."
                  (italic :italic)
                  (t (eikonal.clim:text-style-face base))))
          (size (or size (%footnote-style-size base 10))))
+    ; swallow-ok: 脚注 text-style 构造回落基础样式
     (or (ignore-errors
          (eikonal.clim:make-text-style family face size))
         base)))
@@ -153,6 +155,7 @@ are rejected just as in MAKE-FOOTNOTE."
           (loop for (text attributes) in (%footnote-inline-pieces value)
                 when (and text (plusp (length text)))
                   collect (let ((style (and base-style
+                                            ; swallow-ok: 脚注显示 runs 的样式/度量回落
                                             (ignore-errors
                                               (%footnote-run-style
                                                base-style attributes)))))
@@ -289,10 +292,12 @@ DOCUMENT-OBJECTS."
                       *footnote-edit-states*))))
 
 (defun %eikon-frame-pretty-name (frame)
+  ; swallow-ok: frame 标题探测是可选 UI 元数据
   (ignore-errors (eikonal.clim:frame-pretty-name frame)))
 
 (defun %eikon-set-frame-pretty-name (frame name)
   (when name
+    ; swallow-ok: frame 标题设置是可选 UI 元数据
     (ignore-errors (setf (eikonal.clim:frame-pretty-name frame) name))))
 
 (defun %eikon-record-footnote-body-edit
@@ -448,6 +453,7 @@ main-document object edit."
          (style (eikonal.clim:medium-text-style stream))
          (size (%footnote-style-size style 10))
          (scale *footnote-marker-scale*))
+    ; swallow-ok: 脚注内联对象度量回落默认值
     (values (or (ignore-errors
                  (* scale (eikonal.clim:stream-string-width stream render)))
                 (* scale size (length render) 0.5))
@@ -459,6 +465,7 @@ main-document object edit."
                                             metrics)
   (declare (ignore width document numbering))
   (let* ((base-style (and stream
+                          ; swallow-ok: 脚注内联对象排版样式探测回落
                           (ignore-errors
                             (eikonal.clim:medium-text-style stream))))
          (render (%footnote-marker-render-text object))
@@ -511,6 +518,7 @@ main-document object edit."
   (let* ((render (%footnote-marker-render-text object))
          (style (eikonal.clim:medium-text-style stream))
          (size (%footnote-style-size style 10))
+         ; swallow-ok: 脚注内联对象绘制样式回落
          (small (or (ignore-errors
                      (eikonal.clim:make-text-style
                       (eikonal.clim:text-style-family style)

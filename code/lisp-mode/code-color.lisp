@@ -13,6 +13,7 @@
     "restart-case" "multiple-value-bind" "destructuring-bind" "values"))
 
 (defun %code-face-ink (face)
+  ; swallow-ok: 代码高亮 face ink 回落；代码内容不受影响
   (ignore-errors (theme:face-ink face :foreground nil)))
 
 (defun %code-word-char-p (character)

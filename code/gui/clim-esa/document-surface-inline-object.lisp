@@ -117,6 +117,7 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
                 (eikonal.typesetting:ensure-line-boxes layout line-box)
                 (and (find-if (lambda (box)
                                 (let ((source
+                                        ; swallow-ok: 内联对象相邻/命中探测回落；正文不受影响
                                         (ignore-errors
                                           (eikonal.typesetting:box-source box))))
                                   (and (vectorp source)

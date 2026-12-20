@@ -34,6 +34,7 @@
   (let ((refresh (and (fboundp 'dired-info-redisplay)
                       (symbol-function 'dired-info-redisplay))))
     (when refresh
+      ; swallow-ok: dired 页面刷新回调失败不改变目录数据
       (ignore-errors (funcall refresh frame)))))
 
 (defun dired-page-p (frame)

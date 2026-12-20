@@ -68,6 +68,7 @@
          (if (zerop (length text))
              (values nil nil)
              (multiple-value-bind (number end)
+                 ; swallow-ok: ask 表单的数值解析回落；只影响当前输入表单字段
                  (ignore-errors (parse-integer text :junk-allowed t))
                (if (and number (= end (length text)))
                    (values number t)

@@ -104,6 +104,7 @@ PATH 是演示文件路径（相对文档目录）；CLASS 是 defsketch 的类�
             (when (and symbol (member status '(:internal :external)))
               (let ((class (find-class symbol nil)))
                 (when (and class
+                           ; swallow-ok: sketch 当前 buffer/path 探测与 focus 消息回落；草图数据不受影响
                            (ignore-errors
                             (subtypep (class-name class) 'eikonal.sketch:sketch)))
                   (pushnew class found)))))))
@@ -111,7 +112,9 @@ PATH 是演示文件路径（相对文档目录）；CLASS 是 defsketch 的类�
 
 (defun %sketch-source-directory (object)
   "对象路径相对哪个目录：当前文档所在目录，没有则 *DEFAULT-PATHNAME-DEFAULTS*。"
+  ; swallow-ok: sketch 当前 buffer/path 探测与 focus 消息回落；草图数据不受影响
   (let* ((document (ignore-errors (api:current-buffer)))
+         ; swallow-ok: sketch 当前 buffer/path 探测与 focus 消息回落；草图数据不受影响
          (pathname (and document (ignore-errors (eikonal.document:document-pathname document)))))
     (or (and pathname (uiop:pathname-directory-pathname pathname))
         (uiop:ensure-directory-pathname *default-pathname-defaults*))))
@@ -409,6 +412,7 @@ PANE 给出时按它找 session；测试/无窗口路径可以直接给 SESSION�
   :inherit-from (eikonal.editor.base:text-editing-table))
 
 (defun %sketch-focus-message (text &rest arguments)
+  ; swallow-ok: sketch 当前 buffer/path 探测与 focus 消息回落；草图数据不受影响
   (ignore-errors
     (eikonal.clim.esa.minibuffer:display-message text arguments)))
 

@@ -165,6 +165,7 @@ DOCUMENT, when given, resolves the section label through the display
 Never prints a session identity code; an unresolved label is shown literally so a
 report can find it."
   (let* ((index (or index (and document (eikon-cross-reference-index document))))
+         ; swallow-ok: 交叉引用显示样式/度量回落；引用条目数据不受影响
          (style (and document (ignore-errors (eikon-document-style document))))
          (entry (cross-reference-index-entry object :index index)))
     (cond
@@ -371,6 +372,7 @@ label is filled in as well, so saving cannot fail on a missing handle.
   t)
 
 (defun %cross-reference-style-size (style &optional (fallback 10))
+  ; swallow-ok: 交叉引用显示样式/度量回落；引用条目数据不受影响
   (let ((size (and style (ignore-errors (eikonal.clim:text-style-size style)))))
     (if (numberp size) size fallback)))
 
@@ -415,6 +417,7 @@ label is filled in as well, so saving cannot fail on a missing handle.
          (runs (loop for (text attributes) in pieces
                      when (and text (plusp (length text)))
                        collect (let ((style (and base-style
+                                                 ; swallow-ok: 交叉引用显示样式/度量回落；引用条目数据不受影响
                                                  (ignore-errors
                                                    (%cross-reference-run-style
                                                     base-style attributes)))))
@@ -443,6 +446,7 @@ label is filled in as well, so saving cannot fail on a missing handle.
                  (italic :italic)
                  (t (eikonal.clim:text-style-face base))))
          (size (or size (%cross-reference-style-size base 10))))
+    ; swallow-ok: 交叉引用显示样式/度量回落；引用条目数据不受影响
     (or (ignore-errors
          (eikonal.clim:make-text-style family face size))
         base)))
@@ -456,6 +460,7 @@ DOCUMENT is the typeset context's document; NUMBERING is accepted for future
 style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
   (declare (ignore width numbering))
   (let* ((base-style (and stream
+                          ; swallow-ok: 交叉引用显示样式/度量回落；引用条目数据不受影响
                           (ignore-errors
                             (eikonal.clim:medium-text-style stream))))
          (text (cross-reference-display-text object :document document))
@@ -504,6 +509,7 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
          (scale (if (cross-reference-superscript object)
                     *cross-reference-superscript-scale*
                     1.0)))
+    ; swallow-ok: 交叉引用显示样式/度量回落；引用条目数据不受影响
     (values (or (ignore-errors
                  (* scale (eikonal.clim:stream-string-width stream render)))
                 (* scale size (length render) 0.5))
@@ -518,6 +524,7 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
          (size (%cross-reference-style-size style 10))
          (scale (if super *cross-reference-superscript-scale* 1.0))
          (style (if super
+                    ; swallow-ok: 交叉引用显示样式/度量回落；引用条目数据不受影响
                     (or (ignore-errors
                         (eikonal.clim:make-text-style
                          (eikonal.clim:text-style-family style)
@@ -598,6 +605,7 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
                         (and entry
                              (cross-reference-caption-label
                               entry
+                              ; swallow-ok: 交叉引用显示样式/度量回落；引用条目数据不受影响
                               (ignore-errors (eikon-document-style document))))
                         (if (eq kind :table) "表" "代码"))))
         (if (stringp label)
@@ -621,6 +629,7 @@ style-scoped formats.  The box is painted by DRAW-INLINE-OBJECT below."
               (index (and document (eikon-cross-reference-index document)))
               (entry (and index (cross-reference-entry-by-node index parent)))
               (style (and document
+                          ; swallow-ok: 交叉引用显示样式/度量回落；引用条目数据不受影响
                           (ignore-errors (eikon-document-style document))))
               (label (or (and entry document
                               (eikon-object-slot-value

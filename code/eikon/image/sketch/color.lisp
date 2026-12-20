@@ -53,6 +53,7 @@
                                       "EIKONAL.CLIM.INTERNALS")))
               (or (and maker
                        (fboundp maker)
+                       ; swallow-ok: sketch 颜色构造回落；草图数据不受影响
                        (ignore-errors (funcall maker color opacity)))
                   color))))
       value))

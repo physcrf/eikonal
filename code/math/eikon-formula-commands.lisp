@@ -17,9 +17,11 @@
 
 判据是**模式声明的能力**，不是模式类：eikon 页面与聊天输入框都开了
 `:inline.object`，纯文本 / 日志这类模式没开。"
+  ; swallow-ok: 公式 surface 判定探测回落
   (let ((mode (and session (ignore-errors (api:session-mode session)))))
     (and mode
          (member :inline.object
+                 ; swallow-ok: 公式 surface 判定探测回落
                  (ignore-errors (api:mode-document-capabilities mode))
                  :test #'eq))))
 

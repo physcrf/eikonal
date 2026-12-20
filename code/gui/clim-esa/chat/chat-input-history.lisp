@@ -495,6 +495,7 @@ CHAT-FINISH-TURN（它自己会把后端错误落成一条 :error）还有存盘
 
 (defun %last-user-message (session)
   (find-if (lambda (message)
+             ; swallow-ok: 查找最后一条用户消息是可选扫描；失败时返回 NIL
              (eq :user (ignore-errors (eikonal.chat:chat-message-role message))))
            (reverse (eikonal.chat:chat-session-messages session))))
 

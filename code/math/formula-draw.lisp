@@ -744,6 +744,7 @@ the caller falls back to DRAW-DESIGN on the region."
 (defun outline-render-target-p (stream)
   "True when STREAM ultimately paints on a render backend."
   (or (typep stream 'eikonal.clim.render:render-medium-mixin)
+      ; swallow-ok: 公式绘制/宿主文本度量回落；公式数据不受影响
       (let ((port (ignore-errors (eikonal.clim:port stream))))
         (typep port 'eikonal.clim.render:render-port-mixin))))
 
@@ -975,6 +976,7 @@ host face handled the character, NIL to fall back to the math glyph."
                              *math-x-height-scale*))
                (host-size (max 1 (round (* base-size style-ratio))))
                (host-style
+                 ; swallow-ok: 公式绘制/宿主文本度量回落；公式数据不受影响
                  (ignore-errors
                    (let ((style (eikonal.clim:medium-text-style stream)))
                      (eikonal.clim:make-text-style
@@ -984,6 +986,7 @@ host face handled the character, NIL to fall back to the math glyph."
           (when host-style
             (let* ((text (string character))
                    (box-width (* scale (tex:char-width-of font code)))
+                   ; swallow-ok: 公式绘制/宿主文本度量回落；公式数据不受影响
                    (host-width (ignore-errors
                                  (eikonal.clim:stream-string-width
                                   stream text :text-style host-style))))

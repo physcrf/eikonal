@@ -38,6 +38,7 @@ back to the key."
         (and entry (funcall title-fn entry))))))
 
 (defun eikon-citation-style (document)
+  ; swallow-ok: 引用显示样式查询回落默认
   (let ((style (and document (ignore-errors (eikon-document-style document)))))
     (and style (eikon-style-citation style))))
 
@@ -46,6 +47,7 @@ back to the key."
 
 (defun eikon-citation-label-customized-p (document)
   "True when the page or a non-default style provides :citation-label."
+  ; swallow-ok: 引用标签样式探测回落默认
   (let* ((style (ignore-errors (eikon-document-style document)))
          (generic (find-eikon-style "generic")))
     (or (%eikon-display-function-source document :citation-label)
@@ -132,6 +134,7 @@ labels."
   (let ((reset (%ebib-page-symbol "CITATION-RESET-DISPLAY-BODY")))
     (when (and reset (fboundp reset))
       (dolist (object (eikon-all-document-objects document))
+        ; swallow-ok: 引用显示缓存对象类型探测回落
         (when (eq (ignore-errors
                    (eikonal.document:document-object-kind object))
                   :citation)
@@ -237,6 +240,7 @@ labels."
            (missing (remove-if (lambda (key)
                                  (eikon-citation-label key database))
                                keys)))
+      ; swallow-ok: 引用显示汇总的索引探测回落
       (let* ((index (ignore-errors (eikon-cross-reference-index document)))
              (order (and index (cross-reference-index-citation-order index)))
              (unresolved (and index (cross-reference-index-unresolved index))))

@@ -130,6 +130,7 @@
                              (type (%chunk-type length-bytes 4)))
                         (cond ((string= type "acTL") (return-from apng-source-p t))
                               ((string= type "IDAT") (return-from apng-source-p nil))
+                              ; swallow-ok: APNG 探测与解码器 stream 关闭的回落/清理路径
                               (t (unless (ignore-errors
                                            (file-position in (+ (file-position in)
                                                                 length 4)))
@@ -215,6 +216,7 @@
       (error "没有可用的 APNG 解码器（opticl / flexi-streams）。"))
     (let ((stream (funcall maker octets)))
       (unwind-protect (funcall reader stream)
+        ; swallow-ok: APNG 探测与解码器 stream 关闭的回落/清理路径
         (ignore-errors (close stream))))))
 
 (defun %channel-8 (value)

@@ -19,6 +19,7 @@
   "已安装与归档里出现过的所有包名，按名字排序。"
   (package-initialize)
   (when (zerop (hash-table-count (package-archive-contents)))
+    ; swallow-ok: package-refresh-contents 是可选的包目录刷新；失败时用现有目录信息
     (ignore-errors (package-refresh-contents)))
   (sort (remove-duplicates
          (append (package-installed-names)
@@ -30,6 +31,7 @@
   "一行一个包的摘要，第一行是表头；给 M-x list-packages 和审计用。"
   (package-initialize)
   (when (zerop (hash-table-count (package-archive-contents)))
+    ; swallow-ok: package-refresh-contents 是可选的包目录刷新；失败时用现有目录信息
     (ignore-errors (package-refresh-contents)))
   (let ((lines (list (format nil "~a~18t~a~30t~a~44t~a~56t~a~68t~a"
                              "Name" "Version" "Status" "Runtime"
@@ -70,6 +72,7 @@
   "DESCRIBE-PACKAGE 的文本行。"
   (package-initialize)
   (when (zerop (hash-table-count (package-archive-contents)))
+    ; swallow-ok: package-refresh-contents 是可选的包目录刷新；失败时用现有目录信息
     (ignore-errors (package-refresh-contents)))
   (let* ((name (string-downcase (string name)))
          (installed (gethash name *package-alist*))

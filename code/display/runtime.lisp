@@ -1360,6 +1360,7 @@ satisfy at least one registered constructor's TEST."
           (lambda (name constructor)
             (declare (ignore name))
             (unless found
+              ; swallow-ok: display-object 构造器测试回落为“不是纯对象”；只影响只读显示判定
               (when (ignore-errors
                       (funcall (display-object-constructor-test constructor)
                                object))

@@ -149,6 +149,7 @@ FM1.7.6：显式环境变量每次都读（便宜）；xrdb/gsettings 的结果�
               (%read-number-at text 0)
             (when (and value (<= 0.5 value 4.0))
               (coerce value 'single-float)))))
+      ; swallow-ok: 桌面缩放/屏幕探测回落默认值；只影响 UI 尺度
       (let ((text (ignore-errors
                     (uiop:read-file-string
                      (merge-pathnames ".config/monitors.xml"
@@ -184,6 +185,7 @@ FM1.7.6：显式环境变量每次都读（便宜）；xrdb/gsettings 的结果�
                     (%read-number-at text end)
                   (when (and width height)
                     (list (round width) (round height)))))))))
+      ; swallow-ok: 桌面缩放/屏幕探测回落默认值；只影响 UI 尺度
       (let ((text (ignore-errors
                     (uiop:read-file-string
                      (merge-pathnames ".config/monitors.xml"
@@ -281,6 +283,7 @@ step before (21 px / 1280x1040), 1.0 the literal 26 px / 1600x1300.")
   "EIKONAL_FONT_SIZE 覆盖基础字号；非法/越界回落 +SCALE-FONT-SIZE+。"
   (let ((value (uiop:getenv "EIKONAL_FONT_SIZE")))
     (if value
+        ; swallow-ok: 桌面缩放/屏幕探测回落默认值；只影响 UI 尺度
         (let ((size (ignore-errors (parse-integer value :junk-allowed t))))
           (if (and size (<= 8 size 200)) size +scale-font-size+))
         +scale-font-size+)))

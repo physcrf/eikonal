@@ -54,6 +54,7 @@
 "
   (let ((pathname (handler-case (uiop:ensure-pathname path) (error () nil))))
     (and pathname
+         ; swallow-ok: 页面位置持久化的路径探测回落；位置数据可选
          (namestring (or (ignore-errors (probe-file pathname))
                          pathname)))))
 
@@ -199,6 +200,7 @@ WARNING，绝不挡住退出。
 没有条目、条目种类对不上、或位置在文档改动后不再合法，都返回 NIL, NIL —— 调用方
 照旧用文档起点和滚动 0。CARET 已经是夹在合法缝隙上的文档位置。
 "
+  ; swallow-ok: 页面位置持久化的路径探测回落；位置数据可选
   (let* ((path (or path (ignore-errors (doc:document-pathname document))))
          (entry (and path (page-position-entry path)))
          (kind (if (typep document 'base:tree-document) :tree :buffer)))

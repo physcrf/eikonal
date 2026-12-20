@@ -325,9 +325,11 @@ system name was recorded, so a changed component could not be reported."
       (let ((system (asdf:find-system system-name nil)))
         (when system
           (let ((paths '()))
+            ; swallow-ok: 镜像/source 哈希与 ASDF 路径探测回落；缺元数据时报告不可用
             (let ((asd (ignore-errors (asdf:system-source-file system))))
               (when asd (push (namestring asd) paths)))
             (dolist (component (asdf:required-components system))
+              ; swallow-ok: 镜像/source 哈希与 ASDF 路径探测回落；缺元数据时报告不可用
               (let ((path (ignore-errors (asdf:component-pathname component))))
                 (when (and path
                            (string-equal "lisp" (or (pathname-type path) ""))
@@ -348,6 +350,7 @@ system name was recorded, so a changed component could not be reported."
 
 (defun %platform-image-core-paths ()
   "Answer (VALUES CORE META) under the eikonal checkout, or NIL/NIL."
+  ; swallow-ok: 镜像/source 哈希与 ASDF 路径探测回落；缺元数据时报告不可用
   (let ((root (ignore-errors (platform-eikonal-root))))
     (when root
       (let ((fasl (merge-pathnames "_eikonal-fasl/" root)))
@@ -382,6 +385,7 @@ suspect, core presence and the *cached* source hash.  The full source hash is
 computed on demand by IMAGE-STATUS; here it may be :UNKNOWN."
 
   (multiple-value-bind (core meta-path) (%platform-image-core-paths)
+    ; swallow-ok: 镜像/source 哈希与 ASDF 路径探测回落；缺元数据时报告不可用
     (let* ((root (ignore-errors (platform-eikonal-root)))
            (state (platform-image-state))
            (load-generation (getf state :load-generation))

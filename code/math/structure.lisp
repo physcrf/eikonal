@@ -1226,17 +1226,23 @@ structure; incomplete input becomes a partial structure (MI1)."
 `REFRESH-CURRENT-PANE' uses FRAME-CURRENT-PANES, which can be the chat panes
 while the editor still owns SESSION; the new formula then only appears after
 the next key redraws the editor.  Find the pane by session and force that one."
+  ; swallow-ok: 公式刷新当前 pane 是可选 UI 刷新
   (let ((frame (ignore-errors eikonal.clim:*application-frame*)))
     (when frame
       (let ((pane (or (find session
+                            ; swallow-ok: 公式刷新当前 pane 是可选 UI 刷新
                             (ignore-errors (eikonal.clim:frame-current-panes frame))
                             :key (lambda (pane)
+                                   ; swallow-ok: 公式刷新当前 pane 是可选 UI 刷新
                                    (ignore-errors
                                      (api:document-surface-session pane))))
+                      ; swallow-ok: 公式刷新当前 pane 是可选 UI 刷新
                       (ignore-errors (api:frame-main-surface-pane frame)))))
         (if pane
+            ; swallow-ok: 公式刷新当前 pane 是可选 UI 刷新
             (ignore-errors
               (eikonal.clim:redisplay-frame-pane frame pane :force-p t))
+            ; swallow-ok: 公式刷新当前 pane 是可选 UI 刷新
             (ignore-errors (api:refresh-current-pane frame)))))))
 
 (defun formula-editor-delete-formula (state &key session)
@@ -1709,6 +1715,7 @@ of a run records undo; repeated Tabs replace the symbol it installed."
                           (t (mod (1+ last) count))))
              (name (nth index candidates))
              (symbol (formula-symbol-from-canonical name package))
+             ; swallow-ok: 公式补全变体探测回落
              (current (ignore-errors (formula-editor-current state))))
         (when symbol
           (unless (and reuse (eq symbol current))
@@ -1999,6 +2006,7 @@ are NIL when the focus is on the array itself or on its alignments (path 0)."
          (path (formula-edit-state-path state)))
     (loop for length from (length path) downto 0
           for prefix = (subseq path 0 length)
+          ; swallow-ok: 公式阵列上下文值探测回落
           for value = (ignore-errors (formula-path-value root prefix))
           when (typep value 'math-array)
             do (let ((relative (nthcdr length path)))
@@ -2267,6 +2275,7 @@ structural editor still stores the state in the view state."
     ((typep context 'api:document-session)
      (let ((document (api:session-document context)))
        (if (typep document 'api:buffer)
+           ; swallow-ok: 公式 at-point 探测回落；未找到公式时返回 NIL
            (let ((item (ignore-errors (api:item-at-point document))))
              (and (typep item 'formula) item))
            (let* ((view-state (api:session-view-state context))
@@ -2274,10 +2283,13 @@ structural editor still stores the state in the view state."
                            context (api:view-state-caret view-state))))
              (and (typep object 'formula) object)))))
     (context
+     ; swallow-ok: 公式 at-point 探测回落；未找到公式时返回 NIL
      (let ((item (ignore-errors (api:item-at-point context))))
        (and (typep item 'formula) item)))
     (t
+     ; swallow-ok: 公式 at-point 探测回落；未找到公式时返回 NIL
      (let ((buffer (ignore-errors (api:current-buffer))))
+       ; swallow-ok: 公式 at-point 探测回落；未找到公式时返回 NIL
        (let ((item (and buffer (ignore-errors (api:item-at-point buffer)))))
          (and (typep item 'formula) item))))))
 

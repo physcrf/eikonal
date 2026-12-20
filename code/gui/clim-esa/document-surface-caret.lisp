@@ -25,6 +25,7 @@
 
 不合法的位置（例如 `LINE-BREAK` 内部的 `(1,1)`）才回落到旧的夹取规则：脚本/点击
 偶尔会给出这类值，宁可夹到最近的合法缝隙，也不要让非法位置躺进 view state。"
+  ; swallow-ok: 光标位置 canonical 化回落原位置；只影响 caret 显示/定位
   (let ((canonical (ignore-errors
                      (doc:document-position-canonical document position))))
     (if canonical

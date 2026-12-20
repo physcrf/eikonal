@@ -327,6 +327,7 @@ uses link blue."
 
 (defun content-face-ink (face &optional fallback attribute)
   "FACE 的 ink（ATTRIBUTE 默认 :foreground）；没有就 FALLBACK。"
+  ; swallow-ok: rich-text face 的 ink/text-style/underline 回落；文本内容不受影响
   (or (ignore-errors
         (eikonal.theme:face-ink face (or attribute :foreground) nil))
       fallback))
@@ -337,10 +338,12 @@ uses link blue."
 
 (defun content-face-text-style (face &optional base)
   "FACE 的 CLIM text style；BASE 是主题没指定的部分的回落。"
+  ; swallow-ok: rich-text face 的 ink/text-style/underline 回落；文本内容不受影响
   (or (ignore-errors (eikonal.theme:face-text-style face base))
       base))
 
 (defun content-face-underline-p (face)
   "FACE 是否声明了下划线。"
+  ; swallow-ok: rich-text face 的 ink/text-style/underline 回落；文本内容不受影响
   (and (ignore-errors (eikonal.theme:face-attribute face :underline))
        t))

@@ -136,6 +136,7 @@ handler; see `UNREGISTER-LINK-SCHEME`."
                (cond
                  ((and (char= character #\%) (< (+ index 3) (length text)))
                   (let* ((hex (subseq text (1+ index) (+ index 3)))
+                         ; swallow-ok: presented-block 链接编码探测回落；只影响链接解析的可选路径
                          (code (ignore-errors (parse-integer hex :radix 16))))
                     (if code
                         (progn (write-char (code-char code) result)

@@ -624,9 +624,12 @@ without inventing a third position."
 
 不是编辑 surface 就 NIL。CREATE 为真时没有状态就造一个并挂到该 session 的
 view state 上（点击进入结构编辑时用）。"
+  ; swallow-ok: 公式编辑视图状态探测回落；编辑数据不受影响
   (let* ((session (or (ignore-errors (api:view-document-session context))
+                      ; swallow-ok: 公式编辑视图状态探测回落；编辑数据不受影响
                       (let ((view (ignore-errors
                                     (eikonal.clim:stream-default-view context))))
+                        ; swallow-ok: 公式编辑视图状态探测回落；编辑数据不受影响
                         (and view (ignore-errors
                                    (api:view-document-session view))))))
          (view-state (and session (api:session-view-state session))))
@@ -637,6 +640,7 @@ view state 上（点击进入结构编辑时用）。"
 
 (defun formula-editor-ink ()
   "Structural caret ink for the formula editor, from the theme's `formula' face."
+  ; swallow-ok: 公式编辑器 ink 查询回落默认
   (or (ignore-errors (api:theme-face-ink :formula :foreground nil))
       (eikonal.clim:make-rgb-color 0.28 0.47 1.00)))
 
@@ -729,6 +733,7 @@ should end up as tall as the text around them.  Decimal digits do not share that
 x-height factor: the digit family in CM-FONTS is pre-scaled by
 *MATH-DIGIT-SCALE* / *MATH-X-HEIGHT-SCALE*, so they end up at body digit height.
 Streams that do not answer for their text style get the default."
+  ; swallow-ok: 公式字号/缩放探测回落默认
   (let ((size (ignore-errors
                 (eikonal.clim:text-style-size (eikonal.clim:medium-text-style stream)))))
     (if (numberp size)
@@ -737,6 +742,7 @@ Streams that do not answer for their text style get the default."
 
 (defun formula-optical-design-size-for-stream (stream)
   "The base optical design size (5-10pt) for STREAM's effective text size."
+  ; swallow-ok: 公式光学字号探测回落默认
   (let ((size (ignore-errors
                 (eikonal.clim:text-style-size
                  (eikonal.clim:medium-text-style stream)))))
@@ -1084,6 +1090,7 @@ while the formula drew another one inside itself (user 2026-11-23)."
        ;; 底色，两缘那条细竖条就表示不出「光标在公式外面」。INTERNAL 是「光标在
        ;; 公式里面」的唯一标志。
        (let* ((view-state (or (formula-edit-state-view-state state)
+                              ; swallow-ok: 公式编辑器可见性探测回落
                               (ignore-errors (api:current-view-state))))
               (caret (and view-state (api:view-state-caret view-state))))
          (and caret (eikonal.document:document-position-internal caret)))))
@@ -1118,6 +1125,7 @@ while the formula drew another one inside itself (user 2026-11-23)."
 
    取不到 RGB 分量（图案之类的墨）时返回 NIL，调用方退回原色。"
   (multiple-value-bind (red green blue)
+      ; swallow-ok: 公式 ink 提亮/变暗计算回落默认
       (ignore-errors (eikonal.clim:color-rgb ink))
     (when (and red green blue)
       (multiple-value-bind (tred tgreen tblue)
@@ -1132,6 +1140,7 @@ while the formula drew another one inside itself (user 2026-11-23)."
   "第 LEVEL 档聚焦底色：1 = 主题（或兜底）给的蓝底，每深一档再蓝一点。
 
    到 +FORMULA-FOCUS-BACKGROUND-LEVELS+ 封顶（用户 2026-12-05：最多三层）。"
+  ; swallow-ok: 公式焦点背景 ink 查询回落默认
   (let ((base (or (ignore-errors (api:theme-face-ink :formula :background nil))
                   +formula-focus-background-fallback+))
         (level (max 1 (min level +formula-focus-background-levels+))))
@@ -1142,6 +1151,7 @@ while the formula drew another one inside itself (user 2026-11-23)."
 
 (defun formula-selection-ink ()
   "The theme's region background, or a light fallback."
+  ; swallow-ok: 公式选区 ink 查询回落默认
   (or (ignore-errors (api:theme-face-ink :region :background nil))
       +formula-selection-fallback-ink+))
 
@@ -1177,8 +1187,10 @@ while the formula drew another one inside itself (user 2026-11-23)."
     (cond ((consp override) (if focused (second override) (first override)))
           (override override)
           (focused
+           ; swallow-ok: 公式阵列网格 ink 查询回落默认
            (or (ignore-errors (api:theme-face-ink :formula-grid-focus :foreground nil))
                +formula-array-grid-focus-fallback-ink+))
+          ; swallow-ok: 公式阵列网格 ink 查询回落默认
           (t (or (ignore-errors (api:theme-face-ink :formula-grid :foreground nil))
                  +formula-array-grid-fallback-ink+)))))
 
@@ -1404,13 +1416,16 @@ hand us the pane itself, whose default view is not the editing view.  Falling
 back to `CURRENT-FORMULA-EDIT-STATE` keeps the check honest either way — and the
 comparison is by object identity, so a preview or a second pane still gets its
 block caret."
+  ; swallow-ok: 公式内联对象 caret 状态探测回落
   (let ((state (or (ignore-errors (formula-edit-state-for-view stream))
+                   ; swallow-ok: 公式内联对象 caret 状态探测回落
                    (ignore-errors (current-formula-edit-state)))))
     (formula-editor-visible-p state object)))
 
 (defun draw-formula-selection (stream object box x formula-top scale state)
   "Paint STATE's character range or subexpression selection under the glyphs."
   (multiple-value-bind (char-start char-end)
+      ; swallow-ok: 公式选区绘制范围探测回落
       (ignore-errors (formula-character-range state))
     (if (and char-start char-end)
         ;; A character range in one text leaf: slice the cell by width ratio
@@ -1438,6 +1453,7 @@ block caret."
                      stream left top right bottom
                      :filled t :ink (formula-selection-ink))))))))
         ;; Structural selection: one background per selected subexpression.
+        ; swallow-ok: 公式选区绘制范围探测回落
         (dolist (selection-path (ignore-errors (formula-selection-paths state)))
           (multiple-value-bind (source-box bx by)
               (formula-cell-box object selection-path)
@@ -1539,7 +1555,9 @@ the ascent we reported; the structural editor draws its caret from it."
          ;; 交给它；以前先绕一道 `STREAM-DEFAULT-VIEW`（窗格上没有），答案是 NIL，
          ;; 结构光标因此从来没画出来（用户 2026-11-22）。再退一步是当前
          ;; view 的状态（离屏画布/预览）。
+         ; swallow-ok: 公式内联对象绘制状态探测回落
          (state (or (ignore-errors (formula-edit-state-for-view stream))
+                    ; swallow-ok: 公式内联对象绘制状态探测回落
                     (ignore-errors (current-formula-edit-state))))
          ;; Resolve visibility once: this used to run three times per paint, and
          ;; each run resolves the state against the document.
@@ -1876,6 +1894,7 @@ the formula's right edge where the pane clipped it (user 2026-11-23: “有时�
               ;; 算，所以上标/下标里的算符光标也跟着小。
               (when (formula-operator-symbol-cell-p value)
                 (let* (;; 字体的 em（TEX 单位；子格字体小，所以上标里的光标也小）。
+                       ; swallow-ok: 公式 caret 局部盒度量回落
                        (em (or (ignore-errors
                                  (tex:math-font-size (tex:n-font source-box)))
                                655360))
@@ -1998,6 +2017,7 @@ limit 会被 rebox 到算符宽，拿它做 caret/字符 offset/命中会把点�
 非文本 cell（空槽、字符算符、复合格）没有更深的字形，返回 cell 盒。"
   (let ((box (formula-box formula)))
     (multiple-value-bind (text kind)
+        ; swallow-ok: 公式 ink 盒探测回落
         (ignore-errors
           (formula-text-leaf-value
            (formula-path-value (formula-node formula) path)))

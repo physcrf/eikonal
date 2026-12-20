@@ -880,6 +880,7 @@ first character, so the next Right advances inside the cell instead of dragging
 the caret back to its middle (FORMULA-TEXT-LEAF-ENTRY-OFFSET).
 Vertical motion does not enter: a formula is one item on its line."
   (when (member direction '(:left :right))
+    ; swallow-ok: 公式内联对象进入时的 view-state 探测回落
     (let ((view-state (ignore-errors (api:current-view-state))))
       (when view-state
         (let ((state (ensure-formula-edit-state view-state)))
@@ -918,22 +919,26 @@ character go to the document instead of back into the formula."
          (node-path (formula-edit-state-node-path state))
          (index (formula-edit-state-node-index state))
          (document (formula-edit-document))
+         ; swallow-ok: 公式编辑器退出时的 view-state/刷新回落；编辑数据已在文档
          (view-state (or view-state (ignore-errors (api:current-view-state)))))
     (when formula
       (deactivate-structure-formula state)
       (when view-state
         (let ((after (cond
                        ((and document node-path)
+                        ; swallow-ok: 公式编辑器退出时的 view-state/刷新回落；编辑数据已在文档
                         (ignore-errors
                           (eikonal.document:document-gap-next
                            document
                            (api:make-document-position-path node-path 0))))
                        ((and document index)
+                        ; swallow-ok: 公式编辑器退出时的 view-state/刷新回落；编辑数据已在文档
                         (ignore-errors
                           (eikonal.document:document-gap-next
                            document (api:make-document-position index 0)))))))
           (when after
             (setf (api:view-state-caret view-state) after))))
+      ; swallow-ok: 公式编辑器退出时的 view-state/刷新回落；编辑数据已在文档
       (ignore-errors
         (api:refresh-current-pane eikonal.clim:*application-frame*))
       t)))
@@ -943,6 +948,7 @@ character go to the document instead of back into the formula."
 ;;; ---------------------------------------------------------------------------
 
 (defun %document-mnsymbol-p (document)
+  ; swallow-ok: 文档 mnsymbol 样式探测是可选元数据
   (let ((value (ignore-errors
                 (eikonal.eikon:eikon-document-field
                  document "mnsymbol-p"))))
@@ -1013,6 +1019,7 @@ inline-object node."
 
 (defun formula-display-variant (name count index candidates)
   "Report the Tab variant just installed and redraw its pane."
+  ; swallow-ok: 公式显示变体探测回落
   (ignore-errors
     (formula-refresh-session-pane (api:current-document-session)))
   (api:display-message
@@ -1023,6 +1030,7 @@ inline-object node."
 
 (defun formula-display-operator-variant (name count index candidates)
   "Report the multiplication variant just installed and redraw its pane."
+  ; swallow-ok: 公式显示运算符变体探测回落
   (ignore-errors
     (formula-refresh-session-pane (api:current-document-session)))
   (api:display-message
@@ -1102,6 +1110,7 @@ inline-object node."
                    "没有匹配的符号名。"))
                  ((null (rest candidates))
                   (formula-editor-insert-symbol state (first candidates))
+                  ; swallow-ok: 公式显示运算符变体探测回落
                   (ignore-errors
                     (api:refresh-current-pane eikonal.clim:*application-frame*))
                   (api:display-message
@@ -1123,6 +1132,7 @@ inline-object node."
                                nil))))
                     (when choice
                       (formula-editor-insert-symbol state choice)
+                      ; swallow-ok: 公式显示运算符变体探测回落
                       (ignore-errors
                         (api:refresh-current-pane
                          eikonal.clim:*application-frame*))
@@ -1181,6 +1191,7 @@ inline-object node."
                            nil))))
           (when choice
             (formula-editor-insert-template state choice)
+            ; swallow-ok: 公式模板分类探测是可选 UI 元数据
             (ignore-errors
               (api:refresh-current-pane eikonal.clim:*application-frame*))
             (api:display-message
@@ -1204,6 +1215,7 @@ inline-object node."
             ((null name)
              (api:display-message "取消。"))
             ((formula-editor-insert-symbol state name)
+             ; swallow-ok: 公式模板分类探测是可选 UI 元数据
              (ignore-errors
                (api:refresh-current-pane eikonal.clim:*application-frame*))
              (api:display-message
@@ -1294,6 +1306,7 @@ inline-object node."
     (when state
       (formula-editor-flush-typing state)
       (let ((value (formula-editor-cut state)))
+        ; swallow-ok: 公式输入状态/提示探测回落
         (ignore-errors
           (api:refresh-current-pane eikonal.clim:*application-frame*))
         (api:display-message "已剪切：~s" value)))))
@@ -1308,6 +1321,7 @@ inline-object node."
       (multiple-value-bind (value reason) (formula-editor-paste state)
         (if value
             (progn
+              ; swallow-ok: 公式输入状态/提示探测回落
               (ignore-errors
                 (api:refresh-current-pane eikonal.clim:*application-frame*))
               (api:display-message "已粘贴：~s" value))
@@ -1335,6 +1349,7 @@ inline-object node."
              (api:display-message "取消。"))
             ((and (plusp (length name))
                   (formula-editor-insert-template state name))
+             ; swallow-ok: 公式输入状态/提示探测回落
              (ignore-errors
                (api:refresh-current-pane eikonal.clim:*application-frame*))
              (api:display-message
@@ -1405,6 +1420,7 @@ vmatrix/matrix。行列数限制 1..10，避免误输入造出巨大的公式。
                    (error (condition)
                      (api:display-message "插入矩阵失败：~a" condition)
                      nil))
+               ; swallow-ok: 矩阵模板的当前 pane 刷新失败不影响数据
                (ignore-errors (api:refresh-current-pane eikonal.clim:*application-frame*))
                (api:display-message "已插入 ~d×~d ~a。" rows columns delimiter)))))
         (api:display-message "当前没有活动的公式编辑。"))))
@@ -1476,6 +1492,7 @@ vmatrix/matrix。行列数限制 1..10，避免误输入造出巨大的公式。
           (cond
             ((null name) (api:display-message "取消。"))
             ((formula-editor-insert-template state name)
+             ; swallow-ok: 公式符号面板条目探测回落
              (ignore-errors
                (api:refresh-current-pane eikonal.clim:*application-frame*))
              (api:display-message "已插入模板 ~a" name))
@@ -1502,6 +1519,7 @@ vmatrix/matrix。行列数限制 1..10，避免误输入造出巨大的公式。
              (api:display-message "当前没有可补全的符号前缀（先键入几个字母）。"))
             ((null name) (api:display-message "取消。"))
             ((formula-editor-insert-symbol state name)
+             ; swallow-ok: 公式符号面板条目探测回落
              (ignore-errors
                (api:refresh-current-pane eikonal.clim:*application-frame*))
              (api:display-message "已补全符号 ~a" name))

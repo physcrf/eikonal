@@ -139,6 +139,7 @@
 
 (defmethod eikonal.focus::%frame-port-focus-apply ((frame isearch-focus-frame) target)
   (let* ((port (isearch-focus-frame-port frame))
+         ; swallow-ok: isearch 光标焦点/高亮探测回落；搜索数据不受影响
          (before (and port (ignore-errors
                              (eikonal.clim:port-keyboard-input-focus port))))
          (target (or target (isearch-focus-frame-restore-target frame))))
@@ -146,6 +147,7 @@
       (eikonal.clim:activate-sheet-input-focus target))
     (lambda ()
       (when (and port before)
+        ; swallow-ok: isearch 光标焦点/高亮探测回落；搜索数据不受影响
         (ignore-errors
           (eikonal.clim:activate-sheet-input-focus before))))))
 
@@ -158,6 +160,7 @@
                          (make-instance 'isearch-focus-frame
                                         :port (eikonal.clim:port frame)
                                         :restore-target
+                                        ; swallow-ok: isearch 光标焦点/高亮探测回落；搜索数据不受影响
                                         (ignore-errors
                                           (eikonal.clim:port-keyboard-input-focus
                                            (eikonal.clim:port frame))))))))

@@ -77,18 +77,23 @@ GUI 的普通文字走 freetype 后端（CJK/CFF 需要它），字体对象只�
 标准的 `*FAMILIES/FACES*` TrueType 映射（字族可能略有差别，但仍有轮廓）。"
   (when *svg-font-port*
     (let* ((port *svg-font-port*)
+           ; swallow-ok: SVG 字体映射回落另一字体/默认 family；导出继续
            (gui-font (ignore-errors (clim:text-style-mapping port style)))
            (zpb-font
              (when (typep gui-font 'eikonal.clim.truetype::freetype-font)
+               ; swallow-ok: SVG 字体映射回落另一字体/默认 family；导出继续
                (let ((path (ignore-errors
                              (eikonal.clim.truetype::freetype-font-path gui-font)))
+                     ; swallow-ok: SVG 字体映射回落另一字体/默认 family；导出继续
                      (size (ignore-errors
                              (eikonal.clim.truetype::font-size gui-font))))
                  (when (and path size)
+                   ; swallow-ok: SVG 字体映射回落另一字体/默认 family；导出继续
                    (let ((font (ignore-errors
                                  (eikonal.clim.truetype::ensure-truetype-font
                                   port path path size))))
                      (when (and font
+                                ; swallow-ok: SVG 字体映射回落另一字体/默认 family；导出继续
                                 (ignore-errors
                                   (eikonal.clim.truetype::zpb-ttf-font-loader font)))
                        font)))))))
@@ -100,6 +105,7 @@ GUI 的普通文字走 freetype 后端（CJK/CFF 需要它），字体对象只�
         ((typep gui-font 'eikonal.clim.truetype::freetype-font) gui-font)
         (t
          (let ((eikonal.clim.truetype::*freetype-families/faces* nil))
+           ; swallow-ok: SVG 字体映射回落另一字体/默认 family；导出继续
            (ignore-errors (clim:text-style-mapping port style))))))))
 
 (defun freetype-family-name (font)
@@ -108,9 +114,11 @@ GUI 的普通文字走 freetype 后端（CJK/CFF 需要它），字体对象只�
 GUI 的普通文字映射到 freetype 字体（例如 Noto Sans CJK）；字体对象里没有 CLIM
 的 FONT-FAMILY 对象，只有 FT_Face SAP，所以直接读 FreeType 的 family_name 写进
 SVG 的 font-family，让 rsvg 挑回同一家族。"
+  ; swallow-ok: SVG 字体家族名探测是可选元数据
   (let ((face (ignore-errors
                 (eikonal.clim.truetype::freetype-font-face font))))
     (when (and face (not (cffi:null-pointer-p face)))
+      ; swallow-ok: SVG 字体家族名探测是可选元数据
       (ignore-errors
         (cffi:foreign-string-to-lisp
          (cffi:foreign-slot-value
@@ -120,6 +128,7 @@ SVG 的 font-family，让 rsvg 挑回同一家族。"
 (defun resolved-font-family (style)
   (let ((style (svg-text-style style)))
     (when *svg-font-port*
+    ; swallow-ok: SVG font-family 解析回落默认 CSS family
     (ignore-errors
       (let* ((font (svg-text-style-mapping style))
              (family
@@ -129,6 +138,7 @@ SVG 的 font-family，让 rsvg 挑回同一家族。"
                  (t
                   ;; FACE 槽的 reader 在 TRUETYPE 包里；字体类一换写法就得跟着换，
                   ;; 所以按槽名取，取不到就当没解析出来（回退到写死的 fallback）。
+                  ; swallow-ok: SVG font-family 解析回落默认 CSS family
                   (let ((face (and font (ignore-errors
                                           (slot-value font 'eikonal.clim.truetype::face)))))
                     (and face (climi::font-family-name
@@ -203,6 +213,7 @@ FONT-GLYPH-OUTLINE（CFF），此时坐标已经是页面像素。
 "
   (let ((style (svg-text-style style)))
     (when *svg-font-port*
+    ; swallow-ok: SVG 字形字体解析回落另一字体/默认字体；导出继续
     (ignore-errors
       (let ((font (svg-text-style-mapping style)))
         (when font
@@ -210,11 +221,14 @@ FONT-GLYPH-OUTLINE（CFF），此时坐标已经是页面像素。
             ((typep font 'eikonal.clim.truetype::freetype-font)
              (values font nil 1.0))
             (t
+             ; swallow-ok: SVG 字形字体解析回落另一字体/默认字体；导出继续
              (let* ((face (ignore-errors
                             (slot-value font 'eikonal.clim.truetype::face)))
+                    ; swallow-ok: SVG 字形字体解析回落另一字体/默认字体；导出继续
                     (loader (and face (ignore-errors
                                         (eikonal.clim.truetype::zpb-ttf-font-loader
                                          face))))
+                    ; swallow-ok: SVG 字形字体解析回落另一字体/默认字体；导出继续
                     (units (ignore-errors
                              (eikonal.clim.truetype::zpb-ttf-font-units->pixels
                               font))))
@@ -458,6 +472,7 @@ OFFSETS（text-box 的逐字符 x 偏移）给出时，字形原点直接用排�
           (unwind-protect
                (let ((*inline-object-device* device))
                  (funcall thunk device))
+            ; swallow-ok: 内联对象导出 device 关闭清理
             (ignore-errors (clim:device-end device)))))))
 
 (defun svg-transformation-matrix (transformation)
@@ -745,6 +760,7 @@ text style，A4 导出用文档基准。TEXT-AS-PATHS 为 NIL 时普通文字写
   (let* ((*svg-text-as-paths* text-as-paths)
          (*svg-base-text-style* (or base-text-style
                                     +svg-default-text-style+))
+         ; swallow-ok: SVG 导出字体 device 创建/清理的可选回退
          (font-device (ignore-errors
                         (eikonal.clim.raster-image:make-raster-device
                          :width 32 :height 32 :scale 1)))
@@ -774,6 +790,7 @@ text style，A4 导出用文档基准。TEXT-AS-PATHS 为 NIL 时普通文字写
            (svg-write canvas "</svg>~%")
            (get-output-stream-string (svg-canvas-out canvas)))
       (when font-device
+        ; swallow-ok: SVG 导出字体 device 创建/清理的可选回退
         (ignore-errors (clim:device-end font-device))))))
 
 (defun render-page-svg (page pathname &key (background :white) base-text-style

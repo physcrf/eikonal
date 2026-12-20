@@ -89,6 +89,7 @@
   (with-open-file (in pathname :element-type 'character
                                :external-format :utf-8)
     (let ((buffer (make-string (min +svg-max-source-bytes+
+                                    ; swallow-ok: SVG 图片加载的文件元数据/临时文件和 device 清理路径
                                     (or (ignore-errors (file-length in)) 4096)))))
       (let ((count (read-sequence buffer in)))
         (subseq buffer 0 count)))))
@@ -247,6 +248,7 @@
              (error (condition)
                (error "SVG 转换失败：~a" condition)))
            (eikonal.clim:make-pattern-from-bitmap-file temporary :format :png))
+      ; swallow-ok: SVG 图片加载的文件元数据/临时文件和 device 清理路径
       (ignore-errors (delete-file temporary)))))
 
 (defun svg-pattern (pathname target-width)
@@ -267,6 +269,7 @@
                                           :external-format :utf-8)
              (write-string text out))
            (%svg-rasterize temporary target-width))
+      ; swallow-ok: SVG 图片加载的文件元数据/临时文件和 device 清理路径
       (ignore-errors (delete-file temporary)))))
 
 (defun %svg-write-source (source destination)
@@ -306,6 +309,7 @@
                (error "SVG → PDF 转换失败：~a" condition)))
            destination)
       (when (stringp source)
+        ; swallow-ok: SVG 图片加载的文件元数据/临时文件和 device 清理路径
         (ignore-errors (delete-file input))))))
 
 (defun svg-source->png (source destination &key (width +svg-default-width+))
@@ -336,4 +340,5 @@
                (error "SVG → PNG 转换失败：~a" condition)))
            destination)
       (when (stringp source)
+        ; swallow-ok: SVG 图片加载的文件元数据/临时文件和 device 清理路径
         (ignore-errors (delete-file input))))))

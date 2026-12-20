@@ -14,6 +14,7 @@
          (session (document-surface-session pane))
          (document (and session (base:session-document session)))
          (path (and document
+                    ; swallow-ok: 内联对象鼠标路径探测回落；正文不受影响
                     (ignore-errors (doc:document-object-path document object)))))
     (when (and layout path)
       (multiple-value-bind (x width y ascent descent)

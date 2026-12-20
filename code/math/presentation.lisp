@@ -162,6 +162,7 @@ document 事务并标 owner，undo 能一步回到旧对象；不直接碰
 `WITH-DOCUMENT-TRANSACTION`（那是 api 的内部符号，包边界只允许一个包引用）。
 "
   (let* ((session (or session
+                      ; swallow-ok: 公式 presentation 度量/刷新回落；文档数据不受影响
                       (and pane (ignore-errors (api:view-document-session pane)))
                       (api:current-document-session)))
          (document (and session (api:session-document session)))
@@ -189,6 +190,7 @@ document 事务并标 owner，undo 能一步回到旧对象；不直接碰
        session :insert-object
        :range range
        :nodes (list (eikonal.document:make-inline-object new-formula)))
+      ; swallow-ok: 公式 presentation 度量/刷新回落；文档数据不受影响
       (ignore-errors (api:refresh-current-pane))
       new-formula)))
 

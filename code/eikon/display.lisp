@@ -387,9 +387,11 @@ touch the plist."
       (%eikon-cached-slot-value
        document slot object
        (eikon-reference-label-context
+        ; swallow-ok: 显示样式查询回落默认；标签内容/引用数据不受影响
         document entry (ignore-errors (eikon-document-style document)))))))
 
 (defun eikon-front-matter-label-context (document kind)
+  ; swallow-ok: 显示样式查询回落默认
   (let ((style (ignore-errors (eikon-document-style document))))
     (list :kind kind
           :style (or (eikon-document-style-name document)
@@ -406,6 +408,7 @@ touch the plist."
      (eikon-front-matter-label-context document kind))))
 
 (defun eikon-metadata-label-context (document field)
+  ; swallow-ok: 显示样式查询回落默认
   (let ((style (ignore-errors (eikon-document-style document))))
     (list :field field
           :style (or (eikon-document-style-name document)
@@ -442,6 +445,7 @@ touch the plist."
          (missing (loop for key in keys
                         for label in labels
                         unless label collect key))
+         ; swallow-ok: 显示样式查询回落默认
          (style (ignore-errors (eikon-document-style document)))
          (numeric (eikon-citation-numeric-p document)))
     (list :keys keys
@@ -464,6 +468,7 @@ touch the plist."
      (eikon-citation-label-context document object))))
 
 (defun eikon-bibliography-entry-context (document key record database numeric)
+  ; swallow-ok: 显示样式查询回落默认
   (let* ((style (ignore-errors (eikon-document-style document)))
          (title (or (eikon-citation-display-title
                      (eikon-citation-title key database))
@@ -493,6 +498,7 @@ touch the plist."
          (label (eikon-heading-label-for-node document node))
          (title (or (getf entry :text) ""))
          (id (or (getf entry :id) ""))
+         ; swallow-ok: 显示样式查询回落默认
          (style (ignore-errors (eikon-document-style document)))
          (default-entry
            (append (%eikon-inline-label-nodes label)
@@ -518,6 +524,7 @@ touch the plist."
      (eikon-toc-entry-context document node entry))))
 
 (defun eikon-list-of-entry-context (document entry)
+  ; swallow-ok: 显示样式查询回落默认
   (let* ((style (ignore-errors (eikon-document-style document)))
          (kind (or (cross-reference-entry-kind entry) :unknown))
          (number (or (cross-reference-entry-number entry) ""))
@@ -668,6 +675,7 @@ touch the plist."
       (t ""))))
 
 (defun eikon-object-context (document entry)
+  ; swallow-ok: 显示样式查询回落默认
   (let* ((style (ignore-errors (eikon-document-style document)))
          (kind (or (cross-reference-entry-kind entry) :unknown))
          (entry-number (or (cross-reference-entry-number entry) ""))
@@ -698,6 +706,7 @@ touch the plist."
         (let* ((name (eikon-object-slot-value document entry :object-name))
                (number (eikon-object-slot-value document entry :object-number))
                (prefix (eikon-caption-prefix-default
+                        ; swallow-ok: 显示样式查询回落默认
                         (ignore-errors (eikon-document-style document))
                         (cross-reference-entry-kind entry)
                         name number)))

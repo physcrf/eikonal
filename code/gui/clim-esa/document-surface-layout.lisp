@@ -91,8 +91,10 @@ GUI 不编译依赖 EIKONAL.EIKON（聊天/普通文档不是 eikonal-document�
          (style-page (and package (find-symbol "EIKON-STYLE-PAGE" package))))
     (if (and document-style style-page
              (fboundp document-style) (fboundp style-page))
+        ; swallow-ok: 文档 surface 样式/度量探测回落；版面仍是同一份内容
         (let* ((style (ignore-errors (funcall document-style document)))
                (page (and style
+                          ; swallow-ok: 文档 surface 样式/度量探测回落；版面仍是同一份内容
                           (ignore-errors (funcall style-page style)))))
           (if page (getf page key default) default))
         default)))
@@ -208,6 +210,7 @@ GUI 不编译依赖 EIKONAL.EIKON（聊天/普通文档不是 eikonal-document�
          (abstract-title-p
           (and (= (length nodes) 1)
                (eq (doc:node-kind (first nodes)) :text)
+               ; swallow-ok: 文档 surface 样式/度量探测回落；版面仍是同一份内容
                (let ((text (ignore-errors (doc:node-text (first nodes)))))
                  (and (stringp text)
                       (string-equal (string-trim '(#\Space #\Tab) text)

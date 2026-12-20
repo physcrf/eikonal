@@ -117,6 +117,7 @@
 只设对象类真的收的 initarg；不执行代码。"
   (loop for (key value) on params by #'cddr
         when (keywordp key)
+          ; swallow-ok: sketch 参数按 initarg 设置，未知/不可设参数被忽略；草图数据不受影响
           do (ignore-errors
                (reinitialize-instance sketch key value)))
   sketch)

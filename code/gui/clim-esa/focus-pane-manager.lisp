@@ -44,6 +44,7 @@ live cursor 为准，view-state 只在没有 cursor 的 headless 路径兜底。
     (when (and document caret)
       ;; FM2 CE1：pane 保存的位置也走位置派生 scope（表格/公式），不写死 document。
       (let* ((state (eikonal.base:session-view-state session))
+             ; swallow-ok: pane 焦点查询/刷新回落；焦点暂时不可用但命令循环继续
              (position (or (ignore-errors
                              (eikonal.document:document-position-canonical
                               document caret))
@@ -57,6 +58,7 @@ live cursor 为准，view-state 只在没有 cursor 的 headless 路径兜底。
 
 (defun %frame-focus-cursor-resolver (frame)
   (lambda (cursor-id)
+    ; swallow-ok: pane 焦点查询/刷新回落；焦点暂时不可用但命令循环继续
     (loop for pane in (ignore-errors
                         (eikonal.clim.esa.frame:windows frame))
           for cursor = (%frame-focus-pane-cursor pane)
@@ -147,6 +149,7 @@ A→B→A / 分窗切换才可能完整恢复。"
   (when frame
     (let ((manager (eikonal.editor.base::frame-focus-manager frame)))
       (when manager
+        ; swallow-ok: pane 焦点查询/刷新回落；焦点暂时不可用但命令循环继续
         (dolist (pane (ignore-errors (eikonal.clim.esa.frame:windows frame)))
           (frame-focus-register-pane frame pane))))))
 
@@ -158,6 +161,7 @@ A→B→A / 分窗切换才可能完整恢复。"
   "把 PANE 激活成 FRAME 的唯一 active context；恢复它保存的 caret/选区/goal。
 manager 的 history 记 pane 切换（连续同 pane 去重）。返回 PANE。"
   (when (and frame (typep pane 'document-surface-pane)
+             ; swallow-ok: pane 焦点查询/刷新回落；焦点暂时不可用但命令循环继续
              (member pane (ignore-errors (eikonal.clim.esa.frame:windows frame))
                      :test #'eq))
     (frame-focus-register-pane frame pane)
@@ -184,6 +188,7 @@ UC2：主编辑 frame 没有自己的叶子绑定栈；CURRENT-BINDING 由 manag
 active path 派生。modal 打开时叶子是 modal context，本函数在解析不到 live
 cursor 时返回 NIL（modal 宿主自己的 binding 仍由问题框/M-x 的 focus-frame 报）。"
   (when (typep frame 'eikonal)
+    ; swallow-ok: pane 焦点查询/刷新回落；焦点暂时不可用但命令循环继续
     (let ((manager (ignore-errors (frame-focus-manager frame))))
       (and manager (eikonal.focus:focus-manager-binding manager)))))
 
@@ -196,6 +201,7 @@ cursor 时返回 NIL（modal 宿主自己的 binding 仍由问题框/M-x 的 foc
 active 落到合法祖先；返回 manager。"
   (when frame
     (let* ((manager (frame-focus-manager frame))
+           ; swallow-ok: pane 焦点查询/刷新回落；焦点暂时不可用但命令循环继续
            (panes (ignore-errors (eikonal.clim.esa.frame:windows frame))))
       (dolist (pane panes)
         (frame-focus-register-pane frame pane))

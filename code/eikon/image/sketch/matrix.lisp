@@ -88,5 +88,6 @@
 (defun %current-text-style ()
   "正在用的文字样式：*TEXT-STYLE* 优先，否则设备的默认样式。"
   (or *text-style*
+      ; swallow-ok: sketch 文本样式探测回落；矩阵数据不受影响
       (ignore-errors (clim:medium-text-style *stream*))
       (clim:make-text-style :sans-serif :roman :normal)))

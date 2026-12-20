@@ -133,6 +133,7 @@ OBJECT 可以是旧式 figure-object，也可以是含可编辑题注块的 figu
     (cond
       (entry
        (let* ((style (and document
+                          ; swallow-ok: figure caption 的样式/字号探测回落；图片/题注数据不受影响
                           (ignore-errors (eikon-document-style document))))
               (label (or (and document
                               (fboundp 'eikon-caption-prefix-for-entry)
@@ -148,6 +149,7 @@ OBJECT 可以是旧式 figure-object，也可以是含可编辑题注块的 figu
   "Values (CAPTION WIDTH ASCENT DESCENT), measured by METRICS or STREAM."
   (let* ((text (or (figure-display-caption object)
                    (figure-caption object)))
+         ; swallow-ok: figure caption 的样式/字号探测回落；图片/题注数据不受影响
          (size (or (ignore-errors
                      (eikonal.clim:text-style-size
                       (eikonal.clim:medium-text-style stream)))
@@ -157,6 +159,7 @@ OBJECT 可以是旧式 figure-object，也可以是含可编辑题注块的 figu
             (eikonal.typesetting:measure-run metrics nil text)
           (values text width ascent descent))
         (values text
+                ; swallow-ok: figure caption 的样式/字号探测回落；图片/题注数据不受影响
                 (or (ignore-errors
                       (eikonal.clim:stream-string-width stream text))
                     (* size (length text) 0.5))
@@ -220,6 +223,7 @@ OBJECT 可以是旧式 figure-object，也可以是含可编辑题注块的 figu
   LINES 是 ((行 . 宽) ...)。不再折的时候只有一行 —— 修复前图题注永远是一行，
   比版心宽就被窗格裁掉（用户 2026-12-16 报「图片的 caption 不换行」）。"
   (let* ((text (or (figure-display-caption object) ""))
+         ; swallow-ok: figure caption 的样式/字号探测回落；图片/题注数据不受影响
          (size (or (ignore-errors
                      (eikonal.clim:text-style-size
                       (eikonal.clim:medium-text-style stream)))
@@ -228,6 +232,7 @@ OBJECT 可以是旧式 figure-object，也可以是含可编辑题注块的 figu
                       (lambda (string)
                         (eikonal.typesetting:measure-run metrics nil string))
                       (lambda (string)
+                        ; swallow-ok: figure caption 的样式/字号探测回落；图片/题注数据不受影响
                         (or (ignore-errors
                               (eikonal.clim:stream-string-width stream string))
                             (* size (length string) 0.5)))))
@@ -291,6 +296,7 @@ OBJECT 可以是旧式 figure-object，也可以是含可编辑题注块的 figu
        (let ((caption (or (figure-display-caption object)
                           (figure-caption object))))
          (when (plusp (length caption))
+           ; swallow-ok: figure caption 的样式/字号探测回落；图片/题注数据不受影响
            (let ((size (or (ignore-errors
                             (eikonal.clim:text-style-size
                              (eikonal.clim:medium-text-style stream)))

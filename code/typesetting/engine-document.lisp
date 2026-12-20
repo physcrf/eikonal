@@ -307,6 +307,7 @@ FIRST-INDENT 也在键里：它改变了第一行的断行位置，缩进量变�
 
 (defun %equation-label-piece-style (node text style-context)
   (when (and style-context node)
+    ; swallow-ok: 公式编号样式探测回落；编号文本仍按默认样式排版
     (ignore-errors
       (getf (funcall style-context node 0 (length text)
                      (doc:node-attributes node))

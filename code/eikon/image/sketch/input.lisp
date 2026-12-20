@@ -94,6 +94,7 @@ MODIFIERS 是修饰键关键字表。默认什么也不做。")
 
 (defun %specialized-method-p (generic-function sketch)
   "SKETCH 的类上真的有这个方法（不只是基类的默认 NIL 方法）？"
+  ; swallow-ok: sketch 方法特化探测回落；输入分发仍走通用路径
   (> (length (ignore-errors
                (compute-applicable-methods generic-function (list sketch))))
      1))

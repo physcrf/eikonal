@@ -168,6 +168,7 @@
          (width (getf piece :width))
          (height (or (getf piece :height) ascent))
          (depth (or (getf piece :depth) 0))
+         ; swallow-ok: L5 内联对象绘制/刷新回落；排版数据不受影响
          (medium (ignore-errors (eikonal.clim:sheet-medium stream)))
          (old-clip (and medium (eikonal.clim:medium-clipping-region medium))))
     (unwind-protect
@@ -230,6 +231,7 @@
 "
   (setf *formula-subformula-breaking-p*
         (not *formula-subformula-breaking-p*))
+  ; swallow-ok: L5 内联对象绘制/刷新回落；排版数据不受影响
   (ignore-errors (api:refresh-current-pane eikonal.clim:*application-frame*))
   (api:display-message "公式子式断行：~a"
                        (if *formula-subformula-breaking-p* "开" "关")))

@@ -76,13 +76,16 @@ label.  Labels are serialization handles, not runtime truth."
       (figure-block-caption-text node)
       (or (eikonal.document::block-caption-text node)
           (getf (eikonal.document:node-attributes node) :caption)
+          ; swallow-ok: 交叉引用索引的 caption/style 可选元数据回落；索引数据仍可生成
           (ignore-errors (eikonal.document:node-rendered-text node)))))
 
 (defun %cross-reference-style-token (style)
   (when style
     ;; The style object itself catches a runtime re-registration under the same
     ;; name; equal falls back to EQ for the structure.
+    ; swallow-ok: 交叉引用索引的 caption/style 可选元数据回落；索引数据仍可生成
     (list (ignore-errors (eikonal.eikon:eikon-style-system style))
+          ; swallow-ok: 交叉引用索引的 caption/style 可选元数据回落；索引数据仍可生成
           (ignore-errors (eikonal.eikon:eikon-style-name style))
           style)))
 
@@ -468,6 +471,7 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
           ;; footnote markers (and other derived display caches) first.
           (eikonal.document:document-prepare-display document)
           (cross-reference-index
+           ; swallow-ok: 交叉引用索引的 caption/style 可选元数据回落；索引数据仍可生成
            document :style (ignore-errors (eikon-document-style document)))))))
 
 (defun cross-reference-index (document &key style)

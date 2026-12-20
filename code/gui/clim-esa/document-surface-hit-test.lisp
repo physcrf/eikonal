@@ -236,6 +236,7 @@ inline-object 节点上就是对象命中 —— 文本 caret 与对象选择因
                     document layout pane-x content-y pane))
          (path (and position (doc:document-position-path position)))
          (node (and document path
+                    ; swallow-ok: 文档命中测试的可选路径探测回落；点击仍走主路径
                     (ignore-errors (doc:document-node-at-path document path)))))
     (if (and node (eq (doc:node-kind node) :inline-object))
         (let* ((object (doc:node-object node))
@@ -333,6 +334,7 @@ inline-object 节点上就是对象命中 —— 文本 caret 与对象选择因
 QUESTION-FOCUS-* 在 EIKONAL.EDITOR.CHAT 里，比本文件晚加载；这里运行时找符号，
 避免 surface 编译期依赖 chat 包。没有打开的提问时保留旧回退（迷你缓冲）。
 "
+  ; swallow-ok: 文档命中测试的可选路径探测回落；点击仍走主路径
   (ignore-errors
     (let* ((frame (eikonal.clim:pane-frame pane))
            (package (find-package "EIKONAL.EDITOR.CHAT"))

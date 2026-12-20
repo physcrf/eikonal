@@ -169,6 +169,7 @@ cell 的行）；几何是唯一真相，所以命中回退到「canonical gap �
                     do (let* ((location (eikonal.focus:make-location
                                          :navigable document :position position
                                          :revision (doc:document-revision document)))
+                              ; swallow-ok: 文档 focus-view 几何/命中探测回落；正文数据不受影响
                               (geometry (ignore-errors
                                           (eikonal.focus:view-location-geometry
                                            view location)))
@@ -211,6 +212,7 @@ layout 命中先试；嵌套表格 cell 的 y 不可靠时回退到按几何扫�
       (let* ((hit (document-surface-cursor-at-pixel pane x (- y draw-y)))
              (hit-geometry
                (and hit
+                    ; swallow-ok: 文档 focus-view 几何/命中探测回落；正文数据不受影响
                     (ignore-errors
                       (eikonal.focus:view-cursor-geometry view hit))))
              (hit-rect (and hit-geometry
@@ -238,6 +240,7 @@ layout 命中先试；嵌套表格 cell 的 y 不可靠时回退到按几何扫�
   (let* ((pane (document-focus-view-pane view))
          (geometry (eikonal.focus:view-cursor-geometry view cursor))
          (rect (and geometry (eikonal.focus:geometry-rect-rect (first geometry))))
+         ; swallow-ok: 文档 focus-view 几何/命中探测回落；正文数据不受影响
          (pane-height (or (ignore-errors
                             (round (eikonal.clim:bounding-rectangle-height pane)))
                           0))

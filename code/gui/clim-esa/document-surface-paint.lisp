@@ -280,6 +280,7 @@ FM1.5 起 preview 就是 session text-cursor 上的事务；这里只读事务�
          (focus (and (typep frame 'eikonal)
                      (eikonal.editor.surface:document-surface-focus-pane frame))))
     (and (typep frame 'eikonal)
+         ; swallow-ok: 文档 surface 绘制/线程诊断回落；正文数据不受影响
          (ignore-errors
           (let ((modal (find-if (lambda (entry) (getf entry :modal))
                                 (eikonal.editor.base:frame-chat-overlays frame))))
@@ -1619,6 +1620,7 @@ surface 的重画是「擦介质 → 清/重录输出历史 → replay → 画�
              (list (round x1) (round y1) (round x2) (round y2))))))
 
 (defun %paint-thread-name ()
+  ; swallow-ok: 文档 surface 绘制/线程诊断回落；正文数据不受影响
   (or (ignore-errors (sb-thread:thread-name sb-thread:*current-thread*))
       "?"))
 
