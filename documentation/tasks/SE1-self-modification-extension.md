@@ -432,3 +432,11 @@ worker 在 OS 层被限制为不能写这些存储、不能控制 supervisor。�
 
 - 本机没有可用的非特权 user namespace（`bwrap`/`unshare` 被内核拒绝）也没有 sudo；外部 capability broker/OS 级只读部署未安装，因此 SE1.1 的“部署层/OS 层阻断”与 SE1.2 的“验收证据不可被 agent 单方面改删”仍是目标形态；当前工具层拒绝不等于对任意 `lisp-eval` 的安全边界。
 - 自动自修改路径按设计不启用；白名单只是登记，批准/审计载体（PR/受控部署/签名）等 §4.9 待定事项未变。
+
+2026-12-21：复核外部隔离条件。`bwrap` / `unshare -Ur` 仍被内核拒绝创建 user namespace；
+`sudo -n` 报 no new privileges，无法取得 root。另试 `systemd-run --user`：
+`PrivateUsers=yes` / `PrivateMounts=yes` 的临时 unit 内可以执行 `mount --bind` 并
+`remount,ro`，但这只约束该 unit 内新起的进程，不改变当前 live worker；也没有独立 OS
+用户/权限锚点来保护或隐藏 supervisor（同一用户仍可访问用户 systemd/进程面）。
+因此 SE1.1 的「worker 在 OS 层不可写边界/证据、不可控制 supervisor」与 SE1.2 的
+「证据不可被 agent 单方面改删」仍未满足；真实 GUI 演练/样例扩展效果仍待作者确认。
