@@ -19,6 +19,7 @@
                (:file "types")
                (:file "transaction")
                (:file "manager")
+               (:file "manager-path")
                (:file "projection")
                (:file "picker")))
 

@@ -1,6 +1,6 @@
 # LQ1 Lisp 惯用法、错误恢复与长期可维护性
 
-> 状态：`in-progress`（2026-12-20 开窗；LQ1.1 部分完成，LQ1.2/LQ1.3/LQ1.4 完成，LQ1.5 部分完成）。
+> 状态：`in-progress`（2026-12-20 开窗；LQ1.1 部分完成，LQ1.2/LQ1.3/LQ1.4/LQ1.5 完成）。
 > 来源：作者 2026-12-20 要求「以 Lisp 大师和 Lisp 工程师的视角评价 eikonal」；评价中可落地的
 > 改进收口为本任务，尚未开工。
 > 范围：跨切面的代码质量工作——错误恢复/restart 策略、任务编号注释、回归探针、全局 special
@@ -216,4 +216,4 @@ tree 文档加载的 `:retry`、命令边界的 `:use-value`（恢复项按名�
 | LQ1.2 | 完成（试点） | `code/focus/{packages,tests,types,protocol,projection,picker,manager,transaction}.lisp`、`code/document/test/table.lisp`、`code/file-io/tree-document-text.lisp` | 试点文件头加稳定设计文档链接（focus-model/document-model/document-contract），明确 FM/UC/DE/EL 前缀只是历史标识、不再作为定位设计理由的入口；`make doc-refs` 扫描 1485 文件 0 失败；未删除任务页，无悬空引用 | 只试点 focus/document/file-io；全仓任务号注释未清；任务页删除时仍需复查悬空引用 |
 | LQ1.3 | 完成 | `dev/tools/normal-check.sh`、`Makefile`（`normal-check`）、`README.md`、`documentation/runbook.md` | `make normal-check` 5/5 通过并写 `.scratch/normal-check-latest.sexp`；坏 pin 报 `PIN-UNRESOLVED`/`failures=pins`/退出 1；坏的 `sbcl` 让 core 报 `failures=core`/退出 1；现有 `make test`/`test-fast`/`smoke` 语义不变 | 默认只手动；未接外部定时器/CI；supervisor 未自动调用 |
 | LQ1.4 | 完成（file-io 试点） | `code/file-io/file-io-write.lisp`、`code/file-io/packages.lisp`、`dev/checks/check-buffer-conditions.lisp`、`dev/probes/check-error-restarts.lisp`、`documentation/extending.md` §5.1 | 删除 `*force-save*` 动态上下文，`CALL-WITH-SAVE-RESTARTS` 的 thunk 显式收 `&key force`，`SAVE-ANYWAY` 传 `:force t`，`%CHECK-SAVE-CONFLICT` 按参数判断；file-io special 13→12；保存/冲突测试与 `make test` 388/0、`test-fast` 通过；extending.md 记录写法与透传代价 | 只做一个上下文 special 试点；注册表类 special 未动；是否推广待作者评估 |
-| LQ1.5 | 部分完成（边界清单完成；未拆大文件） | `dev/tools/sbcl-boundary-inventory.py`、`documentation/sbcl-boundaries.md`、`documentation/README.md` | 生成 SBCL 扩展边界清单：51 个文件、239 处 `sb-*` 引用、11 处 `#+sbcl`，按包/文件可查（`sb-thread` 76、`sb-posix` 37、`sb-mop` 34 等）；`make test`/`test-fast` 通过 | 未选千行文件做纯核切片（任务为后做、收益待作者评估）；清单只是报告，不是门禁 |
+| LQ1.5 | 完成 | `dev/tools/sbcl-boundary-inventory.py`、`documentation/sbcl-boundaries.md`、`documentation/README.md`、`code/focus/manager.lisp`、`code/focus/manager-path.lisp`、`code/focus/eikonal.focus.asd` | 生成 SBCL 扩展边界清单：51 个文件、239 处 `sb-*` 引用、11 处 `#+sbcl`；把 `focus/manager.lisp` 的 6b–6d（scope 代数/modal layer/binding 投影）543 行拆到新文件 `manager-path.lisp`，manager 由 1391 行降到 849 行，按原顺序加载；`eikonal.focus/tests` 539/0、`make test` 388/0、`make test-fast` 通过 | 只做了一个文件切片；边界清单是报告不是门禁；后续是否继续拆由作者评估 |
