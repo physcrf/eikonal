@@ -114,6 +114,7 @@ requests merge their reasons; the first request keeps its :REQUESTED-AT."
   (bt:with-lock-held (*selfmod-pending-restart-lock*)
     (let ((existing *selfmod-pending-restart*))
       (setf *selfmod-pending-restart* nil)
+      ;; swallow-ok: best-effort restart cleanup or optional consumed-request scan
       (ignore-errors (when (probe-file (selfmod-pending-restart-file))
                        (delete-file (selfmod-pending-restart-file))))
       (when existing
@@ -140,6 +141,7 @@ sessions were affected, without pretending the request is still pending.
                            (and (>= (length name) 15)
                                 (string= name "restart-request-" :end1 16)
                                 (string= name ".sexp" :start1 (- (length name) 5)))))
+                       ;; swallow-ok: best-effort restart cleanup or optional consumed-request scan
                        (ignore-errors (directory (merge-pathnames "restart-request-*.sexp"
                                                                   directory))))
                       #'> :key (lambda (file) (or (file-write-date file) 0)))))

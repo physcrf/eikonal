@@ -48,6 +48,7 @@ make test         # 纯层套件 + 4 个核心检查文件 + 文档引用检查�
 make test-fast    # 只跑纯层，秒级
 make doc-refs     # 只查文档/注释里的失效路径（也随 make test 跑）
 make smoke        # 离屏 frame：打开/编辑/撤销/存盘
+make normal-check # 一条按需回归：三仓 pin/工作树 + make test + smoke + 关键离屏探针
 make core         # 重建 headless core 镜像
 ```
 

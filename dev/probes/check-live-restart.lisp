@@ -21,6 +21,16 @@
 
 (defvar *attempts* 0)
 (eikonal.editor.base:define-user-command
+    (live-restart-use-value-probe :name "Live restart use-value probe"
+                                  :command-table eikonal.editor.base:global-table
+                                  :safety :read
+                                  :approval :never
+                                  :undo-group nil
+                                  :agent-callable :no)
+    ()
+  "Always fail; the command boundary :use-value restart supplies NIL."
+  (error "probe use-value failure"))
+(eikonal.editor.base:define-user-command
     (live-restart-probe :name "Live restart probe"
                             :command-table eikonal.editor.base:global-table
                             :safety :read
@@ -68,6 +78,13 @@
          (check "恢复项含 retry"
                 (find :retry (eikonal.editor.base:command-outcome-recoveries outcome)
                       :key (lambda (entry) (getf entry :name))))
+         (check "恢复项含 use-value 且 retry 不重复"
+                (and (find :use-value (eikonal.editor.base:command-outcome-recoveries outcome)
+                           :key (lambda (entry) (getf entry :name)))
+                     (= 1 (count :retry
+                                 (eikonal.editor.base:command-outcome-recoveries outcome)
+                                 :key (lambda (entry) (getf entry :name))))
+                     t))
          (check "第一次尝试计数 1" (= 1 *attempts*)))
        (let ((outcome (on-frame
                        (lambda ()
@@ -79,7 +96,17 @@
                 (eq (eikonal.editor.base:command-outcome-status outcome) :ok))
          (check "retry 返回新值"
                 (eq (eikonal.editor.base:command-outcome-value outcome) :second-attempt))
-         (check "第二次尝试计数 2" (= 2 *attempts*))))
+         (check "第二次尝试计数 2" (= 2 *attempts*)))
+       (let ((outcome (on-frame
+                       (lambda ()
+                         (let ((eikonal.clim:*application-frame* *frame*))
+                           (eikonal.editor.base:execute-command
+                            *frame* 'live-restart-use-value-probe
+                            :recovery :use-value))))))
+         (check "命令边界 :use-value 可继续"
+                (and (eq (eikonal.editor.base:command-outcome-status outcome) :ok)
+                     (null (eikonal.editor.base:command-outcome-value outcome))
+                     t))))
   (when (and *frame* (eikonal.clim:frame-state *frame*))
     (ignore-errors (eikonal.clim:frame-exit *frame*))
     (ignore-errors

@@ -48,6 +48,7 @@ the document protocol)."
 (defun %source-location-string (source)
   "Printable file position for SOURCE, or NIL when SBCL cannot answer."
   (and source
+       ;; swallow-ok: source location formatting is diagnostic; fallback NIL
        (ignore-errors
          (sb-c:definition-source-location-namestring source))))
 
@@ -123,6 +124,7 @@ EIKONAL_NOTED_ERRORS=all+backtrace turns it on.")
 
 (defun %capture-backtrace ()
   "A short SBCL backtrace string for the current failure, or NIL."
+  ;; swallow-ok: backtrace capture is diagnostic; failure yields NIL
   (ignore-errors
     (with-output-to-string (stream)
       (sb-debug:print-backtrace :stream stream :count 12))))
@@ -193,6 +195,7 @@ outside the lock so slow I/O cannot stall another thread.  Always answers NIL."
     (when (and report-p (not (eq *noted-error-mode* :quiet)))
       (format *error-output* "~&~a 出错：~a~%" context condition)
       (when *noted-error-backtrace-p*
+        ;; swallow-ok: debug backtrace printing is best-effort
         #+sbcl (ignore-errors (sb-debug:print-backtrace :stream *error-output* :count 8))
         (finish-output *error-output*)))
     nil))

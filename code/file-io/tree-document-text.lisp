@@ -1,4 +1,5 @@
 ;;; tree document 的纯文本索引（EL1 P3 的前置片）：不拼整篇字符串地做
+;;; 设计理由见 documentation/document-contract.md；文中的 FM/UC/DE/EL 等前缀是历史任务标识，不用于定位设计理由。
 ;;; flat offset ↔ document position 与局部文本窗口。
 ;;;
 ;;; 现有 GUI 的 `DOCUMENT-SURFACE-FLAT-POSITION` 已经按节点累加 `NODE-PLAIN-TEXT`

@@ -1,4 +1,5 @@
 ;;; picker.lisp --- FM1.2 列表 navigable / cursor / picker 投影 / async session。
+;;; 设计理由见 documentation/focus-model.md；文中的 FM/UC/DE/EL 等前缀是历史任务标识，不用于定位设计理由。
 ;;;
 ;;; 这一层是纯值 + 一个 view 子类：没有 CLIM，也没有窗口。问题框（FM1.2 GUI 片）
 ;;; 和 M-x（FM1.4）共用这里的 list cursor 与投影；各自只提供 widget/激活语义。

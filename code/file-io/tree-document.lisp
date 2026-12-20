@@ -300,16 +300,20 @@ EL1 P2：不再在保存时构造整份页面形式（10MB 页会多一份同尺
     (unless format
       (return-from tree-document-load nil))
     (ensure-document-open-size path :force *tree-document-load-force*)
-    (let ((document (funcall (document-format-reader format) path)))
-      (unless (typep document 'tree-document)
-        (error "格式 ~a 的 reader 没有返回 tree document：~s"
-               (document-format-name format) document))
-      (setf (tree-document-format document) format)
-      (setf (tree-document-path document) (pathname path))
-      ;; EL1 第二道守卫：元素数/节点数/单段字符数病态时放弃可编辑。
-      (ensure-document-element-budget document :path path)
-      (tree-document-note-saved document)
-      document)))
+    (restart-case
+        (let ((document (funcall (document-format-reader format) path)))
+          (unless (typep document 'tree-document)
+            (error "格式 ~a 的 reader 没有返回 tree document：~s"
+                   (document-format-name format) document))
+          (setf (tree-document-format document) format)
+          (setf (tree-document-path document) (pathname path))
+          ;; EL1 第二道守卫：元素数/节点数/单段字符数病态时放弃可编辑。
+          (ensure-document-element-budget document :path path)
+          (tree-document-note-saved document)
+          document)
+      (:retry ()
+        :report "重试读取这个页面"
+        (tree-document-load path)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 写

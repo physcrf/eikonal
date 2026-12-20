@@ -1,4 +1,5 @@
 ;;; protocol.lisp --- FM1.1 协议先于实现：deftype、条件、generic、ftype。
+;;; 设计理由见 documentation/focus-model.md；文中的 FM/UC/DE/EL 等前缀是历史任务标识，不用于定位设计理由。
 ;;;
 ;;; 本文件只允许出现类型/条件/generic 声明；struct/class 定义在 types.lisp，
 ;;; 事务在 transaction.lisp，damage 默认方法在 projection.lisp。顺序由 ASD 写死。
@@ -223,6 +224,7 @@
 各个 provider 自己回答 NIL。
 "
   (or (loop for (priority . provider) in *navigable-scope-providers*
+            ;; swallow-ok: scope provider failure yields no child; another provider may answer
             for child = (ignore-errors
                           (funcall provider navigable position view-state))
             when child
@@ -245,6 +247,7 @@ document 给 `(:navigable document)`；分层 scope（表格/公式）给
 `(:scope document kind path)`。它只用于比较（`NAVIGABLE=`、`LOCATION=`），
 不是内容的第二份存储。")
   (:method ((navigable t))
+    ;; swallow-ok: focus summary is comparison metadata; failure falls back to default summary
     (let ((summary (ignore-errors
                      (navigable-focus-summary
                       navigable (navigable-default-position navigable)))))

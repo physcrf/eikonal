@@ -74,6 +74,9 @@ must use this distinction instead of calling a source restore a full restore."
          (setf-function (and (fboundp setf-name) (symbol-function setf-name)))
          (generic-p (and function (typep function 'generic-function)))
          (methods (and generic-p
+                       ;; swallow-ok: optional method snapshot; a generic whose
+                       ;; method list cannot be read is still captured as a function
+                       ;; swallow-ok: definition introspection is best-effort; failure yields no snapshot or method list
                        (ignore-errors
                          (copy-list (sb-mop:generic-function-methods function))))))
     (%make-definition-snapshot
@@ -91,12 +94,12 @@ must use this distinction instead of calling a source restore a full restore."
     (let ((current (copy-list (sb-mop:generic-function-methods function))))
       (dolist (method current)
         (unless (member method saved-methods :test #'eq)
-          (ignore-errors (remove-method function method))))
+          (remove-method function method)))
       (dolist (method saved-methods)
         (unless (member method
                         (sb-mop:generic-function-methods function)
                         :test #'eq)
-          (ignore-errors (add-method function method)))))))
+          (add-method function method))))))
 
 (defun selfmod-restore-definition (snapshot)
   "Restore the definition state captured by SELFMOD-SNAPSHOT-DEFINITION.

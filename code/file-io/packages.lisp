@@ -59,7 +59,6 @@
    #:document-read-only
    #:document-save
    #:call-with-save-restarts
-   #:*force-save*
    #:document-saveable-p
    #:file-format-for-path
    #:load-document

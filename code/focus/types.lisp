@@ -1,4 +1,5 @@
 ;;; types.lisp --- FM1.1 值类型与有身份的类，以及最小默认方法。
+;;; 设计理由见 documentation/focus-model.md；文中的 FM/UC/DE/EL 等前缀是历史任务标识，不用于定位设计理由。
 ;;;
 ;;; 原则（focus-model.md §2.1）：位置/几何/damage/计划/marker/快照是值
 ;;; （defstruct，不可变，:copier nil）；cursor/binding/view/transition 有身份

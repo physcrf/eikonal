@@ -93,7 +93,8 @@ already exists its permission bits are copied onto the temporary file first, and
 an existing symlink is resolved so the linked file (not the link) is replaced.
 MODE overrides the permission bits (used by autosave for its 0600 snapshots).
 On error the temporary file is deleted and the condition re-signalled; PATH is
-untouched."
+untouched.  The failure point offers a `:retry` restart that rewrites from
+scratch."
   (let* ((target (or (ignore-errors (probe-file path)) (pathname path))) ; swallow-ok: optional probe
          (directory (uiop:pathname-directory-pathname target))
          (temporary (merge-pathnames
@@ -108,28 +109,34 @@ untouched."
                                     (sb-posix:stat-mode
                                      (sb-posix:stat (namestring target))))))))
     (ensure-directories-exist temporary)
-    (handler-case
-        (progn
-          (with-open-file (out temporary :direction :output :if-exists :supersede
-                                          :if-does-not-exist :create
-                                          :external-format external-format)
-            ;; 先收窄临时文件权限再写正文：目标 0600 时，临时文件在写入期间不能是
-            ;; 0644（旧实现等关流后才 chmod，敏感内容有一段可读窗口）。
-            (when target-mode
-              (handler-case (sb-posix:chmod (namestring temporary) target-mode) (error () nil)))
-            (funcall function out))
-          (when target-mode
-            ;; 权限保留失败不能让保存悄悄改掉文件权限（0600 变 0644 是安全问题）。
-            (handler-case (sb-posix:chmod (namestring temporary) target-mode)
-              (error (condition)
-                (format *error-output*
-                        "~&保存 ~a 时保留权限 ~o 失败（按默认权限落盘）：~a~%"
-                        target target-mode condition))))
-          (uiop:rename-file-overwriting-target temporary target)
-          target)
-      (error (condition)
-        (ignore-errors (delete-file temporary)) ; swallow-ok: cleanup
-        (error condition)))))
+    (restart-case
+        (handler-case
+            (progn
+              (with-open-file (out temporary :direction :output :if-exists :supersede
+                                              :if-does-not-exist :create
+                                              :external-format external-format)
+                ;; 先收窄临时文件权限再写正文：目标 0600 时，临时文件在写入期间不能是
+                ;; 0644（旧实现等关流后才 chmod，敏感内容有一段可读窗口）。
+                (when target-mode
+                  (handler-case (sb-posix:chmod (namestring temporary) target-mode) (error () nil)))
+                (funcall function out))
+              (when target-mode
+                ;; 权限保留失败不能让保存悄悄改掉文件权限（0600 变 0644 是安全问题）。
+                (handler-case (sb-posix:chmod (namestring temporary) target-mode)
+                  (error (condition)
+                    (format *error-output*
+                            "~&保存 ~a 时保留权限 ~o 失败（按默认权限落盘）：~a~%"
+                            target target-mode condition))))
+              (uiop:rename-file-overwriting-target temporary target)
+              target)
+          (error (condition)
+            (ignore-errors (delete-file temporary)) ; swallow-ok: cleanup
+            (error condition)))
+      (:retry ()
+        :report "重试写盘"
+        (call-with-atomic-output-file path function
+                                      :external-format external-format
+                                      :mode mode)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 后端无关的保存（UD2）：buffer 一侧的方法
@@ -145,10 +152,7 @@ untouched."
       (write-document-to-stream buffer stream)
       (write-buffer-to-stream buffer stream)))
 
-(defvar *force-save* nil
-  "Dynamically true while SAVE-ANYWAY re-runs a save past a conflict.")
-
-(defun %check-save-conflict (document path)
+(defun %check-save-conflict (document path &key force)
   "Signal the right conflict condition before DOCUMENT writes PATH.
 
 A path this buffer never saved but which already exists is SAVE-CONFLICT (a save
@@ -156,7 +160,7 @@ as over someone else's file); a path this buffer saved whose disk time moved is
 BUFFER-STALE-ERROR (the file changed underneath us)."
   (let ((saved (buffer-file-write-time document))
         (disk (and (probe-file path) (file-write-date path))))
-    (when (and (not *force-save*) disk)
+    (when (and (not force) disk)
       (cond ((null saved)
              (error 'eikonal.buffer:save-conflict
                     :path path :buffer document :disk-time disk))
@@ -170,14 +174,24 @@ BUFFER-STALE-ERROR (the file changed underneath us)."
 `SAVE-ANYWAY' retries the save while ignoring the disk change (the buffer's
 changes are kept and overwrite the file).  `RELOAD-FROM-DISK' answers
 :RELOAD-FROM-DISK without touching the buffer: re-reading is the command layer's
-action, because it owns the view/cursor that must survive the reload."
-  (restart-case (funcall thunk)
+action, because it owns the view/cursor that must survive the reload.
+`:RETRY' reruns the save and `:ABORT' returns NIL without touching the disk;
+the command boundary or the interactive restart chooser picks between them.
+THUNK takes `&key force`; SAVE-ANYWAY passes `:force t` explicitly instead of
+the old `*FORCE-SAVE*` dynamic special."
+  (restart-case (funcall thunk :force nil)
     (save-anyway ()
       :report "忽略磁盘变化，仍然写入缓冲区内容"
-      (let ((*force-save* t)) (funcall thunk)))
+      (funcall thunk :force t))
     (reload-from-disk ()
       :report "放弃缓冲区改动并从磁盘重新读取"
-      :reload-from-disk)))
+      :reload-from-disk)
+    (:retry ()
+      :report "重试保存"
+      (funcall thunk :force nil))
+    (:abort ()
+      :report "放弃保存，保留磁盘版本"
+      nil)))
 
 (defmethod document-save ((document buffer) &optional path)
   ;; The restarts have to exist on the production path: a command that just calls
@@ -185,11 +199,11 @@ action, because it owns the view/cursor that must survive the reload."
   ;; choose SAVE-ANYWAY / RELOAD-FROM-DISK at the command boundary.
   (call-with-save-restarts
    document
-   (lambda ()
+   (lambda (&key force)
      (let ((path (pathname (or path (buffer-filepath document)))))
        (unless path
          (error "这个缓冲区没有保存路径。"))
-       (%check-save-conflict document path)
+       (%check-save-conflict document path :force force)
        (run-hook-for-buffer before-save-hook document document path)
        (call-with-atomic-output-file
         path

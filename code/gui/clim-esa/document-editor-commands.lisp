@@ -168,16 +168,18 @@
           ((typep document 'base:buffer)
            (handler-case
                (let ((path (save-buffer-file document)))
-                 (document-surface-refresh frame)
-                 (display-message "已保存：~a" (namestring path)))
+                 (when (or (stringp path) (pathnamep path))
+                   (document-surface-refresh frame)
+                   (display-message "已保存：~a" (namestring path))))
              (error (condition)
                (display-message "存不了：~a" condition))))
           ((base:document-saveable-p document)
            (handler-case
                (let ((path (progn (%ensure-page-saveable session document)
                                   (base:document-save document))))
-                 (document-surface-refresh frame)
-                 (display-message "已保存：~a" (namestring path)))
+                 (when (or (stringp path) (pathnamep path))
+                   (document-surface-refresh frame)
+                   (display-message "已保存：~a" (namestring path))))
              (error (condition)
                (display-message "存不了：~a" condition))))
           (t

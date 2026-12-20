@@ -1,4 +1,5 @@
 ;;; manager.lisp --- FM2：全局焦点管理器（context registry + modal stack + history）。
+;;; 设计理由见 documentation/focus-model.md；文中的 FM/UC/DE/EL 等前缀是历史任务标识，不用于定位设计理由。
 ;;;
 ;;; 问题：只保存“当前链”的单一栈不够——兄弟 pane 的保存位置会丢，窗口切换和
 ;;; modal 进入混在一个栈里会让 back 和 Esc 互相污染，树变了以后旧栈项会指向
@@ -389,6 +390,7 @@ UC2：SELECTION-ACTIVE-P 单独存；不再用 (consp selection) 反推（anchor
              (return-from %focus-restore-location
                (make-location :navigable derived
                               :position clamped
+                              ;; swallow-ok: revision is optional metadata; missing revision falls back
                               :revision (or (ignore-errors
                                               (navigable-revision derived))
                                             revision 0))))))))
@@ -763,6 +765,7 @@ UC2：SELECTION-ACTIVE-P 单独存；不再用 (consp selection) 反推（anchor
   "把 CONTEXT 的 live cursor 放到 NAVIGABLE/POSITION；返回 cursor。"
   (let ((cursor (%focus-resolve-cursor manager
                                        (focus-context-cursor-id context)))
+        ;; swallow-ok: revision is optional metadata for display/compare
         (revision (ignore-errors (navigable-revision navigable))))
     (when cursor
       (let ((location (make-location :navigable navigable
@@ -813,6 +816,7 @@ POSITION）。返回 scope context。"
     (when (or (null (focus-context-location child)) position)
       (let ((default (or position
                          (navigable-default-position navigable)
+                         ;; swallow-ok: default position probe is best-effort; caller checks NIL
                          (ignore-errors (navigable-clamp-position navigable 0)))))
         (when default
           (%focus-place-context-cursor manager child navigable default))))
@@ -854,12 +858,14 @@ POSITION）。返回 scope context。"
       (when location
         (let* ((navigable (location-navigable location))
                (position (and navigable
+                              ;; swallow-ok: stale location clamp is best-effort; invalid location is skipped
                               (ignore-errors
                                 (navigable-clamp-position
                                  navigable (location-position location))))))
           (when position
             (setf (focus-context-location context)
                   (make-location :navigable navigable :position position
+                                 ;; swallow-ok: revision optional metadata; fallback 0
                                  :revision (or (ignore-errors
                                                  (navigable-revision navigable))
                                                0)))))))
@@ -884,6 +890,7 @@ REVISION 是可选的目标 revision；不传就用每个 navigable 自己的 re
                  (valid-p (and navigable
                                (or (null revision)
                                    (= revision
+                                      ;; swallow-ok: revision check is best-effort; fallback 0
                                       (or (ignore-errors
                                             (navigable-revision navigable))
                                           0))))))
@@ -892,12 +899,14 @@ REVISION 是可选的目标 revision；不传就用每个 navigable 自己的 re
                (when (eq (focus-context-lifetime context) :ephemeral)
                  (push id doomed)))
               (t
+               ;; swallow-ok: stale location clamp probe; invalid location is skipped
                (let ((position (ignore-errors
                                  (navigable-clamp-position
                                   navigable (location-position location)))))
                  (when position
                    (setf (focus-context-location context)
                          (make-location :navigable navigable :position position
+                                        ;; swallow-ok: revision optional metadata; fallback 0
                                         :revision (or (ignore-errors
                                                         (navigable-revision navigable))
                                                       0)))

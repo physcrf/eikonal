@@ -1,6 +1,6 @@
 # LQ1 Lisp 惯用法、错误恢复与长期可维护性
 
-> 状态：`design`（未开工）（2026-12-20）。
+> 状态：`in-progress`（2026-12-20 开窗；LQ1.1 部分完成，LQ1.2/LQ1.3/LQ1.4 完成，LQ1.5 部分完成）。
 > 来源：作者 2026-12-20 要求「以 Lisp 大师和 Lisp 工程师的视角评价 eikonal」；评价中可落地的
 > 改进收口为本任务，尚未开工。
 > 范围：跨切面的代码质量工作——错误恢复/restart 策略、任务编号注释、回归探针、全局 special
@@ -187,12 +187,33 @@ why；历史细节留给 git 提交历史。
 
 ## 5. 结果
 
-（未开工；无改动、无命令结果。）
+2026-12-20：LQ1.1 的第一批恢复点与策略表落地：
+[error-policy.md](../error-policy.md) 定义条件分类、restart 归属与吞错边界，并在
+[command-layer.md](../command-layer.md) §4.1 引用。保存路径（`call-with-atomic-output-file`
+的 `:retry`、`call-with-save-restarts` 的 `:retry`/`:abort`，保存命令处理 NIL/非路径结果）、
+tree 文档加载的 `:retry`、命令边界的 `:use-value`（恢复项按名字去重）均已实现；
+`check-error-restarts` 6/0、`check-live-restart` 9/0，`make test` 388/0、`test-fast` 通过。
+页面形式失败仍按既有设计保留占位对象，由外层 `:open-source`/重载命令恢复；没有在
+`eval-page-form` 内加不可达的 restart。
+
+吞错标注做了定向 triage：`code/file-io`、`code/page`、`code/document` 已全覆盖，
+`code/focus`、`code/conditions`、`code/selfmod`、命令边界与新改的 repaint 点补了理由；
+`dev/tools/count-swallows.py` 当前报告 `annotated=59 / total=887`（基线为 18 / 883），
+但全仓仍有约 828 个未标注 `ignore-errors`，需要继续逐点 triage；这项目前**没有**
+达到「未标注数量明显下降」的验收目标，保留在遗留项中。
+
+2026-12-20：LQ1.3 完成。`dev/tools/normal-check.sh` / `make normal-check` 一条命令跑
+三仓 pin/工作树、`make test`、`make tool-surface-check`、`make smoke` 与五个关键离屏
+探针；逐步输出 `@@@ NORMAL-CHECK step=...`，写 `.scratch/normal-check-latest.sexp`
+机器可读摘要与失败清单，失败非零退出。`make normal-check` 5/5 通过；人为把 pin 改为
+不存在的提交后报 `PIN-UNRESOLVED`、`failures=pins`、退出 1；用会失败 `sbcl` 的 PATH
+跑 core 步骤时报 `failures=core`、退出 1。默认只手动运行，不接 CI、不装 hook，
+也不在 supervisor 里自动定时调用；`make test`/`test-fast`/`smoke` 语义未改。
 
 | 切片 | 状态 | 改动文件 | 验证命令与结果 | 遗留 |
 | :--- | :--- | :--- | :--- | :--- |
-| LQ1.1 | 未开始 | — | — | — |
-| LQ1.2 | 未开始 | — | — | — |
-| LQ1.3 | 未开始 | — | — | — |
-| LQ1.4 | 未开始 | — | — | — |
-| LQ1.5 | 未开始 | — | — | — |
+| LQ1.1 | 部分完成（恢复点/策略表完成；全仓吞错 triage 未清） | `documentation/error-policy.md`、`documentation/command-layer.md`、`documentation/README.md`、`code/file-io/file-io-write.lisp`、`code/file-io/tree-document.lisp`、`code/gui/clim-esa/document-editor-commands.lisp`、`code/gui/clim-esa/command-outcome.lisp`、`dev/probes/check-error-restarts.lisp`、`dev/probes/check-live-restart.lisp`、`dev/tools/count-swallows.py`、`code/focus/*`、`code/conditions/error-policy.lisp`、`code/selfmod/*` 的吞错标注 | 保存/页面加载/命令边界三面恢复点；保存 :retry/:abort（缓冲与 tree document）、原子写 :retry、tree 加载 :retry、命令边界 :use-value；恢复项去重；`check-error-restarts` 6/0、`check-live-restart` 9/0、`make test` 388/0、`test-fast` 通过、`check-page-reuse` 6/0 | 全仓 `ignore-errors` 仍有约 828 处未标注（定向后 59/887，基线 18/883）；GUI 真窗口恢复选择未验收；页面形式级 restart 未加（占位路径在外层恢复） |
+| LQ1.2 | 完成（试点） | `code/focus/{packages,tests,types,protocol,projection,picker,manager,transaction}.lisp`、`code/document/test/table.lisp`、`code/file-io/tree-document-text.lisp` | 试点文件头加稳定设计文档链接（focus-model/document-model/document-contract），明确 FM/UC/DE/EL 前缀只是历史标识、不再作为定位设计理由的入口；`make doc-refs` 扫描 1485 文件 0 失败；未删除任务页，无悬空引用 | 只试点 focus/document/file-io；全仓任务号注释未清；任务页删除时仍需复查悬空引用 |
+| LQ1.3 | 完成 | `dev/tools/normal-check.sh`、`Makefile`（`normal-check`）、`README.md`、`documentation/runbook.md` | `make normal-check` 5/5 通过并写 `.scratch/normal-check-latest.sexp`；坏 pin 报 `PIN-UNRESOLVED`/`failures=pins`/退出 1；坏的 `sbcl` 让 core 报 `failures=core`/退出 1；现有 `make test`/`test-fast`/`smoke` 语义不变 | 默认只手动；未接外部定时器/CI；supervisor 未自动调用 |
+| LQ1.4 | 完成（file-io 试点） | `code/file-io/file-io-write.lisp`、`code/file-io/packages.lisp`、`dev/checks/check-buffer-conditions.lisp`、`dev/probes/check-error-restarts.lisp`、`documentation/extending.md` §5.1 | 删除 `*force-save*` 动态上下文，`CALL-WITH-SAVE-RESTARTS` 的 thunk 显式收 `&key force`，`SAVE-ANYWAY` 传 `:force t`，`%CHECK-SAVE-CONFLICT` 按参数判断；file-io special 13→12；保存/冲突测试与 `make test` 388/0、`test-fast` 通过；extending.md 记录写法与透传代价 | 只做一个上下文 special 试点；注册表类 special 未动；是否推广待作者评估 |
+| LQ1.5 | 部分完成（边界清单完成；未拆大文件） | `dev/tools/sbcl-boundary-inventory.py`、`documentation/sbcl-boundaries.md`、`documentation/README.md` | 生成 SBCL 扩展边界清单：51 个文件、239 处 `sb-*` 引用、11 处 `#+sbcl`，按包/文件可查（`sb-thread` 76、`sb-posix` 37、`sb-mop` 34 等）；`make test`/`test-fast` 通过 | 未选千行文件做纯核切片（任务为后做、收益待作者评估）；清单只是报告，不是门禁 |

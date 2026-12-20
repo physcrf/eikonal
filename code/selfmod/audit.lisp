@@ -134,6 +134,7 @@ PLIST should carry at least :operation, :initiator, :reason, :target,
 
 (defun %selfmod-restart-request-count ()
   "How many restart-request-*.sexp files the supervisor has consumed."
+  ;; swallow-ok: optional local log/file probe; missing or unreadable log yields an empty result
   (length (ignore-errors
             (directory (merge-pathnames "restart-request-*.sexp"
                                         (selfmod-audit-directory))))))

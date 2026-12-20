@@ -22,6 +22,7 @@
       (symbol-value symbol))))
 
 (defun %mode-name-string (mode)
+  ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
   (let ((name (ignore-errors (%call1 "EIKONAL.MODE" "MODE-NAME" mode))))
     (if name (string name) (format nil "~a" mode))))
 
@@ -31,6 +32,7 @@
       (funcall symbol arg))))
 
 (defun %hook-name-string (hook)
+  ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
   (let ((name (ignore-errors (%call1 "EIKONAL.MODE" "HOOK-NAME" hook))))
     (if name (string name) (format nil "~a" hook))))
 
@@ -44,37 +46,46 @@
 
 The report lists registries by kind; it is data for an agent deciding where a
 new capability belongs, not a permission to modify the boundary."
+  ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
   (let ((modes (ignore-errors
                  (mapcar (lambda (mode)
                            (list :name (%mode-name-string mode)
+                                 ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
                                  :minor (ignore-errors
                                           (let ((symbol (%symbol "EIKONAL.MODE" "MINOR-MODE-P")))
                                             (and symbol (fboundp symbol)
                                                  (funcall symbol mode))))
+                                 ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
                                  :source (ignore-errors
                                            (let* ((source (%symbol "EIKONAL.MODE" "MODE-SOURCE"))
                                                   (maker (and source (fboundp source))))
                                              (declare (ignore maker))
                                              nil))))
+                         ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
                          (ignore-errors (%call0 "EIKONAL.MODE" "ALL-REGISTERED-MODES")))))
+        ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
         (hooks (ignore-errors
                  (mapcar #'%hook-name-string
                          (%call0 "EIKONAL.MODE" "ALL-HOOKS"))))
+        ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
         (file-types (ignore-errors
                       (let ((value (%bound-value "EIKONAL.BASE"
                                                  "*FILE-TYPE-ASSOCIATIONS*")))
                         (when (listp value)
                           (mapcar (lambda (pair) (string (car pair))) value)))))
+        ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
         (file-names (ignore-errors
                       (let ((value (%bound-value "EIKONAL.BASE"
                                                  "*FILE-NAME-ASSOCIATIONS*")))
                         (when (listp value)
                           (mapcar (lambda (pair) (string (car pair))) value)))))
+        ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
         (interpreters (ignore-errors
                         (let ((value (%bound-value "EIKONAL.BASE"
                                                    "*INTERPRETER-ASSOCIATIONS*")))
                           (when (listp value)
                             (mapcar (lambda (pair) (string (car pair))) value)))))
+        ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
         (commands (ignore-errors
                     (mapcar (lambda (pair)
                               (list :name (string (car pair))
@@ -82,6 +93,7 @@ new capability belongs, not a permission to modify the boundary."
                                     (getf (cdr pair) :agent-callable)
                                     :safety (getf (cdr pair) :safety)))
                             (%call0 "EIKONAL.EDITOR.BASE" "ALL-COMMAND-METADATA"))))
+        ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
         (object-kinds (ignore-errors
                         (append
                          (copy-list (%bound-value "EIKONAL.DOCUMENT"
@@ -89,16 +101,19 @@ new capability belongs, not a permission to modify the boundary."
                          (mapcar #'car
                                  (%bound-value "EIKONAL.DOCUMENT"
                                                "*REGISTERED-DOCUMENT-OBJECT-KINDS*")))))
+        ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
         (resolvers (ignore-errors
                      (let ((table (%bound-value "EIKONAL.DOCUMENT"
                                                 "*INLINE-RESOLVERS*")))
                        (when table
                          (loop for key being the hash-keys of table collect key)))))
+        ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
         (providers (ignore-errors
                      (let ((table (%bound-value "EIKONAL.EDITOR.PLATFORM"
                                                 "*PLATFORM-PROVIDERS*")))
                        (when table
                          (loop for key being the hash-keys of table collect key)))))
+        ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
         (api-version (ignore-errors
                        (%call0 "EIKONAL.PACKAGE" "RUNTIME-API-VERSION"))))
     (list :api-version api-version
@@ -133,7 +148,9 @@ new capability belongs, not a permission to modify the boundary."
 The source hash comes from the platform cache when available (it only becomes a
 value after an explicit image-status); :UNKNOWN is kept honest otherwise.
 "
+  ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
   (let ((image (ignore-errors (%call0 "EIKONAL.EDITOR.PLATFORM" "IMAGE-IDENTITY")))
+        ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
         (core-meta (ignore-errors (%bound-value "EIKONAL.EDITOR.PLATFORM"
                                                 "*IMAGE-CORE-INPUTS-CACHE*"))))
     (declare (ignore core-meta))
@@ -152,6 +169,7 @@ value after an explicit image-status); :UNKNOWN is kept honest otherwise.
                            :head head
                            :dirty (plusp dirty-lines)
                            :dirty-count dirty-lines)))
+     ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
      :source-hash (or (ignore-errors (getf image :source-hash)) :unknown)
      :fasl-directory
      (let ((root (selfmod-checkout-root "eikonal")))
@@ -196,6 +214,7 @@ in the separate lisp-inspect ops."
   (let* ((manifest (selfmod-manifest))
          (capabilities (selfmod-list-capabilities))
          (extension-points (selfmod-extension-points))
+         ;; swallow-ok: optional live introspection provider; failure yields NIL or an empty list
          (image (ignore-errors (%call0 "EIKONAL.EDITOR.PLATFORM" "IMAGE-IDENTITY")))
          (pending (selfmod-pending-restart-state))
          (last-restart (selfmod-last-restart)))

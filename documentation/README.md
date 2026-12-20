@@ -12,6 +12,7 @@
 | 用户 / 想跑起来 | [`../README.md`](../README.md) | [trial.md](trial.md)、[runbook.md](runbook.md) |
 | 想写模式或包 | [extending.md](extending.md) | [mode-system.md](mode-system.md)、[package-system.md](package-system.md)、[command-layer.md](command-layer.md) |
 | 想改工作台核心 | [architecture.md](architecture.md) | [document-model.md](document-model.md)、[document-contract.md](document-contract.md) |
+| 想改错误处理 / restart / 吞错边界 | [error-policy.md](error-policy.md) | [error-surface.md](error-surface.md)、[command-layer.md](command-layer.md) |
 | 想改自修改/自扩展边界 | [self-modification.md](self-modification.md) | [no-gates.md](no-gates.md)、[extending.md](extending.md)、[SE1 任务页](tasks/SE1-self-modification-extension.md) |
 | 想改 document / 光标 / 交互 | [document-model.md](document-model.md) | [model-and-interaction.md](model-and-interaction.md)、[caret.md](caret.md)、[interaction-state.md](interaction-state.md)、[focus-model.md](focus-model.md) |
 | 想改公式 / 表格 / 排版 | [math-mode.md](math-mode.md)、[typesetting.md](typesetting.md) | [tables.md](tables.md)、[eikon-mode.md](eikon-mode.md)、[rich-text.md](rich-text.md) |
@@ -19,6 +20,7 @@
 | 想改聊天 / agent | [chat.md](chat.md) | [help-system.md](help-system.md)、[debugging.md](debugging.md) |
 | 想改 GUI / 主题 / 图片 | [clim-foundation.md](clim-foundation.md)、[theme.md](theme.md) | [gui-packages.md](gui-packages.md)、[image.md](image.md)、[hidpi.md](hidpi.md) |
 | 想调试 / 跑检查 | [debugging.md](debugging.md) | [no-gates.md](no-gates.md)、[runbook.md](runbook.md)、`Makefile` |
+| 想查 SBCL 扩展依赖边界 | [sbcl-boundaries.md](sbcl-boundaries.md) | 运行 `python3 dev/tools/sbcl-boundary-inventory.py` 重新生成 |
 | 想查当前任务 / 设计工作记忆 | [tasks/README.md](tasks/README.md) | 任务页与 [tasks/bugs/README.md](tasks/bugs/README.md) |
 
 ## 文档政策

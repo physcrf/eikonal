@@ -50,6 +50,7 @@ EIKONAL_RUN=0 ./run.sh   # headless 构建/验证
 ```sh
 make test            # 4 个核心检查文件 + document/typesetting 纯层 + 文档引用检查
 make smoke           # 离屏 frame：开/插入/撤销/存盘
+make normal-check    # 三仓 pin/工作树 + make test + tool-surface-check + smoke + 关键离屏探针；非门禁
 make real-corpus     # 20 个 knowledge .eikon + 五包与 core eikonal 各一页（headless）
 make stop-paths      # child + worker 两种 (loop) 的 Stop
 make open-latency    # 5MB 文本打开路径（读入/fragment/of-buffer <2s）

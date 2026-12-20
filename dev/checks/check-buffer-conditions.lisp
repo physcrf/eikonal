@@ -53,7 +53,9 @@
                      (declare (ignore condition))
                      (invoke-restart 'eikonal.file-io::save-anyway))))
     (eikonal.file-io:call-with-save-restarts
-     buffer (lambda () (eikonal.file-io:document-save buffer))))
+     buffer (lambda (&key force)
+              (declare (ignore force))
+              (eikonal.file-io:document-save buffer))))
   (check "save-anyway 保留缓冲区内容并覆盖磁盘"
          (string= "buffer text"
                   (with-open-file (in path :direction :input)
@@ -113,7 +115,9 @@
                              (declare (ignore condition))
                              (invoke-restart 'eikonal.file-io::reload-from-disk))))
             (eikonal.file-io:call-with-save-restarts
-             buffer (lambda () (eikonal.file-io:document-save buffer))))))
+             buffer (lambda (&key force)
+                      (declare (ignore force))
+                      (eikonal.file-io:document-save buffer))))))
     (check "reload-from-disk 返回 :reload-from-disk"
            (eq :reload-from-disk result))
     (check "reload-from-disk 不丢缓冲区内容"

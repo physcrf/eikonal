@@ -186,6 +186,20 @@ dev/probes/check-package-repos.sh   # 逐个跑同级包的 make test（手动�
 
 `EIKONAL_PACKAGE_ARCHIVE_PATH=dist/archive` 即可 `package-install`。
 
+## 5.1 动态上下文优先显式参数
+
+调用期上下文如果只被一两条路径使用，优先作为参数/关键字传下去，不要为它新增一个
+全局或动态 special。`file-io` 的保存试点是例子：`CALL-WITH-SAVE-RESTARTS` 的 thunk
+现在收 `&key force`，`SAVE-ANYWAY` 显式传 `:force t`，`%CHECK-SAVE-CONFLICT` 再按这个
+参数决定是否跳过磁盘冲突检查；旧的 `*FORCE-SAVE*` 动态变量已删除。这样读取调用点
+就能看到「这次保存是否忽略冲突」，测试也不必先绑定一个全局。
+
+代价与边界：需要把参数穿过中间的每一层，且公共函数/泛型若已经固定签名，扩展它要么
+加可选关键字（保持旧调用），要么由最外层建立 restart 并让内层显式传值。**全局
+注册表**（模式、文档格式、scope provider 等）仍然适合 special/全局表，不在此列；
+它们需要的是卸载/重载边界，而不是逐调用透传。判断标准是「这个值属于一次调用还是
+属于整个镜像」。
+
 ## 6. 测试
 
 核心检查在 `dev/checks/`：document model / transaction / paths / api-surface 4 条。

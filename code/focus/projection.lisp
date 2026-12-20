@@ -1,4 +1,5 @@
 ;;; projection.lisp --- FM1.1 damage 代数与 cursor-delta。
+;;; 设计理由见 documentation/focus-model.md；文中的 FM/UC/DE/EL 等前缀是历史任务标识，不用于定位设计理由。
 ;;;
 ;;; geometry 与 damage 分开：VIEW-LOCATION-GEOMETRY 返回当前几何；
 ;;; DAMAGE-BETWEEN 用旧/新几何 + 显式 invalidate 算差。每键只产生 cursor-delta

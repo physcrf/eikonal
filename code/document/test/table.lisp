@@ -1,4 +1,5 @@
 ;;; 表格语义表头（DE1.1）：:HEADER-ROWS 的默认/兼容规则与表格操作。
+;;; 设计理由见 documentation/document-model.md；文中的 FM/UC/DE/EL 等前缀是历史任务标识，不用于定位设计理由。
 ;;;
 ;;; 纯层测试，不加载 CLIM；表格操作只依赖 node/document 协议。
 (in-package #:eikonal.document.tests)

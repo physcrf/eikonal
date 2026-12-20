@@ -115,11 +115,15 @@
   "失败点上人 / agent 可以选的 restart。
 
 只收**关键字命名**的：那是本项目 restart 的约定（refoundation §3.4 的 5 条），
-CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
-  (loop for restart in (compute-restarts condition)
-        for name = (with-noted-errors () (restart-name restart))
-        when (keywordp name)
-          collect (list :name name :label (princ-to-string restart))))
+CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。同名 restart 只留最内层一个。"
+  (let ((seen (make-hash-table :test #'eq))
+        (items '()))
+    (dolist (restart (compute-restarts condition))
+      (let ((name (with-noted-errors () (restart-name restart))))
+        (when (and (keywordp name) (not (gethash name seen)))
+          (setf (gethash name seen) t)
+          (push (list :name name :label (princ-to-string restart)) items))))
+    (nreverse items)))
 
 (defvar *command-interactive-p* t
   "当前命令有没有人坐在键盘前。`EXECUTE-COMMAND`（agent/脚本）绑成 NIL：
@@ -210,6 +214,7 @@ CLIM 自己的 ABORT / CONTINUE 之类不是业务恢复项。"
   ;; line, and the command/args are what identify an arity failure.
   (let ((path (uiop:getenv "EIKONAL_ERROR_LOG")))
     (when (and path (plusp (length path)))
+      ;; swallow-ok: optional EIKONAL_ERROR_LOG post-mortem; failure must not mask the command result
       (ignore-errors
         (with-open-file (out path :direction :output :if-exists :append
                                   :if-does-not-exist :create
@@ -229,7 +234,8 @@ RECOVERY 是失败时要调用的 restart 名字（关键字/字符串）：agen
 
 LD1.5 起命令边界提供四个具名 restart：`:RETRY`（重跑整条命令；补丁后重试）、
 `:CONTINUE`（带一个值继续）、`:SKIP`（跳过，结果 :CANCELLED）、`:ABORT`
-（取消，结果 :CANCELLED）。`:RETRY` 会开一条**新的**命令事务，不会二次提交
+（取消，结果 :CANCELLED）；`:USE-VALUE` 与 `:CONTINUE` 一样带一个值继续，入口
+按常见的 Lisp restart 名字提供。`:RETRY` 会开一条**新的**命令事务，不会二次提交
 刚才已经提交的事务；只读或失败在编辑之前的命令最安全。
 
 和键盘 / M-x 走**同一个** `EXECUTE-FRAME-COMMAND` 边界（撤销分组、document 事务、
@@ -268,6 +274,14 @@ after-command-hook 都在那里），区别只是这里带一个结果对象回�
             (execute-command frame command :args args)))
         (:continue (&optional (value nil))
           :report "带一个值继续"
+          (setf (command-outcome-status outcome) :ok
+                (command-outcome-value outcome) value
+                (command-outcome-code outcome) nil
+                (command-outcome-message outcome) nil
+                (command-outcome-recoveries outcome) nil)
+          value)
+        (:use-value (&optional (value nil))
+          :report "用一个值继续"
           (setf (command-outcome-status outcome) :ok
                 (command-outcome-value outcome) value
                 (command-outcome-code outcome) nil

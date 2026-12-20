@@ -1,4 +1,5 @@
 ;;; transaction.lisp --- FM1.1 事务形态：focus-plan / journal / with-focus-transition。
+;;; 设计理由见 documentation/focus-model.md；文中的 FM/UC/DE/EL 等前缀是历史任务标识，不用于定位设计理由。
 ;;;
 ;;; 唯一入口是 WITH-FOCUS-TRANSITION。BEGIN/COMMIT/ABORT 是内部实现；命令层不得
 ;;; 直接调。非局部退出（error/throw/return-from）必须 abort/undo；commit/abort
@@ -345,6 +346,7 @@ binding 栈清空（问题框叠在编辑器上时关问题框要回到编辑器
     (dolist (entry (transition-journal transition))
       (let ((undo (cdr entry)))
         (when undo
+          ;; swallow-ok: abort cleanup is best-effort; failure must not block abort
           (ignore-errors (funcall undo)))))
     (setf (transition-journal transition) nil)
     (setf (slot-value transition 'status) :aborted)

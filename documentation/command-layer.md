@@ -123,7 +123,10 @@ document / buffer 的只读标志。旧 `com-*` 仍在镜像里但标为 `:inter
   `invoke-restart`（真实窗口在 `run.lisp` 设成 `:prompt`）；agent 用
   `PLATFORM-CALL-COMMAND … :recovery NAME` 重调。
 - 已挂 restart：只读 `:allow-once`、保存冲突 `:overwrite`/`:save-as`/`:cancel`、坏页面
-  `:open-source`、包加载失败 `:skip`、损坏快照 `:discard`。
+  `:open-source`、包加载失败 `:skip`、损坏快照 `:discard`；命令边界自身还提供
+  `:retry`/`:continue`/`:use-value`/`:skip`/`:abort`。
+- 错误分类、哪些条件可以吞、restart 由哪一层选择见
+  [error-policy.md](error-policy.md)。
 
 ## 5. 还没做
 

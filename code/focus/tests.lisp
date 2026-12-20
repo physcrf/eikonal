@@ -1,4 +1,5 @@
 ;;; tests.lisp --- FM1.1 纯层套件：类型/值语义/几何互逆/damage/事务/
+;;; 设计理由见 documentation/focus-model.md；文中的 FM/UC/DE/EL 等前缀是历史任务标识，不用于定位设计理由。
 ;;; 非局部退出回滚/条件/restart/frame 焦点/热路径不构造 transition。
 ;;;
 ;;; 不加载 CLIM、不开窗；假 list/tree navigable + 假 view 是协议 fixture。

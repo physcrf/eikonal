@@ -15,6 +15,7 @@ UC1.6：几何来自唯一实现者 `DOCUMENT-FOCUS-VIEW` 的
          (cursor (and session (base:session-focus-cursor session)))
          (location (and cursor (eikonal.focus:cursor-location cursor)))
          (geometry (and location
+                        ;; swallow-ok: caret geometry probe may fail; NIL means no caret rect
                         (ignore-errors
                           (eikonal.focus:view-location-geometry
                            (document-surface-focus-view pane) location))))
@@ -823,6 +824,7 @@ POSITION is the document position to write when it differs from the caret
          (document (and session (base:session-document session)))
          (caret (eikonal.editor.surface:document-surface-caret pane))
          (start (and document
+                     ;; swallow-ok: start-of-caret probe is optional; NIL skips the local repaint path
                      (ignore-errors
                        (eikonal.buffer:document-position-caret-start document))))
          (layout (and caret start (document-surface-layout pane))))

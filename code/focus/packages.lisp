@@ -1,4 +1,5 @@
 ;;; EIKONAL.FOCUS --- FM1 焦点模型协议包（FM1.1）。
+;;; 设计理由见 documentation/focus-model.md；文中的 FM/UC/DE/EL 等前缀是历史任务标识，不用于定位设计理由。
 ;;;
 ;;; 这是协议的**唯一出口**：类型、条件、generic、事务入口与可观测访问器都在这里。
 ;;; 具体 navigable/cursor/view 适配（文本文档、picker、窗口表）在后续切片里分别
