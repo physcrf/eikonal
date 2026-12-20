@@ -328,12 +328,15 @@ presentation 的事件时再重建（见 HANDLE-REPAINT / DOCUMENT-SURFACE-NOTE-
                       (%document-surface-paint-decoration-layers
                        pane :under nil :over t)
                       (document-surface-paint-overlay-live pane)
+                      ;; 不再在末尾补报整 pane：这里的 COPY-AREA、擦底/露出带绘制、
+                      ;; decoration 绘制都会自己上报自己的脏区（check-scroll-dirty-region
+                      ;; 逐像素验证过）。注意搬运的目的区本身就覆盖几乎整个 pane，所以
+                      ;; present 面积不会因此明显缩小；真正要缩小它得让窗口表面跟着滚动
+                      ;; 或改走硬件呈现。
                       (setf (document-surface-content-chrome-key pane)
                             (document-surface-chrome-cache-key pane)
                             (document-surface-refresh-pending-p pane) nil
-                            (document-surface-caret-repaint-deferred-p pane) nil)
-                      (eikonal.clim.render:note-sheet-region-painted
-                       pane (eikonal.clim:sheet-region pane)))))
+                            (document-surface-caret-repaint-deferred-p pane) nil))))
                 ;; 指针在窗格里时滚动条可见；快路只搬了正文像素，滚条 thumb 的
                 ;; 位置要跟着滚动量走（它不在正文输出记录里，不能靠 translate）。
                 (when (eikonal.editor.surface:document-surface-pointer-inside-p pane)

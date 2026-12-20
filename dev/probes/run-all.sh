@@ -85,6 +85,7 @@ probes=(
   check-caret-code-scroll
   check-caret-code-scroll-selection
   check-caret-editor-scroll
+  check-scroll-dirty-region
   check-caret-editor-text-scroll
   check-buffer-modified
   check-block-fold-cost
