@@ -34,6 +34,11 @@
 eikonal.math 继续负责数学布局；不手写 OpenType 解析器，也不把 Pango 当作数学
 后端。
 
+总的说：**HarfBuzz 对 eikonal 有用**（主要在将来的 OpenType MATH/字体层），
+**Pango 对数学布局没有必要**，也不值得作为直接依赖引入；只有将来普通文字需要
+完整的 fallback/bidi 文本布局时，才需要单独评估 Pango。现有 SVG 导出经
+`rsvg-convert` 间接使用 Pango 的情况不变。
+
 ### 1.2 现状
 
 - 当前数学字体是 TeX 度量的 CM/TFM 模型：`math-font` 保存字符宽高深、斜体
