@@ -65,8 +65,10 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
                    :text-style style
                    :ink ink
                    :background-ink (getf context :background-ink)
-                   :background-radius chip-radius
-                   :background-inset chip-inset
+                   :background-radius (or (getf context :background-radius)
+                                          chip-radius)
+                   :background-inset (or (getf context :background-inset)
+                                         chip-inset)
                    :presentation (getf context :presentation)
                    :strikethrough (getf context :strikethrough)
                    :underline (getf context :underline)

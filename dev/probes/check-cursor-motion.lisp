@@ -176,10 +176,11 @@
                     (document (eikonal.base:session-document session))
                     (dired (eikonal.editor.base::dired-of-document document)))
                (labels ((entry-name ()
-                          (let* ((node (eikonal.document:document-position-index
-                                        (eikonal.editor.surface:document-surface-caret pane)))
-                                 (entry (eikonal.editor.base::dired-entry-at-node
-                                         dired node)))
+                          (let* ((caret (eikonal.editor.surface:document-surface-caret pane))
+                                 (node (eikonal.document:document-position-index caret))
+                                 (offset (eikonal.document:document-position-offset caret))
+                                 (entry (eikonal.editor.base::dired-entry-at-position
+                                         dired node offset)))
                             (and entry (eikonal.editor.base::dired-entry-name entry)))))
                  (let ((eikonal.clim:*application-frame* frame))
                    (eikonal.editor.base::com-dired-next)

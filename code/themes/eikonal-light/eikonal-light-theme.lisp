@@ -50,6 +50,8 @@
  '(choice-badge-fg ((t (:foreground "#3f454d"))))
  '(choice-chip ((t (:background "#dbeafe"))))
  '(choice-chip-fg ((t (:foreground "#2563eb"))))
+ '(list-chip ((t (:foreground "#2563eb" :background "#dbeafe"))))
+ '(list-chip-muted ((t (:foreground "#3f454d" :background "#f0f1f3"))))
  '(surface-0 ((t (:background "#ffffff"))))
  '(surface-1 ((t (:background "#f6f7f9"))))
  '(surface-2 ((t (:background "#ffffff"))))

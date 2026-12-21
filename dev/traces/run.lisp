@@ -185,8 +185,10 @@ would reach (and the existing cursor probe uses the same entry)."
   (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (document (eikonal.base:session-document session))
          (dired (eikonal.editor.base::dired-of-document document))
-         (node (eikonal.document:document-position-index (current-caret pane)))
-         (entry (eikonal.editor.base::dired-entry-at-node dired node)))
+         (caret (current-caret pane))
+         (node (eikonal.document:document-position-index caret))
+         (offset (eikonal.document:document-position-offset caret))
+         (entry (eikonal.editor.base::dired-entry-at-position dired node offset)))
     (and entry (eikonal.editor.base::dired-entry-name entry))))
 
 (defun run-step (trace pane step)

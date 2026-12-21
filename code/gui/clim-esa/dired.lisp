@@ -42,14 +42,15 @@
   (and frame (temporary-document-open-p frame)))
 
 (defun dired-current-entry ()
-  "光标所在节点对应的条目；标题/空行给 NIL。"
+  "光标所在行/偏移对应的条目；标题/空行给 NIL。"
   (let* ((dired (dired-current))
          (session (dired-current-session))
          (state (and session (base:session-view-state session)))
          (caret (and state (base:view-state-caret state))))
     (and dired caret
-         (dired-entry-at-node dired
-                              (doc:document-position-index caret)))))
+         (dired-entry-at-position dired
+                                  (doc:document-position-index caret)
+                                  (doc:document-position-offset caret)))))
 
 (base:define-mode dired-mode
     (:description "Dired" :lighter "Dired"
@@ -69,9 +70,32 @@
   (base:make-document-session document :mode dired-mode :backend :tree
                                         :read-only t))
 
+(defun dired-update-selection (frame)
+  "把当前条目的选中底色同步到文档注解；表头/无条目时清掉。"
+  (let* ((session (dired-frame-session frame))
+         (document (and session (base:session-document session)))
+         (dired (and document (dired-of-document document)))
+         (state (and session (base:session-view-state session)))
+         (caret (and state (base:view-state-caret state))))
+    (when dired
+      (dired-update-selection-annotation dired caret))))
+
+(defmethod eikonal.editor.surface:document-surface-caret-moved :after
+    ((pane eikonal.editor.surface:document-surface-pane) direction)
+  "dired 的选中底色也跟着任何光标移动走（翻页、鼠标等不只走 dired 命令）。"
+  (declare (ignore direction))
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
+         (document (and session (base:session-document session)))
+         (dired (and document (dired-of-document document)))
+         (state (and session (base:session-view-state session)))
+         (caret (and state (base:view-state-caret state))))
+    (when dired
+      (dired-update-selection-annotation dired caret))))
+
 (defun %dired-refresh-frame-pane (frame)
   (let ((pane (and frame (eikonal.editor.surface:document-surface-pane-of-frame frame))))
     (when pane
+      (dired-update-selection frame)
       (eikonal.clim:redisplay-frame-pane frame pane :force-p t)
       ;; REDISPLAY 会按 session mode 重 sync 命令表；dired 页每次重画后都要钉回自己的表。
       (when (and (fboundp 'dired-page-p) (dired-page-p frame))
@@ -84,13 +108,14 @@
   "把光标放到名字为 NAME 的条目；找不到不动。"
   (let* ((session (and frame (dired-frame-session frame)))
          (state (and session (base:session-view-state session)))
-         (node (and name (dired-entry-node-index dired name))))
-    (when (and state node (< node (doc:document-node-count
+         (span (and name (dired-entry-position dired name)))
+         (node (and span (getf span :node))))
+    (when (and state span (< node (doc:document-node-count
                                    (base:session-document session))))
       (let ((pane (eikonal.editor.surface:document-surface-pane-of-frame frame)))
         (when pane
           (eikonal.editor.surface:document-surface-apply-caret
-           pane (doc:make-document-position node 0))))
+           pane (doc:make-document-position node (getf span :start)))))
       (setf (base:view-state-selection state) nil)
       (%dired-refresh-frame-pane frame))))
 
@@ -209,7 +234,7 @@
 (defun dired-motion-target (pane direction &key goal-x)
   "dired 的 `:entry` 单位：上/下一条目录项，越界夹住。
 
-条目是 document 的顶层节点；这里只回答目标位置，写入/重画交给
+条目是一行文本节点里的字符区间；这里只回答目标位置，写入/重画交给
 `DOCUMENT-SURFACE-APPLY-CARET`。以前直接写 session caret，绕过了选区、
 affinity 与局部重画。
 "
@@ -223,18 +248,20 @@ affinity 与局部重画。
              (count (length entries))
              (caret (base:view-state-caret state))
              (node-index (doc:document-position-index caret))
-             (current-entry (dired-entry-at-node dired node-index))
+             (offset (doc:document-position-offset caret))
+             (current-entry (dired-entry-at-position dired node-index offset))
              (current (and current-entry
                            (position current-entry entries :test #'eq)))
              (delta (ecase direction (:next 1) (:previous -1)))
              (next (if current
                        (max 0 (min (1- count) (+ current delta)))
                        0))
-             (entry-nodes (dired-document-entry-nodes dired))
-             (next-node (and entry-nodes (< next (length entry-nodes))
-                             (aref entry-nodes next))))
-        (when (and (plusp count) next-node)
-          (values (doc:make-document-position next-node 0)
+             (entry-spans (dired-document-entry-spans dired))
+             (next-span (and entry-spans (< next (length entry-spans))
+                             (aref entry-spans next))))
+        (when (and (plusp count) next-span)
+          (values (doc:make-document-position (getf next-span :node)
+                                              (getf next-span :start))
                   nil nil))))))
 
 (eikonal.editor.surface:register-document-surface-motion-unit :entry #'dired-motion-target)
@@ -396,4 +423,3 @@ affinity 与局部重画。
 (bind-key 'dired-table '(#\S) 'com-dired-reverse-sort)
 (bind-key 'dired-table '(#\() 'com-dired-toggle-details)
 (bind-key 'dired-table '(#\.) 'com-dired-toggle-hidden)
-

@@ -111,6 +111,12 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
     (declare (ignore second))
     (format nil "~2,'0d-~2,'0d ~2,'0d:~2,'0d" month day hour minute)))
 
+(defun chats-strong-style ()
+  (eikonal.rich-text:content-face-text-style :strong))
+
+(defun chats-muted-ink ()
+  (eikonal.rich-text:content-face-ink :mode-line-inactive eikonal.clim:+gray40+))
+
 (defun chats-status-label (session &optional (current nil))
   "状态列：当前 / 在跑 / 归档 / 废纸篓；正常对话给空格。"
   (let ((folder (eikonal.chat:chat-session-folder session))
@@ -121,6 +127,65 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
           ((eq folder :archived) "A")
           ((eq folder :trash) "D")
           (t " "))))
+
+(defun chats-status-text (session &optional (current nil))
+  "状态 chip 的文字；正常对话给 NIL（不画空 chip）。"
+  (let ((folder (eikonal.chat:chat-session-folder session))
+        (running (eq (eikonal.chat:chat-session-state session) :running)))
+    (cond ((and current running) "运行中")
+          (current "当前")
+          (running "运行中")
+          ((eq folder :archived) "归档")
+          ((eq folder :trash) "废纸篓")
+          (t nil))))
+
+(defun chats-status-chip-face (session current-p)
+  "状态 chip 的 face：当前/运行中用强调 chip，归档/废纸篓用弱 chip。"
+  (let ((folder (eikonal.chat:chat-session-folder session))
+        (running (eq (eikonal.chat:chat-session-state session) :running)))
+    (cond ((or current-p running) :list-chip)
+          ((or (eq folder :archived) (eq folder :trash)) :list-chip-muted)
+          (t nil))))
+
+(defun chats-status-dot-ink (session current-p)
+  "状态点的墨色：当前蓝、运行中绿、废纸篓红，其余弱化。"
+  (let ((folder (eikonal.chat:chat-session-folder session))
+        (running (eq (eikonal.chat:chat-session-state session) :running)))
+    (cond (current-p (eikonal.rich-text:content-face-ink :link eikonal.clim:+blue+))
+          (running (eikonal.rich-text:content-face-ink :success eikonal.clim:+blue+))
+          ((eq folder :trash)
+           (eikonal.rich-text:content-face-ink :error eikonal.clim:+red+))
+          (t (chats-muted-ink)))))
+
+(defun chats-display-width (text)
+  "TEXT 的显示列宽（CJK 算 2 列）。"
+  (loop for char across text
+        sum (if (> (char-code char) #x2E80) 2 1)))
+
+(defun chats-segment (text &optional attrs)
+  "清单行的一段：TEXT + 可选属性表 ATTRS。"
+  (list :text text :attrs attrs))
+
+(defun chats-segments-line (segments &key face radius session heading-p)
+  "把 SEGMENTS 拼成一条带属性 span 的行记录。"
+  (let ((column 0)
+        (out (make-string-output-stream))
+        (spans '()))
+    (dolist (segment segments)
+      (let* ((text (or (getf segment :text) ""))
+             (attributes (getf segment :attrs))
+             (start column)
+             (end (+ column (length text))))
+        (write-string text out)
+        (when attributes
+          (push (list start end attributes) spans))
+        (setf column end)))
+    (list :text (get-output-stream-string out)
+          :spans (nreverse spans)
+          :face face
+          :radius radius
+          :session session
+          :heading-p heading-p)))
 
 (defun chats-pad (text width)
   "按显示列宽（汉字 2 列）把 TEXT 截到 WIDTH 列，不够补空格。"
@@ -135,40 +200,60 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
     (let ((text (get-output-stream-string out)))
       (concatenate 'string text (make-string (max 0 (- width used)) :initial-element #\Space)))))
 
-(defparameter +chats-workspace-width+ 22
+(defparameter +chats-workspace-width+ 20
   "清单里「工作区」那一列的显示列宽（汉字算 2 列）。")
 
 (defparameter +chats-time-width+ 11
   "「最后活动」那一列：`MM-DD HH:MM` 正好 11 列。")
 
-(defparameter +chats-count-width+ 4
-  "「条数」那一列：表头「条数」本身占 4 显示列，数字右对齐进同一格。")
+(defparameter +chats-count-width+ 7
+  "「条数」chip 的显示列宽。")
 
-(defun chats-row-prefix (expanded current-p)
-  "行首那 4 列：折叠标记 + 是否当前。表头用 4 个空格对齐（**同一处定义**，别各写各的）。"
-  (format nil "~a ~a " (if expanded "▾" "▸") (if current-p "*" " ")))
+(defparameter +chats-status-width+ 8
+  "状态 chip 的显示列宽。")
+
+(defun chats-row-segments (session current-p &key (expanded nil))
+  "一行对话的现代布局：折叠/状态点、标题、工作区、时间、条数 chip、状态 chip。
+
+标题放前面，元数据弱化；条数与状态各占一个 chip。所有字段仍按固定显示列宽截断/
+补齐，行宽由 CHATS-RENDER 统一补齐到同一个卡片宽度。"
+  (let* ((title (chats-pad (eikonal.chat:chat-session-display-title session)
+                           +chats-title-width+))
+         (workspace (chats-pad (chats-workspace-name session)
+                               +chats-workspace-width+))
+         (when-label (chats-pad
+                      (chats-time-label
+                       (eikonal.chat:chat-session-last-active session))
+                      +chats-time-width+))
+         (count-label (chats-pad
+                       (format nil "~d 条"
+                               (eikonal.chat:chat-session-message-count session))
+                       +chats-count-width+))
+         (status-label (chats-status-text session current-p))
+         (status-face (and status-label (chats-status-chip-face session current-p)))
+         (muted (list :ink (chats-muted-ink)))
+         (title-style (list :text-style (chats-strong-style)))
+         (dot (chats-pad (chats-status-label session current-p) 2)))
+    (list
+     (chats-segment "  " muted)
+     (chats-segment (if expanded "▾ " "▸ ") muted)
+     (chats-segment dot (list :ink (chats-status-dot-ink session current-p)))
+     (chats-segment title title-style)
+     (chats-segment "  " muted)
+     (chats-segment workspace muted)
+     (chats-segment "  " muted)
+     (chats-segment when-label muted)
+     (chats-segment "  " muted)
+     (chats-segment count-label '(:face :list-chip-muted))
+     (chats-segment "  " muted)
+     (chats-segment (chats-pad (or status-label "") +chats-status-width+)
+                    (and status-face (list :face status-face))))))
 
 (defun chats-line (session current-p &key (expanded nil))
-  "清单的一行：`折叠标记 标记 工作区 最后活动 标题 条数 状态`。
-
-折叠标记 `▾` 展开 / `▸` 收着（org 那样，TAB 切换）；`*` 仍是「面板正在显示这条」。
-各列的宽度都走 `+CHATS-*-WIDTH+`：表头按同一组宽度拼，两行才对得齐（用户 2026-11-16
-报「清单上面内容没有对齐」＝表头少算了行首那 2 列）。"
-  (concatenate 'string
-               (chats-row-prefix expanded current-p)
-               (chats-pad (chats-workspace-name session) +chats-workspace-width+)
-               " "
-               (chats-pad (chats-time-label
-                           (eikonal.chat:chat-session-last-active session))
-                          +chats-time-width+)
-               " "
-               (chats-pad (eikonal.chat:chat-session-display-title session)
-                          +chats-title-width+)
-               " "
-               (format nil "~vd" +chats-count-width+
-                       (eikonal.chat:chat-session-message-count session))
-               "  "
-               (chats-status-label session current-p)))
+  "兼容旧调用：返回不带属性的清单行文本。渲染走 CHATS-ROW-SEGMENTS。"
+  (getf (chats-segments-line
+         (chats-row-segments session current-p :expanded expanded))
+        :text))
 
 (defun chats-scope-label (scope)
   "范围的人话名字（表头右侧那一小段，与 CHATS-CYCLE-SCOPE 的提示同一套说法）。"
@@ -178,26 +263,32 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
     (:archived "已归档 + 废纸篓")
     (t "本工作区")))
 
-(defun chats-header-line (&optional (scope :workspace))
-  "表头：列名 + **当前范围**。
+(defun chats-row-prefix (expanded current-p)
+  "兼容旧调用的行前缀；新布局用 CHATS-ROW-SEGMENTS 分段。"
+  (format nil "~a ~a " (if expanded "▾" "▸") (if current-p "●" " ")))
 
-表头右边那一小段是**当前范围**：`s` 换范围时它跟着变，空列表也就能看出是「这个范围里
-没有」而不是「清单坏了」（用户 2026-11-16 报「按了几下键，内容整个换了一批」）。别写长
-—— 这一行超过窗宽会软换行，方向键就变成在**同一行内**往下了。"
-  (concatenate 'string
-               (make-string (length (chats-row-prefix nil nil)) :initial-element #\Space)
-               (chats-pad "工作区" +chats-workspace-width+)
-               " "
-               (chats-pad "最后活动" +chats-time-width+)
-               " "
-               (chats-pad "标题" +chats-title-width+)
-               " "
-               (chats-pad "条数" +chats-count-width+)
-               "  "
-               "状态"
-               "    ["
-               (chats-scope-label scope)
-               "]"))
+(defun chats-header-segments (scope session-count)
+  "现代清单标题栏：标题 + 范围 chip + 计数 chip + 键位提示。"
+  (list
+   (chats-segment "  对话" (list :text-style (chats-strong-style)))
+   (chats-segment "  ")
+   (chats-segment (format nil " ~a " (chats-scope-label scope))
+                  '(:face :list-chip))
+   (chats-segment "  ")
+   (chats-segment (format nil " ~d 条 " session-count)
+                  '(:face :list-chip-muted))
+   (chats-segment "   ↑↓ 选 · RET 打开 · TAB 展开 · s 范围"
+                  (list :ink (chats-muted-ink)))))
+
+(defun chats-header-line (&optional (scope :workspace) (session-count 0))
+  "兼容旧调用：返回不带属性的标题栏文本。"
+  (getf (chats-segments-line (chats-header-segments scope session-count))
+        :text))
+
+(defun chats-header-record (scope session-count)
+  (chats-segments-line (chats-header-segments scope session-count)
+                       :face :surface-1
+                       :radius (design-px base:+radius-card+)))
 
 (defun chats-empty-line (scope)
   "空清单的提示行：没有对话不是坏了，顺手说清下一步。
@@ -210,6 +301,25 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
             (:all "（还没有对话：n 新建一条）")
             (:archived "（没有归档或删除的对话）")
             (t "（没有对话）"))))
+
+(defun chats-empty-record (scope)
+  (chats-segments-line
+   (list (chats-segment (chats-empty-line scope)
+                        (list :ink (chats-muted-ink))))
+   :face :surface-1
+   :radius (design-px base:+radius-card+)))
+
+(defun chats-pad-line (line width)
+  "把带底色的行补到同一显示列宽，留两列右呼吸；返回更新后的行记录。"
+  (let* ((text (getf line :text))
+         (current (chats-display-width text)))
+    (when (< current width)
+      (setf (getf line :text)
+            (concatenate 'string text
+                         ;; 默认排版会吃掉行尾普通空格；用 NBSP 撑住卡片右缘。
+                         (make-string (- width current)
+                                      :initial-element (code-char #x00A0)))))
+    line))
 
 (defun chats-visible-sessions (buffer)
   "按当前范围取清单；当前范围是本工作区时只要这个锚点的。
@@ -249,35 +359,55 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                     (current (and (typep eikonal.clim:*application-frame* 'eikonal)
                                   (frame-chat-session
                                    eikonal.clim:*application-frame*)))
-                    ;; 每条 = (文本 会话 标题行吗)。收着的对话只有标题一行；展开的后面
-                    ;; 跟着它最近说过的几句（CHATS-CHILD-LINES）。
-                    (entries
+                    (scope (chats-list-scope buffer))
+                    (header (chats-header-record scope (length sessions)))
+                    (body
                       (if sessions
                           (loop for session in sessions
-                                append (cons (list (chats-line
-                                                    session
-                                                    (and current (eq session current))
-                                                    :expanded (eikonal.editor.chat:chats-expanded-p
-                                                               buffer session))
-                                                   session
-                                                   t)
-                                             (when (eikonal.editor.chat:chats-expanded-p buffer session)
-                                               (loop for text in (eikonal.editor.chat:chats-child-lines session)
-                                                     collect (list text session nil)))))
-                          (list (list (chats-empty-line (chats-list-scope buffer))
-                                      nil nil))))
-                    (lines (cons (chats-header-line (chats-list-scope buffer))
-                                 (mapcar #'first entries)))
-                    (session-map (cons nil (mapcar #'second entries)))
-                    (headings (loop for entry in entries
-                                    for index from 1
-                                    when (third entry)
-                                      collect (cons (second entry) index)))
-                    (heading-lines (mapcar #'cdr headings))
-                    (text (with-output-to-string (out)
-                            (dolist (line lines)
-                              (write-string line out)
-                              (terpri out)))))
+                                for current-p = (and current (eq session current))
+                                for expanded = (chats-expanded-p buffer session)
+                                append (cons (chats-segments-line
+                                              (chats-row-segments
+                                               session current-p :expanded expanded)
+                                              :face (if current-p
+                                                        :choice-selected
+                                                        :surface-1)
+                                              :radius (design-px base:+radius-card+)
+                                              :session session
+                                              :heading-p t)
+                                             (when expanded
+                                               (loop for text in (chats-child-lines session)
+                                                     collect (chats-segments-line
+                                                              (list (chats-segment
+                                                                     text
+                                                                     (list :ink
+                                                                           (chats-muted-ink))))
+                                                              :session session)))))
+                          (list (chats-empty-record scope))))
+                    (records (cons header body))
+                    (target-width
+                      (reduce #'max
+                              (mapcar (lambda (record)
+                                        (if (getf record :face)
+                                            (chats-display-width (getf record :text))
+                                            0))
+                                      records)
+                              :initial-value 0))
+                    (text (progn
+                            (dolist (record records)
+                              (when (getf record :face)
+                                (chats-pad-line record (+ target-width 2))))
+                            (with-output-to-string (out)
+                              (dolist (record records)
+                                (write-string (getf record :text) out)
+                                (terpri out)))))
+                    (session-map (mapcar (lambda (record)
+                                           (getf record :session))
+                                         records))
+                    (heading-lines (loop for record in records
+                                         for index from 0
+                                         when (getf record :heading-p)
+                                           collect index)))
              (base:with-undo-suppressed
                (let ((base:*allow-read-only-edit* t)
                      (cursor (edit:point buffer)))
@@ -285,20 +415,21 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                  (base:clear-decorations buffer)
                  (insert-characters buffer cursor text)
                  (edit:move-cursor-to-line cursor
-                                           (min row (max 0 (1- (length lines))))
+                                           (min row (max 0 (1- (length records))))
                                            0)
-                 ;; 表头加粗；当前那一行用 face 标出来。
-                 (base:add-decoration buffer 0 0 0 (length (first lines))
-                                      (list :text-style
-                                            (eikonal.rich-text:content-face-text-style
-                                             :strong)))
-                 (loop for (session . index) in headings
-                       when (and current (eq session current))
-                         do (base:add-decoration
-                             buffer index 0 index (length (nth index lines))
-                             (list :text-style
-                                   (eikonal.rich-text:content-face-text-style
-                                    :strong))))
+                 ;; 每条带底色的行先铺整行圆角底，再叠标题/弱化/chip 等 span。
+                 (loop for record in records
+                       for index from 0
+                       do (let ((line-text (getf record :text)))
+                            (when (getf record :face)
+                              (base:add-decoration
+                               buffer index 0 index (length line-text)
+                               (list :face (getf record :face)
+                                     :background-radius (getf record :radius))))
+                            (dolist (span (getf record :spans))
+                              (destructuring-bind (start end attributes) span
+                                (base:add-decoration
+                                 buffer index start index end attributes)))))
                  (doc:document-clear-undo-history buffer)
                  (base:note-buffer-saved buffer)))
                (setf (base:buffer-local-value buffer :chats-sessions) sessions)

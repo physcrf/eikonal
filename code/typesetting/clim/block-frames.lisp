@@ -363,12 +363,16 @@
          (let* ((decorations (and (typep box 'eikonal.typesetting:card-box)
                                   (eikonal.typesetting:card-box-decorations box)))
                 (choice-p (and decorations (getf decorations :choice-p)))
-                (fill (block-frame-ink (if choice-p :choice-card :chat-code)
+                (fill-face (or (getf decorations :fill-face)
+                               (if choice-p :choice-card :chat-code)))
+                (border-face (or (getf decorations :border-face)
+                                 (if choice-p :choice-card-border
+                                     :chat-code-border)))
+                (fill (block-frame-ink fill-face
                                        :background
                                        (eikonal.clim:make-gray-color
                                         (if choice-p 0.99 0.97))))
-                (border (block-frame-ink (if choice-p :choice-card-border
-                                             :chat-code-border)
+                (border (block-frame-ink border-face
                                          :foreground
                                          (eikonal.clim:make-gray-color 0.88)))
                 (radius (or (getf decorations :radius) 8)))
@@ -386,10 +390,12 @@
              (%draw-choice-marks stream box x1 x2 y1))
            (when (and (not choice-p)
                       (typep box 'eikonal.typesetting:card-box))
-             (let ((geometry (eikonal.typesetting:card-box-row-geometry box))
-                   (band (block-frame-ink :selection :background
-                                          (eikonal.clim:make-gray-color 0.90))))
-               (dolist (row (getf decorations :row-bands))
+             (let* ((geometry (eikonal.typesetting:card-box-row-geometry box))
+                    (rows (getf decorations :row-bands))
+                    (band (and rows
+                               (block-frame-ink :selection :background
+                                                (eikonal.clim:make-gray-color 0.90)))))
+               (dolist (row rows)
                  (when (and (integerp row) (< row (length geometry)))
                    (let ((cell (aref geometry row)))
                      (multiple-value-bind (top bottom)

@@ -60,7 +60,9 @@
          (state (and session (base:session-view-state session)))
          (caret (and state (base:view-state-caret state))))
     (and dired caret
-         (dired-entry-at-node dired (doc:document-position-index caret)))))
+         (dired-entry-at-position dired
+                                  (doc:document-position-index caret)
+                                  (doc:document-position-offset caret)))))
 
 (defun dired-info-redisplay (frame)
   "只重画摘要窗格（光标在 dired 列表里移动时用）。"
@@ -194,11 +196,30 @@
                (contents-y (if two-column
                                (+ y (* 5 row-height))
                                (+ y (* 10 row-height))))
+               (card-margin (max 4 (floor pad 2)))
+               (card-radius (max 6 (design-px base:+radius-bubble+)))
+               (card-fill
+                 (or (with-noted-errors ()
+                       (eikonal.theme:face-background-ink :choice-card nil))
+                     (eikonal.clim:make-gray-color 0.98)))
+               (card-border
+                 (or (with-noted-errors ()
+                       (eikonal.theme:face-ink :choice-card-border :foreground nil))
+                     (eikonal.clim:make-gray-color 0.86)))
                (entry (dired-info-selected-entry frame))
                (directory (dired-document-directory dired)))
           (multiple-value-bind (dirs files bytes hidden)
               (dired-info-summary dired)
-            (eikonal.clim:draw-line* pane 0 0 width 0 :ink ink-faint)
+            ;; 现代卡片：摘要放在一张圆角卡里，边距留给页面底色与细边。
+            (eikonal.clim.extensions:draw-rounded-rectangle*
+             pane card-margin card-margin
+             (- width card-margin) (- height card-margin)
+             :radius card-radius :filled t :ink card-fill)
+            (eikonal.clim.extensions:draw-rounded-rectangle*
+             pane card-margin card-margin
+             (- width card-margin) (- height card-margin)
+             :radius card-radius :filled nil :line-thickness 1
+             :ink card-border)
             ;; 左上：目录与统计。
             (dired-info-draw-heading pane "目录" pad y ink-faint)
             (dired-info-draw-row pane (display-directory-name directory)
@@ -318,6 +339,8 @@
           (let ((pane (eikonal.clim:make-pane
                        'dired-info-pane
                        :background (or (with-noted-errors ()
+                                         (eikonal.theme:face-background-ink :surface-0 nil))
+                                       (with-noted-errors ()
                                          (eikonal.theme:face-background-ink :mode-line nil))
                                        (eikonal.clim:medium-background column))
                        :width 0 :height 0

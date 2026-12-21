@@ -1,6 +1,6 @@
 # Dired（仿 Emacs 的目录编辑器）
 
-> 状态：current；最后核对：2026-12-17。相关：mode-system.md、[architecture.md](architecture.md)、
+> 状态：current；最后核对：2026-12-21。相关：mode-system.md、[architecture.md](architecture.md)、
 > help-system.md（只读列表与 presentation 的先例）。
 
 ## 0. 一句话
@@ -24,16 +24,16 @@ buffer 类**，把列目录条目表、显示开关（`columns`/`header-lines`/`
 `simple-document`。
 - `document → dired-document` 走 `*dired-by-document*`（弱键哈希）；标记按条目名存在
   `marks` 哈希（`*` / `D`）；`dired-rebuild` 按名字保留仍存在的标记。
-- 节点到条目映射是显式 `entry-nodes` / `node-entries` 向量；紧凑网格一行多个条目，详情
-  模式一行一个；标题区固定 3 个节点，标题与补白节点映射为 NIL。
+- 节点到条目映射是显式 `entry-spans` 向量（条目 → 节点下标 + 字符区间）；紧凑网格
+  一行多个条目，详情模式一行一个；标题是一张 `:card` 块，本身不对应条目。
 
 `dired-ops` 用 `uiop:directory-files` / `uiop:subdirectories`（含 dotfiles），每条目走
 `sb-posix:lstat`，符号链接用 `sb-posix:readlink` 取 target；路径用
 `uiop:parse-native-namestring` / `merge-pathnames` 保持字面文件名。元数据：mode / nlink /
 uid / gid / size / mtime；权限串十位 `drwxr-xr-x`（拿不到时 `??????????`）；时间固定
 `YYYY-MM-DD HH:MM`。排序键 `:name`（`string-lessp`，目录优先可开关）、`:size`、`:mtime`，
-同键再按名字；`s` 轮换 name → size → date，`S` 反向；标题第二行显示排序、详情/紧凑、
-隐藏 dotfiles、标记数。目录读不了时迷你缓冲报错；单条目 `lstat` 失败保留条目、元数据列
+同键再按名字；`s` 轮换 name → size → date，`S` 反向；标题卡第二行用 chips 显示
+排序、详情/紧凑、隐藏 dotfiles、标记数。目录读不了时迷你缓冲报错；单条目 `lstat` 失败保留条目、元数据列
 显示 `?`。
 
 ## 2. 渲染、重建与摘要面板
@@ -47,9 +47,14 @@ uid / gid / size / mtime；权限串十位 `drwxr-xr-x`（拿不到时 `????????
 - **详情/紧凑**：详情一行一条目（标记列 + 类型字符 + 权限/大小/时间/名字/链接目标）；
   默认紧凑网格一行放多个「名字 + 补白」单元格，宽 10–28 个显示列，超长截断成 `…`，选中
   详情在摘要面板看完整名字；`(` 切换。
+- **现代卡片（2026-12-21）**：标题是一张圆角卡（`choice-card` / `choice-card-border`，
+  随窗口撑满）；每个视觉行是一条 `surface-1` 圆角底色的 text-run，当前条目再加一条
+  `choice-selected` 底色的 `:dired-selection` 注解。目录名用强调色加粗、元数据弱化，
+  头部 chips 用 `list-chip` / `list-chip-muted`；颜色和圆角都走主题与设计 token。
 - **摘要面板**（`dired-info.lisp`）：临时页上半列表，下半普通窗格显示目录统计、光标条目
   的权限/大小/时间/类型、目录内容预览（最多先取 400 个名字，按目录 mtime 缓存，不逐个
-  stat）；窄窗口改单列。面板挂 `EDITOR-COLUMN` 底部，打开临时页时挂上、关闭时摘掉。
+  stat）；窄窗口改单列。面板挂 `EDITOR-COLUMN` 底部，内容画在一张圆角卡里，打开临时
+  页时挂上、关闭时摘掉。
 - 代价：标记一次 = 重建整篇 document，条目多时 O(n) 节点与字符串分配；没有单独基准断言。
 
 ## 3. 键位与交互

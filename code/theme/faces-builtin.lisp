@@ -230,6 +230,18 @@
     (t (:foreground "#2563eb")))
   "选择框「推荐」chip 的字色。")
 
+(defface list-chip
+  '((((background light)) (:foreground "#2563eb" :background "#dbeafe"))
+    (((background dark))  (:foreground "#8ab4ff" :background "#22345a"))
+    (t (:foreground "#2563eb" :background "#dbeafe")))
+  "清单卡片里的强调 chip（当前/运行中/选中）。")
+
+(defface list-chip-muted
+  '((((background light)) (:foreground "#3f454d" :background "#f0f1f3"))
+    (((background dark))  (:foreground "#9aa4b2" :background "#262c33"))
+    (t (:foreground "#3f454d" :background "#f0f1f3")))
+  "清单卡片里的次级 chip（计数/排序/来源）。")
+
 
 ;;; ---------------------------------------------------------------------------
 ;;; 表面层级（GM1.3）：页面 / 面板 / 浮起，以及细边与强调色

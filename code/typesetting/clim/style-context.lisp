@@ -123,6 +123,8 @@ NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK�
     (list* :text-style style
            :ink (text-attributes-ink attributes base-context)
            :background-ink background
+           :background-radius (getf attributes :background-radius)
+           :background-inset (getf attributes :background-inset)
            :line-height line-height
            :underline (text-attributes-underline-p attributes)
            :script-rise script-rise

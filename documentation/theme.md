@@ -171,7 +171,11 @@ style → 更新已开窗口 → 画一遍，所以字体/字号对已打开的�
 M-x 浮层 `completion-overlay-border` / `-selected`；代码卡标题条/边框
 `chat-code-header` / `chat-code-border`；表格表头/外框 `chat-table-header` /
 `chat-table-border`；输入框边框 `chat-composer-border`；mode line `mode-line`；
-增量搜索命中 `isearch`；缺包/未知对象占位 `error`。链接下划线经 `render-text`
+增量搜索命中 `isearch`；缺包/未知对象占位 `error`。选择框/清单卡片与表面层级用
+`choice-card` / `choice-card-border` / `choice-selected` / `choice-selected-border` /
+`choice-badge` / `choice-badge-fg` / `choice-chip` / `choice-chip-fg`、`surface-0/1/2`、
+`border-subtle`、`accent`、`overlay-shadow`；dired 与对话清单的行卡/chips 用
+`list-chip` / `list-chip-muted`。链接下划线经 `render-text`
 （`:LINK` 自动开），其余仍可能有少量绘制点未查 face。
 
 **装饰里的 `:face`**：装饰可写 `:face` 而不是解析好的 `:text-style` / `:ink`：
@@ -183,6 +187,8 @@ M-x 浮层 `completion-overlay-border` / `-selected`；代码卡标题条/边框
 `clim-style-context` 把 `:face` 展开成 `:text-style` / `:ink` / `:background-ink` /
 `:underline`（缺省字号/族/面由 base context 补），GUI 与 PNG/SVG 导出同源；显式
 写出的属性优先于 face 展开值（只补缺的键）；未知 face 当作没有装饰，回落 base。
+文本属性还可用 `:background-radius` / `:background-inset` 给整行或 chip 画圆角/
+内缩的内层底色，供清单行卡片与 chip 使用。
 
 **聊天外观主题**：聊天转录的几何/开关由主题变量
 `EIKONAL.CHAT:*CHAT-PRESENTATION*` 提供（全部可选，形状见
