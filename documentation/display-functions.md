@@ -1,7 +1,6 @@
 # 展示纯函数运行时（DE2.1）
 
-> 状态：current（DE2.1/DE2.2 运行时与构造器；DE2.3 标题槽接入首片）；最后核对：2026-12-19。设计与后续切片见
-> [DE2 任务页](tasks/DE2-preamble-display-functions.md)。
+> 状态：current（DE2.1/DE2.2 运行时与构造器；DE2.3 标题槽接入首片）；最后核对：2026-12-21。
 
 `eikonal.display` 提供一个封闭、确定性的解释器，用于将来的导言 `:functions` / 展示槽。
 它不执行 Common Lisp：没有 `eval`、`read`、文件/网络、流、编辑器状态或动态变量；文档
@@ -339,5 +338,4 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
 - 节点预算已由构造器/`seq` 消费，但尚未接入 doc 级派生内容总预算。
-- 检查见 `code/display/tests/check-display.lisp`；当前实现记录与验证数见
-  [DE2 任务页](tasks/DE2-preamble-display-functions.md)。
+- 检查见 `code/display/tests/check-display.lisp`；历史实现记录见 git 提交历史。

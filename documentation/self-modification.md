@@ -1,7 +1,7 @@
 # 自修改与自扩展（SE1）
 
-> 状态：current；最后核对：2026-12-19。实现：`code/selfmod/`（系统
-> `eikonal.selfmod`），说明见本文；任务页 [tasks/SE1-self-modification-extension.md](tasks/SE1-self-modification-extension.md)。
+> 状态：current；最后核对：2026-12-21。实现：`code/selfmod/`（系统
+> `eikonal.selfmod`），说明见本文；任务页已按规则归档到 git 提交历史。
 > 边界/TCB 清单：`dev/self-modification.sexp`。探针：`make self-modification`。
 
 ## 0. 一句话
@@ -126,7 +126,7 @@ agent 改不可自修改边界，结构化记下修改与回退点；结构变�
 - `self`：紧凑自我快照（image identity/generation、pending/最近重启、清单摘要、能力与扩展点
   计数、provenance）。自开发模式 prompt 也会注入这段紧凑快照，设计扩展前先查
   `lisp-inspect {op:"capabilities"}` / `{op:"extension-points"}`，扩展设计/加载/卸载/重启后
-  再查，并核对 `tool-surface`。
+  再查，并核对 [generated/tool-surface.md](generated/tool-surface.md)。
 
 ## 5. 快环与验证
 

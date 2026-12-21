@@ -54,7 +54,7 @@
            (search name text))))
 
 (dolist (doc '("documentation/chat.md"
-               "documentation/tasks/SE1-self-modification-extension.md"))
+               "documentation/self-modification.md"))
   (let ((text (read-text doc)))
     (check (format nil "~a 引用生成物" doc)
            (search "tool-surface.md" text))

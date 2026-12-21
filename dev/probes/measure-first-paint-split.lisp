@@ -17,7 +17,7 @@
 ;;; PROBE_MESSAGES 可改条数（默认 2000，和用户冷启动时的会话同一量级）。fixture 的
 ;;; 构造在计时窗口之外；跑完删临时 state 目录。
 ;;;
-;;; 手动探针，不进 make test。数字写回 documentation/tasks 的 LP1.3「结果」。
+;;; 手动探针，不进 make test。历史数字见 git 提交历史。
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
 (unless (uiop:getenv "EIKONAL_STATE_DIR")
