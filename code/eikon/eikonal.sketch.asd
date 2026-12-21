@@ -8,13 +8,13 @@
 ;;;; editor；所以同一份 demo 既能在窗口里逐帧画，也能在离屏 raster device
 ;;;; 或导出录制流上画一帧。
 ;;;;
-;;;; 这里**不是** vydd/sketch 的依赖包装：没有 SDL2/OpenGL、没有事件循环、
+;;;; 这里**不是** vydd/sketch 的依赖包装：没有额外的 SDL/OpenGL、没有事件循环、
 ;;;; 没有外挂进程。defsketch/setup/update/draw + pen/形状/变换这套 API 重新
 ;;;; 实现在 CLIM 上；帧时钟由调用方（document surface 的动画 tick）推进。
 (defsystem "eikonal.sketch"
   :version "1.0.0"
   :license "BSD"
-  :description "Sketch-style animated drawing on CLIM (no SDL2/GL; eikonal.image subsystem)"
+  :description "Sketch-style animated drawing on CLIM (no extra SDL/GL; eikonal.image subsystem)"
   :depends-on ("eikonal.clim" "eikonal.eikon")
   :serial t
   :in-order-to ((test-op (test-op "eikonal.sketch/tests")))

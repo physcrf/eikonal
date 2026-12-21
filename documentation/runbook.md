@@ -1,8 +1,8 @@
 # 从零重建 runbook
 
 > 状态：current；最后核对：2026-12-21。换一台 Linux 机器（或三个月后的自己）照着能重建、
-> 启动、验证、恢复。命令都在本 checkout 里；不是门禁，是顺序。默认后端 SDL3
-> （>= 3.4.2），SDL2 仅作显式回退。锁点见 `dev/deps.sexp`。
+> 启动、验证、恢复。命令都在本 checkout 里；不是门禁，是顺序。后端为 SDL3
+> （>= 3.4.2）。锁点见 `dev/deps.sexp`。
 
 ## 1. 外部前提
 
@@ -12,7 +12,7 @@
 | SBCL 2.6+（64 位） | `run.sh` 起不来 |
 | Quicklisp（`~/.quicklisp/setup.lisp`） | bootstrap 报「Quicklisp setup 不存在」 |
 | SDL3 运行/开发库（>= 3.4.2） | 开窗失败；Debian/Ubuntu 装 `libsdl3-dev` |
-| 同级 `eikonal.clim/` | 必需（CLIM fork + vendored SDL3/SDL2） |
+| 同级 `eikonal.clim/` | 必需（CLIM fork + vendored SDL3） |
 | 同级 `eikonal.harness/` | 默认聊天后端；`EIKONAL_CHAT=0` 可缺席 |
 | 五个包 checkout（可选） | markdown/latex/pdf/ebib/loom 对应格式不可用 |
 | 同级 `eikonal.knowledge/`（可选） | `make real-corpus` 需要 20 个真实 `.eikon`；缺了该目标会失败 |
@@ -137,7 +137,7 @@ sudo apt-get install -y sbcl build-essential git curl rsync pkg-config \
     fonts-dejavu-core fonts-noto-cjk
 ```
 
-SDL2 回退另需 `libsdl2-dev`。三个 checkout 与可选包并列，`code/math/`、`code/eikon/` 是
+三个 checkout 与可选包并列，`code/math/`、`code/eikon/` 是
 core 子系统、不是独立 checkout。`run.sh` 的 `EIKONAL_DIRECTORY` 默认是**调用者所在目录**
 （仅在 `$HOME`、`/` 或工作区根内启动时取 `<workspace>`）；`EIKONAL_PACKAGE_PATH` 默认
 `<workspace>`（工作区外的默认目录再追加）。步骤：clone `eikonal.harness`、`eikonal.clim`、

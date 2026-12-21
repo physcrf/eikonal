@@ -24,7 +24,7 @@ document 模型。
 ## 运行
 
 前提：64 位 SBCL、Quicklisp、同级 `../eikonal.clim`（必需）、`../eikonal.harness`（默认
-聊天后端）。SDL3 运行库（>= 3.4.2）见 `documentation/runbook.md`；SDL2 可显式回退。
+聊天后端）。SDL3 运行库（>= 3.4.2）见 `documentation/runbook.md`。
 
 ```sh
 ./run.sh                         # 默认应用：核心 + 内容子系统 + 开发回路

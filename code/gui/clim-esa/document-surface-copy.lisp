@@ -71,8 +71,8 @@
 
 (bind-key 'document-surface-table '(#\n) 'com-document-surface-scroll-down)
 (bind-key 'document-surface-table '(#\p) 'com-document-surface-scroll-up)
-;; 翻页键有两个名字：CLIM II 的 :NEXT / :PRIOR，和 SDL2 后端实际交出来的
-;; :PAGE-DOWN / :PAGE-UP（见 EIKONAL.CLIM/BACKENDS/SDL2/TEXT-INPUT.LISP）。只绑前者时
+;; 翻页键有两个名字：CLIM II 的 :NEXT / :PRIOR，和 SDL3 后端实际交出来的
+;; :PAGE-DOWN / :PAGE-UP（见 EIKONAL.CLIM/BACKENDS/SDL3/TEXT-INPUT.LISP）。只绑前者时
 ;; 真按 PageUp / PageDown 会掉到 UNBOUND-GESTURE-SEQUENCE；两个都绑，换后端也不丢键。
 (bind-key 'document-surface-table '(:page-down) 'com-document-surface-page-down)
 (bind-key 'document-surface-table '(:page-up) 'com-document-surface-page-up)

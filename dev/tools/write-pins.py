@@ -89,7 +89,6 @@ def main() -> int:
         f'(:format {read_field(deps_path, "format") or "1"}',
         f' :created "{created}"',
         f' :sbcl "{read_field(deps_path, "sbcl")}"',
-        f' :sdl2 "{read_field(deps_path, "sdl2")}"',
         f' :sdl3 "{read_field(deps_path, "sdl3")}"',
         f' :quicklisp-dist "{read_field(deps_path, "quicklisp-dist")}"',
         " :checkouts",

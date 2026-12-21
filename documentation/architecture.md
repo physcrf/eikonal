@@ -71,7 +71,7 @@ broker/OS 只读部署与独立 supervisor 按作者 2026-12-21 决定不做，�
 ├──────────────────────────────────────────────────────────────────┤
 │ 复用层  eikonal.clim.esa（ESA）、text-editing、print-items          │
 ├──────────────────────────────────────────────────────────────────┤
-│ 渲染层  eikonal.clim（CLIM fork）+ SDL3 默认 / SDL2 回退         │
+│ 渲染层  eikonal.clim（CLIM fork）+ SDL3 唯一后端                 │
 ├──────────────────────────────────────────────────────────────────┤
 │ 条件    eikonal.conditions（条件根 + noted-error 策略，无内部依赖）   │
 └──────────────────────────────────────────────────────────────────┘
@@ -96,7 +96,7 @@ editor/chat，反向不成立。`eikonal.theme` 是 `eikonal.editor.base` 的依
 
 ### 2.1 分层职责
 
-职责按层：渲染（`eikonal.clim*`，默认 `.sdl3`，SDL2 可回退）；复用（ESA、text-editing、
+职责按层：渲染（`eikonal.clim*`，SDL3）；复用（ESA、text-editing、
 print-items）；条件（`eikonal.conditions`）；document（`eikonal.document`，节点/位置/范围/
 注解/片段/事务/undo，不依赖 CLIM）；存储/协议（`buffer`、`buffer-storage`、`mode`、
 `page`、`file-io`）；折叠（`eikonal.fold`，纯 CL）；核心（`eikonal.base`：缓冲区、视图

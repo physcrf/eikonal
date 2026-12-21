@@ -490,7 +490,7 @@ X 空出左边的聊天面板）。"
    (resize-scheduled-p :initform nil :accessor panel-separator-resize-scheduled-p))
   (:default-initargs
    :background eikonal.clim:+white+
-   ;; SDL2 把 :ARROW-WE 映射成左右箭头（见 backends/sdl2/utilities.lisp）。
+   ;; SDL3 把 :ARROW-WE 映射成左右箭头（见 backends/sdl3/utilities.lisp）。
    :pointer-cursor :arrow-we)
   (:documentation
    "聊天列与编辑区之间的可拖动分界线（宽 +PANEL-SEPARATOR-WIDTH+，视觉是居中 1 px 线）。"))

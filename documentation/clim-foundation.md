@@ -70,8 +70,8 @@ python3 dev/probes/check-compatibility.py
 
 `eikonal.clim` 是 **McCLIM 的单后端裁剪 fork**，改名/精简后不打算合回上游；逐条提交用
 `git -C ../eikonal.clim log --oneline` 读。主要类别：系统/包统一 `eikonal.clim*` 并删无
-消费者后端/兼容 alias；SDL2 绑定并入 `sdl2/`（系统 `eikonal.sdl2`）、SDL3 默认；SDL2 事件
-循环/teardown 竞态、字体（FreeType/zpb-ttf、`:bold-italic`、位图通道）、输入法 caret 与
+消费者后端/兼容 alias；SDL3 成为唯一窗口后端、SDL2 后端/绑定已退役；SDL 事件循环/teardown
+竞态、字体（FreeType/zpb-ttf、`:bold-italic`、位图通道）、输入法 caret 与
 composition、迷你缓冲本地宏、`LAYOUT-FRAME` 按窗口现有尺寸排、`stream-input-wait` 与
 `with-input-focus` 的焦点处理、`manual-hrack/vrack-pane` 作 split placement adapter。
 
@@ -98,7 +98,7 @@ sbcl --non-interactive --load dev/bootstrap.lisp \
 
 **决定：冻结，不跟上游**。树已改名/裁剪，与上游 McCLIM 的差异是结构性的，合并或定期
 rebase 会把改名/删模块翻出来且没有第二个消费者；上游 bug 按「明确收益 + 上述冒烟」手动
-cherry-pick。`sdl2/` 是 vendored fork，换绑定版本等同于换锁点。
+cherry-pick。`sdl3/` 是 vendored fork，换绑定版本等同于换锁点。
 
 ## 3. 相关
 

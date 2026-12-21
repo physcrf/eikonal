@@ -14,7 +14,7 @@
   (let* ((button (eikonal.clim:pointer-event-button event))
          (delta (cond
                   ;; 滚轮**上**滚 = 看更早的内容 = 滚动量变小；下滚相反。反了的话
-                  ;; 手感就是「滚轮反着走」（见 SDL2 后端 SCROLL-BUTTON 的约定）。
+                  ;; 手感就是「滚轮反着走」（见 SDL3 后端 SCROLL-BUTTON 的约定）。
                   ((= button eikonal.clim:+pointer-wheel-up+) -45)
                   ((= button eikonal.clim:+pointer-wheel-down+) 45)
                   (t 0))))

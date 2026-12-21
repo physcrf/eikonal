@@ -84,7 +84,7 @@
         (eikonal.editor.chat:chat-input-toggle-editor frame))))
 ;;; 上/下：走共享的「按显示行移动」。输入框是多行文本框，粘贴/换行之后上下必须还是
 ;;; 编辑器光标；历史换到 C-上 / C-下，只在输入框表里覆盖。
-;;; 手势是**键名** `(:up)` / `(:down)`：SDL2 把箭头键报成没有字符的键名。
+;;; 手势是**键名** `(:up)` / `(:down)`：SDL3 把箭头键报成没有字符的键名。
 (eikonal.editor.base:define-command (com-chat-history-previous :name "Previous chat input history"
                                                         :command-table chat-input-table) ()
   (eikonal.editor.chat:chat-input-history eikonal.clim:*application-frame* :previous))

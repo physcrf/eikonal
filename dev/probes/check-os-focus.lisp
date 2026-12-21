@@ -2,8 +2,8 @@
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-os-focus.lisp
 ;;;
-;;; CLIM 目前只在 focus-gained 发 window-manager-focus-event（focus-lost 在 SDL2 里
-;;; 被忽略），所以这里验：
+;;; CLIM 的 SDL3 后端会发 focus-gained / focus-lost 的 window-manager-focus 事件，
+;;; 这里验：
 ;;;   * frame-focus-state 可读可写（:active/:inactive/:hidden）；
 ;;;   * 收到 OS focus 事件后，port focus 从 top-level sheet 还给 activity pane，
 ;;;     不会 alt-tab 回来丢键。

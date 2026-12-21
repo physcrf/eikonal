@@ -8,7 +8,7 @@
 ;;;   1. **LAYOUT-FRAME 不给尺寸时按窗口现有尺寸排，不再按首选尺寸把顶层 sheet
 ;;;      撑大**。旧行为（eikonal.clim 父提交）：`(layout-frame frame)` 走
 ;;;      `%LAYOUT-SHEET` 的默认分支，把顶层 sheet resize 成 `compose-space` 的
-;;;      首选尺寸；内容一长（composer 展开、流式回答变高）sheet 就比窗口高，SDL2
+;;;      首选尺寸；内容一长（composer 展开、流式回答变高）sheet 就比窗口高，SDL3
 ;;;      后端把整张 texture 缩到窗口，1 像素的弧/光标被重采样吃掉——用户看到的
 ;;;      「直边在、四个圆角断」。
 ;;;   2. **paint-trace 记下最后落笔者**：入口（refresh / 局域重画 / expose）、线程、

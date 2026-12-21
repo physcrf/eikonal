@@ -1,5 +1,5 @@
 ;;; 2026-12-14：启动造聊天窗格时 `(setf sheet-region)` 崩
-;;; "invalid number of arguments: 1"，SDL2 loop 刚起来编辑器就退出。
+;;; "invalid number of arguments: 1"，SDL loop 刚起来编辑器就退出。
 ;;;
 ;;; 现象（用户 10:40 报）：run.sh 开窗后立刻
 ;;;   !!! UNHANDLED (outer) SIMPLE-PROGRAM-ERROR

@@ -54,8 +54,8 @@ here=$(cd "$(dirname "$self")" && pwd)
 : "${DISPLAY:=:0}"
 export DISPLAY
 
-# 剪贴板：SDL2 的 Wayland 后端曾写不进系统剪贴板（2026-11-17 实测，X11 正常）；
-# 默认 SDL3 仍保留这条 X11 优先规则。想用原生 Wayland 就显式
+# 剪贴板：历史上 Wayland 后端曾写不进系统剪贴板（2026-11-17 实测，X11 正常）；
+# 默认仍保留这条 X11 优先规则。想用原生 Wayland 就显式
 # `SDL_VIDEODRIVER=wayland ./run.sh`。
 if [ -z "${SDL_VIDEODRIVER:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${DISPLAY:-}" ]; then
     SDL_VIDEODRIVER=x11

@@ -296,7 +296,7 @@ UC1.4：goal 是 session cursor 的状态（`focus:cursor-goal`），pane 只投
    )
   (:default-initargs
    :display-time t
-   ;; D6：文字区用 I-beam 指针；SDL2 后端已把 :I-BEAM 映射到系统 ibeam。
+   ;; D6：文字区用 I-beam 指针；SDL3 后端已把 :I-BEAM 映射到系统 ibeam。
    :pointer-cursor :i-beam
    :background eikonal.clim:+white+
    ;; **正文样式必须显式给**：不写就落到 CLIM 的 `:SANS-SERIF :ROMAN :NORMAL`

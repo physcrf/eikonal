@@ -20,7 +20,7 @@
 ;;; 的上下也是一条：输入框 M-上 看对话、对话区 M-下 回输入框。Escape / C-c C-p 那条老路
 ;;; 一个字没动（见 CHAT-INPUT-START-TYPING 与 COM-CHAT-TRANSCRIPT-LEAVE）。
 ;;;
-;;; 键名用 `(:up :meta)` 这种写法：SDL2 把箭头报成**键名**（:UP），不是 #\Up 字符（同
+;;; 键名用 `(:up :meta)` 这种写法：SDL3 把箭头报成**键名**（:UP），不是 #\Up 字符（同
 ;;; MOTION-TABLE 里的说明）。`TBL:SET-KEY` 还会顺带补上 ESC 前缀那一串，终端里送
 ;;; ESC ↑ 也认。
 

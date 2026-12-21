@@ -25,7 +25,7 @@
 ;;; 的是客户端坐标，正是 `SDL_GetWindowPosition` 报的那一套，存进去的是它、拿出来的也是它，
 ;;; 稳定不动。
 ;;;
-;;; **记录**走 SDL2 后端的 `WINDOW-CONFIGURATION-EVENT`：窗口每被搬动一次，后端就拿
+;;; **记录**走 SDL3 后端的 `WINDOW-CONFIGURATION-EVENT`：窗口每被搬动一次，后端就拿
 ;;; `SDL_GetWindowPosition` 查一遍、把这个事件发给顶层 sheet，事件的 native region 就是
 ;;; 新的窗口矩形。挂一个 `:AFTER` 方法把左上角与客户区大小记下来即可；如果还有一笔「启动时要摆回的
 ;;; 位置」，也在这时摆一次（见 RESTORE-WINDOW-POSITION-AT-STARTUP）。

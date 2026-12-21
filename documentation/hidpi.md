@@ -1,7 +1,7 @@
 # HiDPI（SDL3 原生 2x）
 
 > 状态：current；最后核对：2026-12-17。SDL3 原生 2x 渲染已落地，**仍需真实 2x 显示器
-> 验收**；SDL2 显式回退保留逻辑帧 + 缩放呈现路径。
+> 验收**。
 
 ## 1. 实现（SDL3）
 
@@ -25,8 +25,8 @@
 
 `SDL_VIDEODRIVER=offscreen`、X11、Wayland 下 `eikonal.clim.sdl3/test` 覆盖强制 2x 图像尺寸/
 颜色/文字位置、逻辑字号放大的字形盒测量，以及两条 scale 事件路径；`eikonal.clim/test`、
-`eikonal.clim.raster-image/test` 与 SDL2 回退 `eikonal.clim.sdl2/test`、`eikonal.sdl2/test`
-是回归面。`make smoke` 在普通 1x 与 `EIKONAL_HIDPI_SCALE=2.0` 强制 2x 下都应通过；强制 2x
+`eikonal.clim.raster-image/test` 是回归面。`make smoke` 在普通 1x 与
+`EIKONAL_HIDPI_SCALE=2.0` 强制 2x 下都应通过；强制 2x
 下滚动探针 `check-caret-editor-scroll`、`check-caret-code-scroll` 验证滚动后的像素与整块刷新
 一致；`check-sdl-click-translator` 的已知失败（caret 不移动）不是缩放回归。
 
@@ -34,4 +34,4 @@
 
 无真实 2x 显示器：原生清晰度、1.5x 分数缩放、跨显示器切换和窗口系统实际呈现未做人工截图
 验收（强制 scale 只验证几何、像素数据与事件路径）；仿射/旋转文字不是原生字形（普通编辑
-文本是）；SDL2 后端未升级，仍是逻辑帧 + 缩放呈现。
+文本是）。

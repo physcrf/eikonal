@@ -140,11 +140,9 @@
     (error (c)
       (format t "~&=== BUILD-FAILED: ~a ===~%" c)
       ;; 部分 fasl 缓存（构建被中断，或两个 build 抢写 _eikonal-fasl）会让
-      ;; eikonal.clim 的 SDL FFI class 缺失，表现为 rect.lisp 编译时报
-      ;; no class named EIKONAL.CLIM.SDL3.FFI:SDL-POINT（旧缓存也可能是
-      ;; EIKONAL.SDL2.FFI:SDL-POINT）。清掉缓存重跑即可，源码没问题。
-      (when (or (search "EIKONAL.CLIM.SDL3.FFI" (princ-to-string c))
-                (search "EIKONAL.SDL2.FFI" (princ-to-string c)))
+      ;; eikonal.clim 的 SDL3 FFI class 缺失，表现为 rect.lisp 编译时报
+      ;; no class named EIKONAL.CLIM.SDL3.FFI:SDL-POINT。清掉缓存重跑即可，源码没问题。
+      (when (search "EIKONAL.CLIM.SDL3.FFI" (princ-to-string c))
         (format t "=== 提示：可能是部分 fasl 缓存损坏；删 _eikonal-fasl（保留 .keep）后重跑 ./run.sh ===~%"))
       (uiop:quit 2))))
 

@@ -148,7 +148,7 @@
   "Panes whose minimum requirement is larger than the region they were given.
 
 A pane that overflows is where a hand-written size or a missed clipping slot
-shows up; the SDL2 backend then scales the whole frame down to the window and
+shows up; the SDL3 backend then scales the whole frame down to the window and
 1px lines disappear (see the 2026-12-11 rounded-corner report)."
   (let ((out '()))
     (eikonal.clim:map-over-sheets
@@ -181,7 +181,7 @@ shows up; the SDL2 backend then scales the whole frame down to the window and
   "Frame geometry as the scene must record it (2026-12-11 blur postmortem).
 
 :SHEET is the top-level sheet size the layout runs at.  The port keeps the
-sheet equal to the window interior (the SDL2 backend rewrites it on every
+sheet equal to the window interior (the SDL3 backend rewrites it on every
 configuration event); a sheet larger than the window is what makes the backend
 scale the whole frame texture down and erase 1px hairlines (see
 NOTE-UNEXPECTED-DOWNSCALE in medium-hw.lisp, which is the authority on that
@@ -911,8 +911,7 @@ it carries the window/page identity but not the user's text."
     (values scancode mask)))
 
 (defun %sdl-backend-package-name (mirror)
-  (dolist (entry '(("EIKONAL.CLIM.SDL3" "SDL3.MIRROR")
-                   ("EIKONAL.CLIM.SDL2" "SDL2.MIRROR")))
+  (dolist (entry '(("EIKONAL.CLIM.SDL3" "SDL3.MIRROR")))
     (let* ((package (find-package (first entry)))
            (symbol (and package (find-symbol (second entry) package)))
            (class (and symbol (find-class symbol nil))))

@@ -1890,8 +1890,8 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
           (when start
             (setf *document-surface-last-refresh-ms*
                   (%document-surface-milliseconds-since start)))
-          ;; 整块刷新 = 整块像素都变了，就宣布整块：SDL2 后端只把「渲染器报告的脏区」
-          ;; 推上屏（backends/sdl2/staging.lisp 的 CAPTURE-MIRROR-FRAME 只 stage 一个
+          ;; 整块刷新 = 整块像素都变了，就宣布整块：SDL3 后端只把「渲染器报告的脏区」
+          ;; 推上屏（backends/sdl3/staging.lisp 的 CAPTURE-MIRROR-FRAME 只 stage 一个
           ;; 包围矩形），而文档窗格重画时把介质裁成一条带，脏区里就只剩光标那一小块。
           ;; 屏幕上的对话区于是只在整帧 stage 时才更新，还可能正好撞上重画的中间状态
           ;; —— 同一段字在多个滚动偏移上叠印（用户 2026-12-14「残影严重」）。

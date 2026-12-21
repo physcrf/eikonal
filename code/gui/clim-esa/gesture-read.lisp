@@ -9,7 +9,7 @@
 
 **别只看 `CHARACTERP`**：真键盘上带 Shift 的字符（`#\\A`、`#\\!`，以及输入法在按住
 Shift 时交出来的 `（`）在后端那边是**事件对象**，字符挂在 `KEYBOARD-EVENT-CHARACTER`
-上而不是手势本身 —— SDL2 的 textinput 事件按当时的修饰键态构造，Shift 还按着就带着
+上而不是手势本身 —— SDL3 的 text-input 事件按当时的修饰键态构造，Shift 还按着就带着
 Shift 位；命令表匹配会把 Shift 位清掉（见 CLIM 的 `EVENT-MATCHES-GESTURE-P`），
 可「没人绑过的字符」这条回调拿到的是事件对象。只认 `CHARACTERP` 的话，按住 Shift 打
 出来的非 ASCII 字（中文全角括号就是）会被当成认不出，报成「NIL is not bound」。"
@@ -38,7 +38,7 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
 
   * 合成按键（`PUSH-KEY` / `DISTRIBUTE-EVENT`）自己带着 `:KEY-CHARACTER`，读手势直接拿到
     **字符**（`#\\Return` 之类）；
-  * 真键盘上，SDL2 后端只给**编辑键**补字符（它自己的 `*KEY-NAME->CHARACTER*`：Return /
+  * 真键盘上，SDL3 后端只给**编辑键**补字符（它自己的 `*KEY-NAME->CHARACTER*`：Return /
     Backspace / Tab / Delete），**小键盘回车之类没有那一格** —— 那种手势就是**键名**
     （`:KP-ENTER`），而且 `ACTIVATION-GESTURE-P` 也未必认；
   * 别的后端（或 CLIM 直接把事件交出来时）还可能是**事件对象**本身。
@@ -77,4 +77,3 @@ Shift 不算：Shift+A / 中文全角括号仍然是可以输入的字符。Cont
                               (eikonal.clim:keyboard-event-key-name gesture))
                              (symbol-name name)))
              key-names)))
-

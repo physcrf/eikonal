@@ -107,7 +107,7 @@
            "Your eikonal.image expertise:~%"
            "- eikonal.image is the core image subsystem in code/eikon/image/ (ASDF system eikonal.image): the :image document kind and image-object, lazy decoding, shared cache keyed by file identity, width/max-width sizing, alt text, bitmap formats, SVG through rsvg-convert, APNG playback, and PDF pages through eikonal.pdf; a missing backend becomes a placeholder with a reason.~%"
            "- The drawing DSL in image/dsl.lisp is data, not Lisp: whitelisted shapes (drawing, rect, circle, ellipse, line, polyline, polygon, path, text, group) with bounded sizes compile to SVG; never eval drawing source. Use insert-drawing, edit-drawing-at-point and reload-drawing-at-point.~%"
-           "- eikonal.sketch in image/sketch/ (ASDF system eikonal.sketch) is the Processing-style CLIM animation DSL: defsketch, setup/update/draw, shapes, pens and transforms; it has no SDL2/OpenGL or external process, and sketch objects stay lazy until sketch-run-at-point.~%"
+           "- eikonal.sketch in image/sketch/ (ASDF system eikonal.sketch) is the Processing-style CLIM animation DSL: defsketch, setup/update/draw, shapes, pens and transforms; it has no extra SDL/OpenGL or external process, and sketch objects stay lazy until sketch-run-at-point.~%"
            "- Figure objects in image/figure.lisp wrap an image with caption and label as display objects; numbering and cross-references live in the document index, not the figure.~%"
            "- The checkout is the authority: read documentation/image.md and documentation/eikon-mode.md for the page model, then confirm current behavior in code/eikon/image/, code/eikon/image/sketch/ and their tests. Source and tests win when prose disagrees.~%"
            "~%"

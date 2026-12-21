@@ -15,9 +15,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 # 依赖分三类，缺任何一类都会在编译/启动时才炸：
 #   1. Lisp 工具链：sbcl（2.x）+ build-essential（cffi 偶尔要编译）+ pkg-config
-#   2. 窗口后端：libsdl3（eikonal.clim 默认 load libSDL3.so.0；同时保留 libsdl2
-#      供显式回退），
-#      freetype/fontconfig（clim-native-ttf 量字体）
+#   2. 窗口后端：libsdl3（eikonal.clim load libSDL3.so.0）+ freetype/fontconfig
+#      （clim-native-ttf 量字体）
 #   3. 字体：DejaVu（默认等宽/正文）+ Noto CJK（中文回退；没有它中文会变豆腐块）
 RUN apt-get update && apt-get install -y --no-install-recommends \
         sbcl \
@@ -27,8 +26,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ca-certificates \
         pkg-config \
         libsdl3-dev \
-        libsdl2-2.0-0 \
-        libsdl2-dev \
         libfreetype6 \
         libfreetype6-dev \
         libfontconfig1 \

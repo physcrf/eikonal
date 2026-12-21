@@ -13,7 +13,7 @@
 ;;;
 ;;; 2026-11-12 用它定位过「每次输入之后略有卡顿」：端到端 52ms/键，其中命令本身
 ;;; 47ms，而打字只占 2.7ms —— 其余是整帧重画里对每个窗格各合成一次
-;;; pointer-motion-event（SDL2 上一次 2.1ms × 20 个窗格）。修在 eikonal.clim 的
+;;; pointer-motion-event（SDL 后端上一次 2.1ms × 20 个窗格）。修在 eikonal.clim 的
 ;;; REDISPLAY-FRAME-PANES（见那边的 `perf(redisplay)` 提交）。
 ;;;
 ;;; 数字随机器/驱动变化，看量级：聊天输入框在 10ms 上下、命令 5~8ms 是正常；

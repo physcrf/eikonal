@@ -64,7 +64,7 @@ home，那种情况下上面的加载段是 no-op。")
          (truename (uiop:ensure-directory-pathname override)))
         (uiop:ensure-directory-pathname
          (uiop:pathname-parent-directory-pathname *checkout*))))
-  "与 checkout 并列的那个工作区（eikonal.clim / eikonal.harness 都在这里；SDL3 绑定在 eikonal.clim 的 sdl3/，SDL2 回退在 sdl2/）。
+  "与 checkout 并列的那个工作区（eikonal.clim / eikonal.harness 都在这里；SDL3 绑定在 eikonal.clim 的 sdl3/）。
 **从 *CHECKOUT* 推出来**，不再写死 /home/crf/...：换机器、换 checkout 位置不用改文件。
 EIKONAL_WORKSPACE 非空时用它：`dev/mutation-check.sh` 把 checkout 放进
 `git worktree` 副本后，源码树仍指回真正的工作区（副本里没有同级 checkout）。")

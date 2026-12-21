@@ -84,7 +84,7 @@
   (com-forward-paragraph            (:unit edit:paragraph               :direction :forward))
   (com-backward-paragraph           (:unit edit:paragraph               :direction :backward)))
 
-;;; The arrow keys.  SDL2 reports them as the key names :LEFT and :RIGHT with no
+;;; The arrow keys.  SDL3 reports them as the key names :LEFT and :RIGHT with no
 ;;; character (they produce no text input event), so a gesture written as the
 ;;; #\Left character could never match.  Until now only the control-modified
 ;;; forms had a binding (transform-table's eject/absorb), and a bare arrow key
@@ -93,7 +93,7 @@
 (bind-key 'motion-table '(:right) 'com-forward-item)
 (bind-key 'motion-table '(:left) 'com-backward-item)
 
-;;; The up/down arrow keys.  SDL2 reports them as the key names :UP / :DOWN with
+;;; The up/down arrow keys.  SDL3 reports them as the key names :UP / :DOWN with
 ;;; no character, the same as :LEFT / :RIGHT above.  They must **not** move by
 ;;; buffer line: a long line is shown as several display rows by soft wrap, so
 ;;; a buffer-line jump skips the rows in between.  Move by display row instead - the same geometry the pointer's hit

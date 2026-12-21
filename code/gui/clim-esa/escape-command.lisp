@@ -5,7 +5,7 @@
 ;;; 链上的其它动作（最严重的是 FRAME-EXIT）。这里把「Esc 现在该做什么」收成一个命令，
 ;;; 由 FOCUS-TARGET、临时窗口栈、帮助/补全状态决定；具体命令表只负责把键指过来。
 ;;;
-;;; 真键盘的 Esc 是键名 :ESCAPE（SDL2 编辑键没有字符），合成按键/审计是 #\Escape；
+;;; 真键盘的 Esc 是键名 :ESCAPE（SDL3 编辑键没有字符），合成按键/审计是 #\Escape；
 ;;; 两种形状都绑。
 (cl:in-package #:eikonal.editor.base)
 

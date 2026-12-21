@@ -80,7 +80,7 @@ REQUEST-CLIPBOARD-TEXT，所以审计只绑这个变量就能验「外部复制 
 (defun publish-clipboard-text (text)
   "把 TEXT 发布到窗口系统的 :CLIPBOARD，成功返回 TEXT，没窗口/失败给 NIL。
 
-只有 CLIM 的 SDL2 后端把 :CLIPBOARD 映射到真剪贴板；没有窗口（审计、REPL）时
+只有 CLIM 的 SDL3 后端把 :CLIPBOARD 映射到真剪贴板；没有窗口（审计、REPL）时
 *APPLICATION-FRAME* 是 NIL，直接跳过。失败只记一行：剪贴板坏掉不该让 C-w/C-y
 在编辑器里失败。"
   (let ((frame (and (boundp 'eikonal.clim:*application-frame*)
@@ -100,7 +100,7 @@ REQUEST-CLIPBOARD-TEXT，所以审计只绑这个变量就能验「外部复制 
 (defun request-clipboard-text (&key (timeout 1))
   "从窗口系统的 :CLIPBOARD 请求纯文本；没有窗口/没有文本时返回 NIL。
 
-  只有 CLIM 的 SDL2 后端把 :CLIPBOARD 映射到真剪贴板；审计/REPL 里没有 frame，
+  只有 CLIM 的 SDL3 后端把 :CLIPBOARD 映射到真剪贴板；审计/REPL 里没有 frame，
   直接返回 NIL。请求失败只记一行：剪贴板坏掉不该把命令弄挂。"
   (if *clipboard-text-provider*
       (funcall *clipboard-text-provider*)

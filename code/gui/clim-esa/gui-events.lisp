@@ -306,9 +306,9 @@ EVAL-LOG。"
 ;;; ---------------------------------------------------------------------------
 ;;;
 ;;; `frame-focus-state` 是 EIKONAL.FOCUS 的状态源；只有 :active frame 的 binding
-;;; 收键盘。CLIM 现在只在 focus-gained 发事件（focus-lost 在 SDL2 里被忽略），
-;;; 所以这里先做到「重新获得焦点时把 port focus 还给 activity pane」，不把它留在
-;;; top-level sheet 上（否则 alt-tab 回来键会丢）。
+;;; 收键盘。SDL3 后端会发 focus-gained / focus-lost；这里保证重新获得焦点时把
+;;; port focus 还给 activity pane，不把它留在 top-level sheet 上（否则 alt-tab
+;;; 回来键会丢）。
 
 (defmethod eikonal.focus:frame-focus-state ((frame eikonal))
   (frame-os-focus-state frame))
@@ -353,14 +353,14 @@ EVAL-LOG。"
     ((sheet eikonal.clim.internals::top-level-sheet-pane)
      (event eikonal.clim.extensions:window-manager-focus-lost-event))
   "OS 失焦：标 :inactive；不搬 binding、不重放整帧。
-CLIM/SDL2 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），这里补状态。
+CLIM/SDL3 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），这里补状态。
 恢复由 focus-gained 把 port focus 还给 activity pane。"
   (declare (ignore event))
   ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
   (let ((frame (ignore-errors (eikonal.clim:pane-frame sheet))))
     (when (typep frame 'eikonal)
       (eikonal.focus:handle-frame-focus frame :inactive)
-      ;; 失焦时 IME composition 被 CLIM/SDL2 丢掉，锚点也清掉，避免报旧坐标。
+      ;; 失焦时 IME composition 被 CLIM/SDL3 丢掉，锚点也清掉，避免报旧坐标。
       (remhash frame *frame-ime-anchors*))))
 
 (defmethod eikonal.clim:handle-event :around
@@ -504,9 +504,9 @@ isearch 用这个，而不是再自己问 isearch-pane；binding 的 event-targe
 ;;; FM1.7.6：桌面缩放轮询 + 防抖 refresh-ui-scale
 ;;; ---------------------------------------------------------------------------
 ;;;
-;;; SDL2/CLIM fork 没有 display-scale 事件，只能问桌面配置。`desktop-scale-factor`
-;;; 已带 2s 缓存；这里每 5s 轮询一次，**连续两次**读到同一个新值才应用，
-;;; 避免 xrdb/gsettings 抖动或缩放动画中途改字号。
+;;; 显示缩放事件并不覆盖所有桌面环境，所以仍保留一条问桌面配置的路径。
+;;; `desktop-scale-factor` 已带 2s 缓存；这里每 5s 轮询一次，**连续两次**读到
+;;; 同一个新值才应用，避免 xrdb/gsettings 抖动或缩放动画中途改字号。
 
 (defclass scale-poll-event (eikonal.clim:timer-event) ())
 
