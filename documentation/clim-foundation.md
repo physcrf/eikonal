@@ -68,6 +68,11 @@ python3 dev/probes/check-compatibility.py
 本地字体回退跳过 `zpb-ttf` 不支持的 TTC/OTC 集合、打开失败时关闭自开流，图片填充按
 裁剪包围盒收窄。
 
+2026-12-21：锁点前移到 eikonal `586cc1be` / eikonal.clim `c36d34c` / harness `4e41c31`
+（见 `dev/deps.sexp`）。这一轮退役 SDL2（eikonal.clim `c36d34c`、eikonal `26054dbf`），
+SDL3 成为唯一窗口后端；该组合跑过 eikonal.clim 四套件、`make test-fast`、
+`make normal-check`（5/5）与 `check-clim-capabilities`（20/0）。
+
 `eikonal.clim` 是 **McCLIM 的单后端裁剪 fork**，改名/精简后不打算合回上游；逐条提交用
 `git -C ../eikonal.clim log --oneline` 读。主要类别：系统/包统一 `eikonal.clim*` 并删无
 消费者后端/兼容 alias；SDL3 成为唯一窗口后端、SDL2 后端/绑定已退役；SDL 事件循环/teardown
