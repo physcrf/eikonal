@@ -1,6 +1,6 @@
 # 自动保存与崩溃恢复
 
-> 状态：current；最后核对：2026-12-18（快照上限 24M 字符；`.md`/`.eikon` 树文档纳入）。实现：
+> 状态：current；最后核对：2026-12-21（快照上限 24M 字符；`.md`/`.eikon` 树文档纳入）。实现：
 > [code/gui/clim-esa/autosave.lisp](../code/gui/clim-esa/autosave.lisp)；检查：
 > `dev/checks/check-autosave-roundtrip.lisp`。
 
@@ -48,7 +48,8 @@
 ```
 
 v1（三行头，无 `format`，按 `:text` 处理）与 v2（四行头，无 `file-write-time`）仍
-可读；`format` 是 `TEXT` 或 `DOCUMENT`。`file-write-time` 是拍快照时缓冲区记的「盘上
+可读；`format` 行落盘是 `TEXT` 或 `DOCUMENT`（无冒号），读回转成关键字 `:TEXT` /
+`:DOCUMENT`。`file-write-time` 是拍快照时缓冲区记的「盘上
 那份」写盘时间（未知写 0，读回退回 `saved-at`），恢复 `:text` 快照后第一次保存拿它判
 外部改动。写盘走同目录临时文件 + 原子 rename。
 

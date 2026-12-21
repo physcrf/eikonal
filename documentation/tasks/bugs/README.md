@@ -1,7 +1,7 @@
 # Bug ledger
 
-一个 bug 一个文件：`<YYYY-MM-DD>-<短名>.md`。它是**工作记忆**，不是发布文档；修完可以
-归档或留在本目录，但不要在每个会话里从零重猜。
+一个 bug 一个文件：`<YYYY-MM-DD>-<短名>.md`。它是**工作记忆**，不是发布文档；收口后从
+本目录删除（历史查 git 提交历史），不要在每个会话里从零重猜。
 
 2026-12-17：本目录当时所有已收口的 ledger 已清理，规则保留；之后新收口的 ledger
 仍写这里。历史 ledger 查 git 提交历史。
@@ -19,7 +19,7 @@
 ```markdown
 # <日期> <短名>
 
-- 状态：open | instrumenting | fixed | closed（票已收口） | cancelled（用户取消，不修） | archived
+- 状态：open | instrumenting | fixed | closed（票已收口） | cancelled（用户取消，不修）
 - 用户报告：<原话/截图路径>
 - 目标运行态：冷启动 / 热装载 / 焦点 / 任务条 / 滚动 …
 - 目标身份：`editor {op:"scene"}` -> image id / mode / hot / window

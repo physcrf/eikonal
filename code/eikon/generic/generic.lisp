@@ -76,7 +76,7 @@
   :contract eikonal.eikon:+eikon-style-contract+
   :system "eikonal.eikon.generic"
   :extends "generic"
-  ;; 页面 style 的显式属性：值是正文字号倍数。generic/plain 没写，默认不缩进；
+  ;; 页面 style 的显式属性：值是英文字符数。generic/plain 没写，默认不缩进；
   ;; 只有 numeric（以及以后显式继承/覆盖它的 style）才缩首行。
   :page '(:paragraph-first-indent 2)
   :citation '(:style :numeric :sort :alphabetical :format "[~d]")

@@ -1,6 +1,6 @@
 # 自举重启配方：改 harness / 桥 / 标准树之后
 
-> 状态：current；最后核对：2026-12-17。适用：改动 `eikonal.harness`、标准树、编辑器桥，
+> 状态：current；最后核对：2026-12-21。适用：改动 `eikonal.harness`、标准树、编辑器桥，
 > 或任何 package / 宏 / 类槽 / `.asd` 结构改动。普通函数级改动继续用
 > `lisp-source {load:true}` / `run-probe` 热载。
 
@@ -44,4 +44,4 @@ dev/tools/restart-resume.sh \
 `EM1_PROBE` 在续跑结束后以同一 workspace 为 cwd 执行，失败则脚本非零退出；脚本只传 key
 给 child，不打印 key。实跑与 fixture 证据见
 [`../dev/agent-eval/README.md`](../dev/agent-eval/README.md) 的 `restart-resume` 与
-`real-caret-trap`。
+caret / editor-act 回归。

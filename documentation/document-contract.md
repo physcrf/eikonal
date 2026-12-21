@@ -1,6 +1,6 @@
 # Document 契约
 
-> 状态：current。当前存储是**目标 D**：document 节点树是唯一存储；纯文本是只有
+> 状态：current；最后核对：2026-12-21。当前存储是**目标 D**：document 节点树是唯一存储；纯文本是只有
 > `text-run` / `line-break` 的退化 document（`text-buffer`），对象页面/Markdown 是
 > tree document。旧的 Cluffer、`standard-buffer`、`document-adapter`、
 > `stealth-mixin` 已删除；能力状态见 README.md，模型细节见
@@ -47,7 +47,7 @@ buffer→document 适配层。
    adapter。
 4. **白名单只减不增。** 目前允许两条 raw 写：`code/buffer/storage/derived-buffer.lisp`
    （派生只读 transcript 的整体重建原语 `clear-buffer-text` / `truncate-buffer-at`，
-   撤销显式关掉，不是用户正文）与
+   调用方在随后的整体插入上显式 `with-undo-suppressed`，不是用户正文）与
    `code/buffer/storage/document-cursor-edit.lisp`（text-document 后端的 text.editing
    方法，扫描器按方法名命中，写的是 document 协议）。新增 raw 写仍必须在这里登记
    并写理由；读盘不走 raw 写（`fill-text-buffer-from-stream` 在一个事务里整体替换并
@@ -64,7 +64,7 @@ buffer→document 适配层。
 | 注解写入 | `document-add-annotation` / `document-clear-annotations` | 事务；`simple-document` 上 revision 也 +1 |
 | 跨 document 写 | 别的文档事务开着时 | **拒绝**（`document-transaction-error`）；B 的正文与 revision 都不动 |
 | 公式结构编辑/打字 | `NOTE-DOCUMENT-OBJECT-EDIT`（原地 object-edit，`WITH-FORMULA-EDIT`；`:key` 合并） | 命令事务内的对象编辑，非节点写路径；presentation replace / `formula-replace-in-document` 仍换节点 |
-| 派生缓冲区重建 | `code/buffer/storage/derived-buffer.lisp` | 派生视图（`with-undo-suppressed`），不豁免用户正文 |
+| 派生缓冲区重建 | `code/buffer/storage/derived-buffer.lisp` | 派生视图（调用方对整体插入 `with-undo-suppressed`），不豁免用户正文 |
 | 测试/探针直接改 buffer | `fill-text-buffer-from-stream` 等 | 读入不算编辑；各审计自己清历史 |
 
 **跨文档写不做**：document 事务是单文档的（`*document-transaction*` 一个全局，跨

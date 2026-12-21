@@ -1,6 +1,6 @@
 # 授权模型
 
-> 状态：current；最后核对：2026-12-17。授权选择 **可信本地用户 + 自改**，默认打开。源码
+> 状态：current；最后核对：2026-12-21。授权选择 **可信本地用户 + 自改**，默认打开。源码
 > 写、运行时 eval/compile/load、shell、包安装各自走不同的闸，不再是一个符号黑名单。
 
 ## 1. 威胁模型与分权
@@ -11,19 +11,19 @@ agent 动作按分权表放行。
 
 | 类别 | 闸/入口 | 默认 | 说明 |
 | --- | --- | --- | --- |
-| 运行时 eval/compile/load | `EIKONAL_AGENT_RUNTIME_WRITE=1` 或 `*PLATFORM-RUNTIME-WRITE-ENABLED*` | `run.sh` 默认**开**（dev 回路）；代码默认关 | `lisp-eval`/`lisp-compile`/`lisp-load-*`/`eval-batch` |
-| 源码写（form 替换） | `EIKONAL_AGENT_SOURCE_WRITE`，未设时跟随 runtime 写闸 | 跟随 runtime；可单独关 | `lisp-source-replace-form`；写文档、不直接写盘 |
+| 运行时 eval/compile/load | `EIKONAL_AGENT_RUNTIME_WRITE=1` 或 `*PLATFORM-RUNTIME-WRITE-ENABLED*` | `run.sh` 默认**开**（dev 回路）；代码默认关 | `lisp-eval`（eval/batch）/ `lisp-load`（compile、compile-file、compile-load、load-file、load-system） |
+| 源码写（form 替换） | `EIKONAL_AGENT_SOURCE_WRITE`，未设时跟随 runtime 写闸 | 跟随 runtime；可单独关 | `lisp-source`（replace-form / patch-form / write-file / repair-attempt）；写文档、不直接写盘 |
 | shell | harness 工具的 approval + 沙箱配置 | 信任本地；按工具审批 | 与编辑器写闸互不代替 |
 | 包安装/配置 | 包命令的 `:safety`/审批 + 本地归档 | **信任本地**（不要求签名） | 同一条安装路径带锁/清单 |
-| 文件写（普通 buffers） | 编辑器 buffer 保存/审批 | 信任本地 | 不在 agent 运行时写闸里 |
+| 文件写（普通 buffers） | 编辑器 buffer 保存/写盘 | 信任本地 | 不在 agent 运行时写闸里 |
 
 **符号闸已删除**：`*platform-write-denied-symbols*`/`platform-write-check-form` 已移除。
 可信本地 + `lisp-eval` 默认 **worker** 的代价是 agent 在镜像里 eval 可调用
 `run-program`/`exit` 等；真正的边界是「可信用户」与重启/恢复，不是符号黑名单。
 **`lisp-eval` 是任意代码执行**：worker eval 等同当前 OS 用户权限，能起子进程、读写文件、
-改全局状态、退出进程。`*read-eval* nil` 只挡读入期 `#.`，**不是沙箱**；`lisp-compile` /
-live `lisp-load` 同样。要隔离代码用 `:child`（新进程，不是 OS 沙箱）或
-`EIKONAL_AGENT_TRUST=guarded`。
+改全局状态、退出进程。`*read-eval* nil` 只挡读入期 `#.`，**不是沙箱**；`lisp-load` 的
+compile/compile-file/compile-load 与 live `lisp-load` 同样。要隔离代码用 `eval` 工具
+（子进程，不是 OS 沙箱）或 `EIKONAL_AGENT_TRUST=guarded`。
 
 ## 2. 动作空间在执行前校验
 
@@ -41,17 +41,19 @@ live `lisp-load` 同样。要隔离代码用 `:child`（新进程，不是 OS �
 
 | 值 | 行为 |
 | --- | --- |
-| `trusted`（默认） | live eval/load 过部署闸 + 审批；agent 等同当前 OS 用户。 |
-| `guarded` | `lisp-eval` 路由到 child（`eval-child`，workspace profile），不 eval live image；live `lisp-load` / `lisp-compile` 每次审批（会话 grant 不生效，面板不提供「本会话内允许」）；源码 `lisp-source` 仍可用。`eval-batch` 无 child 等价物，直接拒绝（`GUARDED_EVAL_BATCH_REFUSED`）；frame/buffer 探针在 guarded 下不可用。 |
+| `trusted`（默认） | live eval/load 过部署闸后自动放行（自动授予会话 grant，不弹面板）；agent 等同当前 OS 用户。 |
+| `guarded` | `lisp-eval` 路由到 child（`eval-child`，workspace profile），不 eval live image；live 写（`lisp-load` / `lisp-source` 的 live 写 op）每次审批（会话 grant 不生效，面板不提供「本会话内允许」）；源码 `lisp-source` 仍可用。`lisp-eval {op:"batch"}` 无 child 等价物，直接拒绝（`GUARDED_EVAL_BATCH_REFUSED`）；frame/buffer 探针在 guarded 下不可用。 |
 
 未知值报错，不回退 `trusted`。`guarded` 是**路由/审批策略，不是沙箱**：live load 仍以当前
 OS 用户权限执行；child 也只是 image 边界。
 
 ## 3. 审批与残余风险
 
-- live 写在 chat 的 `tools/pre-execute` 逐次问；选「本会话允许」后同一 agent 的运行时写工具
-  由会话级 grant 放行。分权只决定**默认开/关**，不改变审批的存在；「默认打开」指
-  `run.sh` 默认 dev 回路，代码里的闸默认仍关。
+- 审批：`tools/pre-execute` 先看部署闸；trusted 下 `lisp-eval` / `lisp-load` /
+  `lisp-source` 族的 live 写由 `*AUTO-ALLOW-LIVE-EVAL-P*` 自动放行并自动授予会话级
+  grant（不弹面板），`M-x live-write-revoke` 可撤销；编辑器工具族（含 `call-command`
+  与 `revert-buffer`）也免逐次审批。分权只决定**默认开/关**，不改变部署闸的存在；
+  「默认打开」指 `run.sh` 默认 dev 回路，代码里的闸默认仍关。
 - agent 的 worker eval 可退出/重启镜像、起子进程、改全局状态；兜底是**重启 image**（没有
   in-image 回滚）。shell/包安装仍依赖各自审批与沙箱配置，不能拿运行时写闸代替；签名/来源
   校验不做（信任本地）。

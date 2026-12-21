@@ -7,6 +7,8 @@
 ;;;
 ;;; 打开 400 行纯文本，做 300 步光标带动滚动，同时用 sb-sprof（1ms）采样，
 ;;; 报告写到 .scratch/profile-editor-caret-long.{flat,graph}.txt。
+;;; 采样在初始整帧重画之后才开始，样本只覆盖稳定的光标移动循环；否则
+;;; 一次启动期的整帧 refresh 会稀释后面每个热路径函数的占比。
 ;;; p50/p95 与采样占比一起看；profile 的占比是调用栈样本，不是可线性相减的墙钟。
 ;;;
 ;;; 手动 profile 脚本，不进 make test。
@@ -131,6 +133,7 @@
     ;; 滚动，正是用户按住 ↑ 看历史/上下挪光标时卡顿的那一路。
     (eikonal.clim:redisplay-frame-panes frame :force-p t)
     (sleep 0.1)
+    (sb-sprof:start-profiling :max-samples 60000 :sample-interval 0.001)
     (let ((eikonal.editor.surface::*document-surface-refresh-instrumentation* t))
       (dotimes (i 300)
         (let* ((scroll-before (eikonal.editor.surface::document-surface-scroll-value pane))
@@ -152,6 +155,7 @@
             (push (list :scrolled scrolled :ms ms :window-clear window-clear
                         :refresh refresh)
                   results)))))
+    (sb-sprof:stop-profiling)
     (list :steps (nreverse results)
           :scroll-steps scroll-steps
           :window-clear-on-scroll window-clear-on-scroll
@@ -172,9 +176,7 @@
             (sleep 0.2))
           (setf cl-user::*out*
                 (progn
-                  (sb-sprof:start-profiling :max-samples 60000 :sample-interval 0.001)
                   (let ((result (probe-caret-cost frame pane)))
-                    (sb-sprof:stop-profiling)
                     (with-open-file (o (merge-pathnames ".scratch/profile-editor-caret-long.flat.txt"
                                                         (uiop:getcwd))
                                        :direction :output :if-exists :supersede)

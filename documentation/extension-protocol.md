@@ -1,6 +1,6 @@
 # 插件扩展协议：core 不认插件
 
-> 状态：current（API 15）；最后核对：2026-12-17。术语：代码里的「运行时工具 / provider」
+> 状态：current（API 15）；最后核对：2026-12-21。术语：代码里的「运行时工具 / provider」
 > 仍叫 `platform-*`（如 `register-platform-provider`），是历史命名，不是项目定位里的
 > 「平台」；项目定位是个人工作室（[architecture.md](architecture.md)）。相关：
 > [extending.md](extending.md)、[document-model.md](document-model.md)、
@@ -70,7 +70,7 @@ core 只保留四个内置 kind：
 
 约定：一个插件可注册多个 kind；`document-object-kind` 返回 NIL 仍可显示；kind 只用于分类/
 能力/内省，绘制永远走 CLOS；`document-node-capability` 对未知 kind 落到 `:inline.object`
-（[mode-document.lisp](../code/mode/mode-document.lisp#L71-L83)），需要专门能力时给注册表
+（[mode-document.lisp](../code/mode/mode-document.lisp#L71-L93)），需要专门能力时给注册表
 加可选 `:capability`。
 
 块是 document 的开放词汇，但共同 kind 由 core 侧共享系统定义：`:heading` / `:list` /
@@ -119,7 +119,7 @@ resolver 统一接收 `(payload context)`，context 是
 投影消息时绑定会话目录。resolver 只返回对象，由 markdown 包成 `inline-object`。
 `eikonal.markdown` 只识别语法，不知道 math/image/link 包；resolver 未注册时退回纯文本/
 alt/label。chat 不持有 math/image/link 专用变量，不按包名找包；`base-directory` 由 chat 的
-context 提供（[message-node.lisp](../code/chat/message-node.lisp#L280-L292)）。
+context 提供（[message-node-session.lisp](../code/chat/message-node-session.lisp#L92-L103)）。
 
 ### 2.4 face
 
@@ -131,7 +131,7 @@ context 提供（[message-node.lisp](../code/chat/message-node.lisp#L280-L292)�
   markdown-link 都继承它；`formula` / `markdown-*` 由各自插件加载时 `defface`。
 - `help-title` 不再继承 `markdown-heading`（跨插件 face 继承是脆弱依赖）。core 消费可选
   face 的地方用 `content-face-ink` / `content-face-text-style`（已 `ignore-errors`，见
-  [rich-text.lisp](../code/rich-text/rich-text.lisp#L341-L357)），不直接 `theme-face-*`。
+  [rich-text.lisp](../code/rich-text/rich-text.lisp#L328-L349)），不直接 `theme-face-*`。
 - 插件里需要主题 face 时自己 `defface`，或 `ignore-errors` + fallback。主题文件的插件
   face 项是数据，插件 `defface` 后查询才生效。
 
@@ -150,7 +150,7 @@ context 提供（[message-node.lisp](../code/chat/message-node.lisp#L280-L292)�
 
 `inline-object-typeset-box` 已带 `:width`，但 `inline-object-metrics` 与
 `draw-inline-object` 没有；图片现靠 core 绑定 `EIKONAL.IMAGE:*AUTO-FIT-WIDTH*`
-（[typeset-paint.lisp](../code/typesetting/clim/paint.lisp#L15-L22)）。目标：对象用传入的
+（[typeset-paint.lisp](../code/typesetting/clim/paint.lisp#L53-L61)）。目标：对象用传入的
 `:width` 算显示盒；core 提供通用宽度（绑定 `*inline-object-layout-width*` 或经
 `inline-object-draw-context` 传盒宽），图片不再依赖 core 的 image 专用动态变量。需要单独
 设计评审。
@@ -177,8 +177,8 @@ context 提供（[message-node.lisp](../code/chat/message-node.lisp#L280-L292)�
 模式/命令/文件类型）。仍存在的耦合：**P1 `call-with-image-auto-fit`**（需 §2.6 宽度协议，
 core 仍按包名探 `EIKONAL.IMAGE:*AUTO-FIT-WIDTH*`）；**P2 chat 的 Markdown resolver
 上下文**用 `find-symbol` + `progv` 绑 `*INLINE-RESOLVER-CONTEXT*`，未做成注册式协议
-（[message-node.lisp](../code/chat/message-node.lisp#L220-L240)）；P3 仅为
-`platform-render-page` 错误文案点名 `eikonal.pdf` 与文档/测试示例。
+（[message-node-session.lisp](../code/chat/message-node-session.lisp#L92-L103)）；P3 的
+`platform-render-page` 错误文案与 xref 同级仓库列表仍点名 `eikonal.pdf`（另有注释/测试示例）。
 
 当前注册/查询 API：`document-object-details`、`register-inline-resolver`、
 `unregister-inline-resolver`、`inline-resolver`、`inline-resolver-context`、
@@ -186,7 +186,7 @@ core 仍按包名探 `EIKONAL.IMAGE:*AUTO-FIT-WIDTH*`）；**P2 chat 的 Markdow
 
 删除导出符号是 breaking change：按仓库规则升 API 版本并在 git 提交历史与
 [extending.md](extending.md) 写迁移说明。旧 `math-formula-object` / `image-object` marker
-类、`call-with-image-auto-fit`、chat 专用 resolver 变量与 `eikonal.link` 系列已删除；页面
+类、chat 专用 resolver 变量与 `eikonal.link` 系列已删除；页面
 写 `(link …)`。可选清单 `:provides` 扩展（未做）：`:object-kinds` / `:faces` /
 `:resolvers` / `:platform-tools` 只用于发现/审计。
 

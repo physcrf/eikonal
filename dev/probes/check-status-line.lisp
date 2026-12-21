@@ -95,6 +95,13 @@
                   count (typep (elt nodes i)
                                'eikonal.document:line-break)))))))
 
+(defun count-presentations (record)
+  "递归数 RECORD 里的 presentation 记录；info 条的错误数要走这个命中路径。"
+  (let ((count (if (typep record 'eikonal.clim:presentation) 1 0)))
+    (map nil (lambda (child) (incf count (count-presentations child)))
+         (eikonal.clim:output-record-children record))
+    count))
+
 ;; 「移动期间 info 窗格被重画了几次」——由 frame 线程上的 shim 写，探针线程读。
 (defvar *info-calls* 0)
 (defvar *info-segments* nil)
@@ -186,6 +193,25 @@
                 (= before (eikonal.conditions:error-inbox-count))
                 (format nil "~d -> ~d" before
                         (eikonal.conditions:error-inbox-count))))
+
+       ;; info 条走直接绘制后，「错误 N」这个 presentation 的历史不能丢。有错误时
+       ;; 重画要留下可命中的 presentation 记录；清掉错误后重画要把它一起清掉。
+       (if (member :errors (eikonal.editor.base::ui-info-bar-segments))
+           (progn
+             (eikonal.conditions:with-noted-errors ("check-status-line presentation")
+               (error "check-status-line presentation probe"))
+             (on-frame (lambda ()
+                         (eikonal.editor.base::refresh-editor-info-pane *frame*)))
+             (check "有错误时 info 条保留 presentation 记录"
+                    (plusp (count-presentations
+                            (eikonal.clim:stream-output-history (info-pane)))))
+             (eikonal.conditions:clear-error-inbox)
+             (on-frame (lambda ()
+                         (eikonal.editor.base::refresh-editor-info-pane *frame*)))
+             (check "清掉错误后 info 条不再保留 presentation 记录"
+                    (zerop (count-presentations
+                            (eikonal.clim:stream-output-history (info-pane))))))
+           (format t "~&@@@ 跳过错误 presentation 检查：info-bar-segments 不含 :errors~%"))
 
        ;; 成本：状态栏那一小块自己重画的耗时（抑制表就是为按键成本加的，不能把
        ;; 30ms 换成另一种 30ms）。连跑 50 次取平均，别拿 1ms 的时钟粒度当结论。

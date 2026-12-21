@@ -1,6 +1,6 @@
 # eikon 模式（`.eikon` 全量文档）
 
-> 状态：current；最后核对：2026-12-18。实现：`../code/eikon/`（core，系统名
+> 状态：current；最后核对：2026-12-21。实现：`../code/eikon/`（core，系统名
 > `eikonal.eikon` 保留）；核心只提供 document / session / 页面 codec 框架与文档格式注册表。
 
 ## 0. 一句话
@@ -86,8 +86,8 @@ serializer、form-function、`define-file-type ("eikon")`。打开/保存按后�
 ## 3. 模式与 session
 
 `eikon-mode` 能力：`:text.edit :text.markup :selection :copy :inline.link :inline.image
-:inline.object :object.edit :block.heading :block.list :block.quote :block.code
-:block.table :block.edit`。编辑走 `session-edit` / document 事务；不允许的操作在开事务前
+:inline.object :object.edit :block.heading :block.heading.numbered :block.list
+:block.quote :block.code :block.table :block.edit`。编辑走 `session-edit` / document 事务；不允许的操作在开事务前
 拒绝。主编辑区用 `:tree` backend 的 document surface；`C-x C-v` 在 line view（只读源码）
 与 surface 之间切换，回 surface 复用同一棵树；每个窗格独立 session / view state / 撤销
 归属。
@@ -102,7 +102,7 @@ serializer、form-function、`define-file-type ("eikon")`。打开/保存按后�
 | `C-c C-@` / `C-c C-A` / `C-c C-+`；`C-c C-a` / `C-c C-x` / `C-c C-v` | 结构选区锚点 / 选中全部内容格 / 加入附加选区；公式子式 copy / cut / paste |
 | `C-c C-]` / `C-c C-q` | 退出公式输入（光标放公式后）/ 退出结构编辑 |
 | `C-c C-e` | 编辑当前对象；公式内进入结构编辑（退出用 `C-c C-q` / `C-c C-]`） |
-| `C-c C-l` / `C-c C-i` / `C-c C-d` | 插入/编辑链接 / 图片编辑 alt / 嵌入文档 |
+| `C-c C-l` / `C-c C-i` / `C-c C-d` | 插入链接 / 插入图片 / 嵌入文档 |
 | `C-c C-o` / `C-c C-t` | 打开光标处链接/对象/嵌入文档 / 表格插入切换单元格（见 tables.md） |
 | `C-c C-h/j/q/k` | 章节标题（自动编号，级别 1）/列表/引用/代码 |
 | `M-1` / `M-2` / `M-3` | 插入 section / subsection / subsubsection（自动编号） |
@@ -170,18 +170,18 @@ insert/type/delete/last。`M-x eikon-save-as` 另存为新的 `.eikon`；
 `plain` 回退（仅 generic 未加载时用，不写进导言）。style 契约版本 `:contract` 与页面格式
 `eikonal-version`、style 包版本 `eikonal-style-version` 分开。
 
-style 的 `:page` 是页面级排版属性表。目前支持 `:paragraph-first-indent`（单位正文
-字号，默认 0；`numeric` style 设为 2，即首行缩进两个字号）。generic/plain 不写，
+style 的 `:page` 是页面级排版属性表。目前支持 `:paragraph-first-indent`（单位是
+英文字符数：实测 N 个 `n` 的宽度；默认 0，`numeric` style 设为 2，即两个英文
+字符宽，不是 2×字号）。generic/plain 不写，
 所以默认不缩进；版头、块和居中行不缩。
 
-导言字段是**文档的**：已知字段（style/title/author/date/edition）进 `eikon-document`
+导言字段是**文档的**：已知字段（style/title/subtitle/author/date/edition）进 `eikon-document`
 （`eikon-document-field`，可 `setf`），未知 `eikonal-*` 字段原样保留。导言字段是标题/
 作者/日期/版的**唯一来源**；`:title-page` 生成块只表示“这里放标题页”；摘要用
 `M-x eikon-insert-abstract` 插入为 `:abstract` 内容块。**文档标题带**：普通 `.eikon` 页
 （无首块 `:title-page`、也无同名首标题）在阅读面顶部显示只读标题带，由
 `DOCUMENT-DISPLAY-TITLE` 从导言 `title` 派生，不产生 document 节点、不写回、不参与编辑；
-首块 `:title-page` 或同名标题由文档自己显示标题时让位。尚未接：编号规格仍是数据、大纲
-面板、TOC 页码、正文「第 N 章」标签。
+首块 `:title-page` 或同名标题由文档自己显示标题时让位。尚未接：大纲面板、TOC 页码。
 
 ## 8. Include 与生成块
 
@@ -239,7 +239,7 @@ label 是保存句柄（保存前按目标种类物化为 `auto/<kind>-N`）；�
 页面里放 `sketch-object` 画动画；**页面不存代码**，只存来源与参数（如 `(sketch
 "demos/wave.lisp" :class "WAVE" :width 480 :height 320 :fps 20 :params (:amplitude 80))`）。
 子系统 `eikonal.sketch`（`code/eikon/image/sketch/`，`code/eikon/eikonal.sketch.asd`）只
-依赖 `eikonal.clim`，无 SDL/OpenGL、无第二个事件循环、无外挂进程；`defsketch` 生成类，body
+依赖 `eikonal.clim` 与 `eikonal.eikon`，无 SDL/OpenGL、无第二个事件循环、无外挂进程；`defsketch` 生成类，body
 是每帧的 `draw`，`setup`/`update` 可选；笔/颜色/形状/变换映射到 CLIM（`make-pen`、`with-*`、
 `rgb`/`rgba`/`gray`、`rect`/`circle`/`line`/`text`/`image` 等），演示便利包
 `eikonal.sketch.user`。

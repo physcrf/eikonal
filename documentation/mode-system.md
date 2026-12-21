@@ -1,6 +1,6 @@
 # 模式系统（mode）
 
-> 状态：current；最后核对：2026-12-17。只讲模式系统：对象模型、定义形式、每缓冲区
+> 状态：current；最后核对：2026-12-21。只讲模式系统：对象模型、定义形式、每缓冲区
 > 状态、组合、生命周期、自省；加语言流程见 [extending.md](extending.md)。mode 只决定
 > capabilities/commands，视图由 document surface 承担。
 
@@ -101,8 +101,10 @@ revision / 编辑序号（`document-edit-epoch`）/ 宽度 / 注解数缓存，�
   能力见 [eikon-mode.md](eikon-mode.md)。
 - **Markdown**：非 canonical `.md` 默认 source 模式（文本缓冲区，字节无损）；canonical
   `.md` 以树文档打开（document 模式）。块是节点，编辑只重写被碰的块，保存走
-  `session-edit`；raw span 只作 fallback。任务框 `C-c C-t`、表格结构 `C-c C-i/k/j/m/a`、
-  Tab 换格、复制代码块 `C-c C-b`、插入块 `C-c C-h/e/q/l` 都按 session 记事务。
+  `session-edit`；raw span 只作 fallback。任务框 `C-c C-t` 在树文档里走 document
+  事务（owner 记为当前 session），source 缓冲区里走 `session-edit`；表格导航与结构、
+  块编辑走 core 通用命令（Tab 换格、`table-*` 等），本包没有 Markdown 专用的
+  表格或插入块键。
 - **主编辑区 ↔ surface**：txt/md 默认把当前窗格换成 `document-surface-pane`（txt 用
   `:buffer`、`.md` 用 `:tree`）；`C-x C-v` 手动切换，`C-c C-r` 回 line view。surface 里
   `Esc` 开/收聊天面板，line view 里 `Esc` 回到可编辑 surface。切换时 point/mark/滚动迁进
@@ -149,5 +151,5 @@ revision / 编辑序号（`document-edit-epoch`）/ 宽度 / 注解数缓存，�
 ## 7. 检查
 
 模式层没有纳入 `make test` 的独立检查，模式依赖/级联用手动探针
-`dev/probes/check-mode-dependencies.lisp`。改动后跑 `make test`（4 条核心检查），
+`dev/probes/check-mode-dependencies.lisp`。改动后跑 `make test`（纯层 + 4 条核心检查），
 document 能力/session 由 `check-document-model` 覆盖；窗口层再跑 `make smoke`。

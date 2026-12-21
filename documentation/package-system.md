@@ -1,6 +1,6 @@
 # 包系统（eikonal.package）
 
-> 状态：current；最后核对：2026-12-17。实现：`code/package/`（系统
+> 状态：current；最后核对：2026-12-21。实现：`code/package/`（系统
 > `eikonal.package`）；界面在 `code/gui/clim-esa/` 的 `packages*.lisp`。包测试用
 > `make packages`。清单版本见 [package-index.md](package-index.md)；主题见
 > [theme.md](theme.md)，运行时扩展见 [extending.md](extending.md)。
@@ -133,19 +133,19 @@ central registry）与扩展清单 → 重扫安装目录 → 成功后才删旧
 1. `package-initialize`；
 2. `package-check-lock`（缺锁提示；漂移/缺包/禁用写 `WARNING` 但不阻断）；
 3. 读 `auto-load.sexp` 的 `:mode`（默认 `:selected`），可用
-   `EIKONAL_PACKAGE_AUTO_LOAD=none|selected|all` 临时覆盖（`run.sh` 只在显式设置时导出，
-   否则会压掉 `auto-load.sexp`）；`selected` 加载 `selected.sexp` 的包，`none` 只初始化，
+   `EIKONAL_PACKAGE_AUTO_LOAD=none|selected|all` 临时覆盖（`run.sh` 默认导出空值，等同
+   未设；显式设置才覆盖 `auto-load.sexp`）；`selected` 加载 `selected.sexp` 的包，`none` 只初始化，
    `all` 递归加载 `EIKONAL_DIRECTORY` / `EIKONAL_PACKAGE_PATH` 下所有运行时包（冷启动多
    几十秒）；每个包先递归加载其 `:requires`。`EIKONAL_PACKAGE_PATH` 默认是**工作区根**
    （`run.sh` 的 checkout 上一级）；默认目录与它不同时，`run.sh` 把默认目录也加进该路径；
 4. 被禁用的包（`runtime-packages.sexp`）永远跳过；单包失败只 warn。
 
-`M-x set-package-auto-load-mode` 修改并落盘。退出开关：`EIKONAL_PACKAGES=0` 完全不加载包
-系统；`EIKONAL_PACKAGE_AUTO_LOAD=none` 只初始化不加载包；`selected` 只看 selected 列表。
-`make test` 的构建闭包不加载包系统；`EIKONAL_RUN=0 ./run.sh` 显式设
-`EIKONAL_PACKAGES=0`、`EIKONAL_PACKAGE_AUTO_LOAD=none`，核心探针仍断言「editor 镜像不加载
-包」。清单里的 `:commands` 在卸载时从所有已登记命令表摘掉（含菜单/按键），是按名字的最好
-努力，ASDF 代码仍在镜像里。
+`M-x set-package-auto-load-mode` 修改并落盘。退出开关：`EIKONAL_PACKAGES=0` 跳过包启动
+（不自动加载运行时包；包系统代码仍经 `eikonal.api` 在 core 闭包里）；
+`EIKONAL_PACKAGE_AUTO_LOAD=none` 只初始化不加载包；`selected` 只看 selected 列表。
+`make test` 的构建闭包加载 `eikonal.package` 但不跑 `package-startup`，`EIKONAL_RUN=0 ./run.sh`
+也不开窗、不跑包启动钩子。清单里的 `:commands` 在卸载时从所有已登记命令表摘掉（含菜单/按键），
+是按名字的最好努力，ASDF 代码仍在镜像里。
 
 ## 6. 主题包
 
@@ -161,10 +161,11 @@ central registry）与扩展清单 → 重扫安装目录 → 成功后才删旧
 `upgrade-package`、`describe-package`、`set-package-auto-load-mode`、`package-write-lock`、
 `package-verify-lock`。命令菜单的交互键均已绑定到 CLIM 命令表。
 
-条件：`package-manager-error`（基类，避开 CL 的 `PACKAGE-ERROR`）、`package-not-found-error`、
-`package-version-error`、`package-dependency-error`、`package-cycle-error`（带 chain）、
+条件：`package-manager-error`（基类，避开 CL 的 `PACKAGE-ERROR`）；它的子类
+`package-not-found-error`、`package-version-error`、`package-dependency-error`、
 `package-delete-error`（有已安装包依赖且无 `:force`）、`package-install-error`（事务失败
-并已回滚，带 cause）、`package-lock-error`（带 file/reason）。
+并已回滚，带 cause）。另有直接继承 `error` 的 `package-cycle-error`（带 chain）、
+`package-lock-error`（带 file/reason）、`package-disabled-error`（加载被禁用包时，带 name）。
 
 ## 8. 测试
 

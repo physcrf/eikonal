@@ -1,6 +1,6 @@
 # CLIM 作为 GUI 根基：所有权与 fork
 
-> 状态：current；最后核对：2026-12-17。`eikonal.clim` 是个人 fork，不追上游；**CLIM 是
+> 状态：current；最后核对：2026-12-21。`eikonal.clim` 是个人 fork，不追上游；**CLIM 是
 > GUI 的根基**：能用 CLIM 的关注点就回 CLIM，`eikonal` 只留 domain（document 模型、排版、
 > 编辑语义、聊天协议）。
 
@@ -62,7 +62,8 @@ python3 dev/probes/check-compatibility.py
 换锁点（cherry-pick、手动修、重新裁剪）后必须：更新 `dev/deps.sexp` 的 `eikonal.clim` 行
 → 跑探针确认 `same` → 跑最小冒烟 → 在本节记一行改了什么。
 
-2026-12-18：锁点到 eikonal `eb829cad` / eikonal.clim `1e41148` / harness `0709981`。
+2026-12-18：锁点到 eikonal `eb829cad` / eikonal.clim `5ade304` / harness `0709981`（见
+`dev/deps.sexp`）。
 这一锁点组合跑过 `make test`、`make smoke`、eikonal.clim 测试套件与字体/设备探针；
 本地字体回退跳过 `zpb-ttf` 不支持的 TTC/OTC 集合、打开失败时关闭自开流，图片填充按
 裁剪包围盒收窄。
@@ -76,15 +77,16 @@ composition、迷你缓冲本地宏、`LAYOUT-FRAME` 按窗口现有尺寸排、
 
 **ESA 收编**：原 `eikonal/esclados/` 的 12 个模块已搬到 CLIM 仓的 `esa/`，包名统一为
 `eikonal.clim.esa.*`；`eikonal` 仓不再有 `esclados/`。
-`../eikonal.clim/esa/eikonal.clim.esa.asd` 是**一个**系统，按原顺序装入 12 个模块的 30 个
-文件（无模块级 `.asd`），带 `eikonal.clim.esa/tests`；ESA 只依赖 `eikonal.clim`，eikonal 侧
-只依赖 `eikonal.clim.esa`。
+`../eikonal.clim/esa/eikonal.clim.esa.asd` 是**一个**系统，按原顺序装入 12 个模块的 29 个
+源文件（无模块级 `.asd`），`tests/tests.lisp` 由 `eikonal.clim.esa/tests` 单独装入（整个
+`esa/` 共 30 个 `.lisp`）；ESA 只依赖 `eikonal.clim`，eikonal 侧只依赖
+`eikonal.clim.esa`。
 
-**冒烟**：窗口栈冒烟（离屏，5 项）：
+**冒烟**：窗口栈冒烟（离屏；条数以输出为准）：
 
 ```sh
 make smoke     # SDL_VIDEODRIVER=offscreen；frame 起、开/插入/撤销/存回盘上
-# @@@ SMOKE-OK，5 项 0 失败
+# @@@ SMOKE-OK
 ```
 
 这是唯一需要窗口栈的检查，不进 `make test`。纯加载冒烟（没有 SDL 的机器）：

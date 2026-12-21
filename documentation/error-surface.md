@@ -1,7 +1,8 @@
 # 用户可见错误契约
 
-> 状态：current；最后核对：2026-12-17。契约与六个已知面已落地；error inbox 的可点击/
-> 复制 UI 与按 category 过滤还没做。本文只定义“用户看到什么”。
+> 状态：current；最后核对：2026-12-21。契约与六个已知面已落地；error inbox 已把
+> noted/user 两张表合成一页，状态栏错误数可点开，`M-x copy-error-inbox` /
+> `copy-user-error` 可复制；按 category 过滤 UI 还没做。本文只定义“用户看到什么”。
 
 ## 1. 形状
 
@@ -30,11 +31,14 @@ headless 时只记录，不报错。`user-error-plist` 是工具/帮助消费的
 | `:eval` | 这段代码没有跑完 | `code/gui/clim-esa/eval-results.lisp` 的 failed result |
 | `:image/load` | 图片资源没能加载 | `code/gui/clim-esa/chat/chat-whale-apng.lisp` 解码/资源失败 |
 
-## 3. 还没做
+## 3. 错误收件箱与剩余项
 
-- error inbox 面板（`M-x`/状态栏“错误 N”）还没把 `user-error-inbox` 与
-  `eikonal.conditions:error-inbox` 合成一张表，也没有 copy/debug-report 按钮；没有按
-  category 过滤 UI。
+- `M-x show-error-inbox`（状态栏错误数可点）打开 `(:error-inbox)` 帮助页：
+  `help-render-error-inbox` 把 `eikonal.conditions:error-inbox` 与 `user-error-inbox`
+  合成一张表，逐条显示 id/摘要/详情/动作/分类/时间；`M-x copy-error-inbox` 复制整页
+  形状文本，`M-x copy-user-error` 复制单条，`M-x user-error-drill` 给六个 seed 手工演练。
+- 还没做：按 category 过滤 UI。error inbox 的复制走 M-x 命令，不是每行按钮；没有
+  逐条「debug-report」按钮。
 - 六个 seed 场景有契约层探针（`check-user-errors`）与 headless 真站点探针
   （`dev/probes/check-user-error-sites.lisp`），但没有逐个在真窗口里制造失败并点按钮。
 

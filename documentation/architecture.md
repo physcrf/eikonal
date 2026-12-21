@@ -1,6 +1,6 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-12-18。只写**当前架构、边界与取舍**。能力状态见
+> 状态：current；最后核对：2026-12-21。只写**当前架构、边界与取舍**。能力状态见
 > README.md，document 模型见 [document-model.md](document-model.md)，扩展做法见
 > [extending.md](extending.md)，验证口径见 [no-gates.md](no-gates.md)（不设门禁）。
 
@@ -27,7 +27,7 @@ command；运行中的定义、文档、缓冲区、模式、键位、会话都�
    语言模式是宿主 Common Lisp，因为编辑器要编辑自身源码、agent 要在宿主 image 里求值。
 2. **公共 API 是包契约**：新包依赖 `eikonal.api`，节点协议可直接依赖
    `eikonal.document`；不碰 `eikonal.editor.base::` / `eikonal.base::` 等内部符号；清单
-   `:API-VERSION` 对不上就拒绝加载。可安装包（markdown/pdf/ebib/latex/loom）都声明
+   `:API-VERSION` 高于运行时版本就拒绝加载。可安装包（markdown/pdf/ebib/latex/loom 等）都声明
    `eikonal.api`；eikon、math、image、sketch、rich-text、hyperlink、smex、lisp-mode 已
    在 core 仓内。
 3. **Document 是唯一编辑契约与语义真相**：内容修改走 document 事务；view 只持有光标/
@@ -38,7 +38,7 @@ command；运行中的定义、文档、缓冲区、模式、键位、会话都�
 4. **对象是上下文，界面是投影**：目录/文件是对象，标签页、聊天、模式行都是它的展示；
    聊天模型与 GUI 分离。
 
-**开发模型**：不为第三方兼容性付费（破坏性改动直接改调用点、五包同步升版，不留弃用周期/
+**开发模型**：不为第三方兼容性付费（破坏性改动直接改调用点、各包同步升版，不留弃用周期/
 shim）；不接 CI、不设门禁（`make test`/`smoke`/`test-fast` 是按需探针）；功能按作者工作流
 排序；安全边界按可信本地用户（`.eikon` 页面是可执行 Lisp）；删除优先于兼容；验收靠试用。
 文档仍须准确、测试仍是探针/可执行文档、关键设计理由仍要成文。
@@ -48,7 +48,8 @@ shim）；不接 CI、不设门禁（`make test`/`smoke`/`test-fast` 是按需�
 变化的合法回合终态并交给外部 supervisor；能力目录、扩展事务与 `lisp-inspect` 自我模型
 复用现有 package/扩展协议。普通人工开发仍按 no-gates；边界/TCB 对 agent 一律不可直接写，
 与发起者无关；自动自修改（agent 自发起且无用户请求）本任务不实现。外部 capability
-broker/OS 只读部署是目标形态，尚未落地；当前工具层拒绝不是任意 `lisp-eval` 的安全边界。
+broker/OS 只读部署与独立 supervisor 按作者 2026-12-21 决定不做，列为范围外；当前
+工具层拒绝不是任意 `lisp-eval` 的安全边界。
 详见 [self-modification.md](self-modification.md)。
 
 ## 2. 总体架构

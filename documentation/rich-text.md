@@ -1,6 +1,6 @@
 # 富文本框架（decorations / segment / 行内对象）
 
-> 状态：current。本文只讲框架：一行之内多种样式、嵌入任意对象所需的接口。标记
+> 状态：current；最后核对：2026-12-21。本文只讲框架：一行之内多种样式、嵌入任意对象所需的接口。标记
 > 语言解析、具体公式排版、图片加载属于扩展。document 目标模型见
 > [document-model.md](document-model.md)。
 
@@ -35,7 +35,7 @@ text-buffer / document  一行 = 节点序列（字符 run、断行或任意对�
 - decoration = 半开区间 `[start, end)`（行/列）+ plist，**新的覆盖旧的**。框架认识
   `:text-style`、`:ink`、`:background-ink`、`:presentation`，其余原样携带。
 - `decorated-buffer-mixin` 挂在 `text-buffer` 上，每次增删记录最小受影响行；
-  `consume-decoration-change` 当前无消费者，surface 在注解指纹变化时整篇重排。
+  `consume-decoration-change` 生产路径当前无消费者（仅探针调用），surface 在注解指纹变化时整篇重排。
 - API：`add-decoration`、`clear-decorations`、`line-decoration-list`、
   `decoration-attributes-at`、`decoration-covers-p`。annotations 是唯一存储，
   decorations 是它的 (行, 列) 投影；不维护独立的 decorations 平移函数。

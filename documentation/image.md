@@ -1,6 +1,6 @@
 # 图片支持（eikonal.image）
 
-> 状态：current；最后核对：2026-12-18。当前能力与已知缺口以 README.md 为准。
+> 状态：current；最后核对：2026-12-21。当前能力与已知缺口见下文。
 
 ## 0. 一句话
 
@@ -23,7 +23,7 @@
   `register-image-format-provider` / `unregister-image-format-provider` /
   `find-image-format-provider`（`code/eikon/image/provider.lisp`），钩子有
   `intrinsic-size` / `render-screen` / `export-spec` / `dependencies` / `cache-key` /
-  `edit-source` 等。`eikonal.image` 登记栅格与 `:svg`，`eikonal.pdf` 登记 `:pdf`，
+  `edit-source` 等。`eikonal.image` 提供栅格回退并登记 `:svg`，`eikonal.pdf` 登记 `:pdf`，
   `dsl.lisp` 登记 `:dsl`；没有 provider 时对象仍可保存/度量占位。
 - 位图格式（显式 `:format` + 文件头 sniff）：PNG / JPEG / GIF / TIFF / BMP / TGA / PNM
   家族 / XPM；SVG 走 `rsvg-convert`；PDF 归 `eikonal.pdf`；DSL 绘图归 `dsl.lisp`。SVG 只

@@ -1,6 +1,6 @@
 # 包与运行时扩展指南
 
-> 状态：current；最后核对：2026-12-17。给「加语言 / 加对象 / 打一个包」看。API 只引用
+> 状态：current；最后核对：2026-12-21。给「加语言 / 加对象 / 打一个包」看。API 只引用
 > `:stable`（见 api-stability.md）；架构见 [architecture.md](architecture.md)，节点协议见
 > extension-protocol.md。
 
@@ -119,9 +119,10 @@ integer) ...)`；签名项可写参数名或 `(参数名 类型)`，`run-hook` /
 - 新包依赖 `eikonal.api`；节点协议可直接依赖 `eikonal.document`；不要依赖
   `eikonal.editor.base` / `eikonal.base` 内部符号；CLIM 公开绘图/文本样式 API 可用。
 - `eikonal.api` 当前 **v15**；清单 `:api-version` 大于当前值会被拒绝，低版本照旧加载。
-- `eikonal.math` / `eikonal.image` / `eikonal.markdown` 都声明 `eikonal.api`；`eikonal.base` /
-  `eikonal.editor.base` 双冒号为 0；单冒号只余 `eikonal.base:document` 的同名例外。
-  `eikonal.document` 是协议层，不算内部边界。
+- `eikonal.math` / `eikonal.image` / `eikonal.markdown` 都声明 `eikonal.api`；五包的生产
+  代码里 `eikonal.base::` / `eikonal.editor.base::` 为 0（测试里另有 1 处
+  `eikonal.editor.base::` 已知债，见 [package-index.md](package-index.md)），单冒号只剩
+  3 处 `eikonal.base:make-empty-text-buffer`。`eikonal.document` 是协议层，不算内部边界。
 - `eikonal.rich-text`、`eikonal.fold`、`eikonal.hyperlink` 是核心系统/组件，不是可安装包；
   `eikonal.fold` 只依赖 CL，提供 `fold-state` 与 `fold-group-adjacent`。
 

@@ -4,7 +4,7 @@
 > （§1 是叙述性规范）。跨主题词汇/所有权/不变量见
 > [model-and-interaction.md](model-and-interaction.md)；表格/公式/光标见
 > [tables.md](tables.md)、[math-mode.md](math-mode.md)、[caret.md](caret.md)。
-> 状态：current。节点树仍是唯一存储；`.md` / `.eikon` / 聊天 / 编辑区是同一套
+> 状态：current；最后核对：2026-12-21。节点树仍是唯一存储；`.md` / `.eikon` / 聊天 / 编辑区是同一套
 > document 模型的实例与投影。
 
 ## 0. 一句话
@@ -109,9 +109,16 @@ fragment：text-buffer 只有根级；tree 支持根级与单块内嵌套，根�
 | `:math-formula` | `formula`（core math 子系统） | 子系统注册 |
 | `:link` | `hyperlink-object`（core `eikonal.hyperlink`） | core 注册 |
 | `:image` | `image-object`（core eikonal.image 子系统） | 子系统注册 |
+| `:sketch` | `sketch-object`（eikonal.eikon 的 sketch 子系统） | 子系统注册 |
+| `:figure` | `figure-object`（`eikonal.eikon`） | 子系统注册 |
+| `:embedded-document` | `embedded-document-object`（`eikonal.eikon`） | 子系统注册 |
+| `:footnote` | `footnote-object`（`eikonal.eikon`） | 子系统注册 |
+| `:index-entry` | `index-entry`（`eikonal.thematic-index`） | 子系统注册 |
+| `:pdf-image` | `pdf-image`（`eikonal.pdf` 包） | 外部包注册 |
+| `:citation` | `citation-object`（`eikonal.ebib` 页面插件） | 外部包注册 |
 
-core 只定义 `rich-text-object` marker；math/image 的类由各子系统定义并在加载时注册
-kind。`document-object-kind` 给代码不依赖扩展包的共同词汇。额外内省字段走
+core 只定义 `rich-text-object` marker；math/image/eikon/ebib/pdf 的类由各自子系统或
+包定义并在加载时注册 kind。`document-object-kind` 给代码不依赖扩展包的共同词汇。额外内省字段走
 `document-object-details`（默认 NIL）：对象返回 plist，platform 的节点摘要并入，
 core 不按包名探测。语法包把 `$...$` / 图片 / 链接的 payload 交给
 `call-inline-resolver`，插件用 `register-inline-resolver` 注册；

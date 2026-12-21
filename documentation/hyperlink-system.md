@@ -1,6 +1,6 @@
 # 超链接系统（打开 / 跟随 / 编辑）
 
-> 状态：current；最后核对：2026-12-17。`eikonal.hyperlink` 是 core 组件；follow 协议覆盖
+> 状态：current；最后核对：2026-12-21。`eikonal.hyperlink` 是 core 组件；follow 协议覆盖
 > cross-reference。相邻设计见 [document-model.md](document-model.md)、
 > [eikon-mode.md](eikon-mode.md)、help-system.md。
 
@@ -59,11 +59,11 @@ document 时各有各的状态；`clear-hyperlink-state` 只清一个窗格。
 
 | 命令 | 键 | 行为 |
 | :--- | :--- | :--- |
-| `link-open`（core `document-structure-code.lisp`） | `C-c C-o` | 打开光标处链接/对象 |
+| `link-open`（core `document-structure-code.lisp`） | – | 右键/`M-x` 打开光标处链接/对象 |
 | `hyperlink-back` / `hyperlink-forward` | – | 本窗格 follow 历史后退/前进 |
 | `hyperlink-goto-next` / `hyperlink-goto-previous` | `M-n` / `M-p` | 按节点顺序走可打开目标（hyperlink + cross-reference） |
 | `eikon-insert-link` | `C-c C-l` | 读 label/URL 插入 `hyperlink-object` |
-| `eikon-open-at-point` | – | 统一 `open-link` follow |
+| `eikon-open-at-point` | `C-c C-o` | 统一 `open-link` follow（链接/对象/嵌入文档/公式/图片） |
 
 ## 5. 渲染、聊天与边界
 

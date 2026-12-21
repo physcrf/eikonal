@@ -23,12 +23,12 @@
     "lisp-source-repair-attempt"
     ;; SP1: replay executes transcript forms; it is an action, not a preview.
     "lisp-session-replay")
-  "会话授权覆盖的工具名。
+  "会话授权覆盖的 live 写工具名（合并前原名）。
 
-`editor-call-command`（尤其 `revert-buffer`）不在其中：它会丢未保存改动，保持逐次问。
-`lisp-load {op:\"compile-file\"}`（原 lisp-compile-file）也**不在**其中：2026-12-05 用户
-决定它不弹审批（只编译、不装载）；编译期 `eval-when` 仍受部署闸
-EIKONAL_AGENT_RUNTIME_WRITE 约束，工具自己会拒绝。")
+`editor-call-command` / `revert-buffer` 不在其中：编辑器工具族现整体免审批
+（见 %EDITOR-COMMAND-GATE 的编辑器分支）。
+`lisp-load` 整族（含 compile-file）与 `lisp-source` 写 op 在 trusted 部署由
+*auto-allow-live-eval-p* 直接放行；部署闸关闭时仍被 gate 拒绝，不进入本授权表。")
 
 (defparameter +live-grant-label+ "本会话内允许"
   "审批面板的第三个选项；只有 live 写工具的请求才出现。")

@@ -1,6 +1,6 @@
 # 从零重建 runbook
 
-> 状态：current；最后核对：2026-12-18。换一台 Linux 机器（或三个月后的自己）照着能重建、
+> 状态：current；最后核对：2026-12-21。换一台 Linux 机器（或三个月后的自己）照着能重建、
 > 启动、验证、恢复。命令都在本 checkout 里；不是门禁，是顺序。默认后端 SDL3
 > （>= 3.4.2），SDL2 仅作显式回退。锁点见 `dev/deps.sexp`。
 
@@ -15,10 +15,11 @@
 | 同级 `eikonal.clim/` | 必需（CLIM fork + vendored SDL3/SDL2） |
 | 同级 `eikonal.harness/` | 默认聊天后端；`EIKONAL_CHAT=0` 可缺席 |
 | 五个包 checkout（可选） | markdown/latex/pdf/ebib/loom 对应格式不可用 |
+| 同级 `eikonal.knowledge/`（可选） | `make real-corpus` 需要 20 个真实 `.eikon`；缺了该目标会失败 |
 
 目录形状（`quicklisp/local-projects/` 下）：`eikonal/`（本仓）、`eikonal.clim/`（必需）、
 `eikonal.harness/`（聊天必需）、`eikonal.markdown/ eikonal.latex/ eikonal.pdf/
-eikonal.ebib/ eikonal.loom/`（可选）。
+eikonal.ebib/ eikonal.loom/`（可选包）、`eikonal.knowledge/`（`make real-corpus` 语料，可选）。
 
 ## 2. 首次构建
 
@@ -34,10 +35,10 @@ EIKONAL_RUN=1 to launch the frame) ===`。干净环境复核：
 ## 3. 启动
 
 ```sh
-./run.sh                 # 开窗 + harness 标准档 + 本目录包 + 自开发回路；可信本地
+./run.sh                 # 开窗 + harness 标准档 + 包系统（缺省 :selected）+ 自开发回路；可信本地
 ./run.sh --no-dev        # 关自开发回路
 EIKONAL_CHAT=0 ./run.sh  # 不加载聊天后端
-EIKONAL_PACKAGES=0 ./run.sh   # 不加载包系统
+EIKONAL_PACKAGES=0 ./run.sh   # 跳过包启动（不自动加载包）
 ./run.sh FILE            # 像 emacs FILE：先只显示编辑面板，Esc 才挂聊天
 EIKONAL_RUN=0 ./run.sh   # headless 构建/验证
 ```
@@ -48,7 +49,7 @@ EIKONAL_RUN=0 ./run.sh   # headless 构建/验证
 ## 4. 验证（按需，不是门禁）
 
 ```sh
-make test            # 4 个核心检查文件 + document/typesetting 纯层 + 文档引用检查
+make test            # 4 个核心检查文件 + document/typesetting/chat/focus 纯层 + 文档引用检查
 make smoke           # 离屏 frame：开/插入/撤销/存盘
 make normal-check    # 三仓 pin/工作树 + make test + tool-surface-check + smoke + 关键离屏探针；非门禁
 make real-corpus     # 20 个 knowledge .eikon + 五包与 core eikonal 各一页（headless）
@@ -84,7 +85,7 @@ sbcl --non-interactive --load dev/probes/check-api-counts.lisp  # API 数字生�
 | 现象 | 原因/处理 |
 | --- | --- |
 | `Quicklisp setup 不存在` | 设 `EIKONAL_QUICKLISP_HOME` 或装 Quicklisp |
-| `没有 core` / `CORE-STALE` | `--core` 需要先 `dev/make-core.lisp`；开窗用源码 |
+| `没有 core` / `CORE-STALE` | `--core` 需要先 `make core`（`dev/make-core.lisp`）；开窗用源码 |
 | `CORE-UNSAFE ... exit 2` | 预期：core 不能开窗 |
 | 开窗黑屏/无 SDL | 装 SDL3（>= 3.4.2）；`SDL_VIDEODRIVER=offscreen make smoke` 先验非窗口部分 |
 | `document-too-large` / `too-complex` | 文件超过打开上限；用 `:source` 预览或拆分 |

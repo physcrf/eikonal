@@ -1,6 +1,6 @@
 # 外观主题：face + setting + spec
 
-> 状态：current。实现：`code/theme/`（系统 `eikonal.theme`），内置主题在
+> 状态：current；最后核对：2026-12-21。实现：`code/theme/`（系统 `eikonal.theme`），内置主题在
 > `code/themes/`；界面接线在 `code/gui/clim-esa/theme.lisp` 与 `themes.lisp`。主题
 > 行为按本页场景手工验收。
 
@@ -65,13 +65,15 @@ style → 更新已开窗口 → 画一遍，所以字体/字号对已打开的�
  '(:info-bar-segments (:mode :cursor :minor :path)))
 ```
 
-已接的设置（默认值见 `code/gui/clim-esa/base/appearance-ui.lisp`）：三个字体族
-`:body-font-family` / `:chat-font-family` / `:ui-font-family`（读取点
-`install-*-font`）；`:body-font-metrics`（`:monospace` 0.32 行距 / `:proportional`
+已接的设置（默认值见 `code/gui/clim-esa/base/appearance-ui.lisp`、`appearance-fonts.lisp`，
+状态栏几何的消费在 `gui.lisp`）：四个字体族 `:body-font-family` / `:chat-font-family` /
+`:ui-font-family` / `:prose-font-family`（读取点 `install-*-font` 与
+`install-font-profiles`）；`:body-font-metrics`（`:monospace` 0.32 行距 / `:proportional`
 0.45 行距 + 阅读版心）与 `:chat-font-metrics`；`:chat-code-font-family`（聊天代码块/
 行内代码）；`:body-font-size` / `:ui-font-size`；`:line-leading` /
 `:heading-scale`；`:bottom-bar-height` / `:ai-line-height` /
-`:panel-separator-width`；`:body-padding`；`:info-bar-segments`。
+`:panel-separator-width`；`:body-padding`；`:info-bar-segments` / `:ai-status-segments`；
+`:prose-line-leading` / `:prose-paragraph-gap` / `:measure-doc-em`。
 
 ### 2.2 字体
 
@@ -97,7 +99,7 @@ style → 更新已开窗口 → 画一遍，所以字体/字号对已打开的�
 - 字体只写在主题文件；`config.lisp` 再调 `set-*-font-family` 会写 `:user` 层压过
   主题（`user > theme`）。`define-font-profile` 是运行时/插件逃生口：显式定义的
   profile 不会被 `apply-appearance` 或主题启停重置。
-- `describe-appearance`（`M-x`）打印每个设置的有效值、作用域、类型与来源
+- `describe-appearance`（Lisp 函数）打印每个设置的有效值、作用域、类型与来源
   （`:default` / `:user` / `:theme` / `:local`）；`with-appearance` 只做临时覆盖，
   退出后恢复。
 

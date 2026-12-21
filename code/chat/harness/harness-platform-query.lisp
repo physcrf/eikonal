@@ -423,19 +423,16 @@ supervisor remains the target shape.
 
 编辑器工具族（`editor' / `editor-act' / `editor-present' / `editor-*'，含
 `call-command' 与 `revert-buffer' 这类命令）整族放行，不逐次审批（2026-12-11 用户
-「全免了吧」）。只读镜像工具（`lisp-inspect'、`lisp-project'、`lisp-system'、
-`lisp-stale' 等，见 +READ-ONLY-LIVE-TOOLS+）也放行 —— 它们只读定义/状态/历史，
-不跑代码、不改 image。例行测试/审计/构建工具（`run-test' /
-`run-audit' / `lisp-build'，见 +NO-APPROVAL-AGENT-TOOLS+）也放行：它们不是只读，
-但都是固定验证/构建步骤，逐次问只是噪音；部署闸在工具内部，不靠审批。
-editor-call-command 按命令元数据决定。
-live 写工具（含 EVAL-BATCH）按 LV1 的顺序判：
+「全免了吧」），不再读命令元数据。只读镜像工具（`lisp-inspect'、`lisp-project'、
+`lisp-system'、`lisp-stale' 等，见 +READ-ONLY-LIVE-TOOLS+）也放行 —— 它们只读
+定义/状态/历史，不跑代码、不改 image。例行测试/审计/构建工具（`run-test' /
+`run-audit' / `lisp-build' / `run-probe' / `repair-verify' / `bug'`，见
++NO-APPROVAL-AGENT-TOOLS+）也放行：它们不是只读，但都是固定验证/构建步骤，逐次问
+只是噪音；部署闸在工具内部，不靠审批。
+trusted 部署下 live 写整族由 *auto-allow-live-eval-p* 直接放行并授会话 grant；
+guarded 部署下 `lisp-eval` 路由到 child、`eval-batch` 被拒，live load/source 逐次问。
 部署闸没开 → 直接拒绝（不弹无用的审批）；本会话已有 grant → 放行；否则问一次。
 其余交给下一个 listener。
-
-**按会话找窗口**：多窗口时 *EDITOR-BRIDGE* 只是「最后一个」，不问会话会读到别的窗口的
-命令策略。**元数据读不到时问、不放行**：唯一带 :ask 的命令（revert-buffer）会丢未保存
-改动，瞬时的查询失败不该被当成「不需要确认」。
 "
   (let* ((arguments (eikonal.harness.api.values:execution-arguments exec))
          (tool (or (eikonal.harness.api.values:execution-name exec) ""))
@@ -550,4 +547,3 @@ live 写工具（含 EVAL-BATCH）按 LV1 的顺序判：
       (format nil "~a ~a~%  包：~a~%  已加载系统：~{~a~^, ~}"
               (getf row :implementation) (getf row :version)
               (getf row :packages) (getf row :systems))))
-

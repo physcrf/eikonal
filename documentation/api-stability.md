@@ -1,6 +1,6 @@
 # eikonal.api 的共享 / 实验 / 内部三层
 
-> 状态：current。分层与导出数字以 `dev/checks/check-api-surface.lisp`、
+> 状态：current；最后核对：2026-12-21。分层与导出数字以 `dev/checks/check-api-surface.lisp`、
 > `dev/probes/check-api-counts.lisp` 的运行时输出为准；权威表是
 > [code/api/surface.lisp](../code/api/surface.lisp)，检查是
 > [dev/checks/check-api-surface.lisp](../dev/checks/check-api-surface.lisp)。
@@ -59,4 +59,4 @@
   `:DOCUMENTATION` 只做加法。
 - **改实验协议**：直接改，符号留在 `:experimental`，CHANGELOG 写清楚。**不确定**
   时先归 `:internal`。
-- 已知债：五个包的测试里仍有 7 处 `eikonal.*.base::`。
+- 已知债：五个包的测试里仍有 1 处 `eikonal.editor.base::`（`eikonal.ebib` 的测试）。

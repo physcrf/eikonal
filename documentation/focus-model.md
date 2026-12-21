@@ -1,6 +1,6 @@
 # 焦点模型：可导航指针 + 焦点上下文图 + 投影
 
-> 状态：current。**本文拥有** L0–L4 焦点模型与 `eikonal.focus` 协议形态（类型、
+> 状态：current；最后核对：2026-12-21。**本文拥有** L0–L4 焦点模型与 `eikonal.focus` 协议形态（类型、
 > 条件、事务、投影接口）、焦点上下文图（scope 树 / active path / modal layer）、
 > GUI 运行时合同（OS/frame 焦点、事件路由、damage 代数、IME、异步、布局突变、
 > 覆盖层、picker、可观测/视觉 QA）。**不拥有**：[caret.md](caret.md) 的 document
@@ -167,23 +167,24 @@ slot 只读或构造后不暴露 setf；所有值类型有 `print-object`。`loc
 `:mark` / `:hover` / `:preview-caret` / `:preedit`；`context-kind` = `:frame` /
 `:pane` / `:scope` / `:modal`；`ime-policy` = `:commit` / `:cancel` / `:suspend` /
 `:ignore`；`reason` = `:mouse` / `:command` / `:modal-push` / `:modal-pop` /
-`:layout-fallback` / `:window-switch` / `:focus-loss` / `:reconcile` / `:async`。
-`unit` 是移动单位词汇表（文本 character/word/sentence/paragraph/line/semi-line/
-buffer/semi-buffer/line-boundary/buffer-boundary；容器 item/cell/row/column/token/
-script/subexpression/field/match/page），具体支持哪些由 `navigable-capabilities`
-决定，`page` 显式 unsupported。
+`:layout-fallback` / `:window-switch` / `:focus-loss`。
+`unit` 是移动单位词汇表（文本 character/word/sentence/paragraph/line/line-start/
+semi-line/buffer/semi-buffer/line-boundary/buffer-boundary；容器 item/cell/field/
+match/row/column/token/script/subexpression），具体支持哪些由
+`navigable-capabilities` 决定。
 
 结构体：`location`（navigable/position/revision）、`geometry-rect`（rect/space/clip/
 role）、`damage-rect`（geometry/revision）、`focus-state`（cursor-id/location/anchor/
 selection-active-p/goal/marks/capabilities/command-table/event-target/ime-policy/
-revision）、`focus-path`（context-ids/active-id/generation）、`focus-plan`
-（from-path/to-path/reason/generation/path-operation/cursor-change/damage/effects/
-scroll/ime/overlays）、`marker`（location）、`binding-snapshot`（叶子投影快照）。
+revision/projection-state）、`focus-path`（context-ids/active-id/generation/states）、
+`focus-plan`（from-path/to-path/reason/generation/projection-status/stack-operation/
+cursor-change/damage/effects/scroll/ime/overlays）、`marker`（location）、
+`binding-snapshot`（叶子投影快照）。
 类：`focus-context`（id/kind/parent/state/key/modal-anchor/base-path/generation/
 lifetime）、`cursor`（id/location/anchor/selection-active-p/marks；`text-cursor` 加
 `goal`）、`binding`（kind/cursor/pane/context-id/event-target/command-table/
 generation/anchor/selection-active-p/goal/marks）、`view`、`focus-transition`
-（status/projection-status/plan/journal/generation）。
+（status/plan/journal/generation）。
 
 协议 generic：
 
@@ -238,9 +239,10 @@ view-ensure-visible / view-scroll / view-preferred-cell / damage-between
 ;; 任何非局部退出都 abort/undo
 ```
 
-`focus-transition` 持 `status`（`:pending/:committed/:aborted`）、
-`projection-status`（`:complete/:deferred`）、`plan`、`journal`、`generation`。
-兼容入口：`activate-context`；`activate-binding`（叶子 cursor，owner 由 path 派生）。
+`focus-transition` 持 `status`（`:pending/:committed/:aborted`）、`plan`、`journal`、
+`generation`；`projection-status`（`:complete/:deferred`）在 `focus-plan` 上。
+兼容入口：`focus-activate`（按 context-id 激活 manager 路径）；`activate-binding`
+（叶子 cursor，owner 由 path 派生）。
 
 - `to-path`/`from-path` 是 **focus-path 快照**，不是 live binding。
 - 同一 frame 同时只有一条 transition 在飞；转移中再次请求焦点变化：**排队**（默认）
@@ -339,7 +341,8 @@ form 用字段矩形，window 用 pane 矩形。
   active path 独立；键盘路由按 OS 焦点，不按 `*application-frame*` 猜。外部事件入口
   统一 `handle-frame-focus`，各 pane 不得自己监听 WM 事件。
 - 接口：`frame-focus-state`、`frame-visibility`、`handle-frame-focus`、
-  `with-focus-transition :reason :focus-loss`。验收 `check-frame-focus`。
+  `with-focus-transition :reason :focus-loss`。验收 `check-os-focus` /
+  `check-multi-frame-focus`。
 
 ### 5.1 转移：串行、原子、不可重入
 
@@ -568,18 +571,20 @@ isearch 中 resize、问题超时、1000+ 候选滚动）；延迟预算按 §5.
   fuzz/压力/预算记录。
 - **类型/包**：`deftype` 覆盖 revision/generation/space/role/unit/reason；location/
   geometry/damage/plan/marker 是不可变值；cursor/binding/view/transition 有明确身份；
-  print/相等/copy 语义写死；`eikonal.focus` 导出面冻结在 441。
+  print/相等/copy 语义写死；`eikonal.focus` 导出面冻结在 442。
 - **边界**：hover / IME / 鼠标 / 滚动不是 cursor（IME 是 context 生命周期的一部分）。
 
 ## 8. 包与加载顺序
 
 - 当前只有**一个系统** `eikonal.focus`（纯 CL，不依赖 CLIM/base），ASD 顺序：
-  `packages → protocol → types → transaction → manager → projection → picker`。
+  `packages → protocol → types → transaction → manager → manager-path → projection →
+  picker`。
   GUI 适配在 `eikonal.editor.surface` / `eikonal.base`。
 - 若以后要“窄导出”，再拆 `eikonal.focus.internal`（struct/class 访问器）与
   `eikonal.focus`（protocol/entry points）；不要先写一个不存在的系统。
-- 导出面基线 **441**（`dev/focus-exports.txt`；`check-focus-protocol` 只降不升），
-  导出面**冻结在 441**：不再新增 public 导出；例外仍必须同步 baseline 并说明理由。
+- 导出面基线 **442**（`dev/focus-exports.txt`；`check-focus-protocol` 只降不升；
+  含 chooser-pane 需要的 `picker-set-source`），导出面**冻结在 442**：不再新增
+  public 导出；例外仍必须同步 baseline 并说明理由。
   `eikonal.api` 只 re-export 稳定符号；不要继续往 `eikonal.base` 加协议。
 - 所有协议对象/值有 `print-object`、文档字符串；值类型 `:copier nil`。
 - 验收：`check-focus-protocol` 断言包存在、导出面与基线一致、protocol/types 先于

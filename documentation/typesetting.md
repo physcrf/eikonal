@@ -1,6 +1,6 @@
 # typesetting：文本排版内核
 
-> 状态：current。系统：`eikonal.typesetting`；实现：[`code/typesetting/`](../code/typesetting/)。
+> 状态：current；最后核对：2026-12-21。系统：`eikonal.typesetting`；实现：[`code/typesetting/`](../code/typesetting/)。
 > 内核只认识 `eikonal.document` 的节点协议，不依赖 CLIM 或 buffer；GUI 通过
 > `clim-metrics` 提供度量、通过 `paint-box` 提供绘制。
 
@@ -137,7 +137,7 @@ layout-selection-rects ; 选区矩形（支持 :y-min/:y-max）
   存储行剥掉，查询/绘制调用 `ensure-line-boxes` 按段落重建，
   `*LAZY-BOXES-CACHE-CAPACITY*`（默认 128）LRU 逐出。单段 40MiB 中文在 1GB 堆下由
   CJK 单段守卫转只读。基准：`dev/bench/eikon-large-cjk.lisp` 与
-  `eikon-large-cjk-lifecycle.lisp`（不进 quick/full）。
+  `eikon-large-cjk-lifecycle.lisp`（手工基准，不随 `make test`/`test-fast` 跑）。
 - 段落内普通文字键入：`SIMPLE-DOCUMENT` 把无属性纯文本 run 内插入原地合并成一个
   run（带属性/行内对象仍拆），后续段落的 base 不再平移。基准
   `make large-edit-latency`。
@@ -230,7 +230,7 @@ document 存储、位置与事务。
   连字符后（默认 NIL，留接口）。贪心不预计算断点表，溢出时按需 O(1) 查询。**不做**
   词内断行、UAX \#14 全表、双向文本重排。
 - view 只存 width、滚动、光标（document position）；需要视觉行时问 layout
-  （`layout-row-of-position` / `layout-position-of-row`）；不存断点表。layout 缓存
+  （`layout-line-index` 缝隙 → 内容行 / `layout-line-edge-at` 视觉行边界）；不存断点表。layout 缓存
   按 `(revision, edit-epoch, width, metrics, style, line-break, justify, cjk)` 失效。
 - 开关：`eikonal.typesetting:*soft-wrap-p*`（T；NIL = 每源码行只排一个视觉行，超宽
   裁切）、`*document-surface-line-break*`（`:greedy` / `:optimal`）。回退顺序：
@@ -245,6 +245,6 @@ document 存储、位置与事务。
   语义。
 - 验收：`asdf:test-system "eikonal.typesetting"`、`:none` 与 `*soft-wrap-p* nil`
   两条回退、关掉软换行后视觉行数与 line view 逐行一致、性能回归 ≤ 10%
-  （`check-layout-perf`）；不改 `document-*` 协议、不改位置语义、不动
+  （手工基准，见 `dev/bench/`）；不改 `document-*` 协议、不改位置语义、不动
   `code/document/`。不做 per-character node / CRDT / 存储层改动；不把软断点写进撤销
   历史或注解范围。

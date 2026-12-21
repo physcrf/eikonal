@@ -1,6 +1,6 @@
 # 交互状态：焦点、光标、临时窗口
 
-> 状态：current。Esc 收口到 `COM-FOCUS-ESCAPE`；owner 栈已删除（overlay owner 从
+> 状态：current；最后核对：2026-12-21。Esc 收口到 `COM-FOCUS-ESCAPE`；owner 栈已删除（overlay owner 从
 > UI flags 派生、modal stack 从 active path 派生）；光标移动收口到
 > `DOCUMENT-SURFACE-APPLY-CARET` / `SESSION-SET-CARET`。相关：
 > [caret.md](caret.md)、[focus-model.md](focus-model.md)、
@@ -21,8 +21,9 @@
 - `focus-target.lisp` 的 `FOCUS-TARGET` 一次算出 KIND / PANE / PRESENT-PANE /
   COMMAND-TABLE / CARET-PANE / BUFFER / OWNER，其它访问器从它派生。OWNER 取
   `:EDITOR` / `:CHAT-INPUT` / `:CHAT-TRANSCRIPT` / `:TEMPORARY` / `:HELP` /
-  `:COMPLETION`，由覆盖层 UI flags 派生；`COM-FOCUS-ESCAPE` 只按它分派，包级
-  handler 可在内置分派前拦截（§4）。
+  `:COMPLETION`；focus manager path 显式声明时优先（普通窗格是 `:PANE`，按焦点
+  种类还原），否则由覆盖层 UI flags/焦点种类派生；`COM-FOCUS-ESCAPE` 只按它分派，
+  包级 handler 可在内置分派前拦截（§4）。
 - 光标位置是 session view-state 的 caret，pane 侧 `CARET-PRESENTATION` 只存软换行
   侧/前缀；`%SESSION-NOTE-CARET` 负责 undo/redo、编辑后夹取、session 切换、GUI 的
   选区/恢复/编辑/行移动，以及焦点切回编辑区时的 surface caret 对齐。**位置只有
@@ -50,7 +51,7 @@
 | `:TO-EDITOR` | `M-右`、`M-下`（输入框） | 不动 | 放回 | 不动 | 编辑区 |
 | `:TOGGLE-EDITOR` | Esc（输入框；回合在跑、输入收着时也包括对话区和编辑区） | 放回 | 开/收 | 不动 | 开：编辑区；收：留原处 |
 | `:TOGGLE-CHAT` | Esc（编辑区） | 开/收 | 保证开 | 不动 | 放回：进聊天（收着给对话区）；收起：编辑区 |
-| `:TURN-END` | 回合结束 | 不动 | 不动 | 展开 | 在对话区才给输入框 |
+| `:TURN-END` | 回合结束 | 不动 | 不动 | 展开 | 不动（不抢焦点） |
 
 三条不变量：两列不能都不可见；焦点永不落在不可见/0 行窗格上；**卡片只因 `:TYPE`
 展开**。`C-x e` 只改布局、不搬焦点；`Esc`（输入框）才是「开编辑区、字交过去」。
@@ -66,7 +67,8 @@ frame 的 binding 收键盘；其余保留 binding 但不收键、不闪、不�
   自动关闭，输入暂停；超时/异步会话按 §5.7 定赢家。恢复：恢复原 binding（含 pane），
   不跳到别的窗格；IME 锚点重设；不重放整帧。
 - 多 frame：同一时刻只有一个 OS-active frame；各 frame binding 栈独立，键盘路由按
-  OS 焦点，不按 `*application-frame*` 猜。验收 `check-frame-focus`。
+  OS 焦点，不按 `*application-frame*` 猜。验收 `check-os-focus` /
+  `check-multi-frame-focus`。
 
 ## 3. 光标：一个 position
 

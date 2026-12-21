@@ -1,6 +1,6 @@
 # 帮助系统（仿 Emacs 的 C-h）
 
-> 状态：current；最后核对：2026-12-17。这套 `C-h` 命令同时是运行时的**人类侧自省
+> 状态：current；最后核对：2026-12-21。这套 `C-h` 命令同时是运行时的**人类侧自省
 > 面**；命令系统、模式系统的文档见 mode-system.md 等。
 
 ## 0. 一句话
@@ -74,8 +74,8 @@ presentation 类型，`help-link->com-help-follow-link-at` 把它接到鼠标左
 
 ## 4. Apropos 与 lossage
 
-`C-h a` / `M-x apropos` 用 `cl-ppcre:create-scanner :case-insensitive-mode t`；正则写坏
-退回字面子串。匹配符号名、命令显示名和文档；`C-h a` 只看命令，`M-x apropos` 看所有符号；
+`C-h a` / `M-x apropos-symbols` 用 `cl-ppcre:create-scanner :case-insensitive-mode t`；正则写坏
+退回字面子串。匹配符号名、命令显示名和文档；`C-h a` 只看命令，`M-x apropos-symbols` 看所有符号；
 空图案匹配全部。`C-h l` 靠 `PROCESS-GESTURE :before` 把命令循环收到的键盘手势记进
 `*HELP-LOSSAGE*`（最多 300 条）；迷你缓冲正文由 `READ-MINIBUFFER-LINE` 直接读，不经过
 命令循环，**不会**出现在 lossage 里。

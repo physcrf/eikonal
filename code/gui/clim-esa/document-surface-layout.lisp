@@ -100,7 +100,7 @@ GUI 不编译依赖 EIKONAL.EIKON（聊天/普通文档不是 eikonal-document�
         default)))
 
 (defun document-surface-page-paragraph-first-indent (document)
-  "页面 style 要求的段首缩进（字号倍数）；未声明或非法值按 0 处理。
+  "页面 style 要求的段首缩进（英文字符数）；未声明或非法值按 0 处理。
 
 `numeric` style 的 `:PAGE` 写 `:PARAGRAPH-FIRST-INDENT 2`；generic 不写，
 所以 generic/plain 页面默认不缩进。"

@@ -1,6 +1,6 @@
 # 数学模式（Math mode）
 
-> 状态：current（交互/所有权）。本文是数学模式的可写真相：它和 document 节点、
+> 状态：current（交互/所有权）；最后核对：2026-12-21。本文是数学模式的可写真相：它和 document 节点、
 > 公式树、光标各自拥有什么。跨主题词汇见
 > [model-and-interaction.md](model-and-interaction.md)。
 
@@ -78,8 +78,7 @@
 - **TeXmacs 键位尚未覆盖**：`M-O`（算符）未绑定；`M-f`/`M-s` 之后的 Tab 变体循环
   （`tfrac`/`dfrac`/变体根）未实现，当前 Tab 只循环字母和乘号变体。
 - 探针：`check-formula-nodes`、`check-formula-input`、`check-formula-undo`、
-  `check-formula-inline`、`check-rd1-formula`（refresh 红是整页复用开关临时 NIL，
-  见 probes/README）；改对象路径再跑相邻的 `check-caret-*`。
+  `check-formula-inline`、`check-rd1-formula`；改对象路径再跑相邻的 `check-caret-*`。
 
 ## 附录 A：公式节点与页面方言
 

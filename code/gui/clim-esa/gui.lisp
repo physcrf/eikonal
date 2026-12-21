@@ -84,6 +84,60 @@
    :end-of-page-action :allow
    :incremental-redisplay t))
 
+;;; ---------------------------------------------------------------------------
+;;; Info 条直接绘制
+;;;
+;;; Info 条只有一行，但每次光标移动都会更新行号/列号。走 CLIM 的
+;;; REDISPLAY-FRAME-PANE :FORCE-P T 时，每次都要 WINDOW-CLEAR、重建
+;;; updating-output、再由 SEOS-FINISH-OUTPUT 回放整条记录（含矢量图标的
+;;; AA stroke）。400 行、300 步光标移动的离屏 profile 里，这条路径每次约
+;;; 3 ms，占单步时间近一半；其中真正的 display-function 计算只占很小一部分。
+;;;
+;;; 这里把「像素」和「presentation 历史」拆开：
+;;;   - 像素由 REPAINT-REGION / HANDLE-REPAINT 用 :record nil :draw t 直接画；
+;;;   - 只有在需要 presentation 命中时（当前只有编辑底栏的「错误 N」）才
+;;;     重录一份平的输出历史，供 FIND-INNERMOST-APPLICABLE-PRESENTATION 查。
+;;; 历史不再回放，于是不会每键重新光栅化图标。
+
+(defun %info-pane-display (frame pane)
+  "调用 PANE 的 display function（与 INVOKE-DISPLAY-FUNCTION 同语义，
+但不触发 FINISH-OUTPUT 的整段 replay）。"
+  (let ((display-function
+          (eikonal.clim.internals::pane-display-function pane)))
+    (when display-function
+      (if (consp display-function)
+          (apply (car display-function) frame pane (cdr display-function))
+          (funcall display-function frame pane)))))
+
+(defun %info-pane-paint-directly (pane)
+  "把 info 条直接画到介质上，不经输出记录回放。"
+  (eikonal.clim:with-output-recording-options (pane :record nil :draw t)
+    (%info-pane-display (eikonal.clim:pane-frame pane) pane)))
+
+(defun %info-pane-highlighted-p (pane)
+  "PANE 上是否有正在高亮的 presentation。
+
+高亮由 CLIM 在 presentation 记录上做（HIGHLIGHT-OUTPUT-RECORD）；直接绘制不看
+记录，所以高亮时应回退到旧的 replay 路径，别把 hover 效果吃掉。"
+  (let* ((frame (eikonal.clim:pane-frame pane))
+         (highl (and frame
+                     (eikonal.clim.internals::frame-highlited-presentation frame))))
+    (and highl (eq (cdr highl) pane))))
+
+(defmethod eikonal.clim:handle-repaint ((pane info-pane) region)
+  "Expose / 整块刷新：直接画，不走 STREAM-REPLAY。"
+  (declare (ignore region))
+  (if (%info-pane-highlighted-p pane)
+      (call-next-method)
+      (%info-pane-paint-directly pane)))
+
+(defmethod eikonal.clim:repaint-region ((pane info-pane) region)
+  "Damage 队列的局域重画：同上，直接画。"
+  (declare (ignore region))
+  (if (%info-pane-highlighted-p pane)
+      (call-next-method)
+      (%info-pane-paint-directly pane)))
+
 (defun buffer-object (buffer)
   "BUFFER 这个标签页对应的对象：它的 filepath 是个目录就是目录对象，是个文件就是文件
 对象；没有 filepath 的临时缓冲区给 NIL。
@@ -621,10 +675,64 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
 - 不跟 PRESENT-WINDOW 走：字在聊天输入框里时，这块仍显示编辑窗格在看什么。"
   (draw-editor-status-bar frame pane))
 
+(defun %info-pane-needs-history-p (frame pane)
+  "这条 info 窗格当前是否需要保留输出历史给 presentation 命中。
+
+当前底栏只有编辑侧的「错误 N」带 presentation；没有错误时直接重画即可。
+聊天侧 info 没有 presentation。将来底栏加别的 presentation 时，这里要跟着扩。"
+  (and (typep frame 'eikonal)
+       (eq pane (frame-editor-info frame))
+       (plusp (eikonal.conditions:error-inbox-count))))
+
+(defun %info-pane-refresh-history (frame pane keep-history-p)
+  "为 PANE 重建平输出历史；KEEP-HISTORY-P 为真时才重录。
+
+录制本身只记录、不绘制；随后由 REPAINT-SHEET-REGION 直接画。录制顺带标出的
+dirty region 整块丢掉：紧接着画的就是整个 pane，不需要再触发一次 replay。
+`UPDATING-RECORD` 也必须清掉，否则下一次普通 REDISPLAY 会拿着旧根记录做
+增量比较（历史已经换成平铺的新记录）。"
+  (let* ((history (eikonal.clim:stream-output-history pane))
+         (had-history (and history
+                           (plusp (eikonal.clim:output-record-count history)))))
+    (when had-history
+      (eikonal.clim.internals::stream-clear-output-history pane))
+    (setf (eikonal.clim.internals::updating-record pane) nil)
+    (when (and keep-history-p history)
+      ;; 直接录进 history 根，不包 updating-output：这里不需要增量比较，
+      ;; 只是给 presentation 命中一份坐标对的记录。
+      (eikonal.clim.internals::with-output-to-parent-record (pane history)
+        (%info-pane-display frame pane)))
+    (when (or had-history keep-history-p)
+      (eikonal.clim.internals::stream-pop-dirty-region pane))))
+
 (defun refresh-info-pane (frame pane)
-  "PANE 是已经挂上帧的 info 窗格就立刻重画它；不在帧里就什么也不做。"
+  "PANE 是已经挂上帧的 info 窗格就立刻重画它；不在帧里就什么也不做。
+
+底栏每个按键都换行号/列号；本来走 REDISPLAY-FRAME-PANE :FORCE-P T 的
+重录 + 回放路径，实测每次约 3 ms。现在重录只用于 presentation 命中，
+像素由 INFO-PANE 的 REPAINT-REGION / HANDLE-REPAINT 直接绘制。"
   (when (and pane (eikonal.clim:sheet-grafted-p pane))
-    (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+    (handler-case
+        (progn
+          ;; 旧的 force-p 路径在重画前会清掉盘上的 presentation 高亮；保留。
+          (eikonal.clim:unhighlight-highlighted-presentation pane)
+          (%info-pane-refresh-history
+           frame pane (%info-pane-needs-history-p frame pane))
+          ;; 直接画整条 info：repaint-sheet-region 负责背景擦除、clip、
+          ;; 介质缓冲；像素路径见 INFO-PANE 上的两个方法。
+          (eikonal.clim:repaint-sheet-region
+           pane (eikonal.clim:sheet-region pane))
+          ;; 旧的 REDISPLAY-FRAME-PANE :AFTER 会在任何窗格重画后补画浮层；
+          ;; 这里绕过了它，所以手动补一次。OVERLAY-LAYER 比 GUI.LISP 晚加载。
+          (when (fboundp 'redisplay-frame-overlays)
+            (redisplay-frame-overlays frame)))
+      (error (condition)
+        (eikonal.conditions:note-error-once
+         (format nil "重画窗格 ~a" (type-of pane))
+         condition)
+        (when (eikonal.conditions:strict-mode-p)
+          (error condition))
+        nil))))
 
 (defun refresh-editor-info-pane (&optional (frame eikonal.clim:*application-frame*))
   "只重画底部**编辑**那一半：路径、行号、模式、错误数。
@@ -632,8 +740,8 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
 上下移动命令在命令边界关掉了整帧重画（见 EIKONAL.ESCLADOS.FRAME:
 COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部那行 `L<n>`
 于是停在旧值；编辑区左右走的是另一条命令（不在抑制表里），所以按一下左右就又
-刷新了（用户 2026-12-04 报）。这里只清一个几十像素高的窗格，按键成本可以忽略
-（`dev/probes/check-status-line.lisp` 记 p95）。"
+刷新了（用户 2026-12-04 报）。这里走 REFRESH-INFO-PANE 的直接绘制快路：
+不再 window-clear + 重录 + 回放整条 info。"
   (when (typep frame 'eikonal)
     (refresh-info-pane frame (frame-editor-info frame))))
 

@@ -1,9 +1,9 @@
 # 调试与打磨
 
-> 状态：current；最后核对：2026-12-17。本文是**人 + AI 共用协议**：失败现场怎么读、bug
+> 状态：current；最后核对：2026-12-21。本文是**人 + AI 共用协议**：失败现场怎么读、bug
 > 怎么复现、补丁怎么重试、打磨怎么度量。验证口径见 no-gates.md；任务窗口规则见
 > `tasks/bugs/README.md`。相关：`dev/repro/`、`dev/metrics/`、`dev/repl.sh`、
-> `lisp-debug-report` / `lisp-methods` / `lisp-state`（agent 工具）。
+> `lisp-inspect` 的 `debug-report` / `methods` / `state` op（agent 工具）。
 
 ## 1. 一句话
 
@@ -39,7 +39,7 @@
 
 ## 3. `debug-report`
 
-- 取法：人读失败消息；agent 用 `lisp-debug-report`；平台查询 `(:debug-report)`；Lisp
+- 取法：人读失败消息；agent 用 `lisp-inspect {op:"debug-report"}`；平台查询 `(:debug-report)`；Lisp
   `(eikonal.editor.base:debug-report :condition c :frame f)`。普通路径**不组装**报告，只在
   失败/debug 时收集，默认 <8KB。
 - Schema（format 1）：`:format`、`:time`、`:condition`、`:restarts`、`:backtrace`（<=20）、
@@ -56,7 +56,7 @@
 1. **留红**：在 `dev/repro/<日期>-<短名>.lisp` 写最小场景，先跑确认红。例：
    `(with-editor-scenario (:name "…") (insert "abc") (undo) (assert-document-text "abc")
    (assert-undo-depth 0))`。
-2. **看现场**：跑 `lisp-debug-report`，读 condition / restarts / document revision / 最近
+2. **看现场**：跑 `lisp-inspect {op:"debug-report"}`，读 condition / restarts / document revision / 最近
    输入。
 3. **活补丁**：`./dev/repl.sh --compile` → `--load`；或改源码后 `run.sh` 重启。
 4. **重试**：agent 带 `:recovery :retry` 重调同一条命令；人用 `M-x` 重跑。
@@ -134,7 +134,7 @@ make snap-diff BEFORE=… AFTER=…   # 像素 diff（容差/区域）
 ## 8. 已知边界
 
 `debug-report` 的 backtrace 是 SBCL debug info（其他 Lisp 给 NIL 并保留文本）；
-`lisp-methods` 按一个参数问 `compute-applicable-methods`，多参数泛型要回 REPL 自己问；
+`lisp-inspect {op:"methods"}` 按一个参数问 `compute-applicable-methods`，多参数泛型要回 REPL 自己问；
 `dev/repro/` 的 headless 场景不覆盖 accept / 键位 / 鼠标，这些仍靠 `make smoke` 或真实
 窗口；strict 只由 `--strict` / `EIKONAL_STRICT=1` 打开；不新增门禁、不写通用测试框架、
 不在生产路径常开 instrumentation。

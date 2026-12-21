@@ -48,7 +48,7 @@ make test         # 纯层套件 + 4 个核心检查文件 + 文档引用检查�
 make test-fast    # 只跑纯层，秒级
 make doc-refs     # 只查文档/注释里的失效路径（也随 make test 跑）
 make smoke        # 离屏 frame：打开/编辑/撤销/存盘
-make normal-check # 一条按需回归：三仓 pin/工作树 + make test + smoke + 关键离屏探针
+make normal-check # 一条按需回归：三仓 pin/工作树 + make test + tool-surface-check + smoke + 关键离屏探针
 make core         # 重建 headless core 镜像
 ```
 
@@ -64,5 +64,6 @@ make core         # 重建 headless core 镜像
 - `run.sh` / `run.lisp`：应用入口与启动闭包。
 - 同级目录：`eikonal.clim/`、`eikonal.harness/`，以及五个可安装包仓库
   （markdown / latex / pdf / ebib / loom）。
+- 另有 `eikonal.knowledge/`（真实语料仓，`make real-corpus` 使用）。
 - 包清单与构建：各系统 `.asd`、`Makefile`、包仓库的 `eikonal-package.sexp`；core 没有
   单独的 `eikonal-package.sexp`。

@@ -480,7 +480,7 @@ pure Lisp.  frame is capped at 10s and the form is interrupted at the cap."
 (defun %lisp-load-definition (definitions)
   (%merged-tool-definition
    "lisp-load"
-   "Compile or load Lisp into this image. op: compile(form) asks first;
+   "Compile or load Lisp into this image. op: compile(form);
 compile-file(file,package) compiles without loading; compile-load(file,package)
 compiles and only loads the fasl when compilation succeeds; load-file(file) and
 load-system(system) load definitions only. Structural changes still need a restart."

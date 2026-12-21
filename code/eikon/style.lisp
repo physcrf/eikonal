@@ -256,7 +256,7 @@ include 允许的层级、导出映射。第三方 style 可以在自己的测�
             (push (format nil "cross-reference ~s 的格式 ~s 要有 ~d 个整数指令"
                           kind format depth)
                   issues)))))
-    ;; 页面排版属性：段首缩进是正文字号倍数，默认不写（不缩进）。
+    ;; 页面排版属性：段首缩进是英文字符数（实测 N 个 n 的宽度），默认不写（不缩进）。
     (let ((indent (getf (eikon-style-page style) :paragraph-first-indent)))
       (unless (or (null indent)
                   (and (realp indent) (>= indent 0)))

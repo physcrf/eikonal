@@ -134,9 +134,9 @@ load-system；`lisp-source` 合并 source-replace-form/session-reset/session-rep
 这一档（2026-12-13）：证据门 + 收口（`close:true`）是闭环的主干，默认自开发档
 够不到它的话，收口就又退回「模型自觉分行调用」；它已在
 +NO-APPROVAL-AGENT-TOOLS+ 里，不逐次审批。
-审批仍按 op 走（`compile` 逐次问；`eval` 与 load-*（含 `compile-file`）免审，
-2026-12-05 用户决定 compile-file 不弹审批，部署闸仍要求 EIKONAL_AGENT_RUNTIME_WRITE），
-见 %EDITOR-COMMAND-GATE 的 %EFFECTIVE-LIVE-TOOL。")
+审批：trusted 部署下 `lisp-eval` / `lisp-load` / `lisp-source` 整族免逐次（部署闸仍
+要求 EIKONAL_AGENT_RUNTIME_WRITE）；guarded 部署下 `lisp-eval` 路由到 child，
+`lisp-load` / `lisp-source` 逐次审批。见 %EDITOR-COMMAND-GATE 的 %EFFECTIVE-LIVE-TOOL。")
 
 (defparameter +action-space-repair-tools+
   '("editor" "editor-present" "editor-act"

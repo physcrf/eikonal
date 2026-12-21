@@ -1,7 +1,7 @@
 # 命令层：用户命令、内部命令与公共函数
 
-> 状态：current；最后核对：2026-12-17。核心命令迁移完成（`DEFINE-COMMAND` 默认
-> `:internal`、核心 legacy 清零）；其余包按同一约定迁移。相关实现：
+> 状态：current；最后核对：2026-12-21。核心命令迁移完成（`DEFINE-COMMAND` 默认
+> `:internal`）；其余包按同一约定迁移。相关实现：
 > [command-source.lisp](../code/gui/clim-esa/base/command-source.lisp)、
 > [smex.lisp](../code/smex/smex.lisp)、[help.lisp](../code/gui/clim-esa/help.lisp)。
 
@@ -19,10 +19,9 @@
 | :--- | :--- | :--- | :--- |
 | `:user` | `DEFINE-USER-COMMAND` | 是 | 是，`BIND-USER-KEY` |
 | `:internal` | `DEFINE-INTERNAL-COMMAND` | 否 | 否；内部代码用 `BIND-KEY` |
-| `:legacy` | 历史迁移值 | 仅显式登记时 | 否 |
 
 `DEFINE-COMMAND` 现在默认 `:internal`，所以除显式 `DEFINE-USER-COMMAND` 外，没有命令会
-因为“忘了迁”漏进 M-x；启动末尾的 `FINALIZE-CORE-COMMAND-VISIBILITY` 再兜底。
+因为“忘了迁”漏进 M-x。
 
 ## 1. 定义命令
 
@@ -35,8 +34,9 @@
 
 纯转发可写 `:from` 省略 body（只支持无参数命令）。规则：命令符号不能带 `COM-`（宏展开期
 拒绝）；用户命令只负责读当前上下文/交互参数，实现放普通函数；`:name` 是 M-x/帮助显示名，
-M-x 的函数名是符号名；新用户键绑定用 `BIND-USER-KEY`（拒绝 `:internal`/`:legacy`）；用户
-命令名不能撞 Common Lisp 已有符号（如 `apropos-symbols`、`delete-installed-package`）。
+M-x 的函数名是符号名；新用户键绑定用 `BIND-USER-KEY`（只接受 `:user` 命令）；用户
+命令名不能撞 Common Lisp 已有符号（`apropos`、`delete-package` 已经撞过，现名
+`apropos-symbols`、`delete-installed-package`）。
 内部命令用 `define-internal-command`，不进 M-x/用户帮助、不能 `BIND-USER-KEY` 绑，可由
 用户命令、timer、后台线程或输入管线调用，仍可用 `BIND-KEY`。
 
@@ -85,8 +85,9 @@ document / buffer 的只读标志。旧 `com-*` 仍在镜像里但标为 `:inter
   source；Enter 跑当前 source 默认 action，Tab 循环多个 action。prompt/chooser 在
   [prompt.lisp](../code/gui/clim-esa/prompt.lisp)、
   [chooser-pane.lisp](../code/gui/clim-esa/chooser-pane.lisp)、
-  [open-anything.lisp](../code/gui/clim-esa/open-anything.lisp)；这些符号目前导出在
-  `eikonal.editor.base`，还没进 `eikonal.editor.api`。
+  [open-anything.lisp](../code/gui/clim-esa/open-anything.lisp)；选择协议的
+  `prompt-session` / `prompt-source` 等符号目前导出在 `eikonal.editor.base`，还没进
+  `eikonal.editor.api`。
 
 ## 4. 命令元数据（安全级 / 审批 / 撤销组 / agent 可调用）
 

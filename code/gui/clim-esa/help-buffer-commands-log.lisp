@@ -209,7 +209,7 @@
 ;; q 退出帮助页；Esc 由 ESCAPE-COMMAND.LISP 的 COM-FOCUS-ESCAPE 分派
 ;; （帮助占满窗口时落到 COM-HELP-QUIT）。
 ;;; C-c C-h 不再默认打开独立的帮助 document 窗口：帮助本身已经切到当前页的只读
-;;; *Help* 缓冲区。要那个视图只能显式 M-x show help as document。
+;;; *Help* 缓冲区。要那个视图只能显式调用内部命令 COM-SHOW-HELP-DOCUMENT（M-x 无入口）。
 (set-key 'com-help-follow-link 'help-table '((#\Return)))
 (set-key 'com-help-next-link 'help-table '((#\Tab)))
 (set-key 'com-help-previous-link 'help-table '((#\Tab :shift)))

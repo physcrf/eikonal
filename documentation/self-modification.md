@@ -11,10 +11,10 @@ agent 改不可自修改边界，结构化记下修改与回退点；结构变�
 由 supervisor 重启；能力目录、扩展事务、`lisp-inspect` 自我模型和 agent 工具桥
 都从现有 package/extension 协议长出，不另造插件系统。
 
-> 当前外部能力 broker/OS 级只读保护尚未安装（本机没有可用的非特权 user namespace /
-> sudo 环境）；`code/selfmod/` 与 harness gate 是工具层的门，**不是**对任意 `lisp-eval`
-> 的安全边界。清单里的 TCB 条目是目标形态与 owner 路径；外部隔离落地前，边界/TCB 的
-> 真实信任仍依赖 owner 在镜像外发布和镜像重启。SE1 的判定口径不变：普通人工开发
+> 外部能力 broker/OS 级只读保护与独立 supervisor 按作者 2026-12-21 决定不做，列为
+> 范围外；`code/selfmod/` 与 harness gate 是工具层的门，**不是**对任意 `lisp-eval`
+> 的安全边界。清单里的 TCB 条目是目标形态与 owner 路径；边界/TCB 的真实信任仍依赖
+> owner 在镜像外发布和镜像重启。SE1 的判定口径不变：普通人工开发
 > （人直接编辑，或用户发起、agent 执行）按 [no-gates.md](no-gates.md)；agent 仍不能直接写
 > 边界/TCB，与发起者无关。
 
@@ -35,10 +35,10 @@ agent 改不可自修改边界，结构化记下修改与回退点；结构变�
 
 | 入口 | 检查 | 失败 |
 | :--- | :--- | :--- |
-| `lisp-eval` / `eval-batch` | 每个 form 的 `defun`/`defmethod`/`setf` 等目标 | `SELFMOD_BOUNDARY`，并写审计 |
-| `lisp-compile` / `compile-file` / `compile-load` | form 与目标文件路径 | 同上 |
+| `lisp-eval`（eval/batch op） | 每个 form 的 `defun`/`defmethod`/`setf` 等目标 | `SELFMOD_BOUNDARY`，并写审计 |
+| `lisp-load {op:"compile" / "compile-file" / "compile-load"}` | form 与目标文件路径 | 同上 |
 | `lisp-load` / `lisp-source` 保存+装载 | 文件路径、每个顶层 form（`validate-source-unit`） | 同上 |
-| `write` / `edit` / shell | 文件路径参数（shell 里可识别的受保护路径 token） | 同上 |
+| `write` / `edit` / `bash`（shell token） | 文件路径参数（shell 里可识别的受保护路径 token） | 同上 |
 | 编辑器保存 `write-buffer-to-path` | agent 上下文里的 `*selfmod-agent-operation*` 与目标路径 | 同上 |
 | 扩展安装/加载/卸载 | package manifest/capability 生命周期 | 同步能力目录；事务回滚见 §3 |
 
@@ -189,8 +189,9 @@ live/cold 分布、常见回滚状态与 verify 结果分布，并指向原始 s
 
 ## 6. 已知边界与后续
 
-- 外部 capability broker/OS 只读部署（不同用户/容器/只读挂载/服务管理）尚未落地；当前
-  清单里的 TCB 是目标，工具层拒绝不是对任意 `lisp-eval` 的安全边界。
+- 外部 capability broker/OS 只读部署（不同用户/容器/只读挂载/服务管理）与独立
+  supervisor 按作者 2026-12-21 决定不做，列为范围外；清单里的 TCB 是部署目标记录，
+  工具层拒绝不是对任意 `lisp-eval` 的安全边界。
 - 自动自修改路径不启用；白名单只是登记。普通人工开发不被要求逐变更批准。
 - 生成扩展的目录/是否进入仓内版本控制、权限模型粒度、记录保留/隐私、能力目录注入上限、
   自动路径信任门槛、批准/审计载体仍按任务页 §4.9 待定。

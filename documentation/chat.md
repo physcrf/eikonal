@@ -1,6 +1,6 @@
 # 聊天
 
-> 状态：current。会话文件后缀 `.sexp`，按工作区分层落盘；`C-x l` 列出本工作区全部
+> 状态：current；最后核对：2026-12-21。会话文件后缀 `.sexp`，按工作区分层落盘；`C-x l` 列出本工作区全部
 > 对话与其他工作区正在跑的会话；上下文占用 ≥20% 标黄、≥80% 标红；身份 persona
 > 可按会话选；`run.sh` 默认 `runtime-dev`（`--lite` 回 `runtime-dev-lite`）；自开发
 > 档顶栏显示「自开发模式」，`standard` 档可点击切换；聊天走 document 视图与块节点。
@@ -170,18 +170,17 @@
   （`QUESTION-INTERRUPT-GESTURE-P`）：请后端打断回合并取消这一问。用法提示在框最后
   一行（`QUESTION-CHOICE-HINT`）。
 - **工具调用审批走同一块面板**：harness 的 approval 服务在工具被判 `:ask` 时派发
-  `approval/request`（`lisp-load {op:"compile"}`、`lisp-source {op:"replace-form"}`，
-  以及 `editor-act {op:"call-command"}` 的 `revert-buffer`）；`lisp-eval` /
-  `lisp-load {op:"load-file" / "load-system"}` 直接放行。合并后的工具按**原工具名**
-  审批（`%MERGED-LIVE-TOOL-POLICY`，[HARNESS-LIVE-GRANT](../code/chat/harness/harness-live-grant.lisp)）。
-  eikonal 把请求折成同一份问答（「允许执行 X 吗？」+「允许一次 / 拒绝」）。
-  `lisp-load {op:"compile"}` / `lisp-source {op:"replace-form"}` /
-  `{op:"session-replay"}` 多一个「本会话内允许」：选了它本会话同类工具不再逐次问
-  （授权绑在 agent 上，关会话、撤销或重启后失效）；顶栏不再画 `live` 标签，授权
-  状态由后端 `:live-write` 报告，`M-x live-write-revoke` 撤销。`revert-buffer` 仍
-  只有两个选项。等待/超时/中止与模型提问一致；无人可问时交回 `:unavailable`
-  （fail closed），取消交 `:cancelled`；等待上限 `EIKONAL_ANSWER_TIMEOUT`（秒；
-  `0` = 立刻拒绝，缺省 3600）。
+  `approval/request`；eikonal 把请求折成同一份问答（「允许执行 X 吗？」+「允许一次 /
+  拒绝」）。默认 `trusted` 下 `lisp-eval` / `lisp-load` / `lisp-source` 的 live 写
+  整族由 `*AUTO-ALLOW-LIVE-EVAL-P*` 自动放行并自动授予本会话 grant，不弹面板
+  （[HARNESS-LIVE-GRANT](../code/chat/harness/harness-live-grant.lisp)）；编辑器
+  工具族（`editor` / `editor-act` / `editor-present` / `editor-*`，含 `call-command`
+  与 `revert-buffer`）也免逐次审批。合并后的工具按**原工具名**审批
+  （`%MERGED-LIVE-TOOL-POLICY`）；其它按 harness safety/approval 判 `:ask` 的工具
+  （如 `bash` / `write` / `edit`）仍走这块面板。顶栏不再画 `live` 标签，授权状态由
+  后端 `:live-write` 报告，`M-x live-write-revoke` 撤销。等待/超时/中止与模型提问
+  一致；无人可问时交回 `:unavailable`（fail closed），取消交 `:cancelled`；等待上限
+  `EIKONAL_ANSWER_TIMEOUT`（秒；`0` = 立刻拒绝，缺省 3600）。
 
 ### 3.3 surface 上的光标粒度
 
@@ -319,13 +318,13 @@
   限制/模式 prompt，下一回合生效；顶栏缓存立即清掉并重画。
 - `EIKONAL_CHAT_MODE` 档位：`editor-read`（2 个工具：合并的 `editor` op 面 +
   `editor-present`）、`editor-act`（3 个，加 `editor-act`）、`runtime-read`（13 个；
-  `lisp-inspect` 覆盖 18 个镜像查询，无 `editor-act` / `lisp-load`）、`standard`
+  `lisp-inspect` 覆盖 22 个镜像查询，无 `editor-act` / `lisp-load`）、`standard`
   （7 个：`editor` + `editor-present` + `editor-act` + `lisp-inspect` + `lisp-eval` /
   `lisp-load` / `lisp-source`，prompt 偏日常任务）、`runtime-dev`（24 个，含完整
   `lisp-inspect` op 面、委派管理与 workflow-plan）、`runtime-dev-lite`（7 个，同
-  standard；`lisp-eval` / `lisp-load` 的 eval 与 load-* 免审批，
-  `lisp-load {op:"compile"}` 默认逐次审批、可选会话 grant，`compile-file` 不弹审批但
-  部署闸仍要 `EIKONAL_AGENT_RUNTIME_WRITE`）、`repair`（11 个，加 run-test /
+  standard；`lisp-eval` / `lisp-load` 整族（含 compile、compile-file、load-file、
+  load-system）与 `lisp-source` 写 op 免审批，自动授予会话 grant；部署闸仍要
+  `EIKONAL_AGENT_RUNTIME_WRITE`）、`repair`（11 个，加 run-test /
   run-probe / repair-verify / bug；不挂 lisp-build / run-audit / eval）、`document`
   （3 个，并把 `bash`/`write`/`edit`/`apply_patch`/`pty` 从 harness 工具面藏掉，
   `read`/`grep`/`glob` 仍留，prompt 换成文档事务、revision、undo、save 的完成定义）。
@@ -400,17 +399,18 @@
   拒绝。
 - **安全与测试**：动作空间 fail-closed：`tools/pre-execute` 按真实工具名查 per-agent
   允许集，创建后 visible⊆allowed 断言；默认 `EIKONAL_AGENT_TRUST=trusted`，`guarded`
-  把 `lisp-eval` 路由到 child（结果 `:guarded t`），`eval-batch` 拒绝，live
-  load/compile 每次审批、会话 grant 不生效。默认档缓冲区写工具是
-  `editor-act {op:"edit"}`（审批 `:never`）与 `editor-act {op:"call-command"}`（按
-  命令元数据放行：`:agent-callable` / `:approval`，未声明即拒绝）；`lisp-eval` /
-  `lisp-load`（含 compile-file、compile-load）免审批，`lisp-compile` 默认逐次审批、
-  可授予会话 grant，`revert-buffer` 始终逐次；`run-test` / `run-audit` / `lisp-build`
-  也免逐次审批（run-test 的 image 模式仍受 `EIKONAL_AGENT_RUNTIME_WRITE` 约束，
-  run-audit/lisp-build 只在 child 跑；guarded 仍逐次问）。`run-test {mode:"image"}` 先
+  把 `lisp-eval` 路由到 child（结果 `:guarded t`），`lisp-eval {op:"batch"}` 拒绝，
+  live 写每次审批、会话 grant 不生效。默认档缓冲区写工具是
+  `editor-act {op:"edit"}` 与 `editor-act {op:"call-command"}`（编辑器工具族免逐次
+  审批；call-command 按命令元数据 `:agent-callable` 放行，未声明即拒绝）；`lisp-eval` /
+  `lisp-load`（含 compile、compile-file、compile-load）/ `lisp-source` 写 op 免审批
+  （自动授予会话 grant）；`run-test` / `run-audit` / `run-probe` / `lisp-build` /
+  `repair-verify` / `bug` 也免逐次审批（run-test 的 image 模式仍受
+  `EIKONAL_AGENT_RUNTIME_WRITE` 约束，run-audit/lisp-build 只在 child 跑；guarded
+  仍逐次问）。`run-test {mode:"image"}` 先
   通过记录过的 `load-system` 装 `eikonal.test` 再跑 `run-all`，返回计数/失败名/有界
   输出。`make agent-eval` 跑手动 tool-level suite（36 项），不进 `make test`；
-  `make headless-image-tools` 另跑无桥探针（36 项检查）。**模式是部署级**：一个工作
+  `make headless-image-tools` 另跑无桥探针（10 项检查）。**模式是部署级**：一个工作
   目录一棵树，改环境变量对已装好的树不生效——要关掉 agent、等树回收或显式拆树后
   重新装树。模式不是沙箱：harness 自带 `bash` / `read` / `write` 仍在，写边界仍是
   沙箱与审批。

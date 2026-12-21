@@ -1,11 +1,11 @@
 # 光标设计（Carets）
 
-> 状态：current。本文是光标的入口页：光标是什么、不变量、所有权、验收。位置规范
+> 状态：current；最后核对：2026-12-21。本文是光标的入口页：光标是什么、不变量、所有权、验收。位置规范
 > 在 `code/document/protocol*.lisp`，叙述版见 [document-model.md](document-model.md)；
 > 行边界见 [typesetting.md](typesetting.md)（§11 软换行）；焦点与 Esc 见
 > interaction-state.md。**本文拥有 document caret cell（缝隙 + side）、移动总函数和
 > `check-caret-*` 口径；通用焦点/指针/投影/事务模型归 focus-model.md**。文本 caret
-> 适配成 `text-cursor` 时，I1–I11 仍是验收基线。
+> 适配成 `text-cursor` 时，I1–I8、I2b、I10–I11 仍是验收基线。
 
 ## 0. 一句话
 
@@ -136,5 +136,4 @@ side/prefix 写回。
   `check-table-cell-up-down`；并发 `check-paint-concurrency`；`make smoke`。
 - **冷启动活窗目视**仍是 L3 的最后一步。表格边界见 tables.md §4。
   `POSITION=` 仍是拼法比较；直接 `(setf view-state-caret)` 仍是裸写，新代码不要
-  走它。`check-rd1-formula` 的 refresh p95 红是
-  `*DOCUMENT-SURFACE-REUSE-RECORDED-PAGE*` 临时 NIL，不是布局回归。
+  走它。

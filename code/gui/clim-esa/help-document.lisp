@@ -360,8 +360,8 @@ q 返回要重画三四遍，所以卡。"
 
 Default is NIL: help switches the current editor page to the read-only `*Help*`
 buffer, so C-h never pops a second window.  The document-window path is kept for
-tests and for the explicit `M-x show help as document` command; it is not bound
-to a key inside the help page any more.")
+tests and for the internal COM-SHOW-HELP-DOCUMENT command (not in M-x); it is not
+bound to a key inside the help page any more.")
 
 (defvar *help-document-window* nil
   "最近打开的帮助 document 窗口；帮助内容变化时复用它。")

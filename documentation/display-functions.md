@@ -1,8 +1,8 @@
 # 展示纯函数运行时（DE2.1）
 
-> 状态：current（DE2.1/DE2.2 运行时与构造器；DE2.3 标题槽接入首片）；最后核对：2026-12-21。
+> 状态：current（DE2.1/DE2.2 运行时与构造器；DE2.3–DE2.7 展示槽与生成块已接入）；最后核对：2026-12-21。
 
-`eikonal.display` 提供一个封闭、确定性的解释器，用于将来的导言 `:functions` / 展示槽。
+`eikonal.display` 提供一个封闭、确定性的解释器，用于导言 `:functions` / 展示槽。
 它不执行 Common Lisp：没有 `eval`、`read`、文件/网络、流、编辑器状态或动态变量；文档
 代码只能调用本系统白名单里的内建操作、注册的系统纯 helper、文档局部 helper lambda 和
 用户自己的 lambda。
@@ -79,7 +79,7 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 
 - `(make-text-run TEXT &key ATTRIBUTES)`：文字 run。允许的文字属性为
   `:bold`、`:italic`、`:code`、`:strikethrough`（布尔）和 `:script`
-  (`:super`/`:sub`)；其它属性拒绝。
+  (`:super`/`:sub`) 与 `:heading-level`（正整数）；其它属性拒绝。
 - `(make-line-break &key ATTRIBUTES)`：换行节点，使用同一组文字属性。
 - `(make-block KIND CHILDREN &key ATTRIBUTES)`：`CHILDREN` 必须是展示节点（字符串
   要用 `make-text-run` 或 `seq`）；`KIND` 必须已登记为可展示块 kind。核心登记：
@@ -208,8 +208,8 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   `:strikethrough`（近似删除线）。有 stream 时 run 宽度按对应文本样式用
   `measure-run` 量取，无 stream/固定度量回退 nil-style；无 runs/悬空引用退回
   单字符串绘制。
-- 交叉引用的题注/LOF 标签仍走 `cross-reference-caption-label`，待 object/
-  caption-prefix 槽。
+- 交叉引用的题注标签仍走 `cross-reference-caption-label`；object/caption-prefix
+  槽见 §7.5。
 
 ## 7.5 DE2.4 图表/代码 object 与 caption-prefix 槽
 
@@ -222,7 +222,7 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
 - 新版 caption 子块与旧 `:caption` 属性兼容路径的版面前缀都取原始 inline
   caption-prefix 并保留样式；旧 figure 题注、图片题注与 LaTeX caption 文本/
   题注块仍用展平字符串。
-- LOF/LOT 条目仍用 reference label，新条目槽留待 DE2.5。
+- LOF/LOT 条目由 §7.8 的 `:list-of-entry` 槽生成。
 
 ## 7.6 DE2.5 front-matter 与 metadata label 槽
 
@@ -275,7 +275,7 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   `eikon-bibliography-lines` 保留为字符串回退，记录/排序共享
   `eikon-bibliography-records`。输出校验与 display slot 缓存沿用现有基础。
 - LaTeX 文献导出在有效条目偏离默认时渲染该槽的展示块；默认/无覆盖保持原
-  `ibitem` 标题输出。author-year citation-label、生成块/标题页整体生成槽仍待做。
+  `\bibitem` 标题输出。
 
 ## 7.11 DE2.7 title-page-content 槽（整体标题页生成）
 
@@ -285,7 +285,6 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   默认返回 `:default-nodes`。
 - 页面或 style 覆盖时以 title-page 块为缓存节点解析；没有来源时回退旧生成行。
   输出节点可通过文字属性 `:heading-level`（正整数）表达标题/副标题行。
-- TOC/图表目录/索引等其余生成块的整体生成槽仍未定义。
 
 ## 7.12 DE2.7 generated-block-content 槽（TOC/图表目录/索引整体生成）
 
@@ -295,7 +294,7 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   `list-of-tables`/`label-index`）、`:style`、`:default-nodes`；generic 默认返回
   `:default-nodes`。
 - TOC/图表目录/索引生成块按块节点缓存解析；无来源时回退旧生成行。title-page
-  使用专用 `:title-page-content`；bibliography 仍按条目槽生成。
+  使用专用 `:title-page-content`；bibliography 见 §7.13（默认按条目槽生成）。
 
 ## 7.13 DE2.7 bibliography-content 槽（整体文献块生成）
 
@@ -323,19 +322,13 @@ destination/stream。宿主在通过白名单校验且所有参数为纯数据�
   旧 `:caption` 兼容路径）与公式 label 的 inline 样式已进入版面；LaTeX 自定义
   列表（description）、脚注（局部 thefootnote）与公式（`\tag*`）标记已支持；
   LOF/LOT/label-index 条目带 `#xref-<label>` 锚点链接。
-- DE2.4 已落地列表 marker、公式编号/label、交叉引用 reference-label 与图表/代码
-  object-name/number/caption-prefix；列表 marker、caption-prefix（含旧 `:caption`
-  兼容路径）与公式 label 的 inline 样式已进入版面，LaTeX 自定义列表/公式标记已
-  支持；LOF/LOT/label-index 条目带锚点链接。
 - DE2.5 已落地 front-matter/metadata label、`toc-entry` 与 `list-of-entry`，
   front-matter/metadata label 的 inline 样式已进入版面/标题页；独立只读快照/
-  revision token 仍待做。
+  revision token 见本节首条。
 - DE2.7 已落地 numeric/author-year `citation-label`（含 inline 样式 runs）、
   `bibliography-entry`、`bibliography-content`、LaTeX 文献条目导出、
   `title-page-content` 整体标题页生成与 TOC/图表目录/索引的
   `generated-block-content` 整体生成；生成槽 schema 与作者效果仍待确认。
-- 公式 label 与 marker 的带样式 inline 绘制、LaTeX 自定义公式/列表/脚注标记支持
-  仍待做（当前自定义导出显式报错）。
 - 尚未登记任何实际内容子系统的纯对象构造器；目前只提供注册 API 与测试构造器。
 - 节点预算已由构造器/`seq` 消费，但尚未接入 doc 级派生内容总预算。
 - 检查见 `code/display/tests/check-display.lisp`；历史实现记录见 git 提交历史。

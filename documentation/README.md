@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 状态：current；最后核对：2026-12-18。当前有效的设计/使用文档；归档、历史、变更记录、
+> 状态：current；最后核对：2026-12-21。当前有效的设计/使用文档；归档、历史、变更记录、
 > 迁移说明与旧状态页不再保留，需要时查 git 提交历史。易变事实（API 数、检查数、导出
 > 面、工具数）以源码、`eikonal-package.sexp`、`code/api/api-manifest.sexp` 与
 > `make test` 的实际输出为准，本文不抄写数字。
@@ -22,6 +22,7 @@
 | 想调试 / 跑检查 | [debugging.md](debugging.md) | [no-gates.md](no-gates.md)、[runbook.md](runbook.md)、`Makefile` |
 | 想查 SBCL 扩展依赖边界 | [sbcl-boundaries.md](sbcl-boundaries.md) | 运行 `python3 dev/tools/sbcl-boundary-inventory.py` 重新生成 |
 | 想查当前任务 / 设计工作记忆 | [tasks/README.md](tasks/README.md) | 任务页与 [tasks/bugs/README.md](tasks/bugs/README.md) |
+| 想查远期方向（暂不执行） | [roadmap.md](roadmap.md) | [tasks/README.md](tasks/README.md) |
 
 ## 文档政策
 
@@ -29,6 +30,8 @@
   入库，需要时读 git 提交历史。
 - 当前任务的设计工作记忆在 `tasks/README.md`，bug 工作记忆在 `tasks/bugs/README.md`
   （一个 bug 一个 ledger）；任务完成后按规则删除任务页，历史查 git 提交历史。
+- 明确暂不执行、未排期的远期方向记在 [roadmap.md](roadmap.md)，不建任务页；
+  只有确定开工时才按 tasks 规则转任务。
 - 文档中的路径引用由 `make doc-refs` 检查；发现指向已删文件的旧路径时直接修正。
 - 说过时事实时先查源码：系统图看各 `.asd` 与 [architecture.md](architecture.md)，API 面
   看 `code/api/api-manifest.sexp`，当前状态看仓库根 README 与 `make test` 输出。
