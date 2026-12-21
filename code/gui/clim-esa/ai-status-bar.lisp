@@ -61,6 +61,13 @@
 那一档：文字墨迹 y 14–35，中心 24.5；行框中心 23）。图标按行框中线摆就会显得偏高
 （用户 2026-10-25 报「位置稍微高了一点」），所以往下补这一档。")
 
+(defparameter +ai-status-hover-pad-x+ (design-px base:+space-1+)
+  "悬停灰底比文字左右各宽多少像素。")
+(defparameter +ai-status-hover-pad-y+ (design-px 2)
+  "悬停灰底比文字上下各高多少像素。")
+(defparameter +ai-status-hover-radius+ (design-px base:+radius-card+)
+  "悬停灰底的圆角半径。")
+
 (defstruct (ai-status-piece (:constructor make-ai-status-piece
                                  (text ink &key icon icon-presentation presentation)))
   "顶栏里的一项：文字、墨色，以及可选的行首图标。
@@ -101,9 +108,16 @@ being built."))
    :text-style +ai-status-text-style+
    :display-function 'display-ai-status
    :incremental-redisplay t
-   ;; 和聊天面板底下那行 token 统计一样：不要灰底、不要边框，就是白底上的一行字
-   ;; （用户 2026-10-22）。
+   ;; 和聊天面板底下那行 token 统计一样：常态不要灰底、不要边框，就是白底上的一行字
+   ;; （用户 2026-10-22）；只有鼠标悬停的可点项才有中性灰圆角底（2026-12-21）。
    :background eikonal.clim:+white+))
+
+(defvar *ai-status-draw-hover-p* nil
+  "Direct-paint pass 是否要把悬停灰底画出来。
+
+正常 REDISPLAY-FRAME-PANE 会录一份输出历史给 presentation 命中用；那一遍不能把
+瞬时的悬停底色录进历史，否则下次 replay 会在鼠标移开后还留着灰块。只有
+HANDLE-REPAINT / REPAINT-REGION 的直接像素路径把它绑成 T。")
 
 (defmethod eikonal.clim:redisplay-frame-pane :around
     ((frame eikonal) (pane ai-status-pane) &key force-p)
@@ -122,6 +136,18 @@ the current state anyway, so dropping the nested pass loses nothing."
              (setf (ai-status-pane-redisplaying-p pane) t)
              (call-next-method))
         (setf (ai-status-pane-redisplaying-p pane) nil))))
+
+(defmethod eikonal.clim:handle-repaint ((pane ai-status-pane) region)
+  "顶栏直接画：悬停时不再回退到整条 output history 的 replay。"
+  (declare (ignore region))
+  (let ((*ai-status-draw-hover-p* t))
+    (%info-pane-paint-directly pane)))
+
+(defmethod eikonal.clim:repaint-region ((pane ai-status-pane) region)
+  "Damage 队列的局域重画：顶栏只有一行，整条直接画最省。"
+  (declare (ignore region))
+  (let ((*ai-status-draw-hover-p* t))
+    (%info-pane-paint-directly pane)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 数据
@@ -297,6 +323,46 @@ the current state anyway, so dropping the nested pass loses nothing."
   (or (with-noted-errors () (eikonal.theme:face-ink :shadow :foreground nil))
       fallback))
 
+(defun ai-status-hover-record (frame pane)
+  "当前这条顶栏上被 CLIM 高亮的可点项；不是它自己的 presentation 就给 NIL。"
+  (let* ((highl (and (typep frame 'eikonal)
+                     (eikonal.clim.internals::frame-highlited-presentation frame))))
+    (when (and highl (eq (cdr highl) pane))
+      (let* ((record (car highl))
+             (type (and (typep record 'eikonal.clim:standard-presentation)
+                        (eikonal.clim:presentation-type record)))
+             (name (and type (eikonal.clim:presentation-type-name type))))
+        (when (member name '(ai-status-identity
+                             ai-status-mode
+                             ai-status-permission))
+          record)))))
+
+(defun ai-status-hover-ink ()
+  "悬停底色：复用主题的中性灰（和选择卡徽标同档），深浅主题都不突兀。"
+  (or (with-noted-errors () (eikonal.theme:face-ink :choice-badge :background nil))
+      (eikonal.clim:make-gray-color 0.95)))
+
+(defun ai-status-draw-hover (pane record)
+  "在 RECORD 的 bounds 后面铺一块圆角灰底；文字由后面的绘制盖上去。"
+  (when record
+    (multiple-value-bind (x1 y1 x2 y2)
+        (eikonal.clim:bounding-rectangle* record)
+      (let* ((pane-width (eikonal.clim:bounding-rectangle-width pane))
+             (pane-height (eikonal.clim:bounding-rectangle-height pane))
+             (left (max 0 (- x1 +ai-status-hover-pad-x+)))
+             (top (max 0 (- y1 +ai-status-hover-pad-y+)))
+             (right (min pane-width (+ x2 +ai-status-hover-pad-x+)))
+             (bottom (min pane-height (+ y2 +ai-status-hover-pad-y+)))
+             (width (- right left))
+             (height (- bottom top)))
+        (when (and (plusp width) (plusp height))
+          (eikonal.clim.extensions:draw-rounded-rectangle*
+           pane left top right bottom
+           :radius (max 0 (min +ai-status-hover-radius+
+                               (floor (min width height) 2)))
+           :filled t
+           :ink (ai-status-hover-ink)))))))
+
 (defun ai-status-draw-pieces (pane pieces x y)
   "从 X 起横着画 PIECES（AI-STATUS-PIECE），项之间画灰色分隔。"
   (let ((separator-width (ai-status-text-width pane (ui-ai-status-separator))))
@@ -469,6 +535,8 @@ AI-STATUS-SEGMENT-VALUE），其余档位照画英文短标签。"
          (y (floor height 2))
          (data (ai-status-data frame))
          (editor-open (frame-editor-visible-p frame))
+         (hover (and *ai-status-draw-hover-p*
+                     (ai-status-hover-record frame pane)))
          ;; 顶栏只写身份/模式/动作空间/live/权限/子代理/后台：模型名与思考强度留在
          ;; 窗口底部那条 info 行，回合状态留在面板底下那行。
          (left (when data (ai-status-left-pieces data editor-open)))
@@ -482,6 +550,8 @@ AI-STATUS-SEGMENT-VALUE），其余档位照画英文短标签。"
       (t
        (multiple-value-bind (right right-start)
            (ai-status-fit-right-pieces pane left right width)
+         (when hover
+           (ai-status-draw-hover pane hover))
          (ai-status-draw-pieces pane left (ui-ai-status-margin) y)
          (when right
            (ai-status-draw-pieces pane right right-start y)))))))
