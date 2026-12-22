@@ -22,7 +22,92 @@
    "主聊天面板里显示只读聊天 document 的 surface 窗格。
 
 它和独立聊天 document 窗口共用 document 投影；P5.1B/1C 之后它是主聊天面板的
-唯一转录视图，没有会话时显示空白占位（旧自绘窗格已删除）。"))
+唯一转录视图，空对话时显示品牌组合占位（旧自绘窗格已删除）。"))
+
+;;; ---------------------------------------------------------------------------
+;;; 空对话的品牌占位
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 直接打开 eikonal 时还没有消息；对话区不应该是一片空白。这里画竖排品牌组合
+;;; （波形在上，下面是 wordmark、tagline、技术行）。品牌资产以 SVG 源为准，
+;;; 按当前窗格的实际显示宽度栅格化，避免缩放位图造成锯齿。
+;;; 默认主题是浅色，因此默认走浅色版；有消息后 display 正常走文档投影，占位自动消失。
+
+(defconstant +chat-empty-logo-svg-width+ 560)
+(defconstant +chat-empty-logo-svg-height+ 540)
+
+(defvar *chat-empty-logo-svg-patterns* (make-hash-table :test #'equal)
+  "SVG 按显示宽度栅格化的缓存：(:DARK / :LIGHT . WIDTH) → pattern 或 :MISSING。")
+
+(defun %chat-empty-image-symbol (name)
+  ;; EIKONAL.IMAGE 在 EIKONAL.EDITOR 之后加载；读入期不引它的包，开窗时它已在。
+  (let ((package (find-package "EIKONAL.IMAGE")))
+    (and package (find-symbol name package))))
+
+(defun chat-empty-logo-svg-path (dark-p)
+  (with-noted-errors ()
+    (let* ((relative (if dark-p
+                         "chat/assets/eikonal-empty-dark.svg"
+                         "chat/assets/eikonal-empty-light.svg"))
+           (path (asdf:system-relative-pathname "eikonal.editor" relative)))
+      (and path (probe-file path)))))
+
+(defun chat-empty-logo-svg-pattern (dark-p target-width)
+  "把当前主题的 SVG 栅格化到 TARGET-WIDTH 像素；失败给 NIL。"
+  (let* ((theme-key (if dark-p :dark :light))
+         (width (round target-width))
+         (key (cons theme-key width))
+         (cached (gethash key *chat-empty-logo-svg-patterns*)))
+    (if cached
+        (unless (eq cached :missing) cached)
+        (let* ((path (chat-empty-logo-svg-path dark-p))
+               (pattern (and path
+                             (let ((function (%chat-empty-image-symbol "SVG-PATTERN")))
+                               (and function
+                                    (handler-case
+                                        (funcall function path width)
+                                      (error () nil)))))))
+          (when (> (hash-table-count *chat-empty-logo-svg-patterns*) 16)
+            (clrhash *chat-empty-logo-svg-patterns*))
+          (setf (gethash key *chat-empty-logo-svg-patterns*)
+                (or pattern :missing))
+          pattern))))
+
+(defun chat-transcript-empty-p (frame)
+  "当前聊天面板是不是「还没有消息」（含完全没有会话）。"
+  (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
+    (or (null session)
+        (null (eikonal.chat:chat-session-messages session)))))
+
+(defun chat-draw-empty-logo (pane)
+  "把竖排品牌组合居中画在 PANE 里；SVG 按当前显示宽度栅格化。"
+  (let* ((pane-width (or (with-noted-errors ()
+                           (eikonal.clim:bounding-rectangle-width pane))
+                         0))
+         (pane-height (or (with-noted-errors ()
+                            (eikonal.clim:bounding-rectangle-height pane))
+                          0)))
+    (when (and (plusp pane-width) (plusp pane-height))
+      (let* ((max-width (min (* 600 *ui-scale*)
+                             (* pane-width 0.72)))
+             (max-height (min (* 600 *ui-scale*)
+                              (* pane-height 0.55)))
+             (svg-width (max 1
+                             (round (min max-width
+                                         (* max-height
+                                            (/ +chat-empty-logo-svg-width+
+                                               +chat-empty-logo-svg-height+))))))
+             (pattern (chat-empty-logo-svg-pattern
+                       (eq eikonal.theme:*theme-display-background* :dark)
+                       svg-width)))
+        (when pattern
+          (let ((pattern-width (eikonal.clim:pattern-width pattern))
+                (pattern-height (eikonal.clim:pattern-height pattern)))
+            (when (and (plusp pattern-width) (plusp pattern-height))
+              (eikonal.clim:draw-pattern*
+               pane pattern
+               (round (/ (- pane-width pattern-width) 2))
+               (round (/ (- pane-height pattern-height) 2))))))))))
 
 (defmethod eikonal.clim:compose-space ((pane chat-transcript-surface-pane)
                                        &key width height)
@@ -255,7 +340,7 @@ run 也落回 :FIX。"
     session))
 
 (defun make-chat-transcript-surface-pane (frame)
-  "造（或复用）主聊天面板的 surface 窗格；**不需要会话**（会话出现前它就是空白占位）。"
+  "造（或复用）主聊天面板的 surface 窗格；**不需要会话**（空对话时显示品牌占位）。"
   (or (frame-chat-transcript-surface-pane frame)
       (let ((pane (eikonal.clim:make-pane
                    'chat-transcript-surface-pane
@@ -292,7 +377,7 @@ run 也落回 :FIX。"
   "给 FRAME 造唯一的聊天转录区：surface 窗格 + 裁剪用 scroller，返回 scroller。
 
 旧的自绘窗格（CHAT-TRANSCRIPT-BUFFER-PANE）已经不再创建：surface 从第一帧就是转录区，
-没有会话时显示空白（占位），有会话后由 MAYBE-ENABLE-CHAT-TRANSCRIPT-SURFACE 接上。"
+空对话时显示品牌占位，有会话后由 MAYBE-ENABLE-CHAT-TRANSCRIPT-SURFACE 接上。"
   (or (frame-chat-buffer-scroller frame)
       (let* ((pane (make-chat-transcript-surface-pane frame))
              (scroller (eikonal.clim:scrolling
@@ -337,7 +422,7 @@ run 也落回 :FIX。"
   "主聊天面板有会话时把 surface 接上并标记 active；没有 scroller 时什么都不做。
 
 旧的自绘转录窗格在 T8c-3③ 已经删除，surface 是唯一视图，所以这里没有「关掉开关就
-退回旧窗格」的分支：不接 session 的结果只是空白，不再是降级路径。"
+退回旧窗格」的分支：不接 session 的结果只是品牌占位，不再是降级路径。"
   (when (and (typep frame 'eikonal)
              (frame-chat-session frame)
              (frame-chat-buffer-scroller frame))
@@ -476,7 +561,7 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
   "把主聊天转录区切到只读 document surface；已是 surface 就只刷新。
 
 P5.1B/1C 之后没有「切回自绘窗格」的用户入口：surface 是主聊天面板的唯一转录视图。
-没有会话时这里是空白占位，有会话就接上只读 session。
+空对话时这里是品牌组合占位，有会话就接上只读 session。
 
 REFRESH 为 NIL 时只接 session、不画：`REFRESH-CHAT-TRANSCRIPT` 里调
 `MAYBE-ENABLE-CHAT-TRANSCRIPT-SURFACE` 的那一趟后面本来就要自己整块刷一次，

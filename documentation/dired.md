@@ -8,7 +8,8 @@
 **dired 是一块只读 document**（session backend `:tree`，document 本身是
 `simple-document`）：标题区 + 条目，`dired-mode` 声明 document 能力；`dired-ops` 负责
 文件系统操作与 document 构造，`dired` 放 session、打开/刷新/导航，`dired-actions` 放
-标记、文件操作与用户入口，`dired-info` 是临时页底部摘要窗格。它在 `eikonal.editor` 里，
+标记、文件操作与用户入口，`dired-info` 是临时页底部详情的 dired 数据源
+（宿主见 [detail-pane.md](detail-pane.md)）。它在 `eikonal.editor` 里，
 不新开包/系统。删除默认永久删除 + 确认；wdired/鼠标未做；排序默认目录优先再按名；缓冲区
 命名 `Dired ~/path/`，一个目录一块 session。`C-x d` / `C-x C-d` / `C-x j` 是入口；`C-x C-f`
 打开目录时进 dired **主 frame 临时整页**（`open-dired-page`）；`open-dired` 保留为独立
@@ -16,7 +17,7 @@ document-editor frame。
 
 ## 1. 数据模型
 
-加载顺序：`dired-ops` → `dired` → `dired-actions` → `dired-info`（见
+加载顺序：`dired-ops` → `dired` → `dired-actions` → `detail-pane` → `dired-info`（见
 [`eikonal.editor.asd`](../code/gui/clim-esa/eikonal.editor.asd)）。`dired-entry` 结构记
 name/path/kind/mode/nlink/uid/gid/size/mtime/target；`dired-document` 是 **struct，不是
 buffer 类**，把列目录条目表、显示开关（`columns`/`header-lines`/`sort-key`/`reverse`/
@@ -51,10 +52,12 @@ uid / gid / size / mtime；权限串十位 `drwxr-xr-x`（拿不到时 `????????
   随窗口撑满）；每个视觉行是一条 `surface-1` 圆角底色的 text-run，当前条目再加一条
   `choice-selected` 底色的 `:dired-selection` 注解。目录名用强调色加粗、元数据弱化，
   头部 chips 用 `list-chip` / `list-chip-muted`；颜色和圆角都走主题与设计 token。
-- **摘要面板**（`dired-info.lisp`）：临时页上半列表，下半普通窗格显示目录统计、光标条目
-  的权限/大小/时间/类型、目录内容预览（最多先取 400 个名字，按目录 mtime 缓存，不逐个
-  stat）；窄窗口改单列。面板挂 `EDITOR-COLUMN` 底部，内容画在一张圆角卡里，打开临时
-  页时挂上、关闭时摘掉。
+- **摘要面板**（`dired-info.lisp` 的 detail source + 共享
+  [detail-pane.lisp](../code/gui/clim-esa/detail-pane.lisp) 宿主）：临时页上半列表，下半
+  普通窗格显示目录统计、光标条目的权限/大小/时间/类型、目录内容预览（最多先取 400 个
+  名字，按目录 mtime 缓存，不逐个 stat）；窄窗口改单列。宿主负责底部挂载、卡片壳、圆角、
+  内边距、高度策略与关闭/重挂，`dired-info` 只画内区；内容仍是一张圆角卡，打开临时页时
+  挂上、关闭时摘掉。
 - 代价：标记一次 = 重建整篇 document，条目多时 O(n) 节点与字符串分配；没有单独基准断言。
 
 ## 3. 键位与交互
@@ -115,8 +118,8 @@ session，再打开文件。`dired-mode` 能力 `(:document.read-only :selection
 `base:mode-document-capabilities` 是唯一判据。dired 没有可写 buffer、`buffer-modified-p`
 / `save-buffer` 语义；`C-x C-s` 没有内容可存；临时页状态在
 `*TEMPORARY-DOCUMENT-STATES*`（frame 为键），关闭时恢复原 session。`g` 是唯一刷新入口，
-没有 `C-x C-r` 分支。加载顺序 `dired-ops` → `dired` → `dired-actions` → `dired-info`，
-都在 `packages` 之后；没有 `dired-commands.lisp`。
+没有 `C-x C-r` 分支。加载顺序 `dired-ops` → `dired` → `dired-actions` → `detail-pane`
+→ `dired-info`，都在 `packages` 之后；没有 `dired-commands.lisp`。
 
 ## 6. 测试与限制
 
@@ -138,5 +141,6 @@ surface/单元格裁剪，标题给完整路径；全程 `lstat`，只删链接�
 ## 7. 参考
 
 [files.lisp](../code/gui/clim-esa/files.lisp) 的 `open-path`、
-[dired-info.lisp](../code/gui/clim-esa/dired-info.lisp) 摘要面板、
+[detail-pane.lisp](../code/gui/clim-esa/detail-pane.lisp) 详情宿主、
+[dired-info.lisp](../code/gui/clim-esa/dired-info.lisp) 的 dired 详情源、
 [document-surface.lisp](../code/gui/clim-esa/document-surface.lisp) 的行宽与折行。

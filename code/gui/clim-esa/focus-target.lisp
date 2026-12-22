@@ -78,6 +78,11 @@ COMMAND-TABLE / OVERLAYS / OWNER 由 FOCUS-TARGET 构造后填入。"))
   (:method ((target input-focus)) :chat-input)
   (:method ((target transcript-focus)) :chat-transcript))
 
+(defun %chat-input-pane-usable-p (frame)
+  "聊天输入窗格是不是真的可用（停用时焦点不能落进看不见的输入框）。"
+  (let ((input (frame-chat-input frame)))
+    (and input (eikonal.clim:sheet-enabled-p input))))
+
 (defun %focus-target-kind (frame)
   "逻辑焦点。和旧 PRESENT-WINDOW 的 `cond` 同序，但只写这一次。
 
@@ -89,11 +94,16 @@ COMMAND-TABLE / OVERLAYS / OWNER 由 FOCUS-TARGET 构造后填入。"))
     ((and (eq (frame-chat-focus frame) :transcript)
           (frame-chat-transcript-surface-pane frame))
      :transcript)
-    ((and (frame-chat-input frame)
+    ((and (%chat-input-pane-usable-p frame)
           (or (eq (frame-chat-focus frame) :input)
               (not (frame-editor-visible-p frame))
               (not (editor-area-visible-p frame))))
      :input)
+    ;; 输入框停用（例如没有 DeepSeek 凭据）且编辑区收着时，焦点留在只读对话区；
+    ;; 不要落进一个已经不可见的输入窗格。
+    ((and (frame-chat-transcript-surface-pane frame)
+          (not (editor-area-visible-p frame)))
+     :transcript)
     (t :editor)))
 
 (defun %focus-target-present-pane (frame)
@@ -103,12 +113,15 @@ COMMAND-TABLE / OVERLAYS / OWNER 由 FOCUS-TARGET 构造后填入。"))
   (cond
     ((not (frame-chat-visible-p frame))
      (editor-window frame))
-    ((and (frame-chat-input frame)
+    ((and (%chat-input-pane-usable-p frame)
           (or (eq (frame-chat-focus frame) :input)
               (not (frame-editor-visible-p frame))
               ;; 编辑区“想显示”但宽度是 0：不能把字送进看不见的窗格。
               (not (editor-area-visible-p frame))))
      (frame-chat-input frame))
+    ((and (frame-chat-transcript-surface-pane frame)
+          (not (editor-area-visible-p frame)))
+     (frame-chat-transcript-surface-pane frame))
     (t (editor-window frame))))
 
 (defun %focus-target-table (name frame)
@@ -291,6 +304,13 @@ invalidate 调用，漏一处就回到「四个答案」。"
                      transcript
                      present))
            (session (and pane (eikonal.editor.surface:document-surface-session pane)))
+           (transcript-session (and transcript
+                                    (eikonal.editor.surface:document-surface-session
+                                     transcript)))
+           (transcript-empty-p
+             (or (null transcript-session)
+                 (zerop (eikonal.document:document-node-count
+                         (base:session-document transcript-session)))))
            (class (ecase kind
                     (:editor 'editor-focus)
                     (:input 'input-focus)
@@ -300,7 +320,11 @@ invalidate 调用，漏一处就回到「四个答案」。"
                                   :pane pane
                                   :present-pane present
                                   :session session
-                                  :caret-pane (if (eq kind :transcript) transcript present)
+                                  ;; 空对话上只有品牌占位，不画光标。
+                                  :caret-pane (if (eq kind :transcript)
+                                                  (and (not transcript-empty-p)
+                                                       transcript)
+                                                  present)
                                   :buffer (cond ((eq kind :input)
                                                  (frame-chat-input-buffer frame))
                                                 ((eq kind :editor)

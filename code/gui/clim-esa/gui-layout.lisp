@@ -254,8 +254,10 @@ history。懒建；active pane 是唯一 active context。")
 窗口缩放时只在显示上夹紧，不覆盖用户的选择（见 WINDOW-COLUMN-WIDTHS / SYNC-PANE-WIDTHS）。")
    (editor-column :accessor frame-editor-column :initform nil
                   :documentation "编辑区那一列（split rack 的父容器）；HORIZONTALLY 的一个孩子。")
-   (dired-info-pane :accessor frame-dired-info-pane :initform nil
-                    :documentation "dired 临时页下半的摘要窗格；打开临时页时挂到 EDITOR-COLUMN，关闭时销毁。")
+   (detail-pane :accessor frame-detail-pane :initform nil
+                :documentation "列表页下方的通用详情宿主；打开列表页时挂到 EDITOR-COLUMN，关闭时销毁。")
+   (detail-source :accessor frame-detail-source :initform nil
+                  :documentation "当前详情宿主里挂的 DETAIL-SOURCE；与 DETAIL-PANE 同生共死。")
    (panel-separator :accessor frame-panel-separator :initform nil
                     :documentation
                     "聊天面板与编辑区之间的竖分界线（可拖动的 6 px 抓取槽，中间 1 px 线；

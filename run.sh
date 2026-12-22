@@ -64,9 +64,8 @@ fi
 
 # 输入法：SDL3 的 X11 文本输入走 XIM，必须用 XMODIFIERS 指定 fcitx 的 XIM
 # 服务名；GNOME Wayland 下 im-config 不再把这两个变量导出到终端，漏掉时
-# fcitx 收不到按键，Ctrl+Space 既切不了输入法，组合态也不工作（2026-12-16
-# 用户报 C-Space 仍是 unbound、输入法不切换）。只在 fcitx5 确实在跑且调用方
-# 没设时兜底，显式设置保持优先。
+# fcitx 收不到按键，Ctrl+Space 切不了输入法，组合态也不工作。只在 fcitx5
+# 确实在跑且调用方没设时兜底，显式设置保持优先。
 if [ -z "${XMODIFIERS:-}" ] && command -v fcitx5-remote >/dev/null 2>&1 && fcitx5-remote --check >/dev/null 2>&1; then
     XMODIFIERS=@im=fcitx
     SDL_IM_MODULE=${SDL_IM_MODULE:-fcitx}
@@ -97,18 +96,14 @@ export EIKONAL_CONTENT
 # 的相对路径也从它算（files.lisp），聊天后端拿会话锚点当 agent 的 cwd
 # （harness-backend.lisp 的 CHAT-WORKSPACE）。所以它默认就是**调用者当时所在的目录**：
 # `cd ~/Notes/sf && eikonal` 就把工作区开在 sf，和 emacs 一样。
-# （2026-12-08 用户报：从 ~/Nutstore/Notes/sf 里启动，状态栏的工作区还写着 local-projects
-# —— 那时候这一行无条件取本 checkout 的上一级，`invocation_dir` 只在解析相对 FILE 参数时
-# 用过一次。）
 #
-# 两种情况仍然取**工作区根**（本 checkout 的上一级，本机是 ~/.quicklisp/local-projects）：
+# 两种情况仍然取**工作区根**（本 checkout 的上一级）：
 #   1. 在工作区根里面（含 checkout 自己和同级的 eikonal.* checkout）启动 —— `./run.sh`
 #      开箱是「整个工作区」而不是 eikonal 自己，自开发回路要的就是这个，从 eikonal.clim
 #      里启动也不该换一个空工作区；
 #   2. 在 / 里启动 —— 避免把整个根目录当工作区。
-# `$HOME` 不再回落到工作区根：在 ~ 启动就用 ~ 当默认目录（2026-12-22 用户报：在 ~ 启动时
-# 默认工作区还是 local-projects）。其他工作区**外面**的目录也按启动目录开；显式
-# EIKONAL_DIRECTORY 一律优先。
+# `$HOME` 不再回落到工作区根：在 ~ 启动就用 ~ 当默认目录。其他工作区**外面**的目录也按
+# 启动目录开；显式 EIKONAL_DIRECTORY 一律优先。
 workspace_root=$(cd "$here/.." && pwd)
 if [ -z "${EIKONAL_DIRECTORY:-}" ]; then
   case "$invocation_dir" in
@@ -130,9 +125,8 @@ fi
 export EIKONAL_PACKAGE_PATH
 cd "$EIKONAL_DIRECTORY"
 
-# 本机私密设置放在 ~/.eikonal.d/config.lisp —— 它现在是**编辑器的 Lisp 初始化文件**（像
-# .emacs），由 EIKONAL 启动时 LOAD-INIT-FILE 读进来（~/.eikonal.d 软链到
-# ~/Nutstore/.eikonal.d）。
+# 私密设置放在 ~/.eikonal.d/config.lisp —— 它现在是**编辑器的 Lisp 初始化文件**（像
+# .emacs），由 EIKONAL 启动时 LOAD-INIT-FILE 读进来。
 # 这里不再 source 它：里面是 Lisp，shell 读不了；凭据在开窗时由 `(setf (uiop:getenv …))`
 # 设进进程环境。
 
@@ -145,15 +139,15 @@ default_core="$here/_eikonal-fasl/eikonal.core"
 # `--core` 强制要求 core，`--source` 强制源码；`EIKONAL_CORE=0` 关 core，
 # `EIKONAL_CORE=/path` 换路径。
 core_mode=auto
-# 自开发回路默认开（2026-11-21 用户要求）：./run.sh 等价于
+# 自开发回路默认开：./run.sh 等价于
 #   EIKONAL_CHAT_MODE=runtime-dev ./run.sh --dev
 # 关掉用 --no-dev 或 EIKONAL_DEV=0（环境变量先读，命令行 --dev/--no-dev 再覆盖）。
 case "${EIKONAL_DEV:-1}" in
   0|no|off|false) dev_mode=0 ;;
   *) dev_mode=1 ;;
 esac
-# 默认走完整 runtime-dev（2026-12-05 用户要求；合并后 24 个平台工具），并把委派
-# 管理工具与 workflow-plan 挂上；--lite 切回 7 个常用工具的 lite 档。
+# 默认走完整 runtime-dev，并把委派管理工具与 workflow-plan 挂上；--lite 切回
+# 常用工具的 lite 档。
 full_mode=1
 open_file=
 while [ $# -gt 0 ]; do
@@ -200,8 +194,8 @@ if [ "${EIKONAL_RUN}" = 1 ]; then
   core_mode=source
 fi
 
-# DL1：自开发回路。2026-11-21 起**默认开**（用户要求：`./run.sh` ==
-# `EIKONAL_CHAT_MODE=runtime-dev ./run.sh --dev`）；`--no-dev` / `EIKONAL_DEV=0` 关掉。
+# 自开发回路默认开：`./run.sh` == `EIKONAL_CHAT_MODE=runtime-dev ./run.sh --dev`；
+# `--no-dev` / `EIKONAL_DEV=0` 关掉。
 # 开的时候同时开运行时写闸（EIKONAL_AGENT_RUNTIME_WRITE）：socket 的 :compile-file /
 # :load-file / :eval-live 与镜像内 agent 工具因此走同一条闸门，不再是「门在内侧、
 # socket 是后门」。显式设成 0 的变量保持 0（下面用 :=，不覆盖调用方）。

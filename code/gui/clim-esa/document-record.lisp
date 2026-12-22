@@ -56,29 +56,56 @@ choice-card overlay from the retained tree.")
                                     :filled t
                                     :ink (document-surface-pane-background-ink pane)))))
 
-(defun document-surface-translate-content (pane scroll)
-  "把 retained history 从上次记录的滚动量平移到 SCROLL。
+(defun %document-surface-move-content-history (pane history scroll)
+  "Move HISTORY once to SCROLL and record the new committed scroll."
+  (let ((delta (- (document-surface-content-record-scroll pane) scroll)))
+    (unless (zerop delta)
+      ;; 一次移动 history 根：compound position setter 在 in-moving-p 内递归
+      ;; 移动 wrapper、presentation 兄弟及子记录，band 索引只在最后重建一次。
+      ;; 块记录必须有真 ink（见 typeset-block-record 的 default initargs），
+      ;; 否则 gs-ink-mixin 会拿 NIL region 调 TRANSFORM-REGION。
+      (multiple-value-bind (x y)
+          (eikonal.clim:output-record-position history)
+        (setf (eikonal.clim:output-record-position history)
+              (values x (+ y delta))))
+      (setf (document-surface-content-record-scroll pane) scroll)))
+  history)
 
-记录坐标就是窗格坐标（录制时用当时的 draw-y）；滚动只改记录位置，不重录。平移
-history 根记录会递归移动子记录并刷新各自的 band 索引，所以 CLIM 的点击命中
-（`MAP-OUTPUT-RECORDS-CONTAINING-POSITION`）仍按屏幕坐标工作。
-"
+(defun document-surface-content-effective-scroll (pane)
+  "The scroll the retained history *would* be at: pending target, else committed."
+  (let ((pending (document-surface-content-pending-scroll pane)))
+    (if pending
+        pending
+        (document-surface-content-record-scroll pane))))
+
+(defun document-surface-translate-content (pane scroll)
+  "Record SCROLL as the retained history's target without moving it yet.
+
+RD6.2: a scroll step only moves pixels on the medium; recursively moving the
+retained output history belongs to the sync point.  Store the target here and
+let DOCUMENT-SURFACE-SYNC-RETAINED-HISTORY do the expensive move before any
+consumer that needs screen coordinates (replay, pointer/presentation hit-test,
+page rebuild)."
   (let ((history (with-noted-errors () (eikonal.clim:stream-output-history pane))))
-    (when history
-      ;; 记录存的是**屏幕**坐标：滚动量变大时内容要向上走，所以平移量是
-      ;; 「旧滚动 - 新滚动」。
-      (let ((delta (- (document-surface-content-record-scroll pane) scroll)))
-        (unless (zerop delta)
-          ;; 一次移动 history 根：compound position setter 在 in-moving-p 内递归
-          ;; 移动 wrapper、presentation 兄弟及子记录，band 索引只在最后重建一次。
-          ;; 块记录必须有真 ink（见 typeset-block-record 的 default initargs），
-          ;; 否则 gs-ink-mixin 会拿 NIL region 调 TRANSFORM-REGION。
-          (multiple-value-bind (x y)
-              (eikonal.clim:output-record-position history)
-            (setf (eikonal.clim:output-record-position history)
-                  (values x (+ y delta))))
-          (setf (document-surface-content-record-scroll pane) scroll))))
+    (setf (document-surface-content-pending-scroll pane)
+          (when (and history
+                     (not (eql scroll
+                               (document-surface-content-record-scroll pane))))
+            scroll))
     history))
+
+(defun document-surface-sync-retained-history (pane)
+  "Apply a pending retained-history translation; idempotent and cheap when none."
+  (let ((history (with-noted-errors () (eikonal.clim:stream-output-history pane)))
+        (pending (document-surface-content-pending-scroll pane)))
+    (cond
+      ((or (null history) (null pending))
+       (unless history
+         (setf (document-surface-content-pending-scroll pane) nil))
+       history)
+      (t
+       (prog1 (%document-surface-move-content-history pane history pending)
+         (setf (document-surface-content-pending-scroll pane) nil))))))
 
 (defun document-surface-replay-content (pane &optional region)
   "Replay PANE's retained output history at the current scroll offset.
@@ -89,6 +116,7 @@ replayed.  Answers the history record, or NIL when the pane has no history yet.
 "
   (let ((history (document-surface-translate-content
                   pane (document-surface-scroll-value pane))))
+    (document-surface-sync-retained-history pane)
     (when history
       (let ((region (or region (document-surface-visible-region pane)
                         eikonal.clim:+everywhere+)))
@@ -206,7 +234,8 @@ wrapper made them unreachable to CLIM's presentation hit-testing."))
             (eikonal.clim:add-output-record wrapper history)
             (setf (document-surface-content-wrapper pane) wrapper
                   (document-surface-content-record-scroll pane)
-                  (document-surface-scroll-value pane))
+                  (document-surface-scroll-value pane)
+                  (document-surface-content-pending-scroll pane) nil)
             wrapper)))))
 
 ;;; ---------------------------------------------------------------------------

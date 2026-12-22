@@ -187,6 +187,7 @@ ALLOCATE-SPACE 里不能去敲后端（那可能是几十毫秒的投影查询�
 
 PEEK 同 CHAT-BACKEND-STATUS-CACHED：布局里传 T，别在 COMPOSE-SPACE 里问后端。"
   (and (typep frame 'eikonal)
+       (chat-input-usable-p frame)
        (not (frame-chat-composer-expanded-p frame))
        (chat-composer-input-empty-p frame)
        (not (null (chat-task-bar-model frame :peek peek)))))
@@ -444,8 +445,10 @@ MEASURE 是**量文字用的流**：卡片自己（`CHAT-COMPOSER-PANE`）不是
                   (chat-task-bar-draw-glyph
                    pane (getf model :kind) left glyph-y
                    +chat-task-bar-glyph-size+ primary)
+                  ;; 阶段标签用弱化墨色、正常字重：和待办计数/正文同档，不做强调
+                  ;; （用户 2026-12-22：「待办」两个字有点粗糙，还是不加粗加黑了）。
                   (eikonal.clim:draw-text* pane (getf model :label) text-x middle
-                                           :align-y :center :ink primary)
+                                           :align-y :center :ink dim)
                   (let ((chip-x (+ text-x label-width chip-gap)))
                     (when show-todo
                       (eikonal.clim:draw-text* pane (getf model :todo-chip)

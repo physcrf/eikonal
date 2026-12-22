@@ -116,6 +116,14 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
          (stats-style (and stats-p
                            (eikonal.editor.chat:chat-status-stats-style pane text page)))
          (text-x (and left (+ left text-offset))))
+    ;; 没有 DeepSeek 凭据时输入框被配置提示替换；这一行原来的「Enter 发送」提示
+    ;; 会与状态相反，空着即可。已有回合统计仍保留（下面照常画）。
+    (when (and hint-p
+               (not (chat-input-usable-p frame)))
+      (setf (chat-status-button-region pane) nil
+            (chat-status-send-region pane) nil
+            (chat-status-whale-record pane) nil)
+      (return-from display-chat-status nil))
     (setf (chat-status-button-region pane) nil
           (chat-status-send-region pane) nil)
     ;; 鲸鱼单独挂一条记录（动画那一拍要删它重画，见 ANIMATE-CHAT-STATUS-WHALE）；不跑
@@ -285,6 +293,9 @@ DOCUMENT 里「底边只画整行」那段，那里才是修这条线的地方�
             (eikonal.editor.chat:refresh-chat-transcript frame))))
       ;; 任务/待办一变，对话区上方那条「当前任务」卡片跟着换（见 CHAT-TASK-HEADER.LISP）。
       (with-noted-errors () (chat-task-header-sync frame))))
+    ;; 清单若正开着，底部会话概览也跟着运行状态/消息数变化刷新；清单没开时是空操作。
+    (when (fboundp 'chats-detail-tick)
+      (with-noted-errors () (funcall 'chats-detail-tick frame)))
     nil)
 
 (defun animate-chat-status-whale (frame)

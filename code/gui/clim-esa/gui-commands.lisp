@@ -158,7 +158,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
   (cond
     ((not (eikonal.clim:sheet-grafted-p pane)) nil)
     (t
-     (let ((needed (eikonal.clim::pane-needs-redisplay pane)))
+     (let ((needed (eikonal.clim:pane-needs-redisplay pane)))
        (when (or force-p needed)
          ;; FORCE-P means "the frame changed underneath the cached page" (theme,
          ;; relayout, rotate).  Invalidate the content key so a re-enabled page
@@ -175,7 +175,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                  (redisplay-frame-overlays frame))
                ;; Only clear the flag after a complete pass; a failed redraw must
                ;; stay pending so the next redisplay retries it.
-               (setf (eikonal.clim::pane-needs-redisplay pane) nil))
+               (setf (eikonal.clim:pane-needs-redisplay pane) nil))
            (error (condition)
              (eikonal.conditions:note-error-once
               (format nil "重画窗格 ~a" (type-of pane))

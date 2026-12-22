@@ -634,7 +634,17 @@ the caller falls back to DRAW-DESIGN on the region."
     (eikonal.clim:standard-displayed-output-record
      eikonal.clim:graphics-displayed-output-record)
   ((contours :initarg :contours
-             :reader outline-contours-output-record-contours)))
+             :reader outline-contours-output-record-contours)
+   ;; The contours are stored in the stream coordinates at recording time.
+   ;; A retained page moves this record by changing OUTPUT-RECORD-POSITION
+   ;; (the whole history root is translated on scroll); the old coordinates
+   ;; must follow that delta on replay, or formulas stay at their pre-scroll
+   ;; position while the text moves.  Keep the position at creation so replay
+   ;; can compute exactly that delta.
+   (initial-bounds-x :initarg :initial-bounds-x :initform 0.0d0
+                     :accessor outline-contours-output-record-initial-x)
+   (initial-bounds-y :initarg :initial-bounds-y :initform 0.0d0
+                     :accessor outline-contours-output-record-initial-y)))
 
 (eikonal.clim.internals::defrecord-predicate outline-contours-output-record (contours)
   (if-supplied (contours)
@@ -692,7 +702,9 @@ the caller falls back to DRAW-DESIGN on the region."
                                    :stream stream
                                    :contours transformed)))
        (multiple-value-bind (x1 y1 x2 y2) (outline-contours-bounds transformed)
-         (setf (eikonal.clim:rectangle-edges* record)
+         (setf (outline-contours-output-record-initial-x record) x1
+               (outline-contours-output-record-initial-y record) y1
+               (eikonal.clim:rectangle-edges* record)
                (values x1 y1 x2 y2)))
        (eikonal.clim:stream-add-output-record stream record)))
     ((eikonal.clim:stream-drawing-p stream)
@@ -702,15 +714,22 @@ the caller falls back to DRAW-DESIGN on the region."
     ((record outline-contours-output-record) stream
      &optional region x-offset y-offset)
   (declare (ignore region))
-  (eikonal.clim:with-sheet-medium (medium stream)
-    (eikonal.clim:with-translation (medium x-offset y-offset)
+  (multiple-value-bind (position-x position-y)
+      (eikonal.clim:output-record-position record)
+  (let ((dx (- position-x (outline-contours-output-record-initial-x record)))
+        (dy (- position-y (outline-contours-output-record-initial-y record))))
+    (eikonal.clim:with-drawing-options
+        (stream :transformation
+         (eikonal.clim:make-translation-transformation
+          (+ x-offset dx) (+ y-offset dy)))
       (medium-draw-polygon-contours*
-       stream (outline-contours-output-record-contours record)))))
+       stream (outline-contours-output-record-contours record))))))
 
 (defmethod medium-draw-polygon-contours*
     ((sheet eikonal.clim:sheet) polygon-seqs)
-  (eikonal.clim:with-sheet-medium (medium sheet)
-    (medium-draw-polygon-contours* medium polygon-seqs)))
+  (let ((medium (eikonal.clim:sheet-medium sheet)))
+    (when medium
+      (medium-draw-polygon-contours* medium polygon-seqs))))
 
 (defmethod medium-draw-polygon-contours*
     ((medium eikonal.clim.render:render-medium-mixin) polygon-seqs)

@@ -167,19 +167,16 @@
   (let* ((piece-x (or (getf piece :x) 0))
          (width (getf piece :width))
          (height (or (getf piece :height) ascent))
-         (depth (or (getf piece :depth) 0))
-         ; swallow-ok: L5 内联对象绘制/刷新回落；排版数据不受影响
-         (medium (ignore-errors (eikonal.clim:sheet-medium stream)))
-         (old-clip (and medium (eikonal.clim:medium-clipping-region medium))))
-    (unwind-protect
-         (progn
-           (when (and medium width)
-             (setf (eikonal.clim:medium-clipping-region medium)
-                   (eikonal.clim:make-bounding-rectangle
-                    x (- baseline height) (+ x width) (+ baseline depth))))
-           (api:render-inline-object object stream (- x piece-x) baseline ascent))
-      (when medium
-        (setf (eikonal.clim:medium-clipping-region medium) old-clip)))))
+         (depth (or (getf piece :depth) 0)))
+    (cond
+      (width
+       (eikonal.clim:with-drawing-clip
+           (stream (eikonal.clim:make-bounding-rectangle
+                    x (- baseline height) (+ x width) (+ baseline depth))
+                   :intersect nil)
+         (api:render-inline-object object stream (- x piece-x) baseline ascent)))
+      (t
+       (api:render-inline-object object stream (- x piece-x) baseline ascent)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; piece 视图：点击/选区需要把 piece 局部坐标换回整条公式的坐标。

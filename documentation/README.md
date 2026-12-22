@@ -17,6 +17,7 @@
 | 想改 document / 光标 / 交互 | [document-model.md](document-model.md) | [model-and-interaction.md](model-and-interaction.md)、[caret.md](caret.md)、[interaction-state.md](interaction-state.md)、[focus-model.md](focus-model.md) |
 | 想改公式 / 表格 / 排版 | [math-mode.md](math-mode.md)、[typesetting.md](typesetting.md) | [tables.md](tables.md)、[eikon-mode.md](eikon-mode.md)、[rich-text.md](rich-text.md) |
 | 想改导言展示函数 / 展示槽 | [display-functions.md](display-functions.md) | — |
+| 想改列表下方的详情宿主 / 选择协议 | [detail-pane.md](detail-pane.md) | [dired.md](dired.md)、[chat.md](chat.md) |
 | 想改聊天 / agent | [chat.md](chat.md) | [help-system.md](help-system.md)、[debugging.md](debugging.md) |
 | 想改 GUI / 主题 / 图片 | [clim-foundation.md](clim-foundation.md)、[theme.md](theme.md) | [gui-packages.md](gui-packages.md)、[image.md](image.md)、[hidpi.md](hidpi.md) |
 | 想调试 / 跑检查 | [debugging.md](debugging.md) | [no-gates.md](no-gates.md)、[runbook.md](runbook.md)、`Makefile` |

@@ -1,15 +1,19 @@
-eikonal bundles several upstream components.  Each keeps its own license:
+eikonal bundles several upstream components. Each keeps its own license:
 
-  esclados/             BSD-style (see esclados/LICENSE.text)
-  text-editing/         LGPL-3.0 (see text-editing/COPYING)
-  utilities/print-items/ LGPL-3.0 (see utilities/print-items/COPYING)
-  code/markdown/        BSD (see code/markdown/LICENSE)
-  ../eikonal.math/typesetting/  MIT (see that directory's LICENSE and the ASDF :license)
+  text-editing/              LGPL-3.0 (see text-editing/COPYING)
+  utilities/print-items/     LGPL-3.0 (see utilities/print-items/COPYING)
+  code/eikon/                BSD (see code/eikon/LICENSE)
+  code/markdown/             BSD (see code/markdown/LICENSE)
+  code/math/                 BSD (see code/math/LICENSE)
+  code/math/typesetting/     MIT (see code/math/typesetting/LICENSE)
 
-The editor itself and its documentation are BSD (see LICENSE-BSD).
-eikonal.clim and eikonal.harness are separate checkouts with their own licenses.
+The editor itself and its documentation are BSD (see LICENSE-BSD). Image and
+Markdown support are part of the core tree and follow the same BSD license.
 
-cluffer/ and stealth-mixin/ were bundled through 2026-11-09 and removed by DS1 P4;
-their licenses no longer apply to this tree.  CL1 (2026-11-10) removed the last
-dependency on Cluffer: eikonal.clim now uses its in-tree line buffer, so no
-checkout requires a Cluffer license.
+The GUI and CLIM implementation live in the separate eikonal.clim checkout,
+which is licensed LGPL-2.1+ (see that repository's Copyright file). The agent
+and chat runtime live in the separate eikonal.harness checkout, which is MIT
+licensed (see that repository's LICENSE file).
+
+Upstream credits include McCLIM and its contributors, the ESA application
+framework, SBCL, SDL3, and Quicklisp.

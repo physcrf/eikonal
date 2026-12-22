@@ -71,7 +71,14 @@
   *ui-text-style*)
 
 (defclass info-pane (eikonal.clim.esa.info-pane:info-pane)
-  ()
+  ((status-text-width-cache :initform (make-hash-table :test #'equal)
+                            :reader info-pane-status-text-width-cache)
+   (status-text-width-style :initform :unset
+                            :accessor info-pane-status-text-width-style)
+   (status-text-width-epoch :initform :unset
+                            :accessor info-pane-status-text-width-epoch)
+   (status-text-width-scale :initform :unset
+                            :accessor info-pane-status-text-width-scale))
   (:default-initargs
    :height (ui-bottom-bar-height)
    :max-height (ui-bottom-bar-height)
@@ -102,12 +109,7 @@
 (defun %info-pane-display (frame pane)
   "调用 PANE 的 display function（与 INVOKE-DISPLAY-FUNCTION 同语义，
 但不触发 FINISH-OUTPUT 的整段 replay）。"
-  (let ((display-function
-          (eikonal.clim.internals::pane-display-function pane)))
-    (when display-function
-      (if (consp display-function)
-          (apply (car display-function) frame pane (cdr display-function))
-          (funcall display-function frame pane)))))
+  (eikonal.clim:call-pane-display-function frame pane))
 
 (defun %info-pane-paint-directly (pane)
   "把 info 条直接画到介质上，不经输出记录回放。"
@@ -121,7 +123,7 @@
 记录，所以高亮时应回退到旧的 replay 路径，别把 hover 效果吃掉。"
   (let* ((frame (eikonal.clim:pane-frame pane))
          (highl (and frame
-                     (eikonal.clim.internals::frame-highlited-presentation frame))))
+                     (eikonal.clim:frame-highlighted-presentation frame))))
     (and highl (eq (cdr highl) pane))))
 
 (defmethod eikonal.clim:handle-repaint ((pane info-pane) region)
@@ -264,11 +266,38 @@ ICON-SIZE+ 就是它）。底条 1.8 × 字号高，22 放得下。")
 
 (defun status-bar-text-width (pane text &optional (style nil))
   "TEXT 在这一段字号下有多宽；量不到按半角估算（同 AI-STATUS-TEXT-WIDTH）。"
-  (or (with-noted-errors ()
-        (eikonal.clim:with-text-style (pane (or style
-                                                (eikonal.clim:pane-text-style pane)))
-          (eikonal.clim:stream-string-width pane text)))
-      (* (length text) (round (* 0.5 *font-size*)))))
+  (let ((text-style (or style (eikonal.clim:pane-text-style pane))))
+    (flet ((measure ()
+             (or (with-noted-errors ()
+                   (eikonal.clim:with-text-style (pane text-style)
+                     (eikonal.clim:stream-string-width pane text)))
+                 (* (length text) (round (* 0.5 *font-size*))))))
+      ;; RD6.3: the editor info bar measures the same mode/path/labels every
+      ;; frame.  Cache by text per pane and invalidate when style, font/theme
+      ;; epoch, scale, or the pane's own text style changes.  The optional
+      ;; STYLE argument is not used by current callers; measure it directly.
+      (if (and (null style) (typep pane 'info-pane))
+          (let ((cache (info-pane-status-text-width-cache pane)))
+            (unless (and (equal text-style
+                                (info-pane-status-text-width-style pane))
+                         (eql *style-epoch*
+                              (info-pane-status-text-width-epoch pane))
+                         (eql *ui-scale*
+                              (info-pane-status-text-width-scale pane)))
+              (clrhash cache)
+              (setf (info-pane-status-text-width-style pane) text-style
+                    (info-pane-status-text-width-epoch pane) *style-epoch*
+                    (info-pane-status-text-width-scale pane) *ui-scale*))
+            (multiple-value-bind (width found)
+                (gethash text cache)
+              (if found
+                  width
+                  (let ((width (measure)))
+                    (when (>= (hash-table-count cache) 512)
+                      (clrhash cache))
+                    (setf (gethash text cache) width)
+                    width))))
+          (measure)))))
 
 (defun status-bar-visible-width (pane)
   "这一行实际看得见的宽度：窗格页宽与「窗口右缘 - 窗格左沿」取小。"
@@ -652,7 +681,8 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                  (text-x (+ pad icon (ui-status-bar-gap)))
                  (room (- right text-x (ui-status-bar-gap))))
             (draw-ui-icon pane (status-icon-kind frame) pad (- y (floor icon 2))
-                          icon :ink ink-faint)
+                          icon :ink ink-faint
+                          :background (eikonal.clim:pane-background pane))
             (when (and room (plusp room))
               (let ((text (%chat-call "CHAT-FIT-TEXT" pane path room)))
                 (when text
@@ -695,15 +725,15 @@ dirty region 整块丢掉：紧接着画的就是整个 pane，不需要再触�
          (had-history (and history
                            (plusp (eikonal.clim:output-record-count history)))))
     (when had-history
-      (eikonal.clim.internals::stream-clear-output-history pane))
-    (setf (eikonal.clim.internals::updating-record pane) nil)
+      (eikonal.clim:clear-output-history pane))
+    (setf (eikonal.clim:stream-updating-record pane) nil)
     (when (and keep-history-p history)
       ;; 直接录进 history 根，不包 updating-output：这里不需要增量比较，
       ;; 只是给 presentation 命中一份坐标对的记录。
-      (eikonal.clim.internals::with-output-to-parent-record (pane history)
+      (eikonal.clim:with-output-to-record (pane history)
         (%info-pane-display frame pane)))
     (when (or had-history keep-history-p)
-      (eikonal.clim.internals::stream-pop-dirty-region pane))))
+      (eikonal.clim:pop-output-dirty-region pane))))
 
 (defun refresh-info-pane (frame pane)
   "PANE 是已经挂上帧的 info 窗格就立刻重画它；不在帧里就什么也不做。

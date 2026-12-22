@@ -1,6 +1,6 @@
 # 聊天
 
-> 状态：current；最后核对：2026-12-21。会话文件后缀 `.sexp`，按工作区分层落盘；`C-x l` 列出本工作区全部
+> 状态：current；最后核对：2026-12-22。会话文件后缀 `.sexp`，按工作区分层落盘；`C-x l` 列出本工作区全部
 > 对话与其他工作区正在跑的会话；上下文占用 ≥20% 标黄、≥80% 标红；身份 persona
 > 可按会话选；`run.sh` 默认 `runtime-dev`（`--lite` 回 `runtime-dev-lite`）；自开发
 > 档顶栏显示「自开发模式」，`standard` 档可点击切换；聊天走 document 视图与块节点。
@@ -49,6 +49,10 @@
   `A` 归档、`D` 废纸篓），再是加粗标题、弱化的工作区/时间，以及条数/状态 chip。
   `TAB` 展开/收起（展开铺最近 8 条消息摘要），`S-TAB` 全收/全展；
   `↑`/`↓` 只在对话之间走（`COM-CHATS-NEXT` / `COM-CHATS-PREVIOUS`）。
+- 清单底部是一条共享的详情宿主（[detail-pane.md](detail-pane.md)）：显示选中会话的
+  标题、工作区、归档/运行状态、消息条数、最后活动/创建时间与最近消息预览。方向键/
+  翻页/鼠标移动、重命名、归档/删除、范围切换和运行状态变化都会刷新它；表头/空行给
+  空态。`TAB` 的行内展开保留，底部只做概览；关闭清单时详情一起摘掉。
 - `RET` 直接进入该对话（清单随即销毁）；`n` 新对话；`r` 改标题（留空恢复自动
   标题）；`a` 归档；`d` 软删除（进废纸篓，先问，`u` 恢复）；`s` 换范围（本工作区 →
   全部工作区 → 已归档/废纸篓）；`g` 刷新；`q`/`Esc` 关闭销毁。
@@ -96,7 +100,11 @@
 ## 3. 对话区
 
 - 主聊天面板只有 `CHAT-TRANSCRIPT-SURFACE-PANE`（只读 document surface），没有
-  「关掉 surface 退回旧窗格」的开关；没有会话时是空白占位。
+  「关掉 surface 退回旧窗格」的开关；空对话（无消息或还没有会话）时显示竖排品牌
+  组合（波形在上，下面是 logo + `resolved into view` + `COMMON LISP · CLIM ·
+  HARNESS`）作为占位，不显示光标；默认浅色主题用浅色版，深色主题用深色版。
+  运行时用 SVG 源按当前窗格的实际显示宽度栅格化（`eikonal.image`），避免缩放
+  位图产生锯齿。有消息后正常显示 document。
 - 显示模型只有一个：消息是 `message-node`，会话投影成 `simple-document`
   （`CHAT-SESSION-DOCUMENT`）；`show-chat-document` 打开的独立窗口读同一份 document。
   只读 session 把同一份文档画成只读视图，`:MESSAGE` 属性反查消息归属。
@@ -211,6 +219,12 @@
 
 ## 4. 输入框与状态行
 
+- **没有 DeepSeek 凭据时（`CHAT-DEEPSEEK-CONFIGURED-P` 为 NIL）不显示输入框**：
+  输入窗格停用，输入卡片原位换成三行「尚未配置 DeepSeek API key」的配置提示
+  （设置 `DEEPSEEK_API_KEY` 后重启；也可写在 `~/.eikonal.d/config.lisp` 或环境/
+  `.env` 里）。此时焦点不落到停用的输入框，`CHAT-INPUT-START-TYPING` 也被拒绝，
+  状态行不再显示「Enter 发送」提示。检测优先级与 harness 一致：进程环境、
+  `~/.dsh/.credentials.json`、项目 `.env`、`~/.dsh/.env`。
 - 输入框是一块真文本窗格（不是迷你缓冲）：点它或 `C-M-R` 进入，光标/退格/移动/
   多行使编辑器命令，`Return` 发送；上下方向键移动多行光标，输入历史用 `C-上`/
   `C-下`。
@@ -336,20 +350,22 @@
   `EIKONAL_REPAIR_MAX_TOKENS`（默认 0 = 关闭；token cap 记累计 prompt+completion
   含 cache read）；到顶以 `:budget` 收尾，续跑由 harness `RUN-TURN` 管理，eikonal 读
   `EIKONAL_BUDGET_CONTINUE`（默认最多 2 次，0 = 关）。
-- **身份（persona）**：`M-x chat-persona` 选 `auto` 或 `lisp-master` / `writing` /
-  `math` / `mathematician` / `theoretical-physicist` / `gtempo-expert` /
-  `research-plot` / `eikon-document-expert` / `research` / `general`；显式选择落盘并
-  优先于 `auto`，`auto` 当前统一用 `lisp-master`。身份是**闭集**，只换
-  `deployment:persona-prefix` 一段（agent 作用域遮蔽，不改工具面/动作空间）；用户
-  输入不直接改写 persona（防提示注入）。lisp-master 是 Eikonal 开发（先读 AGENTS /
-  architecture / STYLE，守 document 事务与包边界），行动优先；writing 只改被要求
-  部分、保留作者术语与语气；math 每个操纵步骤都写出，LaTeX 用 `$...$` / `$$...$$`
-  （禁 `\(...\)` 与 Unicode 上下标）；mathematician / theoretical-physicist 都以
-  当前 `.eikon` 文档为对象（给理由、检查必要/充分；后者做一次一致性检查）；两者给
-  可粘贴的 Eikon math / LaTeX；gtempo-expert、research-plot、eikon-document-expert、
-  research、general 各有专门对象与追加工作流。共同要求简洁输出：先给结果/改动，
+- **身份（persona）**：默认注册 `lisp-master` / `eikon-document-expert` /
+  `general`（状态栏标签 assistant）；`M-x chat-persona` 还可选 `auto`，显式选择
+  落盘并优先于 `auto`，`auto` 当前统一用 `lisp-master`。身份是**已注册项的闭集**，
+  只换 `deployment:persona-prefix` 一段（agent 作用域遮蔽，不改工具面/动作空间）；
+  用户输入不直接改写 persona（防提示注入）。lisp-master 是 Eikonal 开发（先读
+  AGENTS / architecture / STYLE，守 document 事务与包边界），行动优先；
+  eikon-document-expert 以当前 `.eikon` 文档为对象（页面模型、节点、页面方言、
+  引用与导出）；general 是编辑器内的通用助手。共同要求简洁输出：先给结果/改动，
   再给必要步骤与验证；不贴源码/整页 form/diff/长命令输出，除非用户要求。状态栏显示
   短标签（点顶栏身份标签弹出菜单，与 `M-x chat-persona` 同一条落盘路径）。
+  writing / math / mathematician / theoretical-physicist / gtempo-expert /
+  research-plot / research 这些个人身份不再随核心分发，留给
+  `~/.eikonal.d/config.lisp` 用
+  `(eikonal.chat:register-chat-persona ...)` 注册；注册后同样进入选择卡、命令补全
+  和状态栏标签反查。本机可以把它们放在 `~/.eikonal.d/personas.lisp`，再由
+  `config.lisp` 加载。
 - 凭据优先级：进程环境 > `~/.dsh/.credentials.json` > `<cwd>/.env` >
   `~/.dsh/.env`；`~/.eikonal.d/config.lisp` 可 `(setf (uiop:getenv
   "DEEPSEEK_API_KEY") "…")`。

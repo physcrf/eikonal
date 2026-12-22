@@ -79,6 +79,10 @@ release，锚点会留到下一次点击。之后滚轮滚动/悬停产生的无
 STREAM-INPUT-WAIT 不再把同一次点击交给 HANDLE-EVENT，所以锚点必须在这里记，
 否则从块里开始拖动会没有选区。"
   (document-surface-note-user-activity pane)
+  ;; RD6.2: presentation hit-testing runs before this handler on some routes;
+  ;; make the retained history screen coordinates current before we look at
+  ;; coverage or dispatch objects.
+  (document-surface-sync-retained-history pane)
   ;; 滚轮跨页后 retained history 可能只覆盖旧页（快路不再在页边界重录）。点击命中
   ;; 要查 presentation/输出记录，先在帧线程重建一次当前页历史；内容/布局没变，
   ;; 坐标和命中结果一致。重建之后历史重新完整覆盖视口，正常点击不再付这个成本。
@@ -123,6 +127,7 @@ STREAM-INPUT-WAIT 不再把同一次点击交给 HANDLE-EVENT，所以锚点必�
     ((pane document-surface-pane)
      (event eikonal.clim:pointer-motion-event))
   "按住左键拖动：行内对象捕获优先；否则从按下时的锚点拉出选区。"
+  (document-surface-sync-retained-history pane)
   (let ((x (eikonal.clim:pointer-event-x event))
         (y (eikonal.clim:pointer-event-y event)))
     ;; 拖选/拖对象期间也是用户操作：不能只在松手后的光标移动里才更新

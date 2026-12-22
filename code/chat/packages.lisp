@@ -73,6 +73,8 @@
    #:chat-persona-names
    #:chat-persona-from-name
    #:chat-persona-for-path
+   #:register-chat-persona
+   #:unregister-chat-persona
    ;; 一次对话
    #:chat-session
    #:chat-session-id

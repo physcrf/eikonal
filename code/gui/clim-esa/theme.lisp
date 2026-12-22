@@ -99,6 +99,78 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
   (with-noted-errors () (setf (eikonal.clim:medium-background pane) background))
   (with-noted-errors () (setf (eikonal.clim:medium-foreground pane) foreground)))
 
+(defun eikonal-clim-theme ()
+  "Map the enabled EIKONAL.THEME faces onto a CLIM theme object.
+
+The mapping lives here (application policy); CLIM only receives semantic
+tokens.  Fonts stay in the pane/gadget text-style, with the UI text style
+exported as the theme's :TEXT-STYLE token for consumers that ask for it."
+  (flet ((ink (name attribute default)
+           (or (with-noted-errors ()
+                 (eikonal.theme:face-ink name attribute nil))
+               default))
+         (background (name default)
+           (or (with-noted-errors ()
+                 (eikonal.theme:face-background-ink name nil))
+               default)))
+    (let ((surface (background :default eikonal.clim:+white+))
+          (text (ink :default :foreground eikonal.clim:+black+))
+          (muted (ink :shadow :foreground eikonal.clim:+black+))
+          (accent (or (ink :link :foreground nil)
+                      (ink :choice-chip-fg :foreground nil)
+                      eikonal.clim:+blue+))
+          (selection (or (background :region nil)
+                         (background :choice-selected nil)
+                         (background :completion-overlay-selected nil)
+                         accent)))
+      (eikonal.clim:define-theme
+          :eikonal-current
+        :surface surface
+        :surface-raised (background :choice-card surface)
+        :surface-sunken (background :chat-code
+                                    (background :mode-line surface))
+        :surface-hover (background :choice-selected surface)
+        :surface-pressed (background :choice-selected-border
+                                     (background :mode-line surface))
+        :border (or (ink :choice-card-border :foreground nil)
+                    (ink :chat-composer-border :foreground nil)
+                    (ink :chat-code-border :foreground nil)
+                    (ink :shadow :foreground nil))
+        :border-strong (or (ink :choice-selected-border :foreground nil)
+                           (ink :chat-code-border :foreground nil)
+                           muted)
+        :text text
+        :text-muted muted
+        :accent accent
+        :accent-hover accent
+        :accent-text surface
+        :selection-bg selection
+        :selection-fg text
+        :focus-ring accent
+        :danger (or (ink :error :foreground nil)
+                    (ink :warning :foreground nil)
+                    accent)
+        :disabled-text muted
+        :input-bg surface
+        :shadow muted
+        :track (background :mode-line (background :chat-code surface))
+        :thumb muted
+        :text-style (and (boundp '*ui-text-style*) *ui-text-style*)))))
+
+(defun install-clim-theme-for-frame (frame)
+  "Install the EIKONAL-derived CLIM theme on FRAME and its port.
+
+Dialogs and popup menus are separate frames on the same port; the port
+override makes those inherit the current eikonal palette too."
+  (when frame
+    (let ((theme (eikonal-clim-theme))
+          (port (with-noted-errors () (eikonal.clim:port frame))))
+      (with-noted-errors () (eikonal.clim:install-theme theme :frame frame))
+      (with-noted-errors ()
+        (when port
+          (eikonal.clim:install-theme theme :port port))))
+    frame))
+
 (defun apply-theme-to-frame (&optional frame)
   "把当前主题应用到 FRAME 的所有窗格，并强制重画；返回 FRAME。
 
@@ -159,6 +231,7 @@ FRAME-PANES 在只有一个 pane 的 frame（比如 DOCUMENT-WINDOW）上可能�
           (dolist (pane (theme-container-panes frame))
             (theme-set-pane-colors pane background foreground))
           (setf *theme-applied-background* background)
+          (install-clim-theme-for-frame frame)
           (dolist (pane (theme-frame-panes frame))
             (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))))
     frame))

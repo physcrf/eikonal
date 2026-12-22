@@ -7,8 +7,8 @@
 (declaim (ftype (function (t) t) refresh-info-panes refresh-chat-status))
 (declaim (ftype (function (t &key (:refresh-panes t) (:reflow-p t) (:layout t)) t)
                 relayout-frame))
-(declaim (ftype (function (t) t) dired-info-height-for))
-(declaim (ftype (function (t) t) frame-dired-info-pane))
+(declaim (ftype (function (t t) t) detail-pane-height-for))
+(declaim (ftype (function (t) t) frame-detail-pane))
 
 ;;; 上下分界单独一个类，就是为了**认得出它**：只剩一块窗格时要把它摘掉
 ;;; （见 SIMPLIFY-SINGLE-GROUP），靠类型找比靠「灰的、4 像素高」这种特征靠谱 ✓。
@@ -172,7 +172,7 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
              (editor-info (frame-editor-info frame))
              (editor-info-slot (frame-editor-info-slot frame))
              (info-separator (frame-info-separator frame))
-             (dired-info (frame-dired-info-pane frame))
+             (detail-pane (frame-detail-pane frame))
              (editor-column (frame-editor-column frame)))
         ;; 槽的宽度就是布局里聊天列占的地方；0 宽时它裁剪里面的聊天列。
         (when slot
@@ -204,11 +204,11 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
               (frame-window-dimensions frame)
             (declare (ignore frame-width))
             (let* ((scroll-height (max 0 (- frame-height (* 2 (ui-bottom-bar-height)))))
-                   (dired-info-height
-                     (if (and editor-visible dired-info)
-                         (dired-info-height-for scroll-height)
+                   (detail-height
+                     (if (and editor-visible detail-pane)
+                         (detail-pane-height-for frame scroll-height)
                          0))
-                   (row-height (max 0 (- scroll-height dired-info-height))))
+                   (row-height (max 0 (- scroll-height detail-height))))
               (labels ((seed-surfaces (sheet width height)
                          (dolist (child (with-noted-errors ()
                                          (eikonal.clim:sheet-children sheet)))
@@ -271,18 +271,18 @@ HORIZONTALLY 是按各孩子的 min/max 分宽的 —— 面板的宽写死成 `
                :max-width (max 0 editor-width)
                :height scroll-height :min-height 0
                :max-height scroll-height))))
-        (when dired-info
-          ;; dired 临时页下半那块的摘要窗格：只在临时页存在时参与布局。
+        (when detail-pane
+          ;; 列表页底部的通用详情宿主：只在挂上详情源时参与布局。
           (multiple-value-bind (frame-width frame-height)
               (frame-window-dimensions frame)
             (declare (ignore frame-width))
             (let* ((scroll-height (max 0 (- frame-height (* 2 (ui-bottom-bar-height)))))
                    (info-height (if editor-visible
-                                    (dired-info-height-for scroll-height)
+                                    (detail-pane-height-for frame scroll-height)
                                     0))
                    (info-width (if editor-visible editor-width 0)))
               (eikonal.clim:change-space-requirements
-               dired-info :width info-width :min-width 0
+               detail-pane :width info-width :min-width 0
                :max-width (max 0 info-width)
                :height info-height :min-height 0 :max-height info-height))))
         (when separator
@@ -405,9 +405,9 @@ X 空出左边的聊天面板）。"
               (eikonal.clim:resize-sheet (frame-panel-separator frame) 0 scroll-height)
               (setf (eikonal.clim:sheet-transformation (frame-panel-separator frame))
                     (eikonal.clim:make-translation-transformation 0 0)))
-            (when (frame-dired-info-pane frame)
-              (eikonal.clim:resize-sheet (frame-dired-info-pane frame) 0 0)
-              (setf (eikonal.clim:sheet-transformation (frame-dired-info-pane frame))
+            (when (frame-detail-pane frame)
+              (eikonal.clim:resize-sheet (frame-detail-pane frame) 0 0)
+              (setf (eikonal.clim:sheet-transformation (frame-detail-pane frame))
                     (eikonal.clim:make-translation-transformation 0 0)))
             (when (frame-editor-column frame)
               (eikonal.clim:resize-sheet (frame-editor-column frame)
@@ -443,8 +443,8 @@ X 空出左边的聊天面板）。"
             ;; 编辑区从窗口顶开始：AI 状态栏只在左边聊天列里，不占编辑区头顶；编辑区
             ;; 顶上那条路径面包屑也已删掉，所以 rack 直接贴着顶端，不用再让出一条。
             (let* ((scroll-height (- window-height (* 2 (ui-bottom-bar-height))))
-                   (info-height (if (and visible (frame-dired-info-pane frame))
-                                    (dired-info-height-for scroll-height)
+                   (info-height (if (and visible (frame-detail-pane frame))
+                                    (detail-pane-height-for frame scroll-height)
                                     0))
                    (list-height (max 0 (- scroll-height info-height))))
               (let ((separator (frame-panel-separator frame)))
@@ -462,7 +462,7 @@ X 空出左边的聊天面板）。"
               (setf (eikonal.clim:sheet-transformation rack)
                     (eikonal.clim:make-translation-transformation 0 0))
               (place rack editor-width list-height)
-              (let ((info (frame-dired-info-pane frame)))
+              (let ((info (frame-detail-pane frame)))
                 (when info
                   (eikonal.clim:resize-sheet info (max 0 editor-width) info-height)
                   (setf (eikonal.clim:sheet-transformation info)

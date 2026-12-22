@@ -11,6 +11,11 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
+;; This identity is personal, not part of the default registry.
+(let ((personal (merge-pathnames ".eikonal.d/personas.lisp" (user-homedir-pathname))))
+  (when (probe-file personal)
+    (load personal)))
+
 (defvar *checks* 0)
 (defvar *failures* 0)
 (defun check (name ok &optional detail)

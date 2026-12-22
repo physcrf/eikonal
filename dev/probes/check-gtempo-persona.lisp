@@ -27,6 +27,11 @@
   (ql:quickload "eikonal.editor.api" :silent t)
   (ql:quickload "eikonal.chat.harness" :silent t))
 
+;; These identities are personal, not part of the default registry.
+(let ((personal (merge-pathnames ".eikonal.d/personas.lisp" (user-homedir-pathname))))
+  (when (probe-file personal)
+    (load personal)))
+
 (defvar *checks* 0)
 (defvar *failures* 0)
 (defun check (name ok &optional detail)

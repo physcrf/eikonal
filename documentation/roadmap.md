@@ -1,17 +1,18 @@
 # eikonal 路线图（远期规划）
 
-> 状态：current；最后核对：2026-12-21。
+> 状态：current；最后核对：2026-12-22。
 > 定位：只记录**暂不执行、未排期**的远期方向。这里不是任务队列，不承诺时间，
 > 也不默认开工；真要执行时按 [tasks/README.md](tasks/README.md) 另建任务页，并从
 > 本页移出。当前任务队列见 [tasks/README.md](tasks/README.md)。
 > 2026-12 收敛路线图已完成并归档，本页不重开其中已完成的条目；历史查 git 提交
-> 历史。当前没有正在推进的远期条目：下面只有一条暂不执行的规划。
+> 历史。当前没有正在推进的远期条目：下面有 MF3 与 RD7 两条暂不执行的规划。
 
 ## 0. 远期条目
 
 | 编号 | 方向 | 状态 | 记录位置 |
 | :--- | :--- | :--- | :--- |
 | MF3 | 数学字体路线：HarfBuzz/OpenType MATH 与换字体 | 远期规划（暂不执行） | §1 |
+| RD7 | 框架层呈现优化：页面/slab 纹理与 scroll-aware present | 远期规划（暂不执行） | §2 |
 
 ## 1. MF3 数学字体路线：HarfBuzz/OpenType MATH 与换字体
 
@@ -179,3 +180,145 @@ eikonal.math 继续负责数学布局；不手写 OpenType 解析器，也不把
 - 不把 Pango 当数学字体/排版后端；它没有 MATH API。
 - 不在公式里静默 fallback 或放任整条公式的自由 shaping。
 - 不在本路线里引入新的系统依赖或改变默认字体；不把本路线并入 RD4。
+
+## 2. RD7 框架层呈现优化：页面/slab 纹理与 scroll-aware present
+
+> 状态：**远期规划（暂不执行，未排期）**。不开任务窗口、不改代码、不承诺实施。
+> 来源：作者 2026-12-22 讨论「为什么 LaTeX PDF 浏览顺滑、eikonal 卡顿」并确认
+> 应用侧优化见 RD6 后，明确「动框架的规划写进路线图，暂不执行」。
+> 范围：`eikonal.clim` 的呈现/光栅/分层/damage/staging 架构：页面或 slab 纹理、
+> 纹理坐标滚动、只上传露出带、内容/chrome/overlay 分层、后台 tile/page 预取、
+> 增量失效和热路径零分配。document、排版、presentation/hit-test 语义仍留在 CPU
+> 侧，不交给 GPU 重写。
+> 边界：本路线不是「把整个 CLIM 渲染栈改成 GPU」。当前 `:sdl3-hw` 已有 GPU
+> 最终纹理合成，缺的是纹理/页面缓存和 present 语义。全量 GPU 文本/矢量渲染只在
+> 页面纹理与分层仍不够时再评估；不引入 HTML/CSS/JS、不换 SDL3 后端、不改文档/
+> 命令/焦点语义。
+> 相关：[RD5 滚动/输入基线](tasks/RD5-scroll-repaint-tail.md)、
+> [RD6 无框架应用侧优化](tasks/RD6-scroll-app-optimizations.md)、
+> [medium-hw.lisp](../../eikonal.clim/backends/sdl3/medium-hw.lisp)、
+> [staging.lisp](../../eikonal.clim/backends/sdl3/staging.lisp)、
+> [damage.lisp](../../eikonal.clim/silex/windowing/damage.lisp)、
+> [projection.lisp](../../eikonal.clim/toolkits/clim/panes/projection.lisp)、
+> [document-record.lisp](../code/gui/clim-esa/document-record.lisp)、
+> [document-surface-repaint.lisp](../code/gui/clim-esa/document-surface-repaint.lisp)。
+
+### 2.1 一句话
+
+滚动要顺，核心不是先把所有文字和路径搬到 GPU，而是让 **present 层持有页面/slab
+纹理或 tile**：滚动只改变显示源矩形/纹理坐标，只绘制并上传新露出的窄带；内容、
+chrome、overlay 分层，page/tile 缓存按内容与样式键失效，输出记录和命中的 CPU
+语义保持原样。
+
+### 2.2 现状与已知证据（2026-12-22）
+
+- `:sdl3-hw` 把 CLIM-RENDER 维护的 CPU 图像按 dirty region 上传到 streaming
+  texture，再交给 SDL renderer 呈现（[medium-hw.lisp](../../eikonal.clim/backends/sdl3/medium-hw.lisp)）。
+  GPU 目前主要用于最后一步纹理合成，不是每帧内容的绘制。
+- 正常滚动已经走 retained page + blit-scroll：RD5 记录 `refresh=0`、`rebuild=0`，
+  没有每步排版；但搬运目的区 + 露出带 + 光标区合起来仍近乎整窗，present 面积
+  仍然很大。RD5.2 后普通滚动约 4–9ms，剩余 15–50ms 离群与 retained history
+  平移造成的 GC 相关。
+- retained page 保存的是 CLIM output record（绘制指令/命中信息），不是已经
+  栅格化的页面纹理；跨页、窗口 resize、主题/字体/宽度变化或编辑后仍可能回到
+  record/replay 路径。
+- 目前没有 page/slab/tile 纹理缓存、scroll-aware present、内容/chrome/overlay
+  独立层、后台 tile 预取或按 tile 增量失效。应用侧的 RD6 只处理当前能测到的
+  GC/重复工作，不改变这个上限。
+
+### 2.3 如果将来执行，倾向的路线
+
+#### 阶段 A：页面/slab 纹理 + scroll-aware present（首选）
+
+- 把 retained page 或比视口更大的 slab 光栅化为纹理，缓存键至少包含文档
+  revision、宽度、排版/样式、主题、DPI/scale 和字体状态；
+- 滚动时只改变纹理源矩形/显示偏移，不重新画内容；只在越出缓存区时补画并上传
+  新露出的 strip/tile；
+- present 层增加「纹理 + 源矩形/偏移」的语义，避免把滚动后近乎整窗的 damage
+  当普通 repaint 重新上传；
+- 页面纹理只保存内容；caret、selection、decoration、菜单、chooser、tooltip
+  等 overlay 不烘进页纹理；
+- output record/presentation/hit-test 继续在 CPU 侧维护，纹理只是缓存后的像素，
+  不作为语义真值。
+
+#### 阶段 B：内容、chrome、overlay 分层
+
+- 内容层（正文/页面纹理）、chrome 层（状态栏、信息条、滚动条）和 overlay 层
+  （caret、选区、decoration、浮层）分别持有自己的可失效/可呈现区域；
+- 光标移动、状态文字变化、选择/装饰变化不失效内容纹理；滚动时不重复上传
+  chrome；
+- 先做最小协议，不把 eikonal 应用自绘的所有卡片都强制改成 CLIM 层。
+
+#### 阶段 C：后台 tile/page 预取与帧合并
+
+- 在帧线程外准备下一屏/相邻页的 tile 或 slab，frame 线程只做纹理交换、合成和
+  present；
+- 合并过时滚动帧，丢弃被新帧覆盖的结果；present 按 vsync/帧节拍，不用应用层
+  sleep 伪造顺滑；
+- 任何跨线程工作都使用不可变的排版/绘制快照；CLIM 的可变 sheet/record/焦点
+  状态不跨线程写。线程安全边界先写清，不能拿竞态换帧率。
+
+#### 阶段 D：增量失效与缓存上界
+
+- 编辑一个段落/块时只失效对应 tile 或页面区域；主题、字体、宽度、DPI 变化才
+  全页/全纹理失效；
+- 页面/slab/tile 缓存有明确内存上界、LRU/回收策略和可观测的命中率；
+- 不能为了页纹理缓存引入第二份文档正文或第二套 hit-test 坐标；缓存只回答
+  「哪些像素可用」。
+
+#### 阶段 E：present/paint 热路径零分配
+
+- 复用 staging buffer、像素缓冲、glyph/几何缓存等长寿对象；能放 foreign memory
+  的像素/图集不再每步由 Lisp 分配；
+- 记录/replay 只保留命中语义所需的 metadata；不把纹理/缓存对象塞进需要 GC
+  扫描的 Lisp 堆热路径；
+- GPU 化之后仍需测 consed/GC，不能假定「上了 GPU 就没有卡顿」。
+
+#### 阶段 F：GPU 文本/路径渲染（条件后续）
+
+- 只有页面纹理 + 分层 + 预取后，全页重绘、缩放、主题切换、HiDPI 或复杂内容
+  仍构成障碍时才做；
+- 方向包括 glyph atlas、批量矢量路径、GPU clip/transform、离屏纹理/合成；
+  保留 CPU 回退，presentation/hit-test/排版仍在 CPU；
+- 不把全量 GPU 渲染当作滚动问题的前置条件，也不为了它重写 document/CLIM 语义。
+
+### 2.4 将来可能的工作包（当前不拆任务、不排期）
+
+| 工作包 | 将来开工时的出口 |
+| :--- | :--- |
+| RD7.1 测量与语义 | 记录每步 present 面积/上传字节、record/replay、纹理命中、GC；定义 scroll damage 与 repaint damage 的边界 |
+| RD7.2 页面/slab 纹理 | 页面/条带纹理缓存、源矩形 present、只上传露出带；像素、命中、选择和滚动条等价 |
+| RD7.3 分层 | 内容/chrome/overlay 最小层协议；状态栏/光标/选区变化不失效内容纹理 |
+| RD7.4 后台预取 | 下一屏/相邻页的 tile/page 预取；过时帧合并；线程/锁边界可审计 |
+| RD7.5 增量失效 | 按段/块/tile 失效；主题/字体/宽度/DPI 全失效；内存上界与命中率统计 |
+| RD7.6 零分配 present | staging/像素/glyph 缓存复用；热路径 consed/GC 显著下降；真实窗口证据 |
+| RD7.7 GPU 文本/路径（条件） | 只在 RD7.2–RD7.6 后仍不达标时评估；有 CPU 回退和像素/命中回归 |
+
+### 2.5 真要开工时的验收口径
+
+- 滚动步骤不再上传/重画整帧；present 面积、上传字节或等价的呈现统计显著下降。
+- 1×/2×、offscreen、X11、Wayland 都记录 p50/p95/max、≥10ms 步、GC 与纹理命中；
+  不把离屏数字当作真实窗口验收。
+- 像素与现有内容一致；presentation/hit-test、点击、选区、拖动滚动条、IME、
+  caret、折叠、撤销/重做和窗口 resize/主题切换不回归。
+- 编辑只失效必要 tile/page；缓存内存有上界；跨线程预取不产生竞态或悬空 sheet。
+- 不以删除功能、降低字形/抗锯齿质量、全局 GC 调参或丢弃事件换数字。
+
+### 2.6 真要开工时要先定的问题（现在不决策）
+
+- 先做整页纹理、slab，还是直接 tile；纹理粒度与内存预算是多少。
+- 纹理缓存键/失效粒度和 LRU；页面纹理是否允许跨页重叠。
+- scroll-aware present 是公开 CLIM 协议还是 eikonal.clim 内部机制；需要改哪些
+  现有 present/damage 接口。
+- 后台栅格化使用什么不可变快照；哪些 CLIM 对象能在帧线程外读；锁/队列边界。
+- overlay/chrome 分层的范围和兼容方式；eikonal 自绘组件是否只作为消费者。
+- 是否、以及在什么条件下才做 GPU 文本/路径后端；保留哪些 CPU 回退。
+- 与 RD6 的边界：RD6 先独立做应用侧 GC/重画；RD7 不抢先把应用问题归到框架。
+
+### 2.7 这条路线的边界
+
+- 不把 document、排版、presentation/hit-test、焦点协议迁到 GPU。
+- 不先做全量 GPU 渲染器；不把「已经用 SDL 纹理合成」误当作「内容已 GPU 化」。
+- 不改 HTML/CSS/JS、不换唯一窗口后端、不引入浏览器引擎。
+- 不把 RD6 的无框架优化、CL2 的新组件、CL3 的视觉现代化混进本路线。
+- 不在本路线里改应用命令、文档模型、字体映射或滚动交互语义；需要时另开任务。

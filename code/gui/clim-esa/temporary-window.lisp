@@ -83,6 +83,8 @@
       (eikonal.editor.surface:pop-focus-owner frame :temporary)
       (set-chat-visible frame chat-visible)
       (set-editor-visible frame editor-visible)
+      ;; 列表临时的底部详情只属于这一页；布局标志恢复之后先摘掉，再销毁缓冲区。
+      (detail-pane-detach frame)
       ;; **临时窗口的缓冲区必须销毁**：CLOSE-BUFFER 在「没有别的缓冲区」时会拒绝
       ;; （"最后一个缓冲区不能关"），于是从「只聊天」打开的清单按 Esc 会把布局还原、
       ;; 却把那页留在编辑窗格里（用户 2026-11-16 报）。没有可换回去的缓冲区就现造一块
@@ -168,8 +170,8 @@
         (eikonal.editor.surface:focus-frame-on frame old-focus))
       (when old-chat-session
         (%chat-call "SHOW-CHAT-SESSION" frame old-chat-session))
-      ;; dired 摘要窗格只属于临时页；恢复旧 session 之后再摘，摘完按旧页面重排。
-      (dired-info-teardown frame)
+      ;; 详情宿主只属于临时页；恢复旧 session 之后再摘，摘完按旧页面重排。
+      (detail-pane-detach frame)
       t)))
 
 (defun open-temporary-document (session frame &key command-table title anchor)

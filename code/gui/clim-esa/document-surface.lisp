@@ -279,6 +279,10 @@ UC1.4：goal 是 session cursor 的状态（`focus:cursor-goal`），pane 只投
    ;; 本页记录时的滚动量；replay 前把 history 平移「当前 scroll - 这个值」。
    (content-record-scroll :initform 0
                           :accessor eikonal.editor.surface::document-surface-content-record-scroll)
+   ;; RD6.2：滚动快路只记下目标滚动量，把 history 的实际平移延后到需要
+   ;; 屏幕坐标（replay/命中/指针/重录）之前；NIL 表示 history 已同步。
+   (content-pending-scroll :initform nil
+                           :accessor eikonal.editor.surface::document-surface-content-pending-scroll)
    ;; CG4.2：光标/选区自成一档；键只变这一档时删掉旧高亮记录、只重录它们，
    ;; 不 WINDOW-CLEAR 正文。
    (content-chrome-key :initform :none

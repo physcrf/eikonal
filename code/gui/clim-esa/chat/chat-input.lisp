@@ -26,6 +26,8 @@
 
 顺带把**输出面板的焦点**摘掉（两者互斥）：面板上那根光标由 CHAT.LISP 画，不摘的话
 一次 POST 之后输入框与面板各亮一根，看不出字会打到哪里。"
+  (unless (chat-input-usable-p frame)
+    (return-from chat-input-start-typing nil))
   (let ((old (focus-target-caret-pane (eikonal.editor.surface:focus-target frame))))
     ;; 状态推进只有这一个入口（放回聊天列 → 展开 → 焦点），见 CHAT-LAYOUT-TRANSITION。
     (eikonal.editor.chat:chat-layout-transition frame :start-typing)

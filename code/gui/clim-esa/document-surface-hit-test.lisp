@@ -120,6 +120,7 @@ CM3 T2/T3：唯一命中入口是 `LAYOUT-GAP-AT-PIXEL`；前缀命中的第二�
 命中不到返回 NIL。cursor 的 navigable 是 session 的 document，revision 取当前值；
 调用方可以把 location 交给 session/命令层，不必再自己拼 document position。
 "
+  (document-surface-sync-retained-history pane)
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session)))
          (layout (and session (document-surface-layout pane))))

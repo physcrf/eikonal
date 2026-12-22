@@ -24,6 +24,8 @@
   "标题区高度：eyebrow（小字）+ title（粗体）同行，垂直居中。")
 (defconstant +chooser-card-footer-height+ 28
   "底部键盘提示区高度。")
+(defconstant +chooser-card-breadcrumb-height+ 22
+  "层级选择框在标题区下方的面包屑行高度；单层卡片不占这行。")
 (defconstant +chooser-card-radius+ 12
   "选择框卡片的圆角半径。")
 (defconstant +chooser-card-shadow+ 3
@@ -76,6 +78,15 @@
   (let ((description (chooser-item-description item)))
     (and description (plusp (length description)))))
 
+(defun chooser-item-children (item)
+  "条目作为分支时的静态子条目；NIL 或空表都表示叶子。"
+  (getf item :children))
+
+(defun chooser-item-branch-p (item)
+  "非空 :CHILDREN 的条目是分支。"
+  (let ((children (chooser-item-children item)))
+    (and (listp children) (not (null children)))))
+
 (defun chooser-item-row-height (item)
   (if (chooser-item-description-p item)
       +chooser-card-description-row-height+
@@ -92,10 +103,11 @@
           (viewport-height (min total viewport-height))
           (t total))))
 
-(defun chooser-card-height (items &key viewport-height)
+(defun chooser-card-height (items &key viewport-height breadcrumb-p)
   "卡片本体（不含阴影）的高度。"
   (+ (* 2 +chooser-card-padding+)
      +chooser-card-header-height+
+     (if breadcrumb-p +chooser-card-breadcrumb-height+ 0)
      (chooser-card-content-height items :viewport-height viewport-height)
      +chooser-card-footer-height+))
 
@@ -191,16 +203,64 @@
       (push "推荐" chips))
     (nreverse chips)))
 
-(defun chooser-card-default-hint (multi-select &key filter)
+(defun chooser-card-fit-breadcrumb (stream labels style max-width)
+  "把路径标签拼成面包屑；放不下时从尾部保留，前面加省略号。"
+  (let* ((labels (remove-if-not (lambda (label)
+                                  (and (stringp label)
+                                       (plusp (length label))))
+                                labels))
+         (joined (format nil "~{~a~^ › ~}" labels)))
+    (if (or (null labels)
+            (<= (chooser-card-string-width stream joined style) max-width))
+        joined
+        (let* ((sep " › ")
+               (ellipsis "…")
+               (sep-width (chooser-card-string-width stream sep style))
+               (ellipsis-width (chooser-card-string-width stream ellipsis style))
+               (budget (max 0 (- max-width ellipsis-width sep-width)))
+               (kept nil)
+               (width 0))
+          (dolist (label (reverse labels))
+            (let* ((label-width (chooser-card-string-width stream label style))
+                   (addition (+ label-width (if kept sep-width 0))))
+              (if (and (or kept (null kept))
+                       (or (null kept)
+                           (<= (+ width addition) budget)))
+                  (progn
+                    (push label kept)
+                    (incf width addition))
+                  (return))))
+          (if kept
+              (chooser-card-fit-text
+               stream
+               (concatenate 'string ellipsis sep
+                            (format nil "~{~a~^ › ~}" kept))
+               style max-width)
+              ellipsis)))))
+
+(defun chooser-card-default-hint (multi-select &key filter branch-p can-return-p)
   (cond
-    ((and multi-select filter)
-     "↑/↓ 选择   空格 勾选   输入筛选   Enter 确认   Esc 取消")
-    (multi-select
-     "↑/↓ 选择   空格 勾选   Enter 确认   Esc 取消")
-    (filter
-     "↑/↓ 选择   输入筛选   Enter 确认   Esc 取消")
+    ((not (or branch-p can-return-p))
+     (cond
+       ((and multi-select filter)
+        "↑/↓ 选择   空格 勾选   输入筛选   Enter 确认   Esc 取消")
+       (multi-select
+        "↑/↓ 选择   空格 勾选   Enter 确认   Esc 取消")
+       (filter
+        "↑/↓ 选择   输入筛选   Enter 确认   Esc 取消")
+       (t
+        "↑/↓ 选择   Enter 确认   Esc 取消")))
     (t
-     "↑/↓ 选择   Enter 确认   Esc 取消")))
+     (let ((parts (list "↑/↓ 选择")))
+       (when (and multi-select (not branch-p))
+         (setf parts (append parts (list "空格 勾选"))))
+       (when filter
+         (setf parts (append parts (list "输入筛选"))))
+       (setf parts (append parts (list (if branch-p "Enter 进入" "Enter 确认"))))
+       (when can-return-p
+         (setf parts (append parts (list "← 返回"))))
+       (setf parts (append parts (list "Esc 取消")))
+       (format nil "~{~a~^   ~}" parts)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 几何：行位置/可见范围（宿主做滚动与点击时用同一份）
@@ -272,18 +332,26 @@ X/Y 是卡片本体左上角；滚动量是行区的像素偏移。"
 (defun draw-chooser-card (stream rect items
                           &key selection marks (scroll 0) viewport-height
                             eyebrow title multi-select hint filter empty-message
-                            (number-badges-p t))
+                            (number-badges-p t) breadcrumb branch-p can-return-p)
   "把共用选择卡画到 STREAM 的 RECT（卡片本体，不含阴影）。
 
 ITEMS 是条目 plist 列表；SELECTION 是当前高亮行下标；MARKS 是多选勾选下标；
-SCROLL 是行区像素偏移。绘制本身不读焦点、不改状态，宿主决定这些值。"
+SCROLL 是行区像素偏移。BREADCRUMB 是路径标签列表，只应给层级选择框；
+BRANCH-P/CAN-RETURN-P 只影响底部提示。绘制本身不读焦点、不改状态，宿主
+决定这些值。"
   (let* ((content-height (chooser-card-content-height
                           items :viewport-height viewport-height))
+         (breadcrumb-height (if breadcrumb
+                                +chooser-card-breadcrumb-height+
+                                0))
          (bounds-height (if (and rect (not (null rect)))
                             (eikonal.clim:bounding-rectangle-height rect)
-                            (chooser-card-height items :viewport-height viewport-height)))
+                            (chooser-card-height items
+                                                 :viewport-height viewport-height
+                                                 :breadcrumb-p (not (null breadcrumb)))))
          (declared-height (+ (* 2 +chooser-card-padding+)
                              +chooser-card-header-height+
+                             breadcrumb-height
                              content-height
                              +chooser-card-footer-height+))
          (height (max bounds-height declared-height))
@@ -292,7 +360,8 @@ SCROLL 是行区像素偏移。绘制本身不读焦点、不改状态，宿主�
          (width (eikonal.clim:bounding-rectangle-width rect))
          (right (+ x width))
          (bottom (+ y height))
-         (content-top (+ y +chooser-card-padding+ +chooser-card-header-height+))
+         (content-top (+ y +chooser-card-padding+ +chooser-card-header-height+
+                         breadcrumb-height))
          (card-bg (chooser-card-ink :choice-card :background
                                     eikonal.clim:+white+))
          (card-border (chooser-card-ink :choice-card-border :foreground
@@ -363,6 +432,18 @@ SCROLL 是行区像素偏移。绘制本身不读焦点、不改状态，宿主�
                     (max 0 (- right-limit header-x)))))
         (eikonal.clim:draw-text* stream title header-x baseline
                                  :text-style title-style :ink title-ink)))
+    ;; 层级路径：只读面包屑，不参与命中；过宽时保留当前尾段。
+    (when (and breadcrumb (plusp breadcrumb-height))
+      (let* ((style (chooser-card-style 0.78))
+             (bc-x (+ x +chooser-card-padding+))
+             (bc-top (+ y +chooser-card-padding+ +chooser-card-header-height+))
+             (bc-baseline (chooser-card-baseline stream style bc-top
+                                                 breadcrumb-height)))
+        (eikonal.clim:draw-text*
+         stream (chooser-card-fit-breadcrumb
+                 stream breadcrumb style
+                 (max 0 (- right +chooser-card-padding+ bc-x)))
+         bc-x bc-baseline :text-style style :ink muted-ink)))
     ;; 行区：只画可见行；选中 pill、徽标/复选框、标签、说明和 chip。
     (let ((viewport (+ content-height 0)))
       (eikonal.clim:with-drawing-clip
@@ -509,7 +590,9 @@ SCROLL 是行区像素偏移。绘制本身不读焦点、不改状态，宿主�
                                                :text-style chip-style :ink chip-fg))
                                             (incf chip-x (+ chip-width 8)))))))))))))
     ;; 底部提示。
-    (let* ((hint (or hint (chooser-card-default-hint multi-select :filter filter)))
+    (let* ((hint (or hint (chooser-card-default-hint
+                           multi-select :filter filter
+                           :branch-p branch-p :can-return-p can-return-p)))
            (hint-style (chooser-card-style 0.78))
            (hint-x (+ x +chooser-card-padding+))
            (hint-top (- bottom +chooser-card-padding+

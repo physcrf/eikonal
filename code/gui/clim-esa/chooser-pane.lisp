@@ -15,11 +15,19 @@
 (defparameter +chooser-pane-default-width+ 560)
 (defparameter +chooser-pane-top-margin+ 80
   "卡片顶部至少留出的窗口高度（和 ask-pane 的 80 一致）。")
+(defparameter +chooser-max-depth+ 16
+  "钻取层级硬上限；防止预留的懒加载接口接上后循环数据无限增长。")
+
+(defstruct (chooser-level (:constructor %make-chooser-level))
+  parent branch-item items session picker marks viewport-height location path depth)
 
 (defstruct (chooser-pane-state (:constructor %make-chooser-pane-state))
   frame pane items session cursor picker done result cancelled callback marks
   focus eyebrow title multi-select filter-p viewport-height
   card-rect timeout request-key anchor displayed-p
+  levels current
+  anchor-rect anchor-align anchor-gap parent-width parent-height gap
+  card-width max-card-height overhead use-anchor-p anchor-top
   (pending-motion nil)
   (motion-queued-p nil)
   (motion-lock (eikonal.clim.sys:make-lock "chooser motion")))
@@ -69,6 +77,28 @@
 (defun chooser-pane-current-source-index (state)
   (let ((row (chooser-pane-current-row state)))
     (and row (chooser-pane-source-index state row))))
+
+(defun chooser-pane-depth (state)
+  "当前层深度；根层为 1。"
+  (let ((level (chooser-pane-state-current state)))
+    (if level (chooser-level-depth level) 1)))
+
+(defun chooser-pane-path (state)
+  "从根到当前层的分支条目列表；根层为 NIL。"
+  (let ((level (chooser-pane-state-current state)))
+    (and level (chooser-level-path level))))
+
+(defun chooser-pane-filter-input (state)
+  (let ((session (chooser-pane-state-session state)))
+    (or (and session (prompt-session-input session)) "")))
+
+(defun chooser-pane-input-empty-p (state)
+  (zerop (length (chooser-pane-filter-input state))))
+
+(defun chooser-items-hierarchy-p (items)
+  "ITEMS 中是否至少有一个分支条目。"
+  (loop for item in items
+        thereis (chooser-item-branch-p item)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; prompt-session 适配：session 持有输入/过滤结果/marks，picker 只做视觉游标
@@ -134,7 +164,13 @@
                   (if session
                       (prompt-session-input session)
                       (and picker (eikonal.focus:picker-model-query picker)))))
-         (rect (chooser-pane-state-card-rect state)))
+         (rect (chooser-pane-state-card-rect state))
+         (depth (chooser-pane-depth state))
+         (breadcrumb (and (> depth 1)
+                          (mapcar #'chooser-item-label
+                                  (chooser-pane-path state))))
+         (branch-p (let ((item (chooser-pane-current-item state)))
+                     (and item (chooser-item-branch-p item)))))
     ;; 浮层 pane 比卡片本体大 4px（放阴影）；这圈必须跟着主题背景，
     ;; 否则暗色主题下卡外就是一圈白（GM2.2 暗色图）。
     (eikonal.clim:draw-rectangle*
@@ -155,7 +191,10 @@
        :title (chooser-pane-state-title state)
        :multi-select (chooser-pane-state-multi-select state)
        :filter (and query (plusp (length query)) query)
-       :empty-message "没有匹配项"))))
+       :empty-message "没有匹配项"
+       :breadcrumb breadcrumb
+       :branch-p branch-p
+       :can-return-p (> depth 1)))))
 
 (defun chooser-pane-display (frame pane)
   (declare (ignore frame))
@@ -329,12 +368,185 @@
           (chooser-pane-sync-session-marks state)
           t)))))
 
+(defun chooser-pane-relayout (state)
+  "按当前层条目重算视口/卡片尺寸并移动当前 overlay pane。"
+  (let* ((pane (chooser-pane-state-pane state))
+         (items (chooser-pane-state-items state))
+         (picker (chooser-pane-state-picker state))
+         (breadcrumb-p (> (chooser-pane-depth state) 1))
+         (overhead (+ (* 2 +chooser-card-padding+)
+                      +chooser-card-header-height+
+                      +chooser-card-footer-height+
+                      (if breadcrumb-p +chooser-card-breadcrumb-height+ 0)))
+         (count (length items))
+         (total-items-height (chooser-items-height items))
+         (max-card-height (or (chooser-pane-state-max-card-height state) 0))
+         (max-content-height (max +chooser-card-row-height+
+                                  (- max-card-height overhead)))
+         (viewport-height (if (zerop count)
+                              +chooser-card-row-height+
+                              (min total-items-height max-content-height)))
+         (card-width (or (chooser-pane-state-card-width state) 240))
+         (card-height (+ overhead
+                         (if (zerop count)
+                             +chooser-card-row-height+
+                             viewport-height)))
+         (pane-width (+ card-width (* 2 +chooser-pane-edge+)))
+         (pane-height (+ card-height (* 2 +chooser-pane-edge+)))
+         (parent-width (or (chooser-pane-state-parent-width state) pane-width))
+         (parent-height (or (chooser-pane-state-parent-height state) pane-height))
+         (gap (or (chooser-pane-state-gap state) 0))
+         (anchor-rect (chooser-pane-state-anchor-rect state))
+         (use-anchor-p (chooser-pane-state-use-anchor-p state))
+         (anchor-top (chooser-pane-state-anchor-top state))
+         (anchor-align (or (chooser-pane-state-anchor-align state) :left))
+         (card-rect (eikonal.clim:make-bounding-rectangle
+                     +chooser-pane-edge+ +chooser-pane-edge+
+                     (+ +chooser-pane-edge+ card-width)
+                     (+ +chooser-pane-edge+ card-height))))
+    (setf (chooser-pane-state-viewport-height state) viewport-height
+          (chooser-pane-state-card-rect state) card-rect)
+    (when picker
+      (setf (eikonal.focus:picker-model-viewport-height picker) viewport-height
+            (eikonal.focus:picker-model-width picker) card-width))
+    (when pane
+      (let* ((x (cond
+                  ((and use-anchor-p anchor-rect)
+                   (ecase anchor-align
+                     (:left (getf anchor-rect :x))
+                     (:center (- (+ (getf anchor-rect :x)
+                                    (/ (getf anchor-rect :width) 2))
+                                 (/ pane-width 2)))
+                     (:right (- (+ (getf anchor-rect :x)
+                                   (getf anchor-rect :width))
+                                pane-width))))
+                  (t (- parent-width pane-width))))
+             (y (if use-anchor-p
+                    anchor-top
+                    (- parent-height pane-height gap)))
+             (x (max 0 (min (round x) (max 0 (- parent-width pane-width)))))
+             (y (max 0 (min (round y) (max 0 (- parent-height pane-height))))))
+        (eikonal.clim:resize-sheet pane pane-width pane-height)
+        (eikonal.clim:move-sheet pane x y)))
+    state))
+
+(defun chooser-pane-push-level (state branch-item)
+  "把 BRANCH-ITEM 的子条目作为新一层压栈；父层状态留在原对象里。"
+  (let* ((cursor (chooser-pane-state-cursor state))
+         (parent (chooser-pane-state-current state))
+         (parent-location (eikonal.focus:cursor-location cursor))
+         (children (chooser-item-children branch-item))
+         (source (make-prompt-source
+                  :name (chooser-item-label branch-item)
+                  :kind :list
+                  :items children
+                  :marks-p nil))
+         (session (make-prompt-session :sources (list source)))
+         (suggestions (prompt-session-suggestions session))
+         (items (prompt-session-all-suggestions session))
+         (rows (coerce
+                (loop for suggestion in suggestions
+                      for source-index = (or (suggestion-source-index suggestion) 0)
+                      collect (eikonal.focus:make-list-row
+                               :label (chooser-item-label suggestion)
+                               :kind (chooser-item-kind suggestion)
+                               :id source-index
+                               :source-index source-index
+                               :disabled-p (chooser-item-disabled-p suggestion)))
+                'vector))
+         (navigable (eikonal.focus:make-list-navigable :rows rows :wrap-p t))
+         (picker (eikonal.focus:make-picker-model
+                  :source navigable
+                  :cursor cursor
+                  :row-height (lambda (list-row)
+                                (chooser-item-row-height
+                                 (nth (or (eikonal.focus:list-row-source-index list-row) 0)
+                                      items)))
+                  :viewport-height (chooser-pane-state-viewport-height state)
+                  :width (chooser-pane-state-card-width state)))
+         (depth (1+ (or (chooser-level-depth parent) 1)))
+         (level (%make-chooser-level
+                 :parent parent
+                 :branch-item branch-item
+                 :items items
+                 :session session
+                 :picker picker
+                 :marks nil
+                 :viewport-height (chooser-pane-state-viewport-height state)
+                 :path (append (chooser-level-path parent) (list branch-item))
+                 :depth depth)))
+    (when parent
+      (setf (chooser-level-location parent) parent-location
+            (chooser-level-marks parent) (chooser-pane-state-marks state)
+            (chooser-level-viewport-height parent)
+            (chooser-pane-state-viewport-height state)))
+    (setf (eikonal.focus:cursor-location cursor)
+          (eikonal.focus:make-location
+           :navigable navigable
+           :position (when (plusp (length rows)) 0)
+           :revision 0))
+    (setf (chooser-pane-state-levels state)
+          (append (chooser-pane-state-levels state) (list level))
+          (chooser-pane-state-current state) level
+          (chooser-pane-state-items state) items
+          (chooser-pane-state-session state) session
+          (chooser-pane-state-picker state) picker
+          (chooser-pane-state-marks state) nil)
+    (when picker
+      (eikonal.focus:picker-ensure-cursor-visible picker))
+    (chooser-pane-note-session-selection state)
+    (chooser-pane-relayout state)
+    (chooser-pane-refresh state)
+    t))
+
+(defun chooser-pane-enter-branch (state)
+  (let ((item (chooser-pane-current-item state)))
+    (cond
+      ((or (null item) (chooser-item-disabled-p item)
+           (not (chooser-item-branch-p item)))
+       nil)
+      ((>= (chooser-pane-depth state) +chooser-max-depth+)
+       (display-message "层级太深（上限 ~d 层）" +chooser-max-depth+)
+       nil)
+      (t (chooser-pane-push-level state item)))))
+
+(defun chooser-pane-up-level (state)
+  "返回上一层；根层无操作。父层只恢复，不重建。"
+  (let* ((level (chooser-pane-state-current state))
+         (parent (and level (chooser-level-parent level)))
+         (cursor (chooser-pane-state-cursor state)))
+    (when parent
+      (setf (chooser-level-location level) (eikonal.focus:cursor-location cursor)
+            (chooser-level-marks level) (chooser-pane-state-marks state)
+            (chooser-level-viewport-height level)
+            (chooser-pane-state-viewport-height state))
+      (setf (chooser-pane-state-levels state)
+            (butlast (chooser-pane-state-levels state))
+            (chooser-pane-state-current state) parent
+            (chooser-pane-state-items state) (chooser-level-items parent)
+            (chooser-pane-state-session state) (chooser-level-session parent)
+            (chooser-pane-state-picker state) (chooser-level-picker parent)
+            (chooser-pane-state-marks state) (chooser-level-marks parent)
+            (chooser-pane-state-viewport-height state)
+            (chooser-level-viewport-height parent))
+      (setf (eikonal.focus:cursor-location cursor)
+            (chooser-level-location parent))
+      (when (chooser-pane-state-picker state)
+        (eikonal.focus:picker-ensure-cursor-visible
+         (chooser-pane-state-picker state)))
+      (chooser-pane-note-session-selection state)
+      (chooser-pane-relayout state)
+      (chooser-pane-refresh state)
+      t)))
+
 (defun chooser-pane-choose (state)
   (if (chooser-pane-state-multi-select state)
       (chooser-pane-finish state)
       (let ((item (chooser-pane-current-item state)))
         (when (and item (not (chooser-item-disabled-p item)))
-          (chooser-pane-finish state)))))
+          (if (chooser-item-branch-p item)
+              (chooser-pane-enter-branch state)
+              (chooser-pane-finish state))))))
 
 (defun chooser-pane-type-ahead (state character)
   (let ((session (chooser-pane-state-session state)))
@@ -376,8 +588,14 @@
            (chooser-pane-jump state (max 0 (1- (length rows)))))))
       ((or (member named '("RETURN" "ENTER" "NEWLINE" "KP-ENTER" "LINEFEED")
                    :test #'string=)
-           (member name '(:return :enter :newline :kp-enter) :test #'equal))
+           (member name '(:return :enter :newline :kp-enter) :test #'equal)
+           (member named '("RIGHT" "KP-RIGHT") :test #'string=)
+           (member name '(:right :kp-right) :test #'equal))
        (chooser-pane-choose state))
+      ((or (member named '("LEFT" "KP-LEFT") :test #'string=)
+           (member name '(:left :kp-left) :test #'equal))
+       (when (chooser-pane-input-empty-p state)
+         (chooser-pane-up-level state)))
       ((or (member named '("ESCAPE" "ABORT" "CANCEL") :test #'string=)
            (member name '(:escape :abort :cancel) :test #'equal))
        (chooser-pane-finish state :cancel t))
@@ -403,11 +621,19 @@
            (chooser-pane-jump state index)
            (if (chooser-pane-state-multi-select state)
                (chooser-pane-toggle-mark state)
-               (chooser-pane-choose state)))))
-      ((and (chooser-pane-state-filter-p state)
-            (or (member named '("BACKSPACE" "DELETE") :test #'string=)
-                (member name '(:backspace :delete) :test #'equal)))
-       (chooser-pane-type-ahead-backspace state))
+               (let ((item (chooser-pane-current-item state)))
+                 (when (and item (not (chooser-item-branch-p item)))
+                   (chooser-pane-choose state)))))))
+      ((or (member named '("BACKSPACE" "DELETE") :test #'string=)
+           (member name '(:backspace :delete) :test #'equal))
+       (cond
+         ((and (chooser-pane-state-filter-p state)
+               (not (chooser-pane-input-empty-p state)))
+          (chooser-pane-type-ahead-backspace state))
+         ((and (chooser-pane-input-empty-p state)
+               (> (chooser-pane-depth state) 1))
+          (chooser-pane-up-level state))
+         (t nil)))
       ((and (chooser-pane-state-filter-p state)
             (characterp character)
             (graphic-char-p character))
@@ -423,7 +649,10 @@
                        (- y
                           (eikonal.clim:bounding-rectangle-min-y rect)
                           +chooser-card-padding+
-                          +chooser-card-header-height+))))
+                          +chooser-card-header-height+
+                          (if (> (chooser-pane-depth state) 1)
+                              +chooser-card-breadcrumb-height+
+                              0)))))
     (and local-y (>= local-y 0)
          (eikonal.focus:picker-row-at-y picker local-y))))
 
@@ -591,6 +820,12 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
                       (extended-command-overlay-parent frame))))
     (unless (and frame parent)
       (return-from choose-from-list nil))
+    (let ((flat (coerce items 'list)))
+      (when (chooser-items-hierarchy-p flat)
+        (when multi-select
+          (error "多层级选择框目前不支持 :multi-select"))
+        (when prompt-session
+          (error "多层级选择框目前不支持 :prompt-session"))))
     (let ((existing
             (chooser-pane-close-open
              parent
@@ -683,7 +918,7 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
                     :row-height row-height
                     :viewport-height viewport-height
                     :width card-width))
-           (marks (loop for item in items
+          (marks (loop for item in items
                         for index from 0
                         when (or (chooser-item-chosen-p item)
                                  (and prompt-session
@@ -694,6 +929,17 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
                                       (member (chooser-item-value item)
                                               selected :test #'equal)))
                           collect index))
+           (root-level (%make-chooser-level
+                        :parent nil
+                        :branch-item nil
+                        :items items
+                        :session session
+                        :picker picker
+                        :marks marks
+                        :viewport-height viewport-height
+                        :location (eikonal.focus:cursor-location cursor)
+                        :path nil
+                        :depth 1))
            (state (%make-chooser-pane-state
                    :frame frame
                    :items items
@@ -709,7 +955,20 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
                    :card-rect nil
                    :request-key request-key
                    :anchor (and (typep anchor 'eikonal.clim:sheet) anchor)
-                   :timeout timeout))
+                   :timeout timeout
+                   :levels (list root-level)
+                   :current root-level
+                   :anchor-rect anchor-rect
+                   :anchor-align anchor-align
+                   :anchor-gap anchor-gap
+                   :parent-width parent-width
+                   :parent-height parent-height
+                   :gap gap
+                   :card-width card-width
+                   :max-card-height max-card-height
+                   :overhead overhead
+                   :use-anchor-p use-anchor-p
+                   :anchor-top anchor-top))
            (pane (eikonal.clim:make-pane 'chooser-pane
                                          :state state
                                          :display-function 'chooser-pane-display

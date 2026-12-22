@@ -1,71 +1,167 @@
-# eikonal
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="documentation/assets/brand/eikonal-logo-on-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="documentation/assets/brand/eikonal-logo-on-light.png">
+    <img alt="eikonal" src="documentation/assets/brand/eikonal-logo-on-light.png" width="360">
+  </picture>
+</p>
 
-eikonal 是一个用 Common Lisp 写的类 Emacs 编辑器：document 是连续的 Lisp 节点序列（文本、
-富文本、图片、公式、链接、块），GUI 是 document 的投影；`.md` 与 `.eikon` 共用同一套
-document 模型。
+<p align="center"><strong>resolved into view</strong></p>
+<p align="center"><strong>An Emacs-like, document-first editor written in Common Lisp.</strong></p>
 
-## 当前状态
+<p align="center">English | <a href="README.zh-CN.md">简体中文</a></p>
 
-- `eikonal.eikon`、`eikonal.markdown`、`eikonal.math`、`eikonal.image`、
-  `eikonal.sketch` 已随 core 分发（`code/eikon/`、`code/markdown/`、`code/math/`）。
-  `eikonal.eikon` 是默认启动闭包加载的文档栈（见 `run.lisp`），不是 core 系统的
-  ASDF 必需依赖；Markdown、公式、图片、sketch 是内容子系统，默认由内容闭包加载。
-- 四个同级可安装包：`eikonal.latex`、`eikonal.pdf`、`eikonal.ebib`、`eikonal.loom`。
-  `eikonal.pdf` 另提供原生 PDF 导出（`write-pdf` / `M-x pdf-export`）。
-- Markdown 文档统一到 core 的唯一 `eikonal-document`；表格操作统一走 core 的 `table-*`。
-  聊天过程组是 `:chat-process-group` 可折叠块，折叠走通用 block-fold 适配器。
-- 当前设计/使用文档在 `documentation/`，入口是
-  [`documentation/README.md`](documentation/README.md)；归档/历史、任务日志、变更记录与
-  迁移说明查 git 历史。事实以源码、包清单与实际探针输出为准。
-- 页面位置按文件保存：离开或退出页面时记下光标（优先）与滚动，重新打开时直接回到
-  上次位置；最多保留最近 200 个页面。
-- 窗口位置、窗口大小和聊天列宽在退出时写到 `~/.eikonal.d/config.lisp` 的
-  `;;; eikonal-window-position:` 注释行，下次启动恢复；读不到就由窗口管理器摆放。
+> **v1.0.0 — unstable / breaking development.**  
+> This version number is a release marker, not a stability promise. APIs, file
+> formats, dependency combinations, and interface behavior may change without
+> compatibility shims.
 
-## 运行
+## What is eikonal?
 
-前提：64 位 SBCL、Quicklisp、同级 `../eikonal.clim`（必需）、`../eikonal.harness`（默认
-聊天后端）。SDL3 运行库（>= 3.4.2）见 `documentation/runbook.md`。
+eikonal is a document-first editor: a document is a sequence of Lisp nodes
+(text, rich text, images, math, links, and blocks), and the GUI is a projection
+of that document. `.eikon` files and Markdown share the same underlying document
+model.
+
+The editor includes rich-text and Markdown rendering, tables, inline
+mathematics, images, links, and collapsible blocks. An optional chat/agent
+surface is provided by the separate `eikonal.harness` checkout. Markdown, math,
+image, and sketch support ship inside this repository.
+
+The GUI is built on a trimmed CLIM/Silex fork with an SDL3 backend
+(`eikonal.clim`). The project targets 64-bit SBCL on Linux.
+
+## Screenshot
+
+![eikonal editor with a document and chat panel](documentation/assets/screenshots/editor-chat.png)
+
+The editor's chat panel rendering Markdown tables and code next to the document.
+
+## Requirements
+
+- 64-bit SBCL
+- Quicklisp
+- SDL3 runtime, version 3.4.2 or newer
+- Linux (the first tested environment)
+
+Fontconfig/FreeType fonts and the system libraries required by SDL3 are
+described in the [runbook](documentation/runbook.md).
+
+## Quick start
+
+The public repositories must sit side by side. The default Quicklisp
+`local-projects` directory is a convenient parent:
 
 ```sh
-./run.sh                         # 默认应用：核心 + 内容子系统 + 开发回路
-./run.sh --no-dev                # 关闭自开发回路
-EIKONAL_RUN=0 ./run.sh           # 只构建和加载校验，不开窗
-EIKONAL_CONTENT=0 ./run.sh       # core 必载闭包，不加载 Markdown/公式/图片/sketch/样式
-EIKONAL_PACKAGES=0 ./run.sh      # 关闭启动自动加载同级包
-EIKONAL_CHAT=0 ./run.sh          # 不加载聊天后端
-EIKONAL_HIDPI=1 ./run.sh         # SDL3 原生 HiDPI（2x 显示器）
-EIKONAL_HIDPI_SCALE=2.0 ./run.sh # 1x 显示器上强制 2x 图像（测试/调试）
-EIKONAL_DYNAMIC_SPACE_MB=12288 ./run.sh # 源码模式 SBCL 堆（默认 8192；长会话可再调大）
+mkdir -p ~/quicklisp/local-projects
+cd ~/quicklisp/local-projects
+git clone https://github.com/physcrf/eikonal.git
+git clone https://github.com/physcrf/eikonal.clim.git
+git clone https://github.com/physcrf/eikonal.harness.git
+cd eikonal
+./run.sh
 ```
 
-默认状态目录 `~/.eikonal.d/`；测试或临时开发用
-`EIKONAL_STATE_DIR="$PWD/.scratch/state-..."` 隔离。
+`eikonal.clim` is the required GUI/CLIM checkout. `eikonal.harness` is the chat
+and agent backend; it is needed when chat is enabled. Markdown and image
+support are already part of `eikonal`, so no additional checkout is required.
 
-## 构建与验证
+If you want to use another parent directory, point Quicklisp at it or place the
+three checkouts there. The sibling layout is required: `./run.sh` expects
+`../eikonal.clim` and, for chat, `../eikonal.harness`.
+
+The default `./run.sh` starts the self-development loop (`EIKONAL_DEV=1`); see
+[Security and experimental features](#security-and-experimental-features).
+For ordinary editing without that loop, use:
 
 ```sh
-make test          # 纯层套件 + 4 个核心检查文件 + 文档引用检查；条数以输出为准
-make test-fast     # 只跑纯层，秒级
-make test-markdown # Markdown 内容子系统的逐文件检查
-make doc-refs      # 只查文档/注释里的失效路径（也随 make test 跑）
-make smoke         # 离屏 frame：打开/编辑/撤销/存盘
-make normal-check  # 一条按需回归：三仓 pin/工作树 + make test + markdown + tool-surface-check + smoke + 关键离屏探针
-make core          # 重建 headless core 镜像
+./run.sh --no-dev
 ```
 
-这些是按需探针，不是提交门禁。图形界面验收仍以真实窗口或离屏 frame 为准；`dev/probes/`
-下有按主题手动运行的探针。
+To run without loading the chat backend:
 
-## 目录
+```sh
+EIKONAL_CHAT=0 ./run.sh --no-dev
+```
 
-- `code/`：core 系统源码；`code/eikon/`、`code/markdown/`、`code/math/`、`code/export/`、
-  `code/document/`、`code/gui/clim-esa/`、`code/chat/` 等。
-- `dev/`：启动/构建脚本、手工检查与探针；`dev/deps.sexp` 记录三个 checkout 的 pin。
-- `documentation/`：当前有效的设计/使用文档，索引见其中 README。
-- `run.sh` / `run.lisp`：应用入口与启动闭包。
-- 同级目录：`eikonal.clim/`、`eikonal.harness/`，以及四个可安装包仓库
-  （latex / pdf / ebib / loom）。
-- 另有 `eikonal.knowledge/`（真实语料仓，`make real-corpus` 使用）。
-- 包清单与构建：各系统 `.asd`、`Makefile`、包仓库的 `eikonal-package.sexp`；core 没有
-  单独的 `eikonal-package.sexp`。
+## Run modes and configuration
+
+| Command | Purpose |
+| :--- | :--- |
+| `./run.sh` | Start the editor with the default self-development loop and chat |
+| `./run.sh --no-dev` | Start the editor without the self-development loop |
+| `EIKONAL_CHAT=0 ./run.sh --no-dev` | Start without the chat backend |
+| `EIKONAL_HIDPI=1 ./run.sh` | Use native SDL3 HiDPI scaling |
+| `EIKONAL_RUN=0 ./run.sh` | Build and load-check only; do not open a window |
+
+State is kept in `~/.eikonal.d/`. That directory can contain window state,
+page positions, and configuration, including credentials used by the chat
+backend. Treat it as private user data. More environment settings and system
+details are in the [runbook](documentation/runbook.md).
+
+## Security and experimental features
+
+The default `./run.sh` is a **development workbench**, not a hardened sandbox.
+It enables the self-development loop, which includes a REPL socket, runtime
+live writes, and agent runtime write gates. With the default chat setup, the
+harness and its tools are also loaded.
+
+Do not open untrusted documents or point the default self-development mode at
+an untrusted environment. Use `./run.sh --no-dev` for ordinary editing, and
+`EIKONAL_CHAT=0` if you do not need the chat backend. API credentials and other
+secrets belong in environment variables or your local configuration, never in
+the repository.
+
+eikonal is under breaking development. There is no production-support promise,
+and the default development mode is not recommended as a security boundary.
+
+## Documentation
+
+- [Documentation index](documentation/README.md)
+- [Runbook: system requirements, fonts, and runtime notes](documentation/runbook.md)
+- [eikonal.clim README](https://github.com/physcrf/eikonal.clim/blob/master/README.md)
+- [eikonal.harness README](https://github.com/physcrf/eikonal.harness/blob/master/README.md)
+
+Design and usage notes are currently mostly in Chinese. This README is the
+English entry point; the documentation index points to the current pages.
+
+## Development
+
+From a clean checkout with the sibling repositories present:
+
+```sh
+make test        # core checks, pure suites, and documentation links
+make test-fast   # fast pure-layer suite
+make smoke       # offscreen frame: open, edit, undo, save
+make test-markdown
+```
+
+These are local checks, not a guarantee that every visual or interactive path
+has been exercised. GUI changes should be verified in a real window as well as
+with offscreen checks. The runbook covers the full environment and verification
+tools.
+
+## License and third-party notices
+
+eikonal and its documentation are licensed under BSD; see
+[LICENSE-BSD](LICENSE-BSD). Bundled upstream components keep their own
+licenses; see [NOTICE](NOTICE):
+
+- `text-editing/` and `utilities/print-items/`: LGPL-3.0
+- `code/eikon/`, `code/markdown/`, `code/math/`: BSD
+- `code/math/typesetting/`: MIT
+
+Image and Markdown support are part of the core tree and follow the license of
+their directories. `eikonal.clim` is licensed LGPL-2.1+; `eikonal.harness` is
+MIT. See the repository files for the exact texts.
+
+Credits include the McCLIM contributors, the ESA application framework, SBCL,
+SDL3, and Quicklisp.
+
+## Contributing and support
+
+Issues and pull requests are welcome, but this is a personal project: responses
+and merges are not guaranteed. Because the project is still under breaking
+development, compatibility with earlier versions is not promised.
+
+This project is developed with **DeepSeek-V41-Flash**.

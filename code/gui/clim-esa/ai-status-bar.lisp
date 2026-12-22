@@ -149,6 +149,28 @@ the current state anyway, so dropping the nested pass loses nothing."
   (let ((*ai-status-draw-hover-p* t))
     (%info-pane-paint-directly pane)))
 
+;;; 顶栏的悬停灰底比 presentation 本体多一圈内边距。CLIM 的
+;;; HIGHLIGHT-OUTPUT-RECORD 只把 presentation 自身的区域报成 damage，直接按那个
+;;; 小区域重画会把灰底的圆角和内边距裁掉；移走时也可能留下边角残影。顶栏本来就要
+;;; 整条直画，所以高亮状态一变就整条重画，既不用把瞬时灰底写进输出历史，也不会
+;;; 让灰底只画一半。顺序依赖：SET-HIGHLIGHTED-PRESENTATION 必须先发布新的
+;;; FRAME-HIGHLITED-PRESENTATION，再由这里重画。
+(defun ai-status-hover-type-p (type)
+  "TYPE 是不是顶栏要自绘灰底的 presentation 类型。"
+  (member (eikonal.clim:presentation-type-name type)
+          '(ai-status-identity ai-status-mode ai-status-permission)))
+
+(defmethod eikonal.clim:highlight-output-record
+    ((record eikonal.clim:standard-presentation) (stream ai-status-pane) state)
+  "顶栏悬停项的高亮变化只重画整条，不往输出历史里写 CLIM 描边。"
+  (declare (ignore state))
+  (if (ai-status-hover-type-p (eikonal.clim:presentation-type record))
+      (progn
+        (eikonal.clim:repaint-sheet-region stream
+                                           (eikonal.clim:sheet-region stream))
+        nil)
+      (call-next-method)))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 数据
 ;;; ---------------------------------------------------------------------------
@@ -326,15 +348,12 @@ the current state anyway, so dropping the nested pass loses nothing."
 (defun ai-status-hover-record (frame pane)
   "当前这条顶栏上被 CLIM 高亮的可点项；不是它自己的 presentation 就给 NIL。"
   (let* ((highl (and (typep frame 'eikonal)
-                     (eikonal.clim.internals::frame-highlited-presentation frame))))
+                     (eikonal.clim:frame-highlighted-presentation frame))))
     (when (and highl (eq (cdr highl) pane))
       (let* ((record (car highl))
              (type (and (typep record 'eikonal.clim:standard-presentation)
-                        (eikonal.clim:presentation-type record)))
-             (name (and type (eikonal.clim:presentation-type-name type))))
-        (when (member name '(ai-status-identity
-                             ai-status-mode
-                             ai-status-permission))
+                        (eikonal.clim:presentation-type record))))
+        (when (and type (ai-status-hover-type-p type))
           record)))))
 
 (defun ai-status-hover-ink ()

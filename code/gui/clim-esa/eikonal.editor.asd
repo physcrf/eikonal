@@ -184,6 +184,8 @@
                (:file "windows")
                (:file "windows-layout")
                (:file "windows-tree")
+               ;; 共享的「上列表、下详情」宿主与 source 协议；dired/聊天清单都用它。
+               (:file "detail-pane")
                ;; dired 临时页底部的摘要窗格。
                (:file "dired-info")
                ;; 临时窗口（整页、一次性、关闭销毁）：main-surface 与 chats 共用。
@@ -305,6 +307,8 @@
                ;; chat-list 前面。
                (:file "chat/chat-list-fold")
                (:file "chat/chat-list")
+               ;; 清单底部详情：复用共享 DETAIL-PANE 宿主（MD1.2）。
+               (:file "chat/chat-list-detail")
                (:file "chat/chat-list-commands")
                ;; 清单的 M-x 入口、用户命令与键位（从 chat-list-commands 拆出）。
                (:file "chat/chat-list-keys")))

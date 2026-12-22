@@ -29,13 +29,13 @@
     (t (let ((pane (and frame (eikonal.editor.surface:main-surface-current-pane frame))))
          (and pane (eikonal.editor.surface:document-surface-session pane))))))
 
-(defun dired-info-refresh (frame)
-  "dired 摘要窗格存在时刷新它；DIRED-INFO.LISP 比本文件晚加载，用符号查一次。"
-  (let ((refresh (and (fboundp 'dired-info-redisplay)
-                      (symbol-function 'dired-info-redisplay))))
+(defun dired-info-refresh (frame &key force)
+  "dired 详情宿主存在时按当前选择刷新它；DETAIL-PANE.LISP 比本文件晚加载。"
+  (let ((refresh (and (fboundp 'detail-pane-refresh)
+                      (symbol-function 'detail-pane-refresh))))
     (when refresh
       ; swallow-ok: dired 页面刷新回调失败不改变目录数据
-      (ignore-errors (funcall refresh frame)))))
+      (ignore-errors (funcall refresh frame :force force)))))
 
 (defun dired-page-p (frame)
   "FRAME 是不是主 frame 里的临时 dired 页。"
@@ -164,9 +164,9 @@
                             (dired-entry-name (aref entries 0))))))
       (when target
         (dired-goto-name frame dired target)))
-    ;; 临时页装好后再挂摘要面板：列表用上半，信息用下半。光标前面已经放到
-    ;; 目标条目上，ENSURE 里的重排会按它画摘要。
-    (dired-info-ensure frame)
+    ;; 临时页装好后再挂详情宿主：列表用上半，信息用下半。光标前面已经放到
+    ;; 目标条目上，挂载里的重排会按它画摘要。
+    (detail-pane-ensure frame (dired-detail-source frame))
     ;; REDISPLAY 会按 mode 重新 sync；dired 页的最后一步必须把表钉回 dired-table。
     (setf (eikonal.clim:frame-command-table frame)
           (eikonal.clim:find-command-table 'dired-table))
@@ -189,7 +189,8 @@
         (setf (getf state :session) session)
         (setf (gethash frame *temporary-document-states*) state)))
     (dired-goto-name frame fresh name)
-    (dired-info-refresh frame)
+    ;; 目录内容/选中条目的统计可能变了，即使 key 相同也要重画详情。
+    (dired-info-refresh frame :force t)
     (setf (eikonal.clim:frame-command-table frame)
           (eikonal.clim:find-command-table 'dired-table))
     fresh))

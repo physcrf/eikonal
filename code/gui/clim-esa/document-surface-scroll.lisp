@@ -99,7 +99,7 @@
              ;; 别的路径（直接 display 跟底等）仍用模型值，免得把陈旧记录当屏幕真相。
              (painted-scroll (if (and (document-surface-scroll-paint-skipped-p pane)
                                       (document-surface-content-record-p pane))
-                                 (document-surface-content-record-scroll pane)
+                                 (document-surface-content-effective-scroll pane)
                                  old-scroll))
              (new (max 0 (min (round (document-surface-scroll-limit pane))
                               (round position))))

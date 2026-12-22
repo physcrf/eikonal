@@ -5,20 +5,10 @@
 ;;; （光标/滚动/搜索全部复用），这里只加一块挂在 EDITOR-COLUMN 底部的普通窗格；
 ;;; 打开临时页时挂上、关闭时摘掉，不占普通编辑页的空间。
 ;;;
-;;; 窗格高度按编辑区高度的 32% 取，夹在 180–300@26px 之间；窄窗口下改为单列。
+;;; 窗格高度按编辑区高度的 40% 取，夹在 180–300@26px 之间（见 DETAIL-PANE）；
+;;; 窄窗口下改为单列。本文件现在只实现 dired 的 DETAIL-SOURCE，不再拥有窗格、
+;;; 高度、布局或关闭逻辑。
 (cl:in-package #:eikonal.editor.base)
-
-(defparameter +dired-info-min-height+ (max 120 (round (* 180 *ui-scale*)))
-  "摘要面板最矮多高（0.7 档 126）：至少放得下四行。")
-
-(defparameter +dired-info-max-height+ (max 300 (round (* 460 *ui-scale*)))
-  "摘要面板最高多高（0.7 档 210）：再高就把列表挤没了。")
-
-(defun dired-info-height-for (column-height)
-  "编辑区总高 COLUMN-HEIGHT 时摘要面板占多高（32%，夹在最小/最大之间）。"
-  (max +dired-info-min-height+
-       (min +dired-info-max-height+
-            (round (* (max 0 column-height) 0.40)))))
 
 (defun dired-format-size (bytes)
   "字节数 → 人类可读的 B/KB/MB/GB；NIL 给 \"-\"。"
@@ -63,12 +53,6 @@
          (dired-entry-at-position dired
                                   (doc:document-position-index caret)
                                   (doc:document-position-offset caret)))))
-
-(defun dired-info-redisplay (frame)
-  "只重画摘要窗格（光标在 dired 列表里移动时用）。"
-  (let ((pane (frame-dired-info-pane frame)))
-    (when (and pane (eikonal.clim:sheet-grafted-p pane))
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 选中目录的内容预览（只列名字，不 stat 每个孩子）
@@ -164,211 +148,143 @@
                       (t ink-muted))))
       )))
 
-(defun display-dired-info (frame pane)
-  "摘要面板：上一段是目录/选中条目，下一段是选中目录的内容预览。"
+(defun dired-detail-render (frame pane entry inner-x inner-y inner-width inner-height)
+  "在宿主内区画 dired 详情：目录统计 + 选中条目 + 选中目录的内容预览。
+
+INNER-X/Y/WIDTH/HEIGHT 是宿主扣掉卡片边距与内边距之后的内容区；卡片壳由
+DETAIL-PANE 画。这里不再自己创建窗格、定高度或画卡片。"
   (let* ((session (dired-frame-session frame))
          (document (and session (base:session-document session)))
          (dired (and document (dired-of-document document))))
-    (if (null dired)
-        (format pane "")
-        (let* ((width (or (with-noted-errors ()
-                            (round (eikonal.clim:bounding-rectangle-width pane)))
-                          800))
-               (height (or (with-noted-errors ()
-                             (round (eikonal.clim:bounding-rectangle-height pane)))
-                           220))
-               (pad (max 10 (design-px base:+dired-pad+)))
-               (gap (max 16 (design-px base:+dired-gap+)))
-               (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
-               (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+))
-               (ink-faint (status-bar-ink :mode-line-inactive eikonal.clim:+gray60+))
-               (accent (status-bar-ink :link eikonal.clim:+blue+))
-               (two-column (>= width (design-px base:+dired-two-column-threshold+)))
-               (left-room (if two-column
-                              (floor (- width (* 2 pad) gap) 2)
-                              (- width (* 2 pad))))
-               (right-x (if two-column (+ pad left-room gap) pad))
-               (right-room (if two-column
-                               (- width right-x pad)
-                               (- width (* 2 pad))))
-               (row-height (max 18 (design-px base:+dired-row-height+)))
-               (y (+ pad (floor row-height 2)))
-               (contents-y (if two-column
-                               (+ y (* 5 row-height))
-                               (+ y (* 10 row-height))))
-               (card-margin (max 4 (floor pad 2)))
-               (card-radius (max 6 (design-px base:+radius-bubble+)))
-               (card-fill
-                 (or (with-noted-errors ()
-                       (eikonal.theme:face-background-ink :choice-card nil))
-                     (eikonal.clim:make-gray-color 0.98)))
-               (card-border
-                 (or (with-noted-errors ()
-                       (eikonal.theme:face-ink :choice-card-border :foreground nil))
-                     (eikonal.clim:make-gray-color 0.86)))
-               (entry (dired-info-selected-entry frame))
-               (directory (dired-document-directory dired)))
-          (multiple-value-bind (dirs files bytes hidden)
-              (dired-info-summary dired)
-            ;; 现代卡片：摘要放在一张圆角卡里，边距留给页面底色与细边。
-            (eikonal.clim.extensions:draw-rounded-rectangle*
-             pane card-margin card-margin
-             (- width card-margin) (- height card-margin)
-             :radius card-radius :filled t :ink card-fill)
-            (eikonal.clim.extensions:draw-rounded-rectangle*
-             pane card-margin card-margin
-             (- width card-margin) (- height card-margin)
-             :radius card-radius :filled nil :line-thickness 1
-             :ink card-border)
-            ;; 左上：目录与统计。
-            (dired-info-draw-heading pane "目录" pad y ink-faint)
-            (dired-info-draw-row pane (display-directory-name directory)
-                                 pad (+ y row-height) ink-main left-room)
-            (dired-info-draw-row
-             pane (format nil "~d 个目录 · ~d 个文件 · ~a~@[ · ~d 个隐藏~]"
-                          dirs files (dired-format-size bytes)
-                          (and (plusp hidden) hidden))
-             pad (+ y (* 2 row-height)) ink-muted left-room)
-            (dired-info-draw-row
-             pane (format nil "排序 ~a~@[ · 倒序~] · ~a"
-                          (string-capitalize
-                           (string (dired-document-sort-key dired)))
-                          (dired-document-reverse dired)
-                          (if (dired-document-show-hidden-p dired)
-                              "显示隐藏文件"
-                              "隐藏隐藏文件"))
-             pad (+ y (* 3 row-height)) ink-faint left-room)
-            ;; 右上：选中条目（权限只在这里出现，列表里是纯名字）。
-            (let ((x (if two-column right-x pad))
-                  (room (if two-column right-room left-room))
-                  (base (if two-column y (+ y (* 5 row-height)))))
-              (dired-info-draw-heading pane "选中" x base ink-faint)
-              (cond
-                ((null entry)
-                 (dired-info-draw-row pane "（列表为空）" x (+ base row-height)
-                                      ink-muted room))
-                (t
-                 (let* ((icon (max 12 (design-px base:+dired-icon-size+)))
-                        (name (format nil "~a~a"
-                                      (dired-entry-name entry)
-                                      (if (eq (dired-entry-kind entry) :dir) "/" "")))
-                        (name-x (+ x icon (max 6 (design-px base:+space-2+)))))
-                   (draw-ui-icon pane
-                                 (if (eq (dired-entry-kind entry) :dir)
-                                     :folder :document)
-                                 x (- (+ base row-height) (floor icon 2)) icon
-                                 :ink (if (eq (dired-entry-kind entry) :dir)
-                                          ink-muted accent))
-                   (eikonal.clim:with-drawing-options
-                       (pane :ink ink-main :text-style *ui-bold-text-style*)
-                     (let ((fitted (%chat-call "CHAT-FIT-TEXT" pane name (- room icon 10))))
-                       (when fitted
-                         (eikonal.clim:draw-text* pane fitted name-x
-                                                  (+ base row-height)
-                                                  :align-y :center))))
+    (when (and dired (plusp inner-width) (plusp inner-height))
+      ;; 两列阈值原来按整个窗格宽（内容宽 + 两侧内边距）判断；源只拿到内容区，
+      ;; 这里补回同样的内边距再比较，保证迁移前后换列点不变。
+      (let* ((content-pad (max 10 (design-px base:+dired-pad+)))
+             (width inner-width)
+             (height inner-height)
+             (gap (max 16 (design-px base:+dired-gap+)))
+             (ink-main (status-bar-ink :mode-line eikonal.clim:+gray20+))
+             (ink-muted (status-bar-ink :shadow eikonal.clim:+gray40+))
+             (ink-faint (status-bar-ink :mode-line-inactive eikonal.clim:+gray60+))
+             (accent (status-bar-ink :link eikonal.clim:+blue+))
+             (two-column (>= (+ width (* 2 content-pad))
+                             (design-px base:+dired-two-column-threshold+)))
+             (left-room (if two-column (floor (- width gap) 2) width))
+             (right-x (if two-column (+ inner-x left-room gap) inner-x))
+             (right-room (if two-column (- width left-room gap) width))
+             (row-height (max 18 (design-px base:+dired-row-height+)))
+             (y (+ inner-y (floor row-height 2)))
+             (contents-y (if two-column
+                             (+ y (* 5 row-height))
+                             (+ y (* 10 row-height))))
+             (directory (dired-document-directory dired)))
+        (multiple-value-bind (dirs files bytes hidden)
+            (dired-info-summary dired)
+          ;; 左上：目录与统计。
+          (dired-info-draw-heading pane "目录" inner-x y ink-faint)
+          (dired-info-draw-row pane (display-directory-name directory)
+                               inner-x (+ y row-height) ink-main left-room)
+          (dired-info-draw-row
+           pane (format nil "~d 个目录 · ~d 个文件 · ~a~@[ · ~d 个隐藏~]"
+                        dirs files (dired-format-size bytes)
+                        (and (plusp hidden) hidden))
+           inner-x (+ y (* 2 row-height)) ink-muted left-room)
+          (dired-info-draw-row
+           pane (format nil "排序 ~a~@[ · 倒序~] · ~a"
+                        (string-capitalize
+                         (string (dired-document-sort-key dired)))
+                        (dired-document-reverse dired)
+                        (if (dired-document-show-hidden-p dired)
+                            "显示隐藏文件"
+                            "隐藏隐藏文件"))
+           inner-x (+ y (* 3 row-height)) ink-faint left-room)
+          ;; 右上：选中条目（权限只在这里出现，列表里是纯名字）。
+          (let ((x (if two-column right-x inner-x))
+                (room (if two-column right-room left-room))
+                (base (if two-column y (+ y (* 5 row-height)))))
+            (dired-info-draw-heading pane "选中" x base ink-faint)
+            (cond
+              ((null entry)
+               (dired-info-draw-row pane "（列表为空）" x (+ base row-height)
+                                    ink-muted room))
+              (t
+               (let* ((icon (max 12 (design-px base:+dired-icon-size+)))
+                      (name (format nil "~a~a"
+                                    (dired-entry-name entry)
+                                    (if (eq (dired-entry-kind entry) :dir) "/" "")))
+                      (name-x (+ x icon (max 6 (design-px base:+space-2+)))))
+                 (draw-ui-icon pane
+                               (if (eq (dired-entry-kind entry) :dir)
+                                   :folder :document)
+                               x (- (+ base row-height) (floor icon 2)) icon
+                               :ink (if (eq (dired-entry-kind entry) :dir)
+                                        ink-muted accent))
+                 (eikonal.clim:with-drawing-options
+                     (pane :ink ink-main :text-style *ui-bold-text-style*)
+                   (let ((fitted (%chat-call "CHAT-FIT-TEXT" pane name (- room icon 10))))
+                     (when fitted
+                       (eikonal.clim:draw-text* pane fitted name-x
+                                                (+ base row-height)
+                                                :align-y :center))))
+                 (dired-info-draw-row
+                  pane (format nil "~a · ~a · ~a"
+                               (dired-info-kind-label entry)
+                               (dired-format-size (dired-entry-size entry))
+                               (dired-format-mtime (dired-entry-mtime entry)))
+                  x (+ base (* 2 row-height)) ink-muted room)
+                 (dired-info-draw-row
+                  pane (format nil "~a · 属主 ~a:~a · 链接 ~a"
+                               (dired-mode-string (dired-entry-mode entry))
+                               (or (dired-entry-uid entry) "-")
+                               (or (dired-entry-gid entry) "-")
+                               (or (dired-entry-nlink entry) "-"))
+                  x (+ base (* 3 row-height)) ink-faint room)
+                 (when (and (eq (dired-entry-kind entry) :symlink)
+                            (dired-entry-target entry))
                    (dired-info-draw-row
-                    pane (format nil "~a · ~a · ~a"
-                                 (dired-info-kind-label entry)
-                                 (dired-format-size (dired-entry-size entry))
-                                 (dired-format-mtime (dired-entry-mtime entry)))
-                    x (+ base (* 2 row-height)) ink-muted room)
-                   (dired-info-draw-row
-                    pane (format nil "~a · 属主 ~a:~a · 链接 ~a"
-                                 (dired-mode-string (dired-entry-mode entry))
-                                 (or (dired-entry-uid entry) "-")
-                                 (or (dired-entry-gid entry) "-")
-                                 (or (dired-entry-nlink entry) "-"))
-                    x (+ base (* 3 row-height)) ink-faint room)
-                   (when (and (eq (dired-entry-kind entry) :symlink)
-                              (dired-entry-target entry))
-                     (dired-info-draw-row
-                      pane (format nil "→ ~a" (dired-entry-target entry))
-                      x (+ base (* 4 row-height)) accent room)))))
-            ;; 下半：目录内容预览（文件没有）。
-            (let* ((hint-y (- height pad (floor row-height 2)))
-                   (grid-y (+ contents-y row-height))
-                   (grid-height (max 0 (- hint-y grid-y))))
-              (cond
-                ((null entry)
-                 (dired-info-draw-heading pane "内容" pad contents-y ink-faint))
-                ((not (eq (dired-entry-kind entry) :dir))
-                 (dired-info-draw-heading pane "内容" pad contents-y ink-faint)
-                 (dired-info-draw-row pane "（文件没有内容预览）" pad grid-y
-                                      ink-faint (- width (* 2 pad))))
-                (t
-                 (multiple-value-bind (names count)
-                     (dired-preview-contents (dired-entry-path entry))
-                   (dired-info-draw-heading
-                    pane (format nil "内容 · ~d 项" count)
-                    pad contents-y ink-faint)
-                   (if (zerop count)
-                       (dired-info-draw-row pane "（空目录）" pad grid-y
-                                            ink-faint (- width (* 2 pad)))
-                       (dired-info-draw-contents
-                        pane pad grid-y (- width (* 2 pad)) grid-height
-                        names count row-height ink-main ink-muted ink-faint))))))
-            ;; 底部提示
-            (dired-info-draw-row
-             pane (format nil "RET 打开 · q 关闭~@[ · ~d 项已标记~]"
-                          (let ((marks (dired-document-marks dired)))
-                            (and (hash-table-p marks)
-                                 (plusp (hash-table-count marks))
-                                 (hash-table-count marks))))
-             pad (- height pad (floor row-height 2)) ink-faint
-             (- width (* 2 pad))))
-          (finish-output pane))))))
+                    pane (format nil "→ ~a" (dired-entry-target entry))
+                    x (+ base (* 4 row-height)) accent room))))))
+          ;; 下半：目录内容预览（文件没有）。
+          (let* ((hint-y (- (+ inner-y height) (floor row-height 2)))
+                 (grid-y (+ contents-y row-height))
+                 (grid-height (max 0 (- hint-y grid-y))))
+            (cond
+              ((null entry)
+               (dired-info-draw-heading pane "内容" inner-x contents-y ink-faint))
+              ((not (eq (dired-entry-kind entry) :dir))
+               (dired-info-draw-heading pane "内容" inner-x contents-y ink-faint)
+               (dired-info-draw-row pane "（文件没有内容预览）" inner-x grid-y
+                                    ink-faint width))
+              (t
+               (multiple-value-bind (names count)
+                   (dired-preview-contents (dired-entry-path entry))
+                 (dired-info-draw-heading
+                  pane (format nil "内容 · ~d 项" count)
+                  inner-x contents-y ink-faint)
+                 (if (zerop count)
+                     (dired-info-draw-row pane "（空目录）" inner-x grid-y
+                                          ink-faint width)
+                     (dired-info-draw-contents
+                      pane inner-x grid-y width grid-height
+                      names count row-height ink-main ink-muted ink-faint))))))
+          ;; 底部提示
+          (dired-info-draw-row
+           pane (format nil "RET 打开 · q 关闭~@[ · ~d 项已标记~]"
+                        (let ((marks (dired-document-marks dired)))
+                          (and (hash-table-p marks)
+                               (plusp (hash-table-count marks))
+                               (hash-table-count marks))))
+           inner-x (- (+ inner-y height) (floor row-height 2)) ink-faint width))))))
 
-;;; ---------------------------------------------------------------------------
-;;; 挂上 / 摘掉
-;;; ---------------------------------------------------------------------------
-
-(defun dired-info-relayout (frame)
-  "摘要面板挂上/摘掉之后按窗口尺寸重排一次。"
-  ;; **先让布局跑完再手工摆**：SYNC 会挂起一次 allocate，VRACK 的 allocate 按它自己的
-  ;; 顺序重摆孩子（和 PLACE-WINDOWS 的口径不同）。RELAYOUT-FRAME 的顺序是
-  ;; SYNC → LAYOUT → PLACE，最后的变换才是我们算的；顺序反过来时摘要窗格会被 rack
-  ;; 盖住（关闭 dired 页后必现）。
-  (relayout-frame frame :refresh-panes nil)
-  (eikonal.clim:redisplay-frame-panes frame :force-p t))
-
-(defun dired-info-ensure (frame)
-  "确保 FRAME 的编辑列底部有摘要窗格；返回窗格（失败 NIL）。"
-  (or (frame-dired-info-pane frame)
-      (let ((column (frame-editor-column frame)))
-        (when column
-          (let ((pane (eikonal.clim:make-pane
-                       'dired-info-pane
-                       :background (or (with-noted-errors ()
-                                         (eikonal.theme:face-background-ink :surface-0 nil))
-                                       (with-noted-errors ()
-                                         (eikonal.theme:face-background-ink :mode-line nil))
-                                       (eikonal.clim:medium-background column))
-                       :width 0 :height 0
-                       :min-width 0 :max-width 0
-                       :min-height 0 :max-height 0)))
-            (eikonal.clim:sheet-adopt-child column pane)
-            (setf (frame-dired-info-pane frame) pane)
-            (dired-info-relayout frame)
-            pane)))))
-
-(defun dired-info-teardown (frame)
-  "摘掉 FRAME 的摘要窗格并重排；没有就什么都不做，返回真表示摘掉了。"
-  (let ((pane (frame-dired-info-pane frame)))
-    (when pane
-      (setf (frame-dired-info-pane frame) nil)
-      (let ((parent (eikonal.clim:sheet-parent pane)))
-        (when parent
-          (with-noted-errors () (eikonal.clim:sheet-disown-child parent pane))))
-      (dired-info-relayout frame)
-      t)))
-
-(defclass dired-info-pane (eikonal.clim:application-pane)
-  ()
-  (:default-initargs
-   :display-function 'display-dired-info
-   :display-time t
-   :incremental-redisplay nil
-   :end-of-line-action :allow
-   :end-of-page-action :allow)
-  (:documentation
-   "dired 临时页底部的摘要条：目录统计 + 光标所在条目的详情。"))
+(defun dired-detail-source (frame)
+  "dired 临时页的 DETAIL-SOURCE：选中条目由光标与 ENTRY-SPANS 给出。"
+  (make-detail-source
+   :selected (lambda (frame)
+               (let ((entry (dired-info-selected-entry frame)))
+                 (values entry
+                         (and entry (dired-entry-path entry)))))
+   :render (lambda (pane entry inner-x inner-y inner-width inner-height)
+             (dired-detail-render frame pane entry
+                                  inner-x inner-y inner-width inner-height))
+   :height-policy #'default-detail-height
+   :empty-text "（未选中）"))

@@ -512,6 +512,10 @@
    #:chats-empty-line
    #:chats-visible-sessions
    #:chats-render
+   #:chats-detail-source
+   #:chats-detail-render
+   #:chats-detail-mount
+   #:chats-detail-tick
    #:ensure-chats-buffer
    #:chats-show
    #:chats-frame

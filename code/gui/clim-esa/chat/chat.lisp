@@ -207,3 +207,118 @@ placeholder would still be drawn over the formula."
     (setf (eikonal.clim:stream-recording-p pane) nil)
     (setf (eikonal.clim:stream-end-of-line-action pane) :allow)
     pane))
+
+;;; ---------------------------------------------------------------------------
+;;; DeepSeek configuration gate
+;;; ---------------------------------------------------------------------------
+;;;
+;;; 没有模型凭据时，输入框不是「能用但发出去会失败」—— 根本不该显示。这里按
+;;; harness 的凭据优先级看一眼：进程环境、`~/.dsh/.credentials.json`、项目
+;;; `.env`、`~/.dsh/.env`。`~/.eikonal.d/config.lisp` 在造 frame 前已经读过，
+;;; 它设的 `DEEPSEEK_API_KEY` 就是第一项；只读文件，不把值写进日志或界面。
+
+(defun %chat-blank-string-p (value)
+  (or (null value)
+      (zerop (length (string-trim '(#\Space #\Tab #\Newline #\Return) value)))))
+
+(defun %chat-json-has-nonblank-string-p (text key)
+  "TEXT 里有没有 KEY 对应非空字符串值（足够用来判断凭据文件，不解析整棵树）。"
+  (let* ((needle (format nil "\"~a\"" key))
+         (length (length text))
+         (start 0))
+    (loop for found = (search needle text :start2 start)
+          while found
+          do (let ((position (+ found (length needle))))
+               ;; JSON 允许键与冒号之间、冒号与值之间留空白。
+               (loop while (and (< position length)
+                                (member (char text position)
+                                        '(#\Space #\Tab #\Newline #\Return)))
+                     do (incf position))
+               (when (and (< position length)
+                          (char= (char text position) #\:))
+                 (incf position)
+                 (loop while (and (< position length)
+                                  (member (char text position)
+                                          '(#\Space #\Tab #\Newline #\Return)))
+                       do (incf position))
+                 (when (and (< position length)
+                            (char= (char text position) #\"))
+                   (let* ((value-start (1+ position))
+                          (end (position #\" text :start value-start)))
+                     (when (and end
+                                (not (%chat-blank-string-p
+                                      (subseq text value-start end))))
+                       (return-from %chat-json-has-nonblank-string-p t)))))
+               (setf start (1+ found)))
+             (finally (return nil)))))
+
+(defun %chat-dotenv-has-nonblank-value-p (pathname key)
+  "PATHNAME 这个 .env 文件里有没有 KEY=<非空值>。"
+  (when (probe-file pathname)
+    (handler-case
+        (with-open-file (in pathname :external-format :utf-8)
+          (loop for line = (read-line in nil nil)
+                while line
+                do (let* ((trimmed (string-left-trim '(#\Space #\Tab) line))
+                          (trimmed (if (and (>= (length trimmed) 7)
+                                            (string-equal "export " (subseq trimmed 0 7)))
+                                       (subseq trimmed 7)
+                                       trimmed))
+                          (equals (position #\= trimmed)))
+                     (when (and equals
+                                (string= (string-trim '(#\Space #\Tab)
+                                                      (subseq trimmed 0 equals))
+                                         key))
+                       (let* ((value (string-trim '(#\Space #\Tab #\Return)
+                                                  (subseq trimmed (1+ equals)))))
+                         (when (and (>= (length value) 2)
+                                    (member (char value 0) '(#\" #\'))
+                                    (char= (char value 0)
+                                           (char value (1- (length value)))))
+                           (setf value (subseq value 1 (1- (length value)))))
+                         (when (not (%chat-blank-string-p value))
+                           (return-from %chat-dotenv-has-nonblank-value-p t)))))))
+      (error () nil))))
+
+(defun %chat-dsh-home-directory ()
+  "harness 的家目录：$DSH_HOME，否则 ~/.dsh/。"
+  (let ((home (uiop:getenv "DSH_HOME")))
+    (if (not (%chat-blank-string-p home))
+        (uiop:ensure-directory-pathname home)
+        (merge-pathnames (make-pathname :directory '(:relative ".dsh"))
+                         (user-homedir-pathname)))))
+
+(defun %chat-project-directories ()
+  (remove-duplicates
+   (remove-if #'%chat-blank-string-p
+              (list (namestring (uiop:getcwd))
+                    (uiop:getenv "EIKONAL_DIRECTORY")))
+   :test #'string=))
+
+(defun chat-deepseek-configured-p ()
+  "当前进程/凭据文件里有没有可用的 DEEPSEEK_API_KEY。
+
+只判断是否存在非空值；不读环境里的值到界面或日志。`~/.eikonal.d/config.lisp`
+在造 frame 前已经加载过，所以它设置的 env 会在这里被看到。"
+  (or (not (%chat-blank-string-p (uiop:getenv "DEEPSEEK_API_KEY")))
+      (let* ((home (%chat-dsh-home-directory))
+             (credentials (merge-pathnames ".credentials.json" home)))
+        (and (probe-file credentials)
+             (handler-case
+                 (%chat-json-has-nonblank-string-p
+                  (uiop:read-file-string credentials) "DEEPSEEK_API_KEY")
+               (error () nil))))
+      (let ((home (%chat-dsh-home-directory)))
+        (or (%chat-dotenv-has-nonblank-value-p
+             (merge-pathnames ".env" home) "DEEPSEEK_API_KEY")
+            (some (lambda (directory)
+                    (%chat-dotenv-has-nonblank-value-p
+                     (merge-pathnames ".env"
+                                      (uiop:ensure-directory-pathname directory))
+                     "DEEPSEEK_API_KEY"))
+                  (%chat-project-directories))))))
+
+(defun chat-input-usable-p (frame)
+  "聊天输入框现在能不能收字（no DeepSeek 时输入窗格是停用的；关闭后为 NIL）。"
+  (let ((input (and (typep frame 'eikonal) (frame-chat-input frame))))
+    (and input (eikonal.clim:sheet-enabled-p input))))

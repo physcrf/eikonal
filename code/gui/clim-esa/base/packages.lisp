@@ -131,6 +131,23 @@
 
   (:export
    #:eikonal
+   ;; 共享详情宿主与 source 协议（MD1）：列表页在编辑列底部挂详情时用。
+   #:detail-source
+   #:make-detail-source
+   #:detail-source-selected
+   #:detail-source-render
+   #:detail-source-mode
+   #:detail-source-height-policy
+   #:detail-source-empty-text
+   #:default-detail-height
+   #:detail-pane
+   #:frame-detail-pane
+   #:frame-detail-source
+   #:detail-pane-ensure
+   #:detail-pane-detach
+   #:detail-pane-refresh
+   #:detail-pane-attached-p
+   #:detail-pane-height-for
    ;; The user's init file ~/.eikonal.d/config.lisp (like .emacs): see
    ;; INIT-FILE.LISP and EIKONAL in GUI.LISP.
    #:load-init-file

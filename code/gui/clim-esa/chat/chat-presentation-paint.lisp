@@ -6,6 +6,9 @@
 ;;;; 「按主题数据画出来」。
 (cl:in-package #:eikonal.editor.chat)
 
+(declaim (ftype (function (t) t) chat-transcript-empty-p)
+         (ftype (function (t) t) chat-draw-empty-logo))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 背景：用户气泡、代码卡、表格框
 ;;; ---------------------------------------------------------------------------
@@ -377,6 +380,12 @@
 
 (defun chat-presentation-paint-foreground (pane layout draw-y scroll pane-height)
   "document surface 的前景绘制钩子：右侧时间、代码卡的复制按钮。"
+  ;; 空对话先画品牌 logo：有消息后这里的 `CHAT-TRANSCRIPT-EMPTY-P` 为 NIL，logo
+  ;; 自动让位给正文。
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
+    (when (and (typep frame 'eikonal)
+               (chat-transcript-empty-p frame))
+      (chat-draw-empty-logo pane)))
   (if eikonal.chat:*chat-presentation*
       (let ((document (with-noted-errors ()
                        (and (eikonal.editor.surface:document-surface-session pane)

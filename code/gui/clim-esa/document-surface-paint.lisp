@@ -1043,7 +1043,7 @@ content alone would reuse stale pixels."
         ;; TRANSLATE-CONTENT 管，所以这里**不动** CONTENT-RECORD-SCROLL。
         (when (and (not *document-surface-record-at-content-origin*)
                    (/= (round scroll)
-                       (round (document-surface-content-record-scroll pane))))
+                       (round (document-surface-content-effective-scroll pane))))
           ;; GE1.1：display 把整块内容挪到新滚动位置时，语义上整块窗格都变了。
           ;; 记一条 :display（paint-report 的 PAINTED 认它），残影类排查才看得见
           ;; 「follow/滚轮只走 display、没有整块 refresh」这一路。
@@ -1276,7 +1276,10 @@ content alone would reuse stale pixels."
           (unless *document-surface-record-at-content-origin*
             ;; 这一次确实按 SCROLL 把像素画上屏了（直接 display / 像素搬运的露出带）；
             ;; 之前滚轮跳过落帧的事实不再成立，下一次滚动以模型滚动量为准。
-            (setf (document-surface-scroll-paint-skipped-p pane) nil))
+            (setf (document-surface-scroll-paint-skipped-p pane) nil)
+            ;; RD6.2：屏幕已按 SCROLL 落帧，但 history 的递归平移可以继续延后；
+            ;; 记下目标滚动量，供下一次 replay/命中前一次性同步。
+            (document-surface-translate-content pane scroll))
           (schedule-inline-animation-tick pane))))))
 
 (defmethod eikonal.clim:handle-repaint ((pane document-surface-pane) region)
@@ -1783,7 +1786,8 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
               ;; 否则窗格会永久停在空白上（实测报 `NOTE-OUTPUT-RECORD-LOST-SHEET
               ;; (NIL <pane>)' 之后再也画不出东西）。
               (setf (eikonal.editor.surface::document-surface-content-wrapper pane) nil
-                    (document-surface-content-record-p pane) nil)
+                    (document-surface-content-record-p pane) nil
+                    (document-surface-content-pending-scroll pane) nil)
               ;; **只清输出历史，不走 WINDOW-CLEAR**（用户 2026-12-14「光标上下移动卡顿」）：
               ;; `WINDOW-CLEAR' 在 stream-pane 上还做 `WINDOW-ERASE-VIEWPORT'、
               ;; `SCROLL-EXTENT 0 0'、`CHANGE-SPACE-REQUIREMENTS' 和 `WINDOW-REFRESH'
@@ -1791,7 +1795,7 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
               ;; 自己按视图滚动量重录、自己 replay；`SCROLL-EXTENT 0 0' 还会把窗格
               ;; 滚动量摆回 0。
               (let ((*document-surface-redrawing-p* t))
-                (eikonal.clim.internals::stream-clear-output-history pane))
+                (eikonal.clim:clear-output-history pane))
               ;; 上一次滚动可能把 history 根平移过；重录前回到 (0,0)，否则新记录
               ;; 会叠在旧偏移上。
               (let ((history (with-noted-errors ()
@@ -1826,6 +1830,7 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
                     (document-surface-content-chrome-key pane) chrome-key
                     (document-surface-content-record-scroll pane)
                     (document-surface-scroll-value pane)
+                    (document-surface-content-pending-scroll pane) nil
                     (document-surface-last-recorded-paragraph-count pane)
                     *document-surface-recorded-paragraph-count*
                     (document-surface-last-reused-paragraph-count pane)

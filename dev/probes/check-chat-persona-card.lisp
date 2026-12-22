@@ -47,11 +47,11 @@
          (= (eikonal.editor.base::chat-persona-choice-default-index items) 0)
          (format nil "default=~s"
                  (eikonal.editor.base::chat-persona-choice-default-index items)))
-  (setf (eikonal.chat:chat-session-persona session) :math)
+  (setf (eikonal.chat:chat-session-persona session) :eikon-document-expert)
   (let* ((items (eikonal.editor.base::chat-persona-choice-items session))
          (current (position-if (lambda (item) (getf item :current-p)) items)))
     (check "选中身份后 :CURRENT-P 落在对应条目"
-           (and current (eq :math (getf (nth current items) :value)))
+           (and current (eq :eikon-document-expert (getf (nth current items) :value)))
            (format nil "current=~s items=~s" current
                    (mapcar (lambda (i) (getf i :label)) items)))))
 

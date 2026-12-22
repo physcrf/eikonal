@@ -252,7 +252,7 @@ presentation 的事件时再重建（见 HANDLE-REPAINT / DOCUMENT-SURFACE-NOTE-
     (when (and (integerp old-scroll) (integerp new-scroll)
                (not (zerop delta))
                (plusp width) (plusp height)
-               (eql old-scroll (document-surface-content-record-scroll pane))
+               (eql old-scroll (document-surface-content-effective-scroll pane))
                (document-surface-content-same-p pane)
                (null (document-surface-overlay-painter pane))
                (every (lambda (decoration)
@@ -384,7 +384,7 @@ presentation 的事件时再重建（见 HANDLE-REPAINT / DOCUMENT-SURFACE-NOTE-
             ;; 就是另一套坐标 —— 擦掉的是别处，真正的旧方块留在屏上，一按一块（截图量化：
             ;; 10 块光标停在同一列 x≈292、y 各不相同，16 秒后整块重画才清掉）。坐标对不上
             ;; 时退回整块重画，宁可慢一帧。
-            (not (eql old-scroll (document-surface-content-record-scroll pane)))
+            (not (eql old-scroll (document-surface-content-effective-scroll pane)))
             (not (eql old-scroll new-scroll)))
         ;; 滚动安全网仍然整块重画。2026-12-14 曾在这里短线启用「复用已录页面」
         ;; 的便宜路径，但用户随后报「光标上移时把残影带上去、往下才更新」；

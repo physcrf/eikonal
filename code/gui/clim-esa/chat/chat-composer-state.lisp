@@ -23,10 +23,18 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun chat-composer-repaint (frame)
-  "只重画输入卡片（内容变了、高度没变时用）。"
+  "只重画输入卡片（内容变了、高度没变时用）。
+
+卡片是 `OVERLAY-PANE`，没有显示函数：`REDISPLAY-FRAME-PANE` 的默认主方法对它什么都不
+做，任务条根本不会落笔（2026-12-21 任务条重影：一秒的定时刷新走这里，旧字一直留在屏幕
+上，直到某次局部重画把新字叠上去）。直接 `REPAINT-SHEET` 这张卡片。
+
+`REPAINT-SHEET :AROUND` 在任务条占位时会把任何局部区域升级成整张卡片（见
+CHAT-COMPOSER），所以这一次重画落在屏幕上的总是一份完整的内容。"
   (let ((composer (frame-chat-composer frame)))
     (when (and composer (eikonal.clim:sheet-grafted-p composer))
-      (eikonal.clim:redisplay-frame-pane frame composer :force-p t))))
+      (eikonal.clim:repaint-sheet composer
+                                  (eikonal.clim:sheet-region composer)))))
 
 (defun chat-composer-relayout (frame)
   "卡片高度 / 输入区行数变了：清掉尺寸缓存，让聊天列重新排一次。

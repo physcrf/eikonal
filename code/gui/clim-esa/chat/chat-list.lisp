@@ -50,6 +50,7 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
 一下就经 WITH-NOTED-ERRORS 往错误收件箱记一条 NO-APPLICABLE-METHOD，底部状态栏
 从此挂着红字「错误 1」（用户 2026-12-04 报）。"
   (and buffer
+       (typep buffer 'base:buffer)
        (eq (with-noted-errors () (base:buffer-mode buffer)) chats-mode)))
 
 (defun find-chats-buffer (&optional (frame eikonal.clim:*application-frame*))
@@ -437,6 +438,10 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                      (coerce session-map 'vector))
                (setf (base:buffer-local-value buffer :chats-heading-lines)
                      heading-lines)
+               (let ((frame (and (typep eikonal.clim:*application-frame* 'eikonal)
+                                 eikonal.clim:*application-frame*)))
+                 (when (and frame (fboundp 'chats-detail-tick))
+                   (funcall 'chats-detail-tick frame :force t)))
                buffer))))
     (let ((transaction (doc:current-document-transaction)))
       (if (and transaction
@@ -485,6 +490,9 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
     (when (plusp (length (chats-sessions buffer)))
       (eikonal.clim:execute-frame-command frame
                                            '(eikonal.editor.surface:com-document-surface-down)))
+    ;; 光标放好后再挂底部详情；关闭时由通用 CLOSE-TEMPORARY-WINDOW 摘掉。
+    (when (fboundp 'chats-detail-mount)
+      (funcall 'chats-detail-mount frame buffer))
     (display-message
      "对话清单：↑↓ 选 · RET 打开 · TAB 展开/收起 · S-TAB 全收/全开 · s 范围 · g 刷新 · q 关闭")
     buffer))

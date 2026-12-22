@@ -65,21 +65,14 @@ Noto Sans Symbols2 与 Symbola 再补符号。文件不在就跳过（CG4.5 多�
 ; 正文族名改读 (UI-BODY-FONT-FAMILY)，见 APPEARANCE-UI.LISP。
 
 (defun %register-body-face (key path &optional (index 0))
-  "把 KEY 换成 PATH（集合内 INDEX），已有条目就地替换而不是再 push 一条。"
-  (let ((entry (assoc key eikonal.clim.truetype:*freetype-families/faces*
-                      :test #'equal)))
-    (if entry
-        (setf (cdr entry) (list :path path :index index))
-        (push (cons key (list :path path :index index))
-              eikonal.clim.truetype:*freetype-families/faces*))))
+  "把 KEY 换成 PATH（集合内 INDEX）；机制在 CLIM，保留这个内部名字给旧探针。"
+  (eikonal.clim.truetype:register-font-face key path index))
 
 (defun %unregister-body-face (key)
-  "去掉 KEY 的 FreeType 映射，让 :FIX 斜体回到 zpb-ttf 的 DejaVu。"
-  (setf eikonal.clim.truetype:*freetype-families/faces*
-        (remove key eikonal.clim.truetype:*freetype-families/faces*
-                :key #'car :test #'equal)))
+  "去掉 KEY 的 FreeType 映射；机制在 CLIM。"
+  (eikonal.clim.truetype:unregister-font-face key))
 
-(defvar *fontconfig-face-cache* (make-hash-table :test #'equal)
+(defvar *fontconfig-face-cache* eikonal.clim.truetype:*fontconfig-face-cache*
   "查询串 → (:path 文件 :index 序号)。
 
 `fc-match` 是**一次进程**（fork + exec + fontconfig 配置扫描，实测 ~23ms/次），而
@@ -88,7 +81,8 @@ Noto Sans Symbols2 与 Symbola 再补符号。文件不在就跳过（CG4.5 多�
 启动那一秒里连着 fork 了 20+ 次 fc-match（打断采样抓到
 `(UIOP/LAUNCH-PROGRAM \"fc-match\" \"-f\" \"%{file}\t%{index}\" \"Noto Sans CJK SC\")`）。
 
-这里按查询串记住结果；成功的再落到状态目录，冷启动连第一次都不必再等子进程。")
+这里按查询串记住结果；成功的再落到状态目录，冷启动连第一次都不必再等子进程。
+机制与内存表在 EIKONAL.CLIM.TRUETYPE；这个变量是给旧探针的同一张表别名。")
 
 (defun fontconfig-face-cache-file ()
   (merge-pathnames "font-match-cache.sexp"
@@ -112,8 +106,8 @@ Noto Sans Symbols2 与 Symbola 再补符号。文件不在就跳过（CG4.5 多�
                  ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
                  (let ((true (ignore-errors (probe-file path))))
                    (when true
-                     (setf (gethash query *fontconfig-face-cache*)
-                           (list :path true :index (or index 0))))))))))))))
+                     (eikonal.clim.truetype:fontconfig-face-cache-store
+                      query true (or index 0)))))))))))))
 
 (defun save-fontconfig-face-cache ()
   "整表写回（最多几十条，整写比增量维护便宜）。"
@@ -122,37 +116,15 @@ Noto Sans Symbols2 与 Symbola 再补符号。文件不在就跳过（CG4.5 多�
    (let* ((file (fontconfig-face-cache-file))
           (entries '()))
      (ensure-directories-exist file)
-     (maphash (lambda (query entry)
-                (let ((path (getf entry :path)))
-                  (when path
-                    (push (list query (namestring path) (getf entry :index 0)) entries))))
-              *fontconfig-face-cache*)
+     (dolist (entry (eikonal.clim.truetype:fontconfig-face-cache-entries))
+       (let ((query (first entry))
+             (path (second entry))
+             (index (third entry)))
+         (when path
+           (push (list query (namestring path) (or index 0)) entries))))
      (with-open-file (out file :direction :output :if-exists :supersede
                                :if-does-not-exist :create)
        (with-standard-io-syntax (write entries :stream out))))))
-
-(defun %fontconfig-face-query (query)
-  "真的去问 fontconfig：QUERY → (values 文件 脸序号)，见 `%fontconfig-face'。"
-  (let ((format-string (concatenate 'string "%{file}" (string #\Tab) "%{index}")))
-    (multiple-value-bind (output errors code)
-        ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
-        (ignore-errors
-          (uiop:run-program (list "fc-match" "-f" format-string query)
-                            :output :string :input nil :error-output nil
-                            :ignore-error-status t))
-      (declare (ignore errors))
-      (when (and output (eql code 0))
-        (let ((tab (position #\Tab output)))
-          (when tab
-            ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
-            (values (ignore-errors
-                      (probe-file (string-trim '(#\Space #\Newline #\Return)
-                                               (subseq output 0 tab))))
-                    ; swallow-ok: 字体发现/缓存未命中或失败时回落默认字体，下次重查
-                    (or (ignore-errors
-                          (parse-integer output :start (1+ tab)
-                                                :junk-allowed t))
-                        0))))))))
 
 (defun %fontconfig-face (query)
   "FONTCONFIG 查询串 QUERY → (values 文件 脸序号)。
@@ -164,20 +136,13 @@ Noto CJK 是 .ttc，SC 那张是 index 2（JP 是 0），只按 0 打开会拿�
 
 **同一查询只 fork 一次**：结果进 `*fontconfig-face-cache*` 并落盘。缓存里的路径先
 probe 一遍，字体被卸掉就重新去问，不会拿着一条死路径不放。"
-  (multiple-value-bind (entry found) (gethash query *fontconfig-face-cache*)
-    (let ((path (and found (getf entry :path))))
-      (cond
-        ((and found (or (null path) (probe-file path)))
-         (values path (getf entry :index 0)))
-        (t
-         (multiple-value-bind (path index) (%fontconfig-face-query query)
-           (setf (gethash query *fontconfig-face-cache*)
-                 (list :path path :index (or index 0)))
-           (when path (save-fontconfig-face-cache))
-           (values path (or index 0))))))))
+  (eikonal.clim.truetype:find-fontconfig-face query))
 
 (eval-when (:load-toplevel :execute)
   (load-fontconfig-face-cache))
+
+(setf eikonal.clim.truetype:*fontconfig-face-cache-write-hook*
+      #'save-fontconfig-face-cache)
 
 ;;; `EIKONAL.CLIM.TRUETYPE:FIND-FONTCONFIG-FONT` 是**另一条**查询（`fc-match -v 族名`，
 ;;; 输出整个字体信息，一次进程 ~50ms），它没有任何缓存 —— 上面那套只管 `-f`。启动时
@@ -251,64 +216,12 @@ probe 一遍，字体被卸掉就重新去问，不会拿着一条死路径不�
   (load-fontconfig-font-path-cache))
 
 (defun %uninstall-font-family (family-key)
-  "去掉 FAMILY-KEY 的全部 FreeType 映射，让该族回到 zpb-ttf/默认映射。"
-  (dolist (face '(:roman :bold :italic :bold-italic
-                  (:bold :italic) (:italic :bold)))
-    (%unregister-body-face (list family-key face))))
+  "去掉 FAMILY-KEY 的全部 FreeType 映射；机制在 CLIM。"
+  (eikonal.clim.truetype:uninstall-font-family family-key))
 
 (defun %install-font-family (family-key family)
-  "按 FAMILY 解析 FAMILY-KEY 的四个 face；返回装上的不同文件数（0 = 一个都没找到）。
-
-FAMILY 走 fc-match，**带上集合内的脸序号**（Noto CJK 的 SC 是 .ttc 里的 index 2；
-按 0 打开会拿到日文字形）。
-
-粗斜体在 CLIM 里有 :BOLD-ITALIC、(:BOLD :ITALIC)、(:ITALIC :BOLD) 三种写法（见
-clim 的 fontconfig.lisp），三把键都要指到同一份文件，否则其中一种会掉回 DejaVu。
-
-TF1.1：没有斜体脸的族（Noto Serif CJK 这类）fc-match 会把 `:style=Bold Italic`
-退回 **Regular**；这时粗斜体改用 bold 那份脸，至少保住粗体。安装前先清掉旧映射，
-部分 face 找不到时不会留下上一族的混搭。"
-  (let* ((bold-query (format nil "~a:weight=bold" family))
-         (italic-query (format nil "~a:style=Italic" family))
-         (bold-italic-query (format nil "~a:style=Bold Italic" family)))
-    (%uninstall-font-family family-key)
-    (multiple-value-bind (roman-path roman-index)
-        (%fontconfig-face family)
-      (multiple-value-bind (bold-path bold-index)
-          (%fontconfig-face bold-query)
-        (multiple-value-bind (italic-path italic-index)
-            (%fontconfig-face italic-query)
-          (multiple-value-bind (bold-italic-path bold-italic-index)
-              (%fontconfig-face bold-italic-query)
-            ;; 没有斜体脸：粗斜体的查询回到 Regular，就用 bold 顶。
-            (when (and bold-italic-path roman-path bold-path
-                       (equal (cons bold-italic-path bold-italic-index)
-                              (cons roman-path roman-index)))
-              (setf bold-italic-path bold-path
-                    bold-italic-index bold-index))
-            (let ((faces (list (cons :roman (list roman-path roman-index))
-                               (cons :bold (list bold-path bold-index))
-                               (cons :italic (list italic-path italic-index))
-                               (cons :bold-italic
-                                     (list bold-italic-path bold-italic-index))))
-                  (count 0)
-                  (seen '()))
-              (dolist (entry faces)
-                (destructuring-bind (path index) (cdr entry)
-                  (when (and path (probe-file path))
-                    (%register-body-face (list family-key (car entry))
-                                         path index)
-                    (unless (member path seen :test #'equal)
-                      (push path seen)
-                      (incf count)))))
-              ;; 三种粗斜体键写法都指到同一份。
-              (let ((bi (assoc :bold-italic faces)))
-                (when (and bi (first (cdr bi)) (probe-file (first (cdr bi))))
-                  (%register-body-face (list family-key '(:bold :italic))
-                                       (first (cdr bi)) (second (cdr bi)))
-                  (%register-body-face (list family-key '(:italic :bold))
-                                       (first (cdr bi)) (second (cdr bi)))))
-              count)))))))
+  "按 FAMILY 解析 FAMILY-KEY 的四个 face；机制在 CLIM，保留这个内部名字。"
+  (eikonal.clim.truetype:install-font-family family-key family))
 
 
 ;;; ---------------------------------------------------------------------------

@@ -124,11 +124,17 @@
 
 (defun probe-caret-cost (frame pane)
   "从尾端往上看：把光标放高一点、滚远一点，然后按 DOWN，量每一步。
-每一行记 (:scrolled :ms :window-clear :refresh)。只有滚动真的变了才算一步。"
+每一行记 (:scrolled :ms :window-clear :refresh)，RD5.1 再记页窗口是否变化、
+record/replay/clear 毫秒、GC 时间与 consed 字节。只有滚动真的变了才算一步。"
   (let ((results '())
         (scroll-steps 0)
         (window-clear-on-scroll 0)
-        (refresh-on-non-scroll 0))
+        (refresh-on-non-scroll 0)
+        (scroll-refresh 0)
+        (scroll-page-changes 0)
+        (scroll-record-rebuilds 0)
+        (scroll-gc-ms 0)
+        (non-scroll-refresh 0))
     ;; 光标在文档末尾、视口停在底部：关掉跟底后往上走，顶到视口上沿之后的每一步都带动
     ;; 滚动，正是用户按住 ↑ 看历史/上下挪光标时卡顿的那一路。
     (eikonal.clim:redisplay-frame-panes frame :force-p t)
@@ -139,6 +145,12 @@
         (let* ((scroll-before (eikonal.editor.surface::document-surface-scroll-value pane))
                (calls-before cl-user::*window-clear-calls*)
                (refresh-before eikonal.editor.surface::*document-surface-refresh-count*)
+               (recorded-start-before
+                 (eikonal.editor.surface::document-surface-content-window-start pane))
+               (page-start-before
+                 (nth-value 0 (eikonal.editor.surface::document-surface-content-window pane)))
+               (gc-before sb-ext:*gc-run-time*)
+               (consed-before (sb-ext:get-bytes-consed))
                (t0 (get-internal-real-time)))
           (eikonal.editor.surface::document-surface-move-caret pane :up)
           (let* ((ms (round (/ (- (get-internal-real-time) t0) 1000.0)))
@@ -146,20 +158,56 @@
                                      (eikonal.editor.surface::document-surface-scroll-value pane))))
                  (window-clear (- cl-user::*window-clear-calls* calls-before))
                  (refresh (- eikonal.editor.surface::*document-surface-refresh-count*
-                             refresh-before)))
+                             refresh-before))
+                 (recorded-start-after
+                   (eikonal.editor.surface::document-surface-content-window-start pane))
+                 (page-start-after
+                   (nth-value 0 (eikonal.editor.surface::document-surface-content-window pane)))
+                 (page-changed (not (eql page-start-before page-start-after)))
+                 (record-ms (and (plusp refresh)
+                                 eikonal.editor.surface::*document-surface-last-record-ms*))
+                 (replay-ms (and (plusp refresh)
+                                 eikonal.editor.surface::*document-surface-last-replay-ms*))
+                 (clear-ms (and (plusp refresh)
+                                eikonal.editor.surface::*document-surface-last-clear-ms*))
+                 (refresh-ms (and (plusp refresh)
+                                  eikonal.editor.surface::*document-surface-last-refresh-ms*))
+                 (rebuild (and (plusp refresh)
+                               (realp record-ms)
+                               (plusp record-ms)))
+                 (gc-ms (round (/ (- sb-ext:*gc-run-time* gc-before)
+                                  1000)))
+                 (consed (- (sb-ext:get-bytes-consed) consed-before)))
             (when scrolled
               (incf scroll-steps)
-              (incf window-clear-on-scroll window-clear))
+              (incf window-clear-on-scroll window-clear)
+              (when (plusp refresh) (incf scroll-refresh))
+              (when page-changed (incf scroll-page-changes))
+              (when rebuild (incf scroll-record-rebuilds))
+              (incf scroll-gc-ms gc-ms))
             (unless scrolled
-              (incf refresh-on-non-scroll refresh))
+              (incf refresh-on-non-scroll refresh)
+              (when (plusp refresh) (incf non-scroll-refresh)))
             (push (list :scrolled scrolled :ms ms :window-clear window-clear
-                        :refresh refresh)
+                        :refresh refresh
+                        :page-changed page-changed
+                        :page-start page-start-after
+                        :recorded-start recorded-start-before
+                        :recorded-start-after recorded-start-after
+                        :record-ms record-ms :replay-ms replay-ms
+                        :clear-ms clear-ms :refresh-ms refresh-ms
+                        :rebuild rebuild :gc-ms gc-ms :consed consed)
                   results)))))
     (sb-sprof:stop-profiling)
     (list :steps (nreverse results)
           :scroll-steps scroll-steps
           :window-clear-on-scroll window-clear-on-scroll
-          :refresh-on-non-scroll refresh-on-non-scroll)))
+          :refresh-on-non-scroll refresh-on-non-scroll
+          :scroll-refresh scroll-refresh
+          :scroll-page-changes scroll-page-changes
+          :scroll-record-rebuilds scroll-record-rebuilds
+          :scroll-gc-ms scroll-gc-ms
+          :non-scroll-refresh non-scroll-refresh)))
 
 (define-internal-command (com-probe-caret-cost :command-table global-table) ()
   (setf cl-user::*out* nil cl-user::*error* nil)
@@ -185,6 +233,11 @@
                                                         (uiop:getcwd))
                                        :direction :output :if-exists :supersede)
                       (sb-sprof:report :stream o :type :graph))
+                    (with-open-file (o (merge-pathnames ".scratch/profile-editor-caret-long.steps.txt"
+                                                        (uiop:getcwd))
+                                       :direction :output :if-exists :supersede)
+                      (dolist (step (getf result :steps))
+                        (format o "~s~%" step)))
                     result)))
           ;; 换完光标后屏上的像素必须 == 再整块刷新一次的像素。
           (sleep 0.05)
@@ -237,6 +290,11 @@
            (check "至少一步带动滚动"
                   (plusp (getf *out* :scroll-steps))
                   (format nil "步数 ~d" (getf *out* :scroll-steps)))
+           (format t "~&@@@ RD5.1 滚动步：refresh=~d page-changed=~d rebuild=~d gc-ms=~d~%"
+                   (getf *out* :scroll-refresh)
+                   (getf *out* :scroll-page-changes)
+                   (getf *out* :scroll-record-rebuilds)
+                   (getf *out* :scroll-gc-ms))
            (check "滚动型光标移动不走 WINDOW-CLEAR"
                   (zerop (getf *out* :window-clear-on-scroll))
                   (format nil "滚动步里 WINDOW-CLEAR 共 ~d 次"

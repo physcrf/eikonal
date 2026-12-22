@@ -101,6 +101,7 @@
          (chat-layout-visible layout)
          (chat-layout-composer-expanded layout)
          (not (chat-layout-input-hidden layout))
+         (chat-input-usable-p frame)
          t)))
 
 ;;; ---------------------------------------------------------------------------

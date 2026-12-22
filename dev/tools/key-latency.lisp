@@ -7,6 +7,13 @@
 ;;; 「打字有点卡」这类报告先跑到数字再说。这里开一个真 frame（离屏 SDL），把字打进
 ;;; 聊天输入框（默认焦点就在那儿；编辑区默认收着），逐键量两样：
 ;;;
+;;; 注意：没有 DEEPSEEK_API_KEY 时聊天输入框是被禁用的，键不会进入 buffer，
+;;; 每键会等到 30s 超时。没有真实凭据的环境用一次性 dummy key 启用输入即可
+;;; （本工具只测键入，不发送消息、不联网）：
+;;;
+;;;   DEEPSEEK_API_KEY=dummy SDL_VIDEODRIVER=offscreen \
+;;;     sbcl --non-interactive --load dev/tools/key-latency.lisp
+;;;
 ;;;   端到端  发键 -> document 里真的多了一个字（事件投递 + 命令 + 编辑）
 ;;;   命令    一次 execute-frame-command 的耗时（含命令边界后的整帧重画），
 ;;;           由 eikonal.clim.esa 的 EIKONAL_PROFILE_KEYS 探针自己打到 stderr

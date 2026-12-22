@@ -327,7 +327,7 @@ EVAL-LOG。"
   state)
 
 (defmethod eikonal.clim:handle-event :after
-    ((sheet eikonal.clim.internals::top-level-sheet-pane)
+    ((sheet eikonal.clim.extensions:top-level-sheet-mixin)
      (event eikonal.clim.backend:window-manager-deiconify-event))
   "恢复窗口：可见性回到 :visible；真正的 :active 等 WM focus-gained。"
   (declare (ignore event))
@@ -339,7 +339,7 @@ EVAL-LOG。"
         (eikonal.focus:handle-frame-focus frame :inactive)))))
 
 (defmethod eikonal.clim:handle-event :after
-    ((sheet eikonal.clim.internals::top-level-sheet-pane)
+    ((sheet eikonal.clim.extensions:top-level-sheet-mixin)
      (event eikonal.clim.backend:window-manager-iconify-event))
   "最小化：visibility :minimized + focus :inactive；保留 binding/不更新 IME。"
   (declare (ignore event))
@@ -350,7 +350,7 @@ EVAL-LOG。"
       (eikonal.focus:handle-frame-focus frame :inactive))))
 
 (defmethod eikonal.clim:handle-event :after
-    ((sheet eikonal.clim.internals::top-level-sheet-pane)
+    ((sheet eikonal.clim.extensions:top-level-sheet-mixin)
      (event eikonal.clim.extensions:window-manager-focus-lost-event))
   "OS 失焦：标 :inactive；不搬 binding、不重放整帧。
 CLIM/SDL3 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），这里补状态。
@@ -364,7 +364,7 @@ CLIM/SDL3 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），�
       (remhash frame *frame-ime-anchors*))))
 
 (defmethod eikonal.clim:handle-event :around
-    ((sheet eikonal.clim.internals::top-level-sheet-pane)
+    ((sheet eikonal.clim.extensions:top-level-sheet-mixin)
      (event eikonal.clim:key-press-event))
   "非 OS-active frame 不收键盘事件（FM1.3）。"
   ; swallow-ok: UI 事件/焦点/缩放/启动诊断的降级路径；失败不能停命令循环，正文数据另行记录
@@ -375,7 +375,7 @@ CLIM/SDL3 在 focus-lost 时已经丢掉 IME preedit（NOTE-TEXT-EDITING），�
         (call-next-method))))
 
 (defmethod eikonal.clim:handle-event :after
-    ((sheet eikonal.clim.internals::top-level-sheet-pane)
+    ((sheet eikonal.clim.extensions:top-level-sheet-mixin)
      (event eikonal.clim.extensions:window-manager-focus-event))
   "OS 焦点回来时：标 :active；真正从失焦恢复时把键盘焦点还给 activity pane。
 
@@ -743,3 +743,31 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
                               (frame-chat-column-width* frame))
       (declare (ignore chat separator))
       (plusp editor))))
+
+;;; RD6.2: presentation hit-testing reads the pane's output history before the
+;;; application pointer handler runs.  Sync the deferred retained-history move
+;;; at this single CLIM frame hook so clicks and hover still see screen
+;;; coordinates after a pure-pixel scroll.
+(defmethod eikonal.clim:frame-find-innermost-applicable-presentation :around
+    ((frame eikonal) input-context stream x y &key event)
+  (declare (ignore input-context x y event))
+  (let ((surface
+          (if (typep stream 'eikonal.editor.surface:document-surface-pane)
+              stream
+              (ignore-errors
+                (eikonal.editor.surface:document-surface-pane-of-frame frame)))))
+    (when surface
+      (eikonal.editor.surface:document-surface-sync-retained-history surface)))
+  (call-next-method))
+
+(defmethod eikonal.clim:frame-input-context-button-press-handler :around
+    ((frame eikonal) stream button-press-event)
+  (declare (ignore button-press-event))
+  (let ((surface
+          (if (typep stream 'eikonal.editor.surface:document-surface-pane)
+              stream
+              (ignore-errors
+                (eikonal.editor.surface:document-surface-pane-of-frame frame)))))
+    (when surface
+      (eikonal.editor.surface:document-surface-sync-retained-history surface)))
+  (call-next-method))

@@ -139,10 +139,15 @@ COPY-TEXTURE-TO-OUTPUT），1 像素的圆角弧被重采样抹平、整行同�
     (setf (eikonal.editor.base:document-surface-session input)
           (base:make-buffer-document-session
            buffer :mode (base:buffer-mode buffer)))
+    ;; 没有 DeepSeek 凭据时输入窗格停用：卡片原位改成配置提示（见
+    ;; CHAT-COMPOSER-PROMPT-P / CHAT-DRAW-COMPOSER-DECORATION），不让焦点落进
+    ;; 一个看不见的输入框。
+    (unless (chat-deepseek-configured-p)
+      (setf (eikonal.clim:sheet-enabled-p input) nil))
     ;; 对话区上方那条「当前任务」卡片（思考/工作期间占一行，静止时高度 0）：
     ;; 第一个孩子 = rack 最上面，见 CHAT-TASK-HEADER.LISP。
     (eikonal.clim:sheet-adopt-child rack (install-chat-task-header-pane frame))
-    ;; 对话区只有这一块：surface（没有会话时是空白占位），不再有旧自绘窗格。
+    ;; 对话区只有这一块：surface（空对话时显示品牌占位），不再有旧自绘窗格。
     (eikonal.clim:sheet-adopt-child rack (eikonal.editor.chat:install-chat-transcript-pane frame))
     ;; 实时思考/回答的小窗格：转录区下面、状态行上面。没内容时高度为 0（见
     ;; CHAT-LIVE-PANE.LISP），所以平时看不见，流式期间也只重画这一块。
@@ -255,6 +260,11 @@ dsh web 的 composer 收起后是 36px（13px 正文）；这里按**一行文�
   (let ((frame (eikonal.clim:pane-frame pane)))
     (and (typep frame 'eikonal) frame)))
 
+(defun chat-composer-prompt-p (pane)
+  "是不是把输入卡片换成了「配置 DeepSeek」提示。"
+  (let ((frame (chat-composer-frame pane)))
+    (and frame (not (chat-input-usable-p frame)))))
+
 (defun chat-composer-collapsed-rows (pane)
   "收起时卡片占几行：**任务条**或**没发出去的草稿**要占一行；都没有就 0 行。
 
@@ -274,25 +284,32 @@ ALLOCATE-SPACE 里，不能去问后端。"
 
 任务条占位时是 0 行（整个藏起来）：动作按钮要接住点击，输入窗格只要还占着那一条，
 点击就被它抢走。"
-  (cond
-    ((chat-composer-expanded-p pane) 3)
-    ((let ((frame (chat-composer-frame pane)))
-       (and frame (eikonal.editor.chat:chat-task-bar-visible-p frame :peek t)))
-     0)
-    ((let ((frame (chat-composer-frame pane)))
-       (and frame (not (eikonal.editor.chat:chat-composer-input-empty-p frame))))
-     1)
-    (t 0)))
+  (if (chat-composer-prompt-p pane)
+      0
+      (cond
+        ((chat-composer-expanded-p pane) 3)
+        ((let ((frame (chat-composer-frame pane)))
+           (and frame (eikonal.editor.chat:chat-task-bar-visible-p frame :peek t)))
+         0)
+        ((let ((frame (chat-composer-frame pane)))
+           (and frame (not (eikonal.editor.chat:chat-composer-input-empty-p frame))))
+         1)
+        (t 0))))
 
 (defun chat-composer-card-height (pane)
   "卡片高度：展开三行；收起时有东西要显示就一行，否则 0（整块消失）。
 
 有内容时再各加两倍的 `+CHAT-COMPOSER-CORNER-PAD+`：输入区往里缩了那么多（见那个常数），
 卡片必须同步长高，输入的行数才一行不少。0 行就是 0，不加 —— 整块要消失。"
-  (if (chat-composer-expanded-p pane)
-      (+ *chat-input-height* (* 2 +chat-composer-corner-pad+))
-      (* (chat-composer-collapsed-rows pane)
-         (+ +chat-composer-collapsed-height+ (* 2 +chat-composer-corner-pad+)))))
+  (cond
+    ((chat-composer-prompt-p pane)
+     ;; 配置提示按原输入卡片的高度占位，不随收起/展开缩成 0，免得窗口高度抖动。
+     (+ *chat-input-height* (* 2 +chat-composer-corner-pad+)))
+    ((chat-composer-expanded-p pane)
+     (+ *chat-input-height* (* 2 +chat-composer-corner-pad+)))
+    (t
+     (* (chat-composer-collapsed-rows pane)
+        (+ +chat-composer-collapsed-height+ (* 2 +chat-composer-corner-pad+))))))
 
 (defclass chat-composer-pane (eikonal.clim:overlay-pane)
   ((task-regions :accessor chat-composer-task-regions :initform nil
@@ -496,6 +513,40 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
             (floor (- outer-r outer-l) 2)
             (floor (- outer-b outer-t) 2))))
 
+(defparameter +chat-deepseek-config-prompt+
+  '("尚未配置 DeepSeek API key"
+    "设置 DEEPSEEK_API_KEY 后重启 eikonal"
+    "（~/.eikonal.d/config.lisp 或环境变量）")
+  "没有 DeepSeek 凭据时，原位替换输入框的那三行提示。")
+
+(defun chat-draw-composer-config-prompt (pane inner-l inner-t inner-r inner-b)
+  "把配置提示画在卡片内沿以内；INNER-* 是设备像素矩形。"
+  (let* ((title-style eikonal.editor.base::*ui-bold-text-style*)
+         (detail-style eikonal.editor.base::*ui-text-style*)
+         (x (chat-sheet-x-at-device-x
+             pane (+ inner-l (round (* 16 *ui-scale*)))))
+         (line-height (round (* eikonal.editor.base::*ui-font-size* 1.7)))
+         (lines +chat-deepseek-config-prompt+)
+         (total-height (* (max 0 (1- (length lines))) line-height))
+         (middle (round (/ (+ (chat-sheet-y-at-device-y pane inner-t)
+                                (chat-sheet-y-at-device-y pane inner-b))
+                             2)))
+         (first-y (- middle (round (/ total-height 2))))
+         (title-ink (or (with-noted-errors ()
+                          (eikonal.theme:face-ink :default :foreground nil))
+                        eikonal.clim:+black+))
+         (detail-ink (or (with-noted-errors ()
+                           (eikonal.theme:face-ink :shadow :foreground nil))
+                         eikonal.clim:+gray+)))
+    (loop for line in lines
+          for y from first-y by line-height
+          for style = (if (eq line (first lines)) title-style detail-style)
+          for ink = (if (eq line (first lines)) title-ink detail-ink)
+          do (eikonal.clim:draw-text* pane line x y
+                                      :text-style style
+                                      :align-y :center
+                                      :ink ink))))
+
 (defvar *chat-composer-decorating* nil
   "True while CHAT-RESTROKE-COMPOSER-DECORATION is drawing.
 
@@ -520,7 +571,6 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
   (multiple-value-bind (outer-l outer-t outer-r outer-b
                         inner-l inner-t inner-r inner-b)
       (chat-composer-ring-device-rect pane)
-    (declare (ignore inner-l inner-t inner-r inner-b))
     (when (and outer-l
                (>= (- outer-r outer-l) 2)
                (>= (- outer-b outer-t) 2))
@@ -578,7 +628,11 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
         (chat-draw-composer-corner-ring
          pane cx-left cy-bottom -1 1 radius)
         (chat-draw-composer-corner-ring
-         pane cx-right cy-bottom 1 1 radius)))))
+         pane cx-right cy-bottom 1 1 radius)))
+    (when (and inner-l inner-t inner-r inner-b
+               (chat-composer-prompt-p pane))
+      (chat-draw-composer-config-prompt
+       pane inner-l inner-t inner-r inner-b))))
 
 (defun chat-composer-do-task-action (pane action)
   (let ((frame (eikonal.clim:pane-frame pane)))
@@ -680,6 +734,21 @@ CH1-C：以前边框分两处补 —— composer 的 `HANDLE-REPAINT :AFTER` 画
 REGION 因此不再使用。"
   (declare (ignore region))
   (chat-restroke-composer-decoration pane))
+
+(defmethod eikonal.clim:repaint-sheet :around ((pane chat-composer-pane) region)
+  "任务条占位时，卡片的任何局部重画都升级成整张卡片重画。
+
+任务条（`CHAT-DRAW-COMPOSER-TASK-BAR`）是**直接写像素**的，而且装饰 pass 为了补回
+圆角故意不按脏区裁剪（见上面 `CHAT-RESTROKE-COMPOSER-DECORATION`）。只清除脏区、
+却把整条任务条重画一遍，字变了的时候旧字就会留在脏区外面，和新字叠在一起（用户
+2026-12-21 截图：底部待办条里两条待办正文重影）。卡片收起时整张卡片就是一行任务条，
+把重画区域并成 `SHEET-REGION` 的代价可以忽略；这样清底、子树（动作按钮）和装饰
+永远按同一块完整区域走。"
+  (let ((frame (eikonal.clim:pane-frame pane)))
+    (if (and (typep frame 'eikonal)
+             (eikonal.editor.chat:chat-task-bar-visible-p frame :peek t))
+        (call-next-method pane (eikonal.clim:sheet-region pane))
+        (call-next-method))))
 
 (defun chat-composer-ancestor (sheet)
   "往上层找 CHAT-COMPOSER-PANE；找不到就 NIL。"

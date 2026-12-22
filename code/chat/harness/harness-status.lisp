@@ -168,7 +168,7 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
 再截到 16 个字，状态栏就在回合开始、agent 建出来那一秒从「助手」跳成一句英文残句
 「coding agent pow…」。模型名另有地方显示（窗口底下那条 info 行），身份这里只留人设；
 通用人设没有可显示的名字，就用回退值。"
-  ;; 登记过的身份直接给短标签（writing / math / …），不必被 16 字截断。
+  ;; 登记过的身份直接给短标签，不必被 16 字截断。
   (let ((known (eikonal.chat:chat-persona-label-for-prefix text)))
     (when known (return-from status-identity-label known)))
   (let* ((lines (uiop:split-string text :separator '(#\Newline)))
