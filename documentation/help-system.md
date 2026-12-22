@@ -87,8 +87,9 @@ presentation 类型，`help-link->com-help-follow-link-at` 把它接到鼠标左
 - 帮助链接是缓冲区装饰 + CLIM presentation，不是 text properties；帮助缓冲区只读，链接
   坐标不会因编辑漂移；
 - 源码行号依赖 SBCL `sb-introspect`，拿不到时只报文件名或「没有记录来源」；
-- 引用扫当前 image 已加载系统的源文件（ASDF 组件）加同级 checkout 目录（五包 +
-  `eikonal.clim` + `eikonal.harness`）：`_reference/`、`dist/`、`_eikonal-fasl/`、`.git/`
+- 引用扫当前 image 已加载系统的源文件（ASDF 组件）加同级 checkout 目录（四包 +
+  `eikonal.clim` + `eikonal.harness`；core Markdown 作为已加载系统参与）：
+  `_reference/`、`dist/`、`_eikonal-fasl/`、`.git/`
   不在内；一次最多 400 条（`*help-xref-limit*`）。
 
 ## 6. xref（M-. 跳定义）

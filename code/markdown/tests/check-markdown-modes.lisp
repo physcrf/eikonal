@@ -1,6 +1,6 @@
 ;;; G6e：source/document 双模式的选择与写回。
 (cl:in-package #:cl-user)
-(load (merge-pathnames "../../eikonal/dev/bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "../../../dev/bootstrap.lisp" *load-truename*))
 (asdf:load-asd (merge-pathnames "../eikonal.markdown.asd" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.markdown" :silent t))

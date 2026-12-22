@@ -11,14 +11,11 @@
 ;;;   6. 路径位置能走进块（`document-node-at-path` / `document-position-from-path`）。
 (cl:in-package #:cl-user)
 
-(load (merge-pathnames "../../eikonal/dev/bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "../../../dev/bootstrap.lisp" *load-truename*))
 
 (defparameter *repo-directory*
   (uiop:pathname-parent-directory-pathname
    (uiop:pathname-directory-pathname *load-truename*)))
-(defparameter *workspace*
-  (uiop:pathname-parent-directory-pathname *repo-directory*))
-
 (asdf:load-asd (merge-pathnames "eikonal.markdown.asd" *repo-directory*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.markdown" :silent t))

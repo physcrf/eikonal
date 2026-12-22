@@ -6,14 +6,11 @@
 ;;; 行内代码/转义 $ 不解析；输出包成 document 读回后公式是对象。
 (cl:in-package #:cl-user)
 
-(load (merge-pathnames "../../eikonal/dev/bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "../../../dev/bootstrap.lisp" *load-truename*))
 
 (defparameter *repo-directory*
   (uiop:pathname-parent-directory-pathname
    (uiop:pathname-directory-pathname *load-truename*)))
-(defparameter *workspace*
-  (uiop:pathname-parent-directory-pathname *repo-directory*))
-
 (asdf:load-asd (merge-pathnames "eikonal.markdown.asd" *repo-directory*))
 
 (handler-bind ((warning #'muffle-warning))

@@ -2,7 +2,7 @@
 ;;;   sbcl --non-interactive --load tools/normalize-markdown.lisp -- <dir>... [--write]
 ;;; 默认只报告会改多少文件；--write 才写回。
 (cl:in-package #:cl-user)
-(load (merge-pathnames "../../eikonal/dev/bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "../../../dev/bootstrap.lisp" *load-truename*))
 (asdf:load-asd (merge-pathnames "../eikonal.markdown.asd" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.markdown" :silent t))

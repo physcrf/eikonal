@@ -41,12 +41,15 @@ ASDF 管编译与系统依赖；`eikonal.package` 管哪些版本存在、装哪
 包目录里找 `eikonal-package.sexp`；没有 `:systems` 的清单是主题/数据包：
 
 ```lisp
-(:name "markdown" :version "1.0.0" :api-version 13
- :description "Markdown 主模式"
- :systems ("eikonal.markdown") :entry-system "eikonal.markdown"
+(:name "my-lang" :version "1.0.0" :api-version 15
+ :description "My language mode"
+ :systems ("eikonal.my-lang") :entry-system "eikonal.my-lang"
  :requires ()
- :provides (:modes ("markdown-mode") :file-types ("md" "markdown")))
+ :provides (:modes ("my-mode") :file-types ("mylang")))
 ```
+
+核心内容子系统（例如 `code/markdown/` 的 `eikonal.markdown`）不走包系统，没有清单、
+不进入归档。
 
 包管理器关心的键：
 
@@ -157,7 +160,7 @@ central registry）与扩展清单 → 重扫安装目录 → 成功后才删旧
 命令：`M-x list-packages`（刷新归档并打开可标记包菜单：i/d/U/u/x/g/RET/q）、
 `refresh-package-contents`、`install-package`、`load-package`、`unload-package`（有已加载
 依赖者时拒绝，强制用 `package-unload ... :force t`）、`install-recommended-packages`
-（markdown/latex/ebib/pdf；loom 依赖外部 CAS，暂不推荐）、`delete-installed-package`、
+（latex/ebib/pdf；loom 依赖外部 CAS，暂不推荐）、`delete-installed-package`、
 `upgrade-package`、`describe-package`、`set-package-auto-load-mode`、`package-write-lock`、
 `package-verify-lock`。命令菜单的交互键均已绑定到 CLIM 命令表。
 

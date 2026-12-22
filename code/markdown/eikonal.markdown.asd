@@ -1,10 +1,13 @@
-;;;; eikonal.markdown — Markdown major mode, shipped as an ordinary package.
+;;;; eikonal.markdown — Markdown major mode, a core content subsystem.
 ;;;;
-;;;; 依赖公共包 API、document 协议与 rich-text（属性 / face / text-style）。编辑器核心不依赖
-;;;; 这个系统；聊天通过运行时 provider 使用本包的解析/序列化，没装本包时退回纯文本。
+;;;; 源码随 core 仓分发（code/markdown/），系统名仍为 eikonal.markdown；依赖公共包 API、
+;;;; document 协议与 rich-text（属性 / face / text-style）。编辑器必载闭包不依赖这个
+;;;; 系统；启动内容闭包默认加载它，EIKONAL_CONTENT=0 或 headless 纯层可以不加载。
+;;;; 聊天通过运行时 provider 使用它的解析/序列化，缺这个子系统时退回纯文本。
 (defsystem "eikonal.markdown"
+  :version "1.0.0"
   :license "BSD"
-  :description "Markdown major mode for eikonal (package)"
+  :description "Markdown major mode for eikonal (core content subsystem)"
   :depends-on ("eikonal.api"
                "eikonal.editor.api" "eikonal.document" "eikonal.rich-text"
                ;; UD3.3：Markdown 文档就是 core 的唯一文档类 eikonal-document。

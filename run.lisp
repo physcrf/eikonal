@@ -158,7 +158,7 @@
       (format t "~&=== CORE-LEAKS-EXTENSION: ~a ===~%" leaked)
       (format t "~&=== CORE-IS-LANGUAGE-NEUTRAL ===~%")))
 
-;;; UD3：应用入口默认加载内容子系统（eikonal.math / image / sketch 与
+;;; UD3：应用入口默认加载内容子系统（eikonal.markdown / math / image / sketch 与
 ;;; generic/book 样式）；core 必载入口不加载它们。开关默认开，关掉用
 ;;; EIKONAL_CONTENT=0 或 ./run.sh --no-content。image 加载即带 sketch。
 (let ((content (uiop:getenv "EIKONAL_CONTENT")))
@@ -170,6 +170,7 @@
           (progn
             (dolist (system '("eikonal.eikon.generic"
                               "eikonal.eikon.book"
+                              "eikonal.markdown"
                               "eikonal.math"
                               "eikonal.image"))
               (ql:quickload system :silent t :verbose t)))

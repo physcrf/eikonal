@@ -1,25 +1,22 @@
-;;; 审计：Markdown 包的行分类、行样式与模式/文件类型接线。
-;;;   sbcl --non-interactive --load tests/check-markdown.lisp
+;;; 审计：Markdown 子系统的行分类、行样式与模式/文件类型接线。
+;;;   sbcl --non-interactive --load code/markdown/tests/check-markdown.lisp
 ;;;
-;;; 这是独立仓库里的测试：路径从本文件（tests/）算，markdown 用仓库根的 .asd
-;;; 显式注册后加载，不再走 eikonal.package:load-package。image/math 的 resolver
-;;; 仍在旧 checkout 里，也显式 load-asd，保证加载顺序确定。
+;;; 测试在 core 仓 code/markdown/tests/：bootstrap 把 core 各 .asd 目录注册进
+;;; ASDF；下面再用本目录的 .asd 显式注册，保证加载顺序确定。
 (cl:in-package #:cl-user)
 
-(load (merge-pathnames "../../eikonal/dev/bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "../../../dev/bootstrap.lisp" *load-truename*))
 
 (defparameter *tests-directory*
   (uiop:pathname-directory-pathname *load-truename*))
 (defparameter *repo-directory*
   (uiop:pathname-parent-directory-pathname *tests-directory*))
-(defparameter *workspace*
-  (uiop:pathname-parent-directory-pathname *repo-directory*))
 (defparameter *eikonal-directory*
-  (merge-pathnames "eikonal/" *workspace*))
+  (uiop:pathname-parent-directory-pathname
+   (uiop:pathname-parent-directory-pathname *repo-directory*)))
 
-;; markdown 用本仓显式 load-asd；bootstrap 已把本仓与同级 checkout 精确注册，
-;; 这里不再覆盖 source registry —— (:tree workspace) 会先扫到 .mutation-worktree /
-;; dist/ 里的旧 eikonal，2026-11-07 实测会让 markdown 测试读到旧符号。
+;; markdown 用本目录的 .asd 显式 load-asd；bootstrap 已把 core 与同级 checkout
+;; 精确注册，这里不再覆盖 source registry。
 (asdf:load-asd (merge-pathnames "eikonal.markdown.asd" *repo-directory*))
 
 (handler-bind ((warning #'muffle-warning))
@@ -33,37 +30,36 @@
 (load (merge-pathnames "test-support.lisp"
                             (uiop:pathname-directory-pathname *load-truename*)))
 
-;; 先确认加载的确实是本仓 markdown 与 core 内的 image/math（UD3 起同仓）。
-(check "eikonal.markdown 系统来自本仓库"
+;; 先确认加载的确实是 core 内的 markdown 与 image/math。
+(check "eikonal.markdown 系统来自 core 仓"
        (uiop:pathname-equal
         (asdf:system-source-file (asdf:find-system "eikonal.markdown"))
         (merge-pathnames "eikonal.markdown.asd" *repo-directory*)))
 (check "eikonal.image 系统来自 core eikonal 仓"
        (uiop:pathname-equal
         (asdf:system-source-file (asdf:find-system "eikonal.image"))
-        (merge-pathnames "eikonal/code/eikon/eikonal.image.asd" *workspace*)))
+        (merge-pathnames "code/eikon/eikonal.image.asd" *eikonal-directory*)))
 (check "eikonal.math 系统来自 core eikonal 仓"
        (uiop:pathname-equal
         (asdf:system-source-file (asdf:find-system "eikonal.math"))
-        (merge-pathnames "eikonal/code/math/eikonal.math.asd" *workspace*)))
+        (merge-pathnames "code/math/eikonal.math.asd" *eikonal-directory*)))
 
-;; 清单与源码/注册表互相核对：命令都能解析，钩子已登记。
-(let ((manifest
-        (with-open-file (in (merge-pathnames "eikonal-package.sexp"
-                                             *repo-directory*))
-          (let ((*package* (find-package "KEYWORD"))
-                (*read-eval* nil))
-            (read in)))))
-  (check "清单 :hooks 是 markdown-mode-hook"
-         (equal (mapcar (lambda (hook) (string-upcase (string hook)))
-                        (getf manifest :hooks))
-                '("MARKDOWN-MODE-HOOK")))
-  (check "markdown-mode-hook 已登记"
-         (not (null (eikonal.editor.api:find-hook "markdown-mode-hook"))))
-  (dolist (command (getf manifest :commands))
-    (check (format nil "清单命令 ~a 已定义" command)
-           (fboundp (find-symbol (string-upcase (string command))
-                                 "EIKONAL.MARKDOWN")))))
+;; 子系统不再有包清单；固定系统契约：钩子已登记，命令入口都存在。
+(check "markdown-mode-hook 已登记"
+       (not (null (eikonal.editor.api:find-hook "markdown-mode-hook"))))
+(dolist (command '(com-markdown-normalize-buffer
+                   com-markdown-preview
+                   com-markdown-toggle-task
+                   com-markdown-tree-toggle-task
+                   com-markdown-view-rendered
+                   markdown-format-buffer
+                   markdown-preview
+                   markdown-toggle-task-at-point
+                   markdown-view-rendered
+                   normalize-markdown-buffer))
+  (check (format nil "命令 ~a 已定义" command)
+         (fboundp (find-symbol (string-upcase (string command))
+                               "EIKONAL.MARKDOWN"))))
 
 (dolist (extension '("md" "markdown" "mdown" "mkd"))
   (check (format nil "文件类型 .~a 映射到 markdown-mode" extension)

@@ -1,7 +1,7 @@
 ;;; 结构化文本命令：标题升降、列表缩进、块移动、代码语言、eikonal.editor.surface:link-open。
 ;;;
 ;;; 命令层只认 document 节点与块属性，不认格式；Markdown 的 codec 在写盘时按
-;;; `:ATTRIBUTES-EDITED` / `:EDITED` 重建被改过的块（见 eikonal.markdown/tree.lisp）。
+;;; `:ATTRIBUTES-EDITED` / `:EDITED` 重建被改过的块（见 code/markdown/tree.lisp）。
 ;;; M-x 与右键 translator 调同一条用户命令；`M-<方向键>` 只是先取光标所在块，再调同一条
 ;;; 命令函数。
 (cl:in-package #:eikonal.editor.surface)

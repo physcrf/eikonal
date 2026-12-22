@@ -104,7 +104,7 @@ core 的 `:inline-object` 节点只做转发。插件负责：有自排版盒的
 
 ### 2.3 Markdown / 聊天 resolver
 
-统一注册表在 `eikonal.document`（由 `eikonal.api` 再导出）；chat / markdown 不持有插件专用
+统一注册表在 `eikonal.document`（由 `eikonal.api` 再导出）；chat / Markdown 子系统不持有插件专用
 resolver 变量：
 
 ```lisp
@@ -116,7 +116,7 @@ resolver 统一接收 `(payload context)`，context 是
 `eikonal.document:inline-resolver-context`（`base-directory` / `source` / `mode`）；payload
 形状由 key 决定：`:math` 字符串、`:image` `(:url ... :alt ...)`、`:link`
 `(:label ... :url ...)`。Markdown 用动态变量 `*inline-resolver-context*` 传 context，chat
-投影消息时绑定会话目录。resolver 只返回对象，由 markdown 包成 `inline-object`。
+投影消息时绑定会话目录。resolver 只返回对象，由 Markdown 子系统包成 `inline-object`。
 `eikonal.markdown` 只识别语法，不知道 math/image/link 包；resolver 未注册时退回纯文本/
 alt/label。chat 不持有 math/image/link 专用变量，不按包名找包；`base-directory` 由 chat 的
 context 提供（[message-node-session.lisp](../code/chat/message-node-session.lisp#L92-L103)）。
@@ -171,7 +171,8 @@ context 提供（[message-node-session.lisp](../code/chat/message-node-session.l
 
 ## 3. 现状与已知缺口
 
-各插件均已走注册协议：markdown（无文档对象）、math（`formula`/`:math-formula`）、image
+各扩展/内容子系统均已走注册协议：Markdown（core 内容子系统，无文档对象）、math
+（`formula`/`:math-formula`）、image
 （`image-object`/`:image`）、hyperlink（`hyperlink-object`/`:link`，core 组件）、pdf
 （`:pdf-image`/`:pdf-page` provider）、eikon（`:embedded-document`）、latex / ebib（只走
 模式/命令/文件类型）。仍存在的耦合：**P1 `call-with-image-auto-fit`**（需 §2.6 宽度协议，

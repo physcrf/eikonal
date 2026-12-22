@@ -75,6 +75,10 @@ __pycache__/
 # EX5：export 示例输出（原 eikonal.export/.gitignore）
 code/export/examples/output/
 
+# Markdown 子系统测试的临时文件与逐文件日志
+/code/markdown/.test-tmp/
+/code/markdown/tests/*.out
+
 # Session scratch (logs/prototypes); never part of the checkout
 /.scratch/
 .mutter-keys

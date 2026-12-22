@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# 逐个跑同级包 checkout 的 make test（五个包，2026-12-01 起统一入口；
-# UD3 起 eikonal.eikon / eikonal.math / image / sketch 已并入 core，都不是同级包）；
+# 逐个跑同级包 checkout 的 make test（四个包，2026-12-01 起统一入口；
+# UD3 起 eikonal.eikon / eikonal.math / image / sketch 已并入 core，都不是同级包；
+# eikonal.markdown 也已并入 core 的 code/markdown/）；
 # 仓库缺席时明确 skip。包侧文档检查随 2026-12-07 的检查器清理一并删除。
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -10,7 +11,7 @@ workspace=$(cd "$eikonal/.." && pwd)
 # GT1（2026-11-30）：门禁已拆，本脚本降级为手动探针；不再抢门禁锁。
 status=0
 
-for name in markdown pdf ebib latex loom; do
+for name in pdf ebib latex loom; do
     dir="$workspace/eikonal.$name"
     if [ ! -d "$dir" ]; then
         echo "SKIP $name：$dir 不存在"

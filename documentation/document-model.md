@@ -292,7 +292,7 @@ code/base/kill-ring.lisp       fragment 环 + 来源
 code/gui/clim-esa/base/renderer.lisp   node-metrics / render-node / 绘制原语
 code/gui/clim-esa/document-window.lisp 只读 document 窗格
 code/typesetting/       eikonal.typesetting：盒、断行、布局、查询
-code/rich-text/；code/eikon/ + code/math/；../eikonal.markdown/
+code/rich-text/；code/eikon/ + code/markdown/ + code/math/
 ```
 
 原则：document 层不认识 CLIM；base 只做适配；GUI 只投影；扩展用公共 API 或

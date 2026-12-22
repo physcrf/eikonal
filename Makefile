@@ -10,7 +10,7 @@
 
 SHELL := /bin/bash
 
-.PHONY: chrome-icons test test-esa test-fast doc-refs smoke import-audit startup-budget stop-paths source-checkpoint source-checkpoint-buffer source-checkpoint-buffer-unsaved package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check focus-rederive focus-rederive-check cursor-writes cursor-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages project-test clean archive typesetting-test repro repro-all agent-eval agent-eval-model agent-eval-preflight agent-eval-model-nightly headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt self-modification supervise tool-surface tool-surface-check normal-check
+.PHONY: chrome-icons test test-esa test-fast test-markdown doc-refs smoke import-audit startup-budget stop-paths source-checkpoint source-checkpoint-buffer source-checkpoint-buffer-unsaved package-checkpoint permissions focus-writes focus-writes-check focus-port-writes focus-port-writes-check focus-rederive focus-rederive-check cursor-writes cursor-writes-check stop-supervisor supervisor-drill restart-turn stale-turns turn-threads thread-sites focus-writes red-team red-team-live open-latency typing-latency large-edit-latency wiki-backlinks-frame real-corpus soak smex-test packages project-test clean archive typesetting-test repro repro-all agent-eval agent-eval-model agent-eval-preflight agent-eval-model-nightly headless-image-tools core pin font-scopes metrics metrics-compare polish profile cover snap-diff visuals visual-belt self-modification supervise tool-surface tool-surface-check normal-check
 
 # 日常：4 个核心检查文件（document model / transaction / paths / api-surface）
 # + document/typesetting/chat/focus 纯层套件 + 文档引用检查。无锁、可重复。
@@ -55,6 +55,11 @@ test-fast:
 	end=$$(date +%s%N); \
 	echo "test-fast 墙钟：$$(( (end - start) / 1000000 )) ms"; \
 	exit $$code
+
+# Markdown 是 core 内容子系统（code/markdown/），但它的检查逐文件跑在独立 SBCL 进程里，
+# 不塞进秒级的 make test。改动 markdown 或其依赖时跑这一条。
+test-markdown:
+	dev/run-package-tests.sh --repo code/markdown --mode files --summary
 
 # LD1.2：按需场景库（不是门禁）。FILE=名字 只跑一个；不带 FILE 跑全部。
 repro:

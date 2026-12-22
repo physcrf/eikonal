@@ -14,7 +14,7 @@
 #   EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是调用者所在目录；在工作区根里
 #                                     # 启动时取工作区根，见下面「默认目录」一段）
 #   EIKONAL_PACKAGES=0 ./run.sh       # 不加载包系统/任何包
-#   EIKONAL_CONTENT=0 ./run.sh        # 不加载内容子系统（math/image/sketch 与样式）
+#   EIKONAL_CONTENT=0 ./run.sh        # 不加载内容子系统（markdown/math/image/sketch 与样式）
 #   ./run.sh --no-content             # 同上（默认加载内容子系统）
 #   EIKONAL_PACKAGE_AUTO_LOAD=none ./run.sh
 #   EIKONAL_PACKAGE_AUTO_LOAD=selected ./run.sh
@@ -115,7 +115,7 @@ if [ -z "${EIKONAL_DIRECTORY:-}" ]; then
     *) EIKONAL_DIRECTORY=$invocation_dir ;;
   esac
 fi
-# 包发现路径：默认**工作区根**（同级 checkout：eikonal.markdown / .latex / .pdf / .ebib /
+# 包发现路径：默认**工作区根**（同级 checkout：eikonal.latex / .pdf / .ebib / .loom /
 # .clim / .harness），从一个别处的目录启动不该把包系统一起清空。默认目录与它不同（例如从
 # ~/Notes/sf 启动）就把那个目录也捎上：发现只扫一层、只认带清单的包，代价可以忽略，
 # 而「EIKONAL_DIRECTORY 指向放着自己包的目录」的老用法照旧能发现包。显式

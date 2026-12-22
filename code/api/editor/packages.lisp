@@ -38,7 +38,7 @@
                 #:+document-format-version+
                 #:+document-read-only-header+
                 #:+document-file-type+
-                ;; v12：保存钩子按缓冲区跑（markdown 包的保存测试用）。
+                ;; v12：保存钩子按缓冲区跑（markdown 子系统的保存测试用）。
                 #:run-hook-for-buffer
                 #:mode-document-capabilities
                              #:mode-parse-document

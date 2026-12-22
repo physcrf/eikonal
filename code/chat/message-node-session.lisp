@@ -92,7 +92,7 @@
 (defun call-with-markdown-context (directory thunk)
   "Bind markdown's inline resolver context to DIRECTORY while THUNK runs.
 
-The markdown package is optional; without it just call THUNK.  The context is
+The Markdown subsystem is optional; without it just call THUNK.  The context is
 also where relative images resolve, so chat no longer binds an image package
 variable."
   (let* ((symbol (markdown-symbol "*INLINE-RESOLVER-CONTEXT*"))

@@ -1,21 +1,22 @@
 ;;; G6a/G6b：整文档 canonical writer 的语料审计（影子路径，不切换写路径）。
-;;;   sbcl --non-interactive --load tests/check-markdown-canonical.lisp
+;;;   sbcl --non-interactive --load code/markdown/tests/check-markdown-canonical.lisp
 ;;;
 ;;; 对语料做两件事：
 ;;;   1. SHAPE 往返：parse(text) 的语义 shape == parse(canonical(text)) 的 shape；
 ;;;   2. canonical 固定点：canonical(canonical(text)) == canonical(text)。
 (cl:in-package #:cl-user)
 
-(load (merge-pathnames "../../eikonal/dev/bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "../../../dev/bootstrap.lisp" *load-truename*))
 
 (defparameter *tests-directory*
   (uiop:pathname-directory-pathname *load-truename*))
 (defparameter *repo-directory*
   (uiop:pathname-parent-directory-pathname *tests-directory*))
-(defparameter *workspace*
-  (uiop:pathname-parent-directory-pathname *repo-directory*))
 (defparameter *eikonal-directory*
-  (merge-pathnames "eikonal/" *workspace*))
+  (uiop:pathname-parent-directory-pathname
+   (uiop:pathname-parent-directory-pathname *repo-directory*)))
+(defparameter *workspace*
+  (uiop:pathname-parent-directory-pathname *eikonal-directory*))
 
 (asdf:load-asd (merge-pathnames "eikonal.markdown.asd" *repo-directory*))
 (handler-bind ((warning #'muffle-warning))
@@ -30,7 +31,8 @@
     (directory (merge-pathnames "*.md" *repo-directory*))
     (directory (merge-pathnames "documentation/*.md" *eikonal-directory*))
     (directory (merge-pathnames "documentation/**/*.md" *eikonal-directory*))
-    (directory (merge-pathnames "documentation/archive/*.md" *eikonal-directory*))
+    (directory (merge-pathnames "archive/*.md"
+                                (merge-pathnames "documentation/" *eikonal-directory*)))
     (directory (merge-pathnames "*/docs/*.md" *workspace*)))
    :test #'equal))
 

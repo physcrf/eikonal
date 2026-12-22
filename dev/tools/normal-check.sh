@@ -69,6 +69,7 @@ check_pins() {
 
 run_step pins check_pins
 run_step core make test
+run_step markdown make test-markdown
 run_step tool-surface make tool-surface-check
 run_step smoke make smoke
 run_step gui-probes dev/probes/run-all.sh \

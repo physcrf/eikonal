@@ -12,15 +12,17 @@
 | 叠一层可选行为（只读、行号……） | **minor mode** | 否 |
 | 加语言、对象或一整套功能 | **包**（模式 + 系统 + 清单） | 是 |
 
-核心只带 fundamental（纯文本）、宿主 Lisp 模式（`eikonal.lisp-mode`）与通用命令表；其他
+必载核心只带 fundamental（纯文本）、宿主 Lisp 模式（`eikonal.lisp-mode`）与通用命令表；
+`.eikon`/Markdown 是随 core 分发的内容子系统（`code/eikon/`、`code/markdown/`）；其他
 语言支持走包。包是分发单位（名字、版本、依赖、归档、安装目录），加载后注册模式、命令、
 钩子。语言包与 `eikonal/` 同级 checkout（`../eikonal.<名字>/`，默认不加载）；安装的放
-`~/.eikonal.d/packages/<名字>-<版本>/`；`EIKONAL_PACKAGE_PATH` 可追加目录。现有五包一览
+`~/.eikonal.d/packages/<名字>-<版本>/`；`EIKONAL_PACKAGE_PATH` 可追加目录。现有四包一览
 见 package-index.md。
 
 ## 1. 加一门语言
 
-以 Markdown 包为模板（`../eikonal.markdown/`）。
+以现有一级包为模板（例如 `../eikonal.latex/`）；core 的 Markdown 子系统
+（`code/markdown/`）仍可作为语言模式实现的参考，但它不再作为可安装包分发。
 
 ### 1.1 定义命令
 
@@ -119,8 +121,9 @@ integer) ...)`；签名项可写参数名或 `(参数名 类型)`，`run-hook` /
 - 新包依赖 `eikonal.api`；节点协议可直接依赖 `eikonal.document`；不要依赖
   `eikonal.editor.base` / `eikonal.base` 内部符号；CLIM 公开绘图/文本样式 API 可用。
 - `eikonal.api` 当前 **v15**；清单 `:api-version` 大于当前值会被拒绝，低版本照旧加载。
-- `eikonal.math` / `eikonal.image` / `eikonal.markdown` 都声明 `eikonal.api`；五包的生产
-  代码里 `eikonal.base::` / `eikonal.editor.base::` 为 0（测试里另有 1 处
+- `eikonal.math` / `eikonal.image` / `eikonal.markdown` 都声明 `eikonal.api`；四个可安装
+  包与 core Markdown 的生产代码里 `eikonal.base::` / `eikonal.editor.base::` 为 0（测试里
+  另有 1 处
   `eikonal.editor.base::` 已知债，见 [package-index.md](package-index.md)），单冒号只剩
   3 处 `eikonal.base:make-empty-text-buffer`。`eikonal.document` 是协议层，不算内部边界。
 - `eikonal.rich-text`、`eikonal.fold`、`eikonal.hyperlink` 是核心系统/组件，不是可安装包；
@@ -176,9 +179,8 @@ eikonal.my-lang.asd,...}`，放 `~/.eikonal.d/archives/my-archive/` 或设
 与运行时清单，**不加载**；删除拒绝有依赖者；主题包把 `:systems` 换成 `:themes`。详见
 package-system.md。
 
-五个可安装包与 `eikonal/` 并列（eikon/math/image/sketch 已在 core 仓内）：
-`../eikonal.markdown/`、`../eikonal.pdf/`、`../eikonal.ebib/`、
-`../eikonal.latex/`、`../eikonal.loom/`。开发时不必安装：
+四个可安装包与 `eikonal/` 并列（eikonal.markdown/eikon/math/image/sketch 已在 core 仓内）：
+`../eikonal.pdf/`、`../eikonal.ebib/`、`../eikonal.latex/`、`../eikonal.loom/`。开发时不必安装：
 
 ```sh
 dev/probes/check-package-repos.sh   # 逐个跑同级包的 make test（手动探针）

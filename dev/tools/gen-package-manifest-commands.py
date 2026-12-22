@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKSPACE = ROOT.parent
-PACKAGES = ("markdown", "math", "eikon", "pdf", "ebib", "latex")
+PACKAGES = ("math", "eikon", "pdf", "ebib", "latex")
 COMMAND = re.compile(
     r"\((?:[\w.-]+:)?define-(?:user-command|internal-command|command)(?![-\w])\s+"
     r"\(?([a-zA-Z0-9*+!?<>=/_-]+)")

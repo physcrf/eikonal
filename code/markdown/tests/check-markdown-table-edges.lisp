@@ -3,20 +3,15 @@
 ;;; 目标 3：把表格边界扩到 40+ 项。只验纯数据/源码 span，不开窗。
 (cl:in-package #:cl-user)
 
-(load (merge-pathnames "../../eikonal/dev/bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "../../../dev/bootstrap.lisp" *load-truename*))
 (defparameter *tests-directory*
   (uiop:pathname-directory-pathname *load-truename*))
 (defparameter *repo-directory*
   (uiop:pathname-parent-directory-pathname *tests-directory*))
 (defparameter *eikonal-directory*
-  (merge-pathnames "eikonal/"
-                   (uiop:pathname-parent-directory-pathname *repo-directory*)))
-;; GT1（2026-11-30）把 dev/audits/audit-support.lisp 下沉成 dev/checks/support.lisp；
-;; 先找新路径，旧 checkout 才退回老路径。
-(let ((support (merge-pathnames "dev/checks/support.lisp" *eikonal-directory*)))
-  (load (if (probe-file support)
-            support
-            (merge-pathnames "dev/audits/audit-support.lisp" *eikonal-directory*))))
+  (uiop:pathname-parent-directory-pathname
+   (uiop:pathname-parent-directory-pathname *repo-directory*)))
+(load (merge-pathnames "dev/checks/support.lisp" *eikonal-directory*))
 (asdf:load-asd (merge-pathnames "eikonal.markdown.asd" *repo-directory*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)

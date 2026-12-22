@@ -114,8 +114,8 @@
 ;;; ---------------------------------------------------------------------------
 
 (defparameter *recommended-packages*
-  '("markdown" "latex" "ebib" "pdf")
-  "默认推荐安装的运行时包；eikon/math/image/sketch 已并入 core。")
+  '("latex" "ebib" "pdf")
+  "默认推荐安装的运行时包；eikonal.markdown/eikon/math/image/sketch 已并入 core。")
 
 (defun install-recommended-packages (&key force)
   "安装推荐包集；返回实际处理的包名。"

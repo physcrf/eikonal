@@ -1,7 +1,7 @@
-;;; eikonal.markdown：以插件形式提供的 Markdown 主模式。
+;;; eikonal.markdown：core 内置的 Markdown 主模式/内容子系统。
 ;;;
-;;; 这个包只通过 `EIKONAL.API` 与 CLIM 的公开绘图类型拿东西，不碰编辑器内部符号；
-;;; 它是“语言支持 = 插件”的第一个样例。
+;;; 仍只通过 `EIKONAL.API`、`EIKONAL.EDITOR.API` 与 CLIM 的公开绘图类型拿东西，
+;;; 不碰编辑器内部符号；公共 API 边界由 dev/checks/check-api-surface.lisp 审计。
 (cl:defpackage #:eikonal.markdown
   (:use #:common-lisp)
   (:import-from #:eikonal.editor.api

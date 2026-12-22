@@ -14,12 +14,12 @@
 | SDL3 运行/开发库（>= 3.4.2） | 开窗失败；Debian/Ubuntu 装 `libsdl3-dev` |
 | 同级 `eikonal.clim/` | 必需（CLIM fork + vendored SDL3） |
 | 同级 `eikonal.harness/` | 默认聊天后端；`EIKONAL_CHAT=0` 可缺席 |
-| 五个包 checkout（可选） | markdown/latex/pdf/ebib/loom 对应格式不可用 |
+| 四个包 checkout（可选） | latex/pdf/ebib/loom 对应格式不可用（Markdown 随 core） |
 | 同级 `eikonal.knowledge/`（可选） | `make real-corpus` 需要 20 个真实 `.eikon`；缺了该目标会失败 |
 
 目录形状（`quicklisp/local-projects/` 下）：`eikonal/`（本仓）、`eikonal.clim/`（必需）、
-`eikonal.harness/`（聊天必需）、`eikonal.markdown/ eikonal.latex/ eikonal.pdf/
-eikonal.ebib/ eikonal.loom/`（可选包）、`eikonal.knowledge/`（`make real-corpus` 语料，可选）。
+`eikonal.harness/`（聊天必需）、`eikonal.latex/ eikonal.pdf/ eikonal.ebib/
+eikonal.loom/`（可选包）、`eikonal.knowledge/`（`make real-corpus` 语料，可选）。
 
 ## 2. 首次构建
 
@@ -50,9 +50,10 @@ EIKONAL_RUN=0 ./run.sh   # headless 构建/验证
 
 ```sh
 make test            # 4 个核心检查文件 + document/typesetting/chat/focus 纯层 + 文档引用检查
+make test-markdown   # Markdown 内容子系统的逐文件检查
 make smoke           # 离屏 frame：开/插入/撤销/存盘
-make normal-check    # 三仓 pin/工作树 + make test + tool-surface-check + smoke + 关键离屏探针；非门禁
-make real-corpus     # 20 个 knowledge .eikon + 五包与 core eikonal 各一页（headless）
+make normal-check    # 三仓 pin/工作树 + make test + markdown + tool-surface-check + smoke + 关键离屏探针；非门禁
+make real-corpus     # 20 个 knowledge .eikon + 四包与 core eikonal/markdown 各一页（headless）
 make stop-paths      # child + worker 两种 (loop) 的 Stop
 make open-latency    # 5MB 文本打开路径（读入/fragment/of-buffer <2s）
 make typing-latency  # 200k 行键入基准

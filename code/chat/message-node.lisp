@@ -48,7 +48,7 @@
     (and symbol (fboundp symbol) symbol)))
 
 (defun chat-markdown-blocks (text)
-  "Parse TEXT with eikonal.markdown; without the package, one plain-text block."
+  "Parse TEXT with eikonal.markdown; without the subsystem, one plain-text block."
   (let ((parse (markdown-provider "MARKDOWN-BLOCKS")))
     (if parse
         (funcall parse text)
@@ -58,7 +58,7 @@
   "没有 eikonal.markdown 时一个块的文本：`:TEXT`，或者把它的 `:RUNS` 接起来。
 
 之前只读 `:TEXT`，而 `CHAT-MARKDOWN-BLOCKS` 的退化块给的是 `:RUNS`，于是正文变成空串
-—— 没有 markdown 包时聊天面板只剩角色行（T8c-2② 切到摊平投影时暴露出来）。"
+—— 没有 Markdown 子系统时聊天面板只剩角色行（T8c-2② 切到摊平投影时暴露出来）。"
   (or (getf block :text)
       (with-output-to-string (out)
         (dolist (run (getf block :runs))
@@ -76,7 +76,7 @@
   "Convert parsed Markdown blocks to document nodes via eikonal.markdown.
 
 标准块的选择（code/table 升级成 :BLOCK、:compact 标记）归 markdown；chat 只做
-代码着色的呈现层，并在没有 markdown 时退回纯文本。"
+代码着色的呈现层，并在没有 Markdown 子系统时退回纯文本。"
   (let ((convert (markdown-provider "MARKDOWN-BLOCKS-DOCUMENT-NODES")))
     (if convert
         (mapcar #'chat-colorize-code-node
@@ -87,7 +87,7 @@
                             :attributes '(:code t)))))))
 
 (defun chat-markdown-serialize-blocks (blocks &key (prefer-source t))
-  "Serialize BLOCKS with eikonal.markdown; plain text without the package."
+  "Serialize BLOCKS with eikonal.markdown; plain text without the subsystem."
   (let ((serialize (markdown-provider "MARKDOWN-SERIALIZE-BLOCKS")))
     (if serialize
         (funcall serialize blocks :prefer-source prefer-source)
@@ -153,7 +153,7 @@ state (`CHAT-MESSAGE-EXPANDED-P`).")
 (defun message-node-children (message &key live (header t))
   "MESSAGE 的显示行：角色行、正文（思考按行铺、不铺空行；其余 Markdown 块）、末尾空行。
 
-LIVE 为真时角色行带 streaming 标记。没有 eikonal.markdown 时正文退回纯文本。
+LIVE 为真时角色行带 streaming 标记。没有 Markdown 子系统时正文退回纯文本。
 
 角色行与内联时间是否出现由主题的 *CHAT-PRESENTATION* 决定（见 PRESENTATION.LISP）：
 dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧）。"

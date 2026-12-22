@@ -23,13 +23,14 @@ command；运行中的定义、文档、缓冲区、模式、键位、会话都�
 
 **四条不变量**
 
-1. **核心只内置宿主 Lisp**：`eikonal.editor` 不依赖第三方语言分析器/语言包；唯一内置
-   语言模式是宿主 Common Lisp，因为编辑器要编辑自身源码、agent 要在宿主 image 里求值。
+1. **必载核心只内置宿主 Lisp**：`eikonal.editor` 不依赖第三方语言分析器/语言包；必载
+   闭包里唯一的语言模式是宿主 Common Lisp，因为编辑器要编辑自身源码、agent 要在宿主
+   image 里求值。`.eikon` 与 Markdown 作为内容子系统随 core 仓分发，由内容闭包按需加载。
 2. **公共 API 是包契约**：新包依赖 `eikonal.api`，节点协议可直接依赖
    `eikonal.document`；不碰 `eikonal.editor.base::` / `eikonal.base::` 等内部符号；清单
-   `:API-VERSION` 高于运行时版本就拒绝加载。可安装包（markdown/pdf/ebib/latex/loom 等）都声明
-   `eikonal.api`；eikon、math、image、sketch、rich-text、hyperlink、smex、lisp-mode 已
-   在 core 仓内。
+   `:API-VERSION` 高于运行时版本就拒绝加载。可安装包（pdf/ebib/latex/loom）都声明
+   `eikonal.api`；eikonal.markdown、eikonal.eikon、math、image、sketch、rich-text、
+   hyperlink、smex、lisp-mode 已随 core 仓分发。
 3. **Document 是唯一编辑契约与语义真相**：内容修改走 document 事务；view 只持有光标/
    选区/滚动/折叠等 view state；格式是 codec，mode 只决定能力/命令；显示走 document
    surface。块是一等节点，块内位置是路径。存储就是 document 节点树（`text-buffer` 存纯
@@ -81,8 +82,7 @@ broker/OS 只读部署与独立 supervisor 按作者 2026-12-21 决定不做，�
   eikonal.package + eikonal.api         归档/依赖/安装 + 运行时发现/生命周期 + 公共 API
   eikonal.selfmod                        自修改边界/审计/pending-restart/能力目录/自我模型
   eikonal.theme                         命名 face 与可加载主题
-  eikonal.markdown                      可选包（同级 checkout）
-  eikonal.eikon / math / image / sketch core 内置文档与内容子系统
+  eikonal.markdown / eikonal.eikon / math / image / sketch  core 内容子系统
   eikonal.rich-text                     核心内容样式系统
   eikonal.math.typesetting              math 子系统私有的 TeX 数学排版引擎
   eikonal.project                       ASDF 图/文件元数据查询（开发工具，按需加载）
@@ -103,8 +103,9 @@ print-items）；条件（`eikonal.conditions`）；document（`eikonal.document
 协议、decorations、模式、钩子、undo、kill ring、对象、文件读写）；宿主 Lisp
 （`eikonal.lisp-mode`：`.lisp`/`.asd` 模式、reader、`in-package` 跟踪、eval-defun 边界、
 font-lock、缩进）；GUI（`editor.base`/`editor`：document surface、布局、命令表、帮助、
-聊天面板、包 UI）；聊天（`chat`/`chat.harness`）；包/主题/排版（`package`、`api`、
-`markdown`、`theme`、`typesetting`(+`.clim`)）；输出（`eikonal.export`：layout → PNG/SVG/
+聊天面板、包 UI）；聊天（`chat`/`chat.harness`）；内容子系统（core 仓的 Markdown /
+eikon / math / image / sketch）；包/主题/排版（`package`、`api`、`theme`、
+`typesetting`(+`.clim`)）；输出（`eikonal.export`：layout → PNG/SVG/
 LaTeX、分页、离屏 raster）；数学排版（core `eikonal.math` 的 `typesetting/`：TeX 盒树、
 sp 定点几何、SVG）；工具（`eikonal.project`，首次查询才加载）。逐系统依赖边看各 `.asd`
 的 `:depends-on` 与 `code/project/model.lisp` 的层表。

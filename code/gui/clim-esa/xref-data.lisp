@@ -5,7 +5,7 @@
 ;;;
 ;;; 只扫**当前 image 已加载系统**的源文件（ASDF 组件）与同级 checkout 的 .lisp/.asd：
 ;;; 正好是这份代码自己认识的文件，不含 _reference/、dist/ 与没装进来的第三方代码。
-;;; 同级 checkout 是七个可安装包 + CLIM 后端（eikonal.clim）+ harness（eikonal.harness）：
+;;; 同级 checkout 是四个可安装包 + CLIM 后端（eikonal.clim）+ harness（eikonal.harness）：
 ;;; 后两者不在编辑器的依赖闭包里，但同属这份代码库，M-? 应当能查到它们的引用。
 (cl:in-package #:eikonal.editor.base)
 
@@ -37,11 +37,11 @@
 ;;; --- 工作区里的同级 checkout（未加载时也能查到引用） ------------------------
 
 (defparameter *help-xref-sibling-repos*
-  '("eikonal.pdf" "eikonal.markdown"
-    "eikonal.ebib" "eikonal.latex"
+  '("eikonal.pdf" "eikonal.ebib" "eikonal.latex" "eikonal.loom"
     "eikonal.clim" "eikonal.harness")
   "参与 xref 引用的同级 checkout：可安装包 + CLIM 后端 + harness。
-  UD3 起 eikonal.eikon/math/image/sketch 在 core 仓内，不是同级 checkout。
+  UD3 起 eikonal.eikon/math/image/sketch、以及 eikonal.markdown 都在 core 仓内，
+  不是同级 checkout。
   只影响「查引用」；不改变加载顺序或依赖关系。")
 
 (defun help-xref-checkout-root ()

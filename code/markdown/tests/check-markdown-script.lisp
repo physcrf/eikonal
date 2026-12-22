@@ -2,7 +2,7 @@
 ;;;   sbcl --non-interactive --load tests/check-markdown-script.lisp
 (cl:in-package #:cl-user)
 
-(load (merge-pathnames "../../eikonal/dev/bootstrap.lisp" *load-truename*))
+(load (merge-pathnames "../../../dev/bootstrap.lisp" *load-truename*))
 
 (defparameter *tests-directory*
   (uiop:pathname-directory-pathname *load-truename*))

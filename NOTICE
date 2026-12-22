@@ -3,6 +3,7 @@ eikonal bundles several upstream components.  Each keeps its own license:
   esclados/             BSD-style (see esclados/LICENSE.text)
   text-editing/         LGPL-3.0 (see text-editing/COPYING)
   utilities/print-items/ LGPL-3.0 (see utilities/print-items/COPYING)
+  code/markdown/        BSD (see code/markdown/LICENSE)
   ../eikonal.math/typesetting/  MIT (see that directory's LICENSE and the ASDF :license)
 
 The editor itself and its documentation are BSD (see LICENSE-BSD).

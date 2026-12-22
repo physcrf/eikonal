@@ -209,7 +209,7 @@ style 的 `:page` 是页面级排版属性表。目前支持 `:paragraph-first-i
 相关：[document-model.md](document-model.md)（节点/事务/位置）、
 [document-contract.md](document-contract.md)（写路径与唯一真相）、
 [mode-system.md](mode-system.md)（mode / capabilities / session）、
-[package-index.md](package-index.md)（五个可安装包）。
+[package-index.md](package-index.md)（四个可安装包）。
 
 ## 10. 引用、图与文献
 

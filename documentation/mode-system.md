@@ -103,7 +103,7 @@ revision / 编辑序号（`document-edit-epoch`）/ 宽度 / 注解数缓存，�
   `.md` 以树文档打开（document 模式）。块是节点，编辑只重写被碰的块，保存走
   `session-edit`；raw span 只作 fallback。任务框 `C-c C-t` 在树文档里走 document
   事务（owner 记为当前 session），source 缓冲区里走 `session-edit`；表格导航与结构、
-  块编辑走 core 通用命令（Tab 换格、`table-*` 等），本包没有 Markdown 专用的
+  块编辑走 core 通用命令（Tab 换格、`table-*` 等），本子系统没有 Markdown 专用的
   表格或插入块键。
 - **主编辑区 ↔ surface**：txt/md 默认把当前窗格换成 `document-surface-pane`（txt 用
   `:buffer`、`.md` 用 `:tree`）；`C-x C-v` 手动切换，`C-c C-r` 回 line view。surface 里
