@@ -1,6 +1,6 @@
 # REL1 公开发布：eikonal/clim/harness、双 README 与 1.0.0 标记
 
-> 状态：`in-progress`（REL1.2/REL1.3 文档与许可证已落地；元数据/公开树边界/发布验证待做）（2026-12-22 立案）。
+> 状态：`in-progress`（REL1.1/1.4 决策已确认；REL1.2/1.3 文档、许可证、harness 1.0.0、三仓提交与 pin 已落地；标签/推送/仓库可见性与干净环境验证待做）（2026-12-22 立案）。
 > 来源：作者 2026-12-22 决定公开 `eikonal`、`eikonal.clim`、`eikonal.harness`
 > 三个仓库，随后补充 image 子系统也要公开；同日再定 `eikonal.markdown` 先并入
 > `eikonal` core 仓（`code/markdown/`），不再单独公开；README 中英文各一份，默认
@@ -190,14 +190,26 @@
   `documentation/`。
 - 许可证/第三方归属必须以实际文件为准，不能用“项目是 BSD”一笔带过。
 
-## 6. 待确认
+## 6. 已确认与仍待
 
-- `eikonal` 旧 `v1.0.0` tag 如何处理；`eikonal.harness` 是否也标成 1.0.0。
-- `documentation/tasks/`、bug ledger 和 `roadmap.md` 是随公开树发布还是移出。
-- 截图的具体内容/是否截聊天面板；是否需要制作英文 splash（当前 brand assets
-  的英文标语已可用）。
-- 剩余可选包（latex/pdf/ebib/loom）是否在 README 中作为“关联但未随本次公开”
-  提及，还是完全不提。
+2026-12-22 作者确认：
+
+- 删除 `eikonal` 旧本地 `v1.0.0` tag（远端没有该 tag）；新发布点在三个仓库打
+  `v1.0.0`。
+- `eikonal.harness` 全部系统版本升到 `1.0.0`，三仓同版本。
+- `documentation/tasks/`、`tasks/bugs/`、`roadmap.md` 全部保留在公开树；README
+  不把它们当用户文档链接入口。
+- README 完全不提未随本次公开的 latex/pdf/ebib/loom 四个可选包。
+- 当前工作区全部提交（含 chat 并发改动）。
+- 截图沿用真实编辑器聊天面板；不另做英文 splash（brand assets 已有英文标语）。
+
+仍待执行：
+
+- 三个仓库当前未公开（未认证 GitHub API 返回 404）；需在 GitHub 端改为 public
+  后，在干净环境按 README clone/run 验证。
+- 个人路径清理边界：public README/NOTICE/run.sh 已清理；`dev/`、`dev/tools/`、
+  `code/chat/persona.lisp` 以及任务记录中的本机路径按“全部保留/全部提交”保留，
+  不再单独清理。
 
 ## 7. 记录
 
@@ -225,3 +237,12 @@
   `documentation/tasks/` 等内部工作记忆的公开树边界、REL1.5 标签与干净环境
   发布验证；`dev/`、`dev/tools/`、`code/chat/persona.lisp` 等仍有若干个人路径
   引用，是否公开前清理需按作者边界决定。
+- 2026-12-22：REL1.1/1.4 作者决策确认（删旧本地 `v1.0.0`、新发布打 `v1.0.0`；
+  harness 全部系统 1.0.0；tasks/bugs/roadmap 全部保留但 README 不链接；README
+  不提及 latex/pdf/ebib/loom；当前工作区全部提交）。`eikonal.harness` 的 61 个
+  `.asd`、`boot/delivery/src/entry.lisp`、`tools/generate-umbrellas.py` 与
+  attribution 注释升到 `1.0.0`；harness delivery 测试 67 项通过。三仓提交：
+  `eikonal` `05858826`（v1.0.0 文档与任务工作快照）、`eikonal.clim` `0f6c254`、
+  `eikonal.harness` `d0dfbbf`；`dev/deps.sexp` 已改为这三个 commit 与三仓
+  `1.0.0`。旧本地 `v1.0.0` tag 指向 `13b816e6`，远端无该 tag；新 tag、推送、
+  仓库可见性与干净环境验证仍待执行。
