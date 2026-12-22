@@ -11,7 +11,7 @@
 #   EIKONAL_RUN=0 ./run.sh            # 只做构建与加载检查，不开窗
 #   EIKONAL_CHAT=0 ./run.sh           # 完全不加载聊天后端
 #   EIKONAL_CHAT_PROFILE=minimal ./run.sh
-#   EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是调用者所在目录；在工作区根里
+#   EIKONAL_DIRECTORY=/tmp ./run.sh   # 换默认目录（默认是调用者所在目录；在 / 或工作区根里
 #                                     # 启动时取工作区根，见下面「默认目录」一段）
 #   EIKONAL_PACKAGES=0 ./run.sh       # 不加载包系统/任何包
 #   EIKONAL_CONTENT=0 ./run.sh        # 不加载内容子系统（markdown/math/image/sketch 与样式）
@@ -105,13 +105,14 @@ export EIKONAL_CONTENT
 #   1. 在工作区根里面（含 checkout 自己和同级的 eikonal.* checkout）启动 —— `./run.sh`
 #      开箱是「整个工作区」而不是 eikonal 自己，自开发回路要的就是这个，从 eikonal.clim
 #      里启动也不该换一个空工作区；
-#   2. 在 $HOME（或 /）里启动 —— 那多半是「随手开个编辑器」，把整个家目录（或根）当工作
-#      区太宽，也不该因此改变开箱行为。
-# 工作区**外面**的目录才按启动目录开；显式 EIKONAL_DIRECTORY 一律优先。
+#   2. 在 / 里启动 —— 避免把整个根目录当工作区。
+# `$HOME` 不再回落到工作区根：在 ~ 启动就用 ~ 当默认目录（2026-12-22 用户报：在 ~ 启动时
+# 默认工作区还是 local-projects）。其他工作区**外面**的目录也按启动目录开；显式
+# EIKONAL_DIRECTORY 一律优先。
 workspace_root=$(cd "$here/.." && pwd)
 if [ -z "${EIKONAL_DIRECTORY:-}" ]; then
   case "$invocation_dir" in
-    "$HOME"|/|"$workspace_root"|"$workspace_root"/*) EIKONAL_DIRECTORY=$workspace_root ;;
+    /|"$workspace_root"|"$workspace_root"/*) EIKONAL_DIRECTORY=$workspace_root ;;
     *) EIKONAL_DIRECTORY=$invocation_dir ;;
   esac
 fi

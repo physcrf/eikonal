@@ -140,7 +140,7 @@ sudo apt-get install -y sbcl build-essential git curl rsync pkg-config \
 
 三个 checkout 与可选包并列，`code/math/`、`code/eikon/` 是
 core 子系统、不是独立 checkout。`run.sh` 的 `EIKONAL_DIRECTORY` 默认是**调用者所在目录**
-（仅在 `$HOME`、`/` 或工作区根内启动时取 `<workspace>`）；`EIKONAL_PACKAGE_PATH` 默认
+（仅在 `/` 或工作区根内启动时取 `<workspace>`）；`EIKONAL_PACKAGE_PATH` 默认
 `<workspace>`（工作区外的默认目录再追加）。步骤：clone `eikonal.harness`、`eikonal.clim`、
 `eikonal` 到同级目录 → `cd eikonal && EIKONAL_RUN=0 ./run.sh` 看到 BUILD-OK → `./run.sh`
 开窗；或一次跑完 `dev/restore-drill.sh`。
