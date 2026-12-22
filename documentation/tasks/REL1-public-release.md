@@ -264,3 +264,11 @@
   `v1.0.0` tag 为 `eikonal` `6164da67`、`eikonal.clim` `0f6c254`、
   `eikonal.harness` `d0dfbbf`（master 后续仅任务记录提交）。公网 README/链接
   验证由作者公开后执行。
+- 2026-12-22：README 聊天截图替换。旧 `editor-chat.png` 显示旧版表格（表头与
+  右对齐数字不一致）和较大空白；用当前 `eikonal-chat-dsh` chat presentation +
+  `eikonal.markdown` 重新生成，加载 Markdown 后表格/代码卡按当前实现绘制，裁掉
+  顶部角色条与底部状态栏本机路径，替换
+  `documentation/assets/screenshots/editor-chat.png`（1120×818）；中英文 README
+  alt 文案同步改为“聊天面板中的 Markdown 表格与代码卡片”。验证：
+  `make doc-refs`、`make test`、`make smoke` 通过；`eikonal` `v1.0.0` tag 更新
+  到本次截图修复提交（原 `6164da67`）。

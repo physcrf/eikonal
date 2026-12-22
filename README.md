@@ -33,7 +33,7 @@ The GUI is built on a trimmed CLIM/Silex fork with an SDL3 backend
 
 ## Screenshot
 
-![eikonal editor with a document and chat panel](documentation/assets/screenshots/editor-chat.png)
+![eikonal chat panel with a Markdown table and code card](documentation/assets/screenshots/editor-chat.png)
 
 The editor's chat panel rendering Markdown tables and code next to the document.
 
