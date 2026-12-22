@@ -272,3 +272,12 @@
   alt 文案同步改为“聊天面板中的 Markdown 表格与代码卡片”。验证：
   `make doc-refs`、`make test`、`make smoke` 通过；`eikonal` `v1.0.0` tag 更新
   到本次截图修复提交（原 `6164da67`）。
+- 2026-12-22：README 截图再次替换为“编辑面板 + 数学公式 + 聊天面板”的两栏
+  视图。当前 `eikonal-chat-dsh` chat presentation 下，左侧聊天显示“这些公式排得
+  怎么样？”/“已经排好了，见右侧编辑面板。”，右侧 `.eikon` 文档标题 `eikonal`、
+  标题“数学公式：”，展示 Euler 恒等式、`\mathbb{R}\lesssim 1`、`n(n+1)/2`、
+  `\xi=V\Psi` 四条 display 公式；文档光标移到末尾，避免高亮首字。裁掉底部
+  状态栏的 `.eikon` 路径，输出 1120×850，替换
+  `documentation/assets/screenshots/editor-chat.png`；中英文 README alt 改为
+  “编辑器的数学公式文档与聊天面板”。验证：`make doc-refs`、`make test`、
+  `make smoke` 通过；`eikonal` `v1.0.0` tag 更新到本次截图修复提交。
