@@ -10,7 +10,7 @@
 
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
-| [REL1 公开发布：eikonal/clim/harness、双 README 与 1.0.0 标记](REL1-public-release.md) | in-progress | 2026-12-22 REL1.2/1.3 文档与许可证落地：英文 README + 中文 README、截图、NOTICE、run.sh 卫生；元数据/公开树边界/tag 发布验证待做 |
+| [REL1 公开发布：eikonal/clim/harness、双 README 与 1.0.0 标记](REL1-public-release.md) | completed | 2026-12-22 英文/中文 README、截图、NOTICE、run.sh 卫生、harness 1.0.0、三仓提交/推送/v1.0.0 tag、pin、干净三仓布局验证；作者自行公开仓库并做公网验证（待效果确认） |
 | [MC1 多层级选择框（钻取式）](MC1-multilevel-chooser.md) | completed | 2026-12-22 MC1.1 实现：层级栈、`:children` 钻取进入/返回、面包屑、尺寸重算；纯层 6/6、离屏 frame 34/34；待效果确认 |
 | [RD6 无框架滚动优化：应用侧 GC 与重画](RD6-scroll-app-optimizations.md) | completed | 2026-12-22 RD6.1–6.4 完成：延迟 history 平移、状态栏宽度缓存、输入/滚动合并复测；consed 降约 64%，GC 步 5–6→2，p95 2–8ms；单次 44–60ms GC 停顿留下待另立调查 |
 | [CL3 CLIM 组件界面现代化](CL3-modern-widget-visuals.md) | completed | 2026-12-22 三个切片落地：light/dark/contrast 令牌、公开 theme 口、核心控件/输入/范围/tabs/对话框表面化、eikonal 桥接与离屏/raster 视觉回归；待效果确认 |
@@ -23,8 +23,8 @@
 任务页从本目录删除、从索引移除；历史见 git 提交历史。
 `MF1-mnsymbol-usage.json` 和 `MF1-mnsymbol-cm-map.json` 仍被 `dev/tools/` 引用，保留在本目录。
 
-当前 REL1 进行中；CL2、RD6、CL1、CL3、MC1、RD5 与 MD1 已实现并待效果
-确认；确认后按规则从本目录删除并移除索引。
+当前无未完成任务；CL2、REL1、RD6、CL1、CL3、MC1、RD5 与 MD1 已实现并待
+效果确认；确认后按规则从本目录删除并移除索引。
 
 ## 规则
 

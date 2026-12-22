@@ -1,6 +1,6 @@
 # REL1 公开发布：eikonal/clim/harness、双 README 与 1.0.0 标记
 
-> 状态：`in-progress`（REL1.1/1.4 决策已确认；REL1.2/1.3 文档、许可证、harness 1.0.0、三仓提交与 pin 已落地；标签/推送/仓库可见性与干净环境验证待做）（2026-12-22 立案）。
+> 状态：`completed`（待效果确认；三仓已提交/推送/打 v1.0.0、harness 1.0.0、pin 与干净三仓布局验证完成；作者自行公开仓库并做公网验证）（2026-12-22 立案）。
 > 来源：作者 2026-12-22 决定公开 `eikonal`、`eikonal.clim`、`eikonal.harness`
 > 三个仓库，随后补充 image 子系统也要公开；同日再定 `eikonal.markdown` 先并入
 > `eikonal` core 仓（`code/markdown/`），不再单独公开；README 中英文各一份，默认
@@ -203,10 +203,10 @@
 - 当前工作区全部提交（含 chat 并发改动）。
 - 截图沿用真实编辑器聊天面板；不另做英文 splash（brand assets 已有英文标语）。
 
-仍待执行：
+作者另行处理：
 
-- 三个仓库当前未公开（未认证 GitHub API 返回 404）；需在 GitHub 端改为 public
-  后，在干净环境按 README clone/run 验证。
+- 作者确认稍后自行在 GitHub 端把三个仓库改为 public；agent 不执行可见性变更，
+  也不执行公网 clone/run 验证。
 - 个人路径清理边界：public README/NOTICE/run.sh 已清理；`dev/`、`dev/tools/`、
   `code/chat/persona.lisp` 以及任务记录中的本机路径按“全部保留/全部提交”保留，
   不再单独清理。
@@ -259,3 +259,8 @@
   本地布局（无可选包）中 `make test` 388/0。该修复进入本次发布 tag；旧本地
   tag 删除、新 `v1.0.0` tag 与推送已完成，仓库可见性/公开 clone 验证仍待
   GitHub 端改为 public。
+- 2026-12-22：作者确认不要求 agent 执行仓库可见性变更与公网 clone/run 验证，
+  将稍后自行公开三个仓库。REL1 本地发布收口为 `completed`（待效果确认）；
+  `v1.0.0` tag 为 `eikonal` `6164da67`、`eikonal.clim` `0f6c254`、
+  `eikonal.harness` `d0dfbbf`（master 后续仅任务记录提交）。公网 README/链接
+  验证由作者公开后执行。
