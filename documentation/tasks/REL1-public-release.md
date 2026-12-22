@@ -246,3 +246,10 @@
   `eikonal.harness` `d0dfbbf`；`dev/deps.sexp` 已改为这三个 commit 与三仓
   `1.0.0`。旧本地 `v1.0.0` tag 指向 `13b816e6`，远端无该 tag；新 tag、推送、
   仓库可见性与干净环境验证仍待执行。
+- 2026-12-22：发布前验证：`eikonal.harness` delivery 测试 67/67；`eikonal`
+  `make test` 388/0、`make smoke` 通过；`eikonal.clim` 全量 2636/2636；
+  `make doc-refs` 0 失败。`check-api-surface` 需要四个同级可选包，当前
+  `eikonal.ebib` 只在 `eikonal.knowledge/eikonal.ebib` 下；临时补
+  `local-projects/eikonal.ebib` 软链后通过（环境修复，不进仓库）。本次发布动作：
+  删除旧本地 `v1.0.0` tag，三仓在最终提交打新 `v1.0.0` 并推送。仓库目前仍未
+  公开；待 GitHub 端改为 public 后按 README 执行干净环境 clone/run 验证。
