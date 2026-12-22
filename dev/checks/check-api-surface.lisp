@@ -272,7 +272,13 @@
     (scan "eikonal.markdown"
           (uiop:ensure-directory-pathname
            (merge-pathnames "code/markdown/" *checkout-root*))))
-  (check "扫描到四个同级包 + core markdown" (= scanned 5) (format nil "~d" scanned))
+  ;; The four sibling packages are optional developer checkouts and are not
+  ;; part of the public release.  Scan every one that is present, but only
+  ;; require core markdown so a public three-repository checkout can run the
+  ;; core checks without unpublished packages.
+  (check "扫描到 core markdown（可选同级包按存在扫描）"
+         (>= scanned 1)
+         (format nil "~d" scanned))
   ;; 个人工作室口径：stable 只承诺共享面（>=2 包或 README）。
   ;; 单包私有的 :internal 允许该包使用；一旦第二个包也用它，就必须升 stable。
   (let ((offenders '())

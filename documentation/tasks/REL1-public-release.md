@@ -253,3 +253,9 @@
   `local-projects/eikonal.ebib` 软链后通过（环境修复，不进仓库）。本次发布动作：
   删除旧本地 `v1.0.0` tag，三仓在最终提交打新 `v1.0.0` 并推送。仓库目前仍未
   公开；待 GitHub 端改为 public 后按 README 执行干净环境 clone/run 验证。
+- 2026-12-22：干净三仓布局验证发现 `check-api-surface` 硬性要求四个可选同级
+  包，公开树只有 `eikonal`/`eikonal.clim`/`eikonal.harness` 时会失败。已改为
+  按存在的可选包扫描、只要求 core markdown；在只 clone 三个 `v1.0.0` tag 的
+  本地布局（无可选包）中 `make test` 388/0。该修复进入本次发布 tag；旧本地
+  tag 删除、新 `v1.0.0` tag 与推送已完成，仓库可见性/公开 clone 验证仍待
+  GitHub 端改为 public。
