@@ -35,7 +35,7 @@ The GUI is built on a trimmed CLIM/Silex fork with an SDL3 backend
 
 ![eikonal editor with a math document and chat panel](documentation/assets/screenshots/editor-chat.png)
 
-The editor's chat panel rendering Markdown tables and code next to the document.
+The editor showing a math document next to the chat panel.
 
 ## Requirements
 

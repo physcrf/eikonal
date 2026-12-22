@@ -32,7 +32,7 @@ Linux 上的 64 位 SBCL。
 
 ![eikonal 编辑器的数学公式文档与聊天面板](documentation/assets/screenshots/editor-chat.png)
 
-编辑器聊天面板在 document 旁渲染 Markdown 表格和代码。
+编辑器展示数学公式文档与聊天面板。
 
 ## 环境要求
 
