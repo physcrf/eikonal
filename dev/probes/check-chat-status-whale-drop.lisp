@@ -4,13 +4,14 @@
 ;;;
 ;;; 用户 2026-12-15 报：「思考的时候，鲸鱼尾巴的位置有点靠下」。
 ;;; 用户 2026-12-22 报：「深度求索中的鲸鱼尾巴位置稍微高了一点」。
+;;; 用户 2026-12-23 仍报：「eikonal 的鲸鱼尾巴位置还是偏高」。
 ;;;
 ;;; 状态行鲸鱼（+CHAT-STATUS-WHALE-DROP+）在 2026-11-04 被按方框的 0.28 多往下挪了一截
 ;;; （18px 方框 ≈ 5px），而行首图标只挪 CHAT-ICON-BASELINE-DROP（方框的 11%，≈ 2px）。
 ;;; 鲸鱼墨迹上下留白不对称，多出来的那 3px 把整条尾巴压到状态行正文基线下面。
 ;;;
-;;; 判据：在 2026-12-16 的「-方框的 6%」（18px 方框 -1px）基础上再下移 1px；
-;;; 且仍然不额外往下沉（drop ≤ 0），上移不超过方框的 12%。
+;;; 判据：在 2026-12-22 的 drop=0（18px 方框）基础上再下移 4px；
+;;; 上移不超过方框的 12%，额外下移不超过 5px。
 ;;;
 ;;; 手动探针，不进 make test。
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
@@ -29,14 +30,15 @@
 
 (let* ((box eikonal.editor.chat:+chat-icon-box+)
        (drop eikonal.editor.chat:+chat-status-whale-drop+)
-       (expected (- 1 (max 1 (round (* box 0.06))))))
+       (expected (- 5 (max 1 (round (* box 0.06))))))
   ;; 2026-12-16 用户仍报「还是偏低」：实测底边齐平要方框上移方框的 6%（18px 方框 -1px）。
   ;; 2026-12-22 用户报「稍微高了一点」：在前一档上再下移 1px（18px 方框 0）。
-  (check "鲸鱼下沉量 = 2026-12-16 的 -6% 再下移 1px（18px 方框 0）"
+  ;; 2026-12-23 用户仍报偏高：墨迹中心再下移 4px（18px 方框 +4）。
+  (check "鲸鱼下沉量 = 2026-12-22 的 0 再下移 4px（18px 方框 +4）"
          (= drop expected)
          (format nil "drop=~d expected=~d box=~d" drop expected box))
-  (check "鲸鱼不再往下沉，上移不超过方框的 12%"
-         (and (<= drop 0) (>= drop (- (round (* box 0.12)))))
+  (check "鲸鱼下沉量在合理范围（最多下移 5px，上移不超过方框的 12%）"
+         (and (<= drop 5) (>= drop (- (round (* box 0.12)))))
          (format nil "drop=~d box=~d" drop box)))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
