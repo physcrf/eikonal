@@ -340,6 +340,10 @@ form 用字段矩形，window 用 pane 矩形。
 - 多 frame（帮助窗口、独立文档窗口）：同一时刻只有一个 OS-active frame；各 frame
   active path 独立；键盘路由按 OS 焦点，不按 `*application-frame*` 猜。外部事件入口
   统一 `handle-frame-focus`，各 pane 不得自己监听 WM 事件。
+- 最小化/恢复由 WM 事件驱动：`window-manager-iconify-event` 只记录 CLIM frame 的
+  `:shrunk` 状态，**不隐藏 sheet、不再次调用 `shrink-frame`**。WM 已经完成最小化，
+  再次 hide/shrink 会让 SDL3 窗口在下次 show 时重新报告 `:minimized`，形成
+  最小化/恢复循环（用户 2026-12-23 报「不停的最小化」）。
 - 失焦视觉：文档光标仍是实心块，切成 `:caret-inactive`（主题 `cursor-inactive` 的
   灰底/灰字）；选区/选择框当前项用 `selection-inactive` 灰底；只刷新文档 surface 的
   chrome 和已登记浮层，不整帧重放、不重排正文。
