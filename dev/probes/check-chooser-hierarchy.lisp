@@ -336,16 +336,26 @@
                           (eikonal.editor.base::chooser-pane-filter-input state)))
            (press state :escape)))
 
-       ;; 点击分支进入，点击叶子提交。
+       ;; 点击只移动当前项；Enter 才进入分支/提交叶子。
        (let ((state (open-chooser *nested-items* :default-index 2)))
          (click-row state 2)
-         (check "点击根层分支进入子层"
+         (check "点击根层分支只移动高亮，不进入"
+                (and (= 1 (state-depth state)) (eq :themes (current-value state))
+                     (eq :unset *result*)))
+         (press state :return #\Return)
+         (check "回车进入根层分支"
                 (and (= 2 (state-depth state)) (eq :light (current-value state))))
          (click-row state 1)
-         (check "点击子分支进入下一层"
+         (check "点击子分支只移动高亮，不进入"
+                (and (= 2 (state-depth state)) (eq :dark (current-value state))))
+         (press state :return #\Return)
+         (check "回车进入子分支"
                 (and (= 3 (state-depth state)) (eq :syntax (current-value state))))
          (click-row state 1)
-         (check "点击叶子提交并关闭"
+         (check "点击叶子只移动高亮，不提交"
+                (and (eq :ui (current-value state)) (eq :unset *result*)))
+         (press state :return #\Return)
+         (check "回车提交叶子并关闭"
                 (and (eq :ui *result*) (= 0 (chooser-pane-count)))))
 
        ;; 深度上限：20 层数据只能钻到 16 层。

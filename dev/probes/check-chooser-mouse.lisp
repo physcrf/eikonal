@@ -4,7 +4,8 @@
 ;;;
 ;;; 用户 2026-12-15：身份选择框鼠标和实际选项错位。选择卡的行高会随条目说明变化
 ;;; （34/48px），命中必须和 DRAW-CHOOSER-CARD 用同一组几何。这里用带说明的混合行高
-;;; 条目，从 CHOOSER-CARD-ROW-RECT 取行中心，分别验证悬停改当前项、点击选中目标项。
+;;; 条目，从 CHOOSER-CARD-ROW-RECT 取行中心，分别验证悬停改当前项、点击只移动
+;;; 高亮（不提交）、回车才提交。
 ;;;
 ;;; 手动探针，不进 make test。
 
@@ -34,6 +35,16 @@
   (funcall predicate))
 (defun call-on-frame (thunk)
   (eikonal.editor.platform:editor-call-on-frame *frame* thunk :seconds 60))
+
+(defun press (state key-name &optional character)
+  (call-on-frame
+   (lambda ()
+     (eikonal.editor.base::chooser-pane-key-press
+      state
+      (make-instance 'eikonal.clim:key-press-event
+                     :sheet (eikonal.clim:frame-top-level-sheet *frame*)
+                     :x 0 :y 0 :modifier-state 0
+                     :key-name key-name :key-character character)))))
 
 (defparameter *items*
   (list (list :label "Lisp master" :value :lisp-master
@@ -69,6 +80,10 @@
        (let* ((state *state*)
               (rect (eikonal.editor.base::chooser-pane-state-card-rect state))
               (items (eikonal.editor.base::chooser-pane-state-items state)))
+         (check "选择卡使用手指指针"
+                (eq :hand
+                    (eikonal.clim:sheet-pointer-cursor
+                     (eikonal.editor.base::chooser-pane-state-pane state))))
          (labels ((row-center-y (index)
                     (let ((row (eikonal.editor.base::chooser-card-row-rect
                                 (eikonal.clim:bounding-rectangle-min-x rect)
@@ -96,7 +111,18 @@
             (lambda ()
               (eikonal.editor.base::chooser-pane-click
                state 0 (row-center-y 3))))
-           (check "鼠标点击第 4 项选中它"
+           (check "鼠标点击第 4 项只移动高亮，不提交"
+                  (and (eq :unset *result*)
+                       (equal :math
+                              (eikonal.editor.base::chooser-item-value
+                               (eikonal.editor.base::chooser-pane-current-item
+                                state))))
+                  (format nil "result=~s current=~s"
+                          *result*
+                          (eikonal.editor.base::chooser-item-value
+                           (eikonal.editor.base::chooser-pane-current-item state))))
+           (press state :return #\Return)
+           (check "鼠标选中后回车才提交"
                   (equal :math *result*)
                   (format nil "result=~s" *result*))))
        ;; 身份选择卡从顶栏展开：贴在 AI 状态栏下面、左侧对齐；鼠标移动经

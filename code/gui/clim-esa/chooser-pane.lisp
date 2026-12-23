@@ -35,6 +35,9 @@
 (defclass chooser-pane (eikonal.clim:sheet-overlay-mixin
                         eikonal.clim:application-pane)
   ((state :initarg :state :reader chooser-pane-state))
+  (:default-initargs
+   ;; 选择卡是点选目标，不是正文：默认的 I-beam 会让用户以为点下去是在选字。
+   :pointer-cursor :hand)
   (:documentation "迷你缓冲上方的非阻塞选择卡；尺寸就是卡片本体 + 阴影留白。"))
 
 ;;; ---------------------------------------------------------------------------
@@ -673,9 +676,10 @@
       (t
        (chooser-pane-jump state row)
        (if (chooser-pane-state-multi-select state)
-           (progn (chooser-pane-toggle-mark state)
-                  (chooser-pane-refresh state))
-           (chooser-pane-choose state))
+           (chooser-pane-toggle-mark state))
+       ;; 鼠标点击只移动当前项；确认走 Enter/右方向。否则点在分支行会直接
+       ;; 钻进下一层，点在叶子上会直接提交，用户来不及看清选了什么。
+       (chooser-pane-refresh state)
        t))))
 
 (defun chooser-pane-handle-event (state event)

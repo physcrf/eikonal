@@ -180,6 +180,8 @@
   确认、`Esc` 取消；`1..n` 直接挪高亮。`C-c C-c` 在框里自己认
   （`QUESTION-INTERRUPT-GESTURE-P`）：请后端打断回合并取消这一问。用法提示在框最后
   一行（`QUESTION-CHOICE-HINT`）。
+- 鼠标：指针在选项卡上显示手指；点击只移动高亮（多选的选项行顺带切换勾选），
+  不直接作答；确认仍用回车。
 - **工具调用审批走同一块面板**：harness 的 approval 服务在工具被判 `:ask` 时派发
   `approval/request`；eikonal 把请求折成同一份问答（「允许执行 X 吗？」+「允许一次 /
   拒绝」）。默认 `trusted` 下 `lisp-eval` / `lisp-load` / `lisp-source` 的 live 写

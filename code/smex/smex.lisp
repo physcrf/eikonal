@@ -738,7 +738,8 @@ Doom/vertico 在候选右边显示的就是 docstring 首行；这里只取首�
    :background clim:+white+
    :display-function 'display-smex-overlay
    :display-time t
-   :incremental-redisplay nil))
+   :incremental-redisplay nil
+   :pointer-cursor :hand))
 
 (defmethod clim:handle-event ((pane smex-overlay-pane)
                               (event clim:pointer-button-press-event))

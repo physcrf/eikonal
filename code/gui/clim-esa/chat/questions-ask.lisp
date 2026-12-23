@@ -389,6 +389,32 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
     (when (and (< left right) (< top bottom))
       (eikonal.clim:make-bounding-rectangle left top right bottom))))
 
+(defun %question-overlay-card-contains-position-p (state x y)
+  "X/Y（PANE 坐标）是否落在提问选择卡上。"
+  (let* ((pane (question-overlay-state-pane state))
+         (width (and pane (%question-overlay-card-width pane)))
+         (card-x +question-overlay-margin+)
+         (card-y (and pane
+                      (%question-overlay-card-y
+                       state (eikonal.clim:bounding-rectangle-height pane))))
+         (height (%question-overlay-height state)))
+    (and pane
+         (<= card-x x (+ card-x width))
+         (<= card-y y (+ card-y height)))))
+
+(defun %question-overlay-note-pointer-cursor (state x y)
+  "按指针是否在提问选择卡上设置手指 / I-beam；返回是否在卡上。
+
+提问卡不是独立 sheet，画在对话转录表面里；表面自己的指针光标是 I-beam。
+这里只在该表面上把卡内切成手指，离开卡恢复正文光标。"
+  (let* ((pane (question-overlay-state-pane state))
+         (inside-p (%question-overlay-card-contains-position-p state x y)))
+    (when (and pane (eikonal.clim:sheet-grafted-p pane))
+      (with-noted-errors ()
+        (setf (eikonal.clim:sheet-pointer-cursor pane)
+              (if inside-p :hand :i-beam))))
+    inside-p))
+
 (defun %question-overlay-repaint (state)
   "只重画卡片那一块（用户 2026-12-13 报「弹出选择框卡顿」）。
 
@@ -417,7 +443,9 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                     (%question-overlay-card-rect pane state))))
     (when pane
       (with-noted-errors ()
-        (setf (eikonal.editor.surface:document-surface-overlay-painter pane) nil)))
+        (setf (eikonal.editor.surface:document-surface-overlay-painter pane) nil))
+      (with-noted-errors ()
+        (setf (eikonal.clim:sheet-pointer-cursor pane) :i-beam)))
     ;; FM1.2：关闭走 binding 的 (to nil) transition；port focus 由事务恢复，
     ;; 不再用 state 里的 previous-focus 快照。
     ;; 先摘 overlay 再关 binding：question-focus-close 会重画底层 caret 窗格，
@@ -576,20 +604,18 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
       (t nil))))
 
 (defun %question-overlay-click (state x y)
-  "点卡片：命中行就选/勾，点卡片外吞掉（模态不把点击漏给正文）。
+  "点卡片：只移动当前项（多选的选项行顺带切换勾选），不提交；Enter 才确认。
+
+点卡片外吞掉（模态不把点击漏给正文）。
 
 返回 T 表示消费；卡片几何与 %QUESTION-OVERLAY-DRAW-CARD 同一份。
 "
-  (let* ((pane (question-overlay-state-pane state))
-         (width (%question-overlay-card-width pane))
-         (card-x +question-overlay-margin+)
-         (card-y (%question-overlay-card-y
-                  state (eikonal.clim:bounding-rectangle-height pane)))
-         (height (%question-overlay-height state)))
-    (if (not (and (<= card-x x (+ card-x width))
-                  (<= card-y y (+ card-y height))))
+  (if (not (%question-overlay-note-pointer-cursor state x y))
         t
-        (let* ((picker (question-overlay-state-picker state))
+        (let* ((pane (question-overlay-state-pane state))
+               (card-y (%question-overlay-card-y
+                        state (eikonal.clim:bounding-rectangle-height pane)))
+               (picker (question-overlay-state-picker state))
                (local-y (- y card-y
                            +question-overlay-padding+
                            +question-overlay-header-height+))
@@ -604,27 +630,25 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
               :navigable (eikonal.focus:picker-model-navigable picker)
               :position index
               :revision 0))
-            (%question-overlay-repaint-row state old)
-            (if (question-overlay-state-multi-select-p state)
-                (let ((row (nth index (question-overlay-state-rows state))))
-                  (if (eq :option (getf row :kind))
-                      (%question-overlay-toggle-mark state)
-                      (%question-overlay-choose state)))
-                (%question-overlay-choose state)))
-          t))))
+            (unless (eql index old)
+              (%question-overlay-repaint-row state old)
+              (%question-overlay-repaint-row state index))
+            ;; 多选的选项行点击仍然切换勾选（这是「选取」）；确认/取消行和
+            ;; 单选的任何行都只高亮，等 Enter/方向键再说。
+            (when (and (question-overlay-state-multi-select-p state)
+                       (eq :option
+                           (getf (nth index
+                                      (question-overlay-state-rows state))
+                                 :kind)))
+              (%question-overlay-toggle-mark state)))
+          t)))
 
 (defun %question-overlay-hover (state x y)
   "指针移到卡片上时，把高亮行跟到指针所在的行；只重画旧/新两行。"
-  (let* ((pane (question-overlay-state-pane state))
-         (width (and pane (%question-overlay-card-width pane)))
-         (card-x +question-overlay-margin+)
-         (card-y (and pane
-                      (%question-overlay-card-y
-                       state (eikonal.clim:bounding-rectangle-height pane))))
-         (height (%question-overlay-height state)))
-    (when (and pane
-               (<= card-x x (+ card-x width))
-               (<= card-y y (+ card-y height)))
+  (when (%question-overlay-note-pointer-cursor state x y)
+    (let* ((pane (question-overlay-state-pane state))
+           (card-y (%question-overlay-card-y
+                    state (eikonal.clim:bounding-rectangle-height pane))))
       (let* ((picker (question-overlay-state-picker state))
              (local-y (- y card-y
                          +question-overlay-padding+

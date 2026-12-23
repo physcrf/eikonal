@@ -253,7 +253,7 @@
                        (getf (aref answers 0) :selected))))
           (setf (getf cl-user::*result* :multi-closed)
                 (null (eikonal.editor.base::frame-question-focus frame))))
-        ;; 点行选择：点第二行（B）应当直接选中并关闭 binding。
+        ;; 点行只移动当前项，不直接作答；回车才确认。
         (let* ((request '(:questions #((:question "Click?"
                                         :options #((:label "A") (:label "B"))))))
                (pending (eikonal.editor.chat::%make-pending-question request nil))
@@ -268,6 +268,25 @@
             (declare (ignore x2 y2))
             (setf (getf cl-user::*result* :click-consumed)
                   (eikonal.editor.chat::%question-overlay-click state (+ x1 20) (+ y1 5))))
+          (setf (getf cl-user::*result* :click-index)
+                (eikonal.editor.chat::%question-overlay-current-index state))
+          (setf (getf cl-user::*result* :click-cursor)
+                (eikonal.clim:sheet-pointer-cursor
+                 (eikonal.editor.chat::question-overlay-state-pane state)))
+          (setf (getf cl-user::*result* :click-answer-before-enter)
+                (let ((answers (getf (eikonal.editor.chat::pending-question-answer
+                                      pending)
+                                     :answers)))
+                  (and answers (plusp (length answers))
+                       (getf (aref answers 0) :selected))))
+          (setf (getf cl-user::*result* :click-open-before-enter)
+                (not (null (eikonal.editor.base::frame-question-focus frame))))
+          (eikonal.editor.chat::%question-overlay-key
+           state
+           (make-instance 'eikonal.clim:key-press-event
+                          :sheet (eikonal.clim:frame-top-level-sheet frame)
+                          :x 0 :y 0 :modifier-state 0
+                          :key-name :return :key-character #\Return))
           (let ((answers (getf (eikonal.editor.chat::pending-question-answer pending)
                                :answers)))
             (setf (getf cl-user::*result* :click-answer)
@@ -405,11 +424,19 @@
                     (getf result :multi-closed))
              (check "点卡片行被消费"
                     (getf result :click-consumed))
-             (check "点第二行选中 B"
+             (check "点第二行只移动高亮"
+                    (= 1 (getf result :click-index)))
+             (check "指针在卡片上时是手指"
+                    (eq :hand (getf result :click-cursor))
+                    (format nil "cursor=~s" (getf result :click-cursor)))
+             (check "点第二行后、回车前仍未作答"
+                    (and (null (getf result :click-answer-before-enter))
+                         (getf result :click-open-before-enter)))
+             (check "点第二行后回车选中 B"
                     (equalp (coerce '("B") 'vector)
                             (getf result :click-answer))
                     (format nil "answer=~s" (getf result :click-answer)))
-             (check "点行选择后 binding 关闭"
+             (check "点击选中后回车确认，binding 关闭"
                     (getf result :click-closed))
              (check "自由文本走 ASK-PANE"
                     (getf result :free-ask-pane-p))
