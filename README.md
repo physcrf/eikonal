@@ -7,7 +7,7 @@
 </p>
 
 <p align="center"><strong>resolved into view</strong></p>
-<p align="center"><strong>An Emacs-like, document-first editor written in Common Lisp.</strong></p>
+<p align="center"><strong>An Emacs-like, document-first editor written in Common Lisp<br>— and a self-development workbench powered by eikonal.harness.</strong></p>
 
 <p align="center">English | <a href="README.zh-CN.md">简体中文</a></p>
 
@@ -24,9 +24,13 @@ of that document. `.eikon` files and Markdown share the same underlying document
 model.
 
 The editor includes rich-text and Markdown rendering, tables, inline
-mathematics, images, links, and collapsible blocks. An optional chat/agent
-surface is provided by the separate `eikonal.harness` checkout. Markdown, math,
-image, and sketch support ship inside this repository.
+mathematics, images, links, and collapsible blocks. Its chat/agent surface is
+provided by the separate `eikonal.harness` checkout. eikonal is also built to
+develop itself: in the default run it hosts an agent from that checkout in the
+same Lisp image, and the agent can inspect, edit, compile, load, and test the
+editor's own source through a guarded live-development loop. `eikonal.harness`
+is therefore the default chat/agent backend, not an optional add-on. Markdown,
+math, image, and sketch support ship inside this repository.
 
 The GUI is built on a trimmed CLIM/Silex fork with an SDL3 backend
 (`eikonal.clim`). The project targets 64-bit SBCL on Linux.
@@ -37,12 +41,38 @@ The GUI is built on a trimmed CLIM/Silex fork with an SDL3 backend
 
 The editor showing a math document next to the chat panel.
 
+## Self-development and the harness
+
+The default mode is a **self-development workbench**:
+
+- `./run.sh` loads `eikonal.harness` and starts the self-development loop. The
+  agent runs in the editor's own SBCL image with the `runtime-dev` tool surface
+  (live-image inspection, editing, evaluation, compilation, probes, and restart
+  requests). `./run.sh --lite` uses `runtime-dev-lite`.
+- `eikonal.harness` is a separate Common Lisp project. It provides the agent
+  loop, tool registry, session persistence, LLM adapters, sandbox/permissions,
+  and the standard/minimal boot trees. See the
+  [eikonal.harness README](https://github.com/physcrf/eikonal.harness/blob/master/README.md)
+  for the agent runtime itself.
+- Self-modification is guarded: the boundary and audit trail live in
+  `eikonal.selfmod`; structural changes can request a restart and are verified
+  after the image restarts. See
+  [self-modification.md](documentation/self-modification.md).
+- Ordinary editing without the loop is `./run.sh --no-dev`; running without the
+  harness/chat backend is `EIKONAL_CHAT=0 ./run.sh --no-dev`.
+
+The default mode is a development tool, not a sandbox. Read the security note
+below before opening untrusted documents or running it in an untrusted
+environment.
+
 ## Requirements
 
 - 64-bit SBCL
 - Quicklisp
 - SDL3 runtime, version 3.4.2 or newer
 - Linux (the first tested environment)
+- `eikonal.clim` checkout (required GUI)
+- `eikonal.harness` checkout (default chat and self-development agent runtime)
 
 Fontconfig/FreeType fonts and the system libraries required by SDL3 are
 described in the [runbook](documentation/runbook.md).
@@ -62,23 +92,32 @@ cd eikonal
 ./run.sh
 ```
 
-`eikonal.clim` is the required GUI/CLIM checkout. `eikonal.harness` is the chat
-and agent backend; it is needed when chat is enabled. Markdown and image
-support are already part of `eikonal`, so no additional checkout is required.
+`eikonal.clim` is the required GUI/CLIM checkout. `eikonal.harness` is the agent
+runtime behind both chat and the default self-development loop; clone it for the
+default workflow. Markdown and image support are already part of `eikonal`, so
+no additional checkout is required.
 
 If you want to use another parent directory, point Quicklisp at it or place the
-three checkouts there. The sibling layout is required: `./run.sh` expects
-`../eikonal.clim` and, for chat, `../eikonal.harness`.
+three checkouts there. The sibling layout is required: the default `./run.sh`
+expects `../eikonal.clim` and `../eikonal.harness`. Only
+`EIKONAL_CHAT=0 ./run.sh --no-dev` runs without the harness.
 
-The default `./run.sh` starts the self-development loop (`EIKONAL_DEV=1`); see
+The default `./run.sh` starts the self-development loop (`EIKONAL_DEV=1`, harness
+profile `standard`, chat mode `runtime-dev`); see
 [Security and experimental features](#security-and-experimental-features).
+For the lite self-development tool surface use:
+
+```sh
+./run.sh --lite
+```
+
 For ordinary editing without that loop, use:
 
 ```sh
 ./run.sh --no-dev
 ```
 
-To run without loading the chat backend:
+To run without loading the harness/chat backend:
 
 ```sh
 EIKONAL_CHAT=0 ./run.sh --no-dev
@@ -88,9 +127,10 @@ EIKONAL_CHAT=0 ./run.sh --no-dev
 
 | Command | Purpose |
 | :--- | :--- |
-| `./run.sh` | Start the editor with the default self-development loop and chat |
-| `./run.sh --no-dev` | Start the editor without the self-development loop |
-| `EIKONAL_CHAT=0 ./run.sh --no-dev` | Start without the chat backend |
+| `./run.sh` | Editor + harness chat + self-development loop (`runtime-dev`) |
+| `./run.sh --lite` | Self-development loop with the `runtime-dev-lite` tool surface |
+| `./run.sh --no-dev` | Editor + harness chat, without the self-development loop |
+| `EIKONAL_CHAT=0 ./run.sh --no-dev` | Editor only; no harness/chat |
 | `EIKONAL_HIDPI=1 ./run.sh` | Use native SDL3 HiDPI scaling |
 | `EIKONAL_RUN=0 ./run.sh` | Build and load-check only; do not open a window |
 
@@ -102,9 +142,9 @@ details are in the [runbook](documentation/runbook.md).
 ## Security and experimental features
 
 The default `./run.sh` is a **development workbench**, not a hardened sandbox.
-It enables the self-development loop, which includes a REPL socket, runtime
-live writes, and agent runtime write gates. With the default chat setup, the
-harness and its tools are also loaded.
+It enables the self-development loop, which includes a REPL socket, runtime live
+writes, and agent runtime write gates, and it loads `eikonal.harness` and its
+tools.
 
 Do not open untrusted documents or point the default self-development mode at
 an untrusted environment. Use `./run.sh --no-dev` for ordinary editing, and
@@ -119,6 +159,8 @@ and the default development mode is not recommended as a security boundary.
 
 - [Documentation index](documentation/README.md)
 - [Runbook: system requirements, fonts, and runtime notes](documentation/runbook.md)
+- [Chat and the harness backend](documentation/chat.md)
+- [Self-modification and self-development boundary](documentation/self-modification.md)
 - [eikonal.clim README](https://github.com/physcrf/eikonal.clim/blob/master/README.md)
 - [eikonal.harness README](https://github.com/physcrf/eikonal.harness/blob/master/README.md)
 
@@ -134,6 +176,8 @@ make test        # core checks, pure suites, and documentation links
 make test-fast   # fast pure-layer suite
 make smoke       # offscreen frame: open, edit, undo, save
 make test-markdown
+(cd ../eikonal.harness && ./run-tests.sh)   # harness suite
+make self-modification                     # self-modification boundary and restart probe
 ```
 
 These are local checks, not a guarantee that every visual or interactive path
