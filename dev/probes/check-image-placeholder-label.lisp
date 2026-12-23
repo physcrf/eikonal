@@ -88,4 +88,18 @@
          (not (eikonal.image::image-object-missing-file-p present))
          (eikonal.image::image-object-missing-file-p present)))
 
+;; 用户：缺少图片的框里文件名要居中。
+(check "占位标签位置函数存在"
+       (fboundp 'eikonal.image::image-object-placeholder-label-position))
+(when (fboundp 'eikonal.image::image-object-placeholder-label-position)
+  (multiple-value-bind (label-x label-y)
+      (eikonal.image::image-object-placeholder-label-position
+       0 0 200 80 60 9 3)
+    (check "标签水平居中（框中点减去半宽）" (= label-x 70) label-x)
+    (check "标签垂直居中（文字上下缘中点对齐框中点）" (= label-y 43) label-y))
+  (multiple-value-bind (label-x)
+      (eikonal.image::image-object-placeholder-label-position
+       0 0 40 20 90 9 3)
+    (check "标签比框宽时退回左边距 4px" (= label-x 4) label-x)))
+
 (finish "IMAGE-PLACEHOLDER-LABEL")

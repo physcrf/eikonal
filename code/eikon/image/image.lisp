@@ -100,6 +100,29 @@ DOCUMENT-PLAIN-TEXT / DOCUMENT-CHARACTER-COUNT."
           (t nil)))
       "image"))
 
+(defun image-object-placeholder-label-position
+    (x top width height text-width text-ascent text-descent)
+  "占位框内居中标签的 (values 基线 x 基线 y)。
+
+X/TOP 是框左上角；TEXT-ASCENT/TEXT-DESCENT 是文字基线上下占的高度。
+文字比框宽时退回左边距 4px。"
+  (values (max (+ x 4)
+               (+ x (round (- width text-width) 2)))
+          (round (+ top (/ (+ height text-ascent (- text-descent)) 2)))))
+
+(defun %image-placeholder-text-metrics (stream text)
+  "占位标签在 STREAM 上的 (values 宽 ascent descent)；量不到按字号估算。"
+  (let* ((style (ignore-errors (eikonal.clim:medium-text-style stream)))
+         (size (or (ignore-errors (eikonal.clim:text-style-size style)) 12)))
+    (handler-case
+        (values (eikonal.clim:stream-string-width stream text)
+                (eikonal.clim:text-style-ascent style stream)
+                (eikonal.clim:text-style-descent style stream))
+      (error ()
+        (values (* size (length text) 0.5)
+                (* size 0.75)
+                (* size 0.25))))))
+
 (defun image-object-format (object)
   "OBJECT 的有效格式：显式 FORMAT 优先，否则由源码/扩展名推断。
 
@@ -1253,10 +1276,16 @@ PDF 图 660ms、DSL 图 585ms），而且整页录制阶段会提前碰到屏外
             (eikonal.clim:draw-rectangle* stream x (- y ascent)
                                           (+ x width)
                                           (+ (- y ascent) height)
-                                          :filled nil))
-          (eikonal.clim:draw-text* stream
-                                   (image-object-placeholder-label object)
-                                   (+ x 8) (+ (- y ascent) 16))
+                                          :filled nil)
+            ;; 缺图占位的文件名在框内居中（用户要求）。
+            (let* ((label (image-object-placeholder-label object))
+                   (top (- y ascent)))
+              (multiple-value-bind (text-width text-ascent text-descent)
+                  (%image-placeholder-text-metrics stream label)
+                (multiple-value-bind (label-x label-y)
+                    (image-object-placeholder-label-position
+                     x top width height text-width text-ascent text-descent)
+                  (eikonal.clim:draw-text* stream label label-x label-y)))))
           (when (and (image-object-async-p object)
                      (member (image-object-decode-state object) '(:idle :running)))
             (eikonal.clim:draw-text* stream "decoding…" (+ x 8) (+ (- y ascent) 16)))
