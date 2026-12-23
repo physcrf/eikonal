@@ -461,6 +461,17 @@ REFRESH，所以调用方只要让窗格重画（Api:REFRESH-CURRENT-PANE）即�
     ((image-object-candidates-p object) (image-object-candidate-path object))
     (t (%resolved-source object))))
 
+(defun image-object-missing-file-p (object)
+  "OBJECT 是路径来源而文件不在？嵌入字节 / SVG 源码 / DSL 源码不算。
+
+缺图占位框只显示文件名（IMAGE-OBJECT-PLACEHOLDER-LABEL），不再画解码器
+给的失败原因一行；解码也在这里短路，不把 provider 的缺文件报错记成原因。"
+  (and (not (image-object-bytes-p object))
+       (not (%svg-source-string-p (image-object-source object)))
+       (not (%drawing-source-p object))
+       (let ((path (%object-image-path object)))
+         (or (null path) (not (probe-file path))))))
+
 (defun image-object-apng-source-p (object)
   "OBJECT 的来源是不是 APNG（只扫文件头）；结果按对象缓存。
 
@@ -873,6 +884,10 @@ REFRESH-IMAGE-OBJECT so a file that appears later is found on the next attempt.
 (defun %decode-image-object (object)
   "OBJECT 第一次解码：先试 APNG，再按格式走 provider / 位图回退。"
   (setf (%pattern-tried-p object) t)
+  (when (image-object-missing-file-p object)
+    (setf (%pattern object) nil
+          (image-object-failure-reason object) "文件不存在")
+    (return-from %decode-image-object nil))
   (handler-case
       (setf (%pattern object)
             (let* ((format (image-object-format object))
@@ -1245,7 +1260,8 @@ PDF 图 660ms、DSL 图 585ms），而且整页录制阶段会提前碰到屏外
           (when (and (image-object-async-p object)
                      (member (image-object-decode-state object) '(:idle :running)))
             (eikonal.clim:draw-text* stream "decoding…" (+ x 8) (+ (- y ascent) 16)))
-          (when (image-object-failure-reason object)
+          (when (and (image-object-failure-reason object)
+                     (not (image-object-missing-file-p object)))
             (eikonal.clim:draw-text* stream
                                      (image-object-failure-reason object)
                                      (+ x 8) (+ (- y ascent) 34)))))))

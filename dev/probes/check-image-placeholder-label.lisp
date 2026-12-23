@@ -63,4 +63,29 @@
          (format nil "~s"
                  (eikonal.document:document-object-display-text missing))))
 
+;; 用户：缺图占位不要再写 "没有这个 PDF 文件：NIL" 那类解码失败原因，只写文件名。
+;; 用一个会抛真实 PDF 缺文件报错的 stub provider，确认缺文件时解码短路。
+(eikonal.image:register-image-format-provider
+ :pdf :name "probe-pdf" :package "probe"
+ :render-screen (lambda (object)
+                  (declare (ignore object))
+                  (error "没有这个 PDF 文件：NIL")))
+(let ((missing (eikonal.image:make-image "figs/spacetime/spacetime.pdf"
+                                          :format :pdf :page 1))
+      (present (eikonal.image:make-image "dev/bootstrap.lisp"
+                                         :format :pdf :page 1)))
+  (check "缺文件路径被识别"
+         (eikonal.image::image-object-missing-file-p missing)
+         (eikonal.image::image-object-missing-file-p missing))
+  (eikonal.image:image-object-pattern missing)
+  (let ((reason (eikonal.image:image-object-failure-reason missing)))
+    (check "缺图解码短路，失败原因不来自 provider（无 PDF/NIL）"
+           (and (equal reason "文件不存在")
+                (null (search "PDF" reason))
+                (null (search "NIL" reason)))
+           reason))
+  (check "存在的文件不短路，仍走 provider"
+         (not (eikonal.image::image-object-missing-file-p present))
+         (eikonal.image::image-object-missing-file-p present)))
+
 (finish "IMAGE-PLACEHOLDER-LABEL")
