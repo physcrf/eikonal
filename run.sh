@@ -118,6 +118,18 @@ fi
 # EIKONAL_PACKAGE_PATH 一律优先。
 if [ -z "${EIKONAL_PACKAGE_PATH:-}" ]; then
   EIKONAL_PACKAGE_PATH=$workspace_root
+  # eikonal.knowledge is a monorepo: its runtime packages (ebib/wiki/rag) put
+  # their manifests one level below the checkout root.  Add that root so they
+  # are discovered like the sibling package checkouts.
+  for knowledge in "$workspace_root/eikonal.knowledge" \
+                   "$EIKONAL_DIRECTORY/eikonal.knowledge"; do
+    if [ -d "$knowledge" ]; then
+      case ":$EIKONAL_PACKAGE_PATH:" in
+        *":$knowledge:"*) ;;
+        *) EIKONAL_PACKAGE_PATH=$EIKONAL_PACKAGE_PATH:$knowledge ;;
+      esac
+    fi
+  done
   if [ "$EIKONAL_DIRECTORY" != "$workspace_root" ]; then
     EIKONAL_PACKAGE_PATH=$EIKONAL_PACKAGE_PATH:$EIKONAL_DIRECTORY
   fi
