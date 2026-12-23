@@ -170,7 +170,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
 
 (defun document-surface-caret-cell (layout node-index offset
                                     &optional prefer-next-line position prefix)
-  "光标所在格的 (values WIDTH CHARACTER STYLE)；行尾/对象上没有字符时给 NIL。
+  "光标所在格的 (values WIDTH CHARACTER STYLE RISE)；行尾/对象上没有字符时给 NIL。
 
 CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再有「块内路径」和
 `LAYOUT-CARET` 两套选行。PREFIX 非 NIL 时取行首生成前缀的第 PREFIX 个字符。
@@ -199,7 +199,8 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
                   (values (- (aref offsets (1+ relative))
                              (aref offsets relative))
                           (char string relative)
-                          (eikonal.typesetting:text-box-style box))))))
+                          (eikonal.typesetting:text-box-style box)
+                          (eikonal.typesetting:text-box-rise box))))))
            (let ((box (%document-surface-caret-cell-box boxes position offset)))
              (when box
                (let* ((start (eikonal.typesetting:text-box-start box))
@@ -210,7 +211,8 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
                    (values (- (aref offsets (1+ relative))
                               (aref offsets relative))
                            (char string relative)
-                           (eikonal.typesetting:text-box-style box))))))))))
+                           (eikonal.typesetting:text-box-style box)
+                           (eikonal.typesetting:text-box-rise box))))))))))
 
 (defun %document-surface-draw-composition
     (pane x baseline ascent descent text caret)
@@ -391,7 +393,7 @@ FM1.5 起 preview 就是 session text-cursor 上的事务；这里只读事务�
 (defun document-surface-resolve-caret (pane &key layout)
   "光标当前状态的唯一解析入口。
 
-返回 `(values POSITION SIDE X Y ASCENT DESCENT WIDTH CHARACTER STYLE PREFIX)`：
+返回 `(values POSITION SIDE X Y ASCENT DESCENT WIDTH CHARACTER STYLE PREFIX RISE)`：
 位置/侧来自 view state + pane 的 CARET-PRESENTATION，几何来自
 `DOCUMENT-SURFACE-CARET-PIXELS`（唯一的 stop geometry 入口），字符格来自
 `DOCUMENT-SURFACE-CARET-CELL`，宽度规则（行内对象旁 2px / 字符格 / 空处 blank）
@@ -415,7 +417,7 @@ X 或 Y 算不出来时返回 NIL（空版面、没有 caret）。"
             (eikonal.editor.surface:document-surface-caret-pixels
              pane layout index offset affinity)
           (when (and x y)
-            (multiple-value-bind (cell-width character style)
+            (multiple-value-bind (cell-width character style cell-rise)
                 (document-surface-caret-cell layout index offset side caret prefix)
               ;; 用户 2026-12-15：光标默认就是英文半角字符宽度 —— 行内对象旁边也不再用
               ;; 2px 细竖条，统一落到 BLANK-CARET-WIDTH（半角字符宽，行高一半封顶）。
@@ -453,21 +455,22 @@ X 或 Y 算不出来时返回 NIL（空版面、没有 caret）。"
                           ascent up
                           descent down)))
                 (values caret (and side :next) x y ascent descent width
-                        (and (not cover-object) character) style prefix)))))))))
+                        (and (not cover-object) character) style prefix
+                        cell-rise)))))))))
 
 (defun document-surface-caret-metrics (pane &key layout)
-  "光标这一格的统一度量：`(values X Y ASCENT DESCENT WIDTH CHARACTER STYLE)`。
+  "光标这一格的统一度量：`(values X Y ASCENT DESCENT WIDTH CHARACTER STYLE RISE)`。
 
 S4 起绘制与 CARET-RECT 共用它；2026-12-11 再收一层：
 `DOCUMENT-SURFACE-RESOLVE-CARET` 是唯一的光标状态解析入口，这里只做投影。"
-  (multiple-value-bind (position side x y ascent descent width character style prefix)
+  (multiple-value-bind (position side x y ascent descent width character style prefix rise)
       (document-surface-resolve-caret pane :layout layout)
     (declare (ignore position side prefix))
     (when (and x y)
-      (values x y ascent descent width character style))))
+      (values x y ascent descent width character style rise))))
 
 (defun document-surface-paint-caret
-    (pane x top ascent descent width character style role
+    (pane x top ascent descent width character style rise role
      composition composition-caret
      &optional cover-object)
   "Draw the caret block/text or the IME preedit at (X, TOP).
@@ -513,7 +516,8 @@ never reports the IME anchor (CLIM's decoration layer owns that)."
                        :text-style (or style
                                        (with-noted-errors ()
                                          (eikonal.clim:medium-text-style pane))))
-               (eikonal.clim:draw-text* pane (string character) x (+ top ascent)))))))))
+               (eikonal.clim:draw-text* pane (string character) x
+                                        (- (+ top ascent) (or rise 0))))))))))
 
 (defun document-surface-caret-decoration (pane layout draw-y)
   "The caret/preedit decoration for PANE, or NIL when it should not be drawn.
@@ -533,7 +537,7 @@ exactly one caret."
         (role (document-surface-caret-role pane)))
     (when (and caret role)
       (let ((active (eq role :caret)))
-        (multiple-value-bind (x y ascent descent width character style)
+        (multiple-value-bind (x y ascent descent width character style rise)
             (document-surface-caret-metrics pane :layout layout)
           (when (and x y)
             (multiple-value-bind (composition composition-caret)
@@ -558,7 +562,7 @@ exactly one caret."
                  :region region
                  :drawer (lambda (stream)
                            (document-surface-paint-caret
-                            stream x top ascent descent width character style role
+                            stream x top ascent descent width character style rise role
                             composition composition-caret)))))))))))
 
 (defun document-surface-install-decorations

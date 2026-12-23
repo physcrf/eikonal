@@ -4,6 +4,7 @@
 
 (declaim (special *document-surface-style-stream*
                   *document-surface-style-base-context*))
+(declaim (ftype (function (t) t) document-surface-body-padding))
 
 (defmethod eikonal.typesetting:with-metrics-environment
     ((metrics eikonal.typesetting.clim:clim-metrics) thunk)
@@ -702,7 +703,10 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
 
 (defun document-surface-content-height-for (layout &optional pane)
   "内容可滚动高度：版面高 + 上下留白 + 标题带 + 文末只读注文区。"
-  (+ (eikonal.typesetting:layout-height layout)
-     (* 2 (ui-body-padding))
-     (if pane (eikonal.editor.surface:document-surface-title-band-height pane) 0)
-     (if pane (eikonal.editor.surface::document-surface-endnotes-height pane) 0)))
+  (let ((padding (if pane
+                     (document-surface-body-padding pane)
+                     (ui-body-padding))))
+    (+ (eikonal.typesetting:layout-height layout)
+       (* 2 padding)
+       (if pane (eikonal.editor.surface:document-surface-title-band-height pane) 0)
+       (if pane (eikonal.editor.surface::document-surface-endnotes-height pane) 0))))

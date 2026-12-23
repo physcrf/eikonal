@@ -47,11 +47,11 @@
 
 ```lisp
 (document-surface-caret-metrics pane) →
-  (values X Y ASCENT DESCENT WIDTH CHARACTER STYLE)
+  (values X Y ASCENT DESCENT WIDTH CHARACTER STYLE RISE)
 ```
 
 - 状态解析入口 `DOCUMENT-SURFACE-RESOLVE-CARET` → `(POSITION SIDE X Y ASCENT DESCENT
-  WIDTH CHARACTER STYLE PREFIX)`；绘制、`CARET-RECT`、滚动/翻页/行号都从它取。
+  WIDTH CHARACTER STYLE PREFIX RISE)`；绘制、`CARET-RECT`、滚动/翻页/行号都从它取。
 - X/Y 来自 `DOCUMENT-SURFACE-CARET-PIXELS`（唯一 stop geometry 入口），字符格来自
   `CARET-CELL`。**WIDTH 规则只在这里**：行内对象旁 2px / 字符格宽 / 空处
   `BLANK-CARET-WIDTH`。**高度规则**：文字/行首前缀取该视觉行文字盒的
@@ -115,6 +115,15 @@ side/prefix 写回。
 - `DOCUMENT-SURFACE-CARET-DECORATION`：可用状态画实心方块 + 反白字；行内对象自画
   光标时让步；输入法组合中画 preedit。decoration 不进 content history，由 CLIM
   `repaint-decoration-layer` 在正文之后（caret）/之前（selection）画。
+- **块内字符基线**：`DOCUMENT-SURFACE-CARET-CELL` 返回光标格的 `RISE`（上/下标
+  text-box 的抬升/下沉）；`DOCUMENT-SURFACE-PAINT-CARET` 画反白字时和正常排版一样
+  用 `baseline - RISE`。漏掉它，光标滑过上标时字符会掉回行基线（用户 2026-12-23）。
+  回归：`check-caret-script-rise`。
+- **滚动余量**：`DOCUMENT-SURFACE-CONTENT-HEIGHT-FOR`、
+  `DOCUMENT-SURFACE-ENSURE-CARET-VISIBLE` 和 focus-view 的 `VIEW-ENSURE-VISIBLE` 都
+  使用 `DOCUMENT-SURFACE-BODY-PADDING`，与内容原点一致。自定义内边距的窗格（聊天
+  输入框）如果滚动仍按全局 `UI-BODY-PADDING` 算，三行明明装得下也会被判越界，光标
+  移过折行时输入区会向上滚（用户 2026-12-23）。回归：`check-chat-input-three-lines`。
 - `DOCUMENT-SURFACE-CARET-RECT` 是局域重画矩形（metrics 方块 + 2px）；旧/新光标
   各用各自状态 metrics。
 - **层结构**：光标块是 decoration 层恰好一条 `:caret`，selection 是若干

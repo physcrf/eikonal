@@ -354,8 +354,8 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
 
 这里只把**高度**钉死；宽度的 min/max 仍照 SPACING-PANE 算（vrack 会按面板宽把卡片
 撑满，孩子 scroller 的宽度要求里还带着输入区的折行信息）。卡片的 `ALLOCATE-SPACE`
-随后把子 scroller 的高度算成 `高 - 18`，与 `MAKE-CHAT-RACK` 里给的
-`(- *CHAT-INPUT-HEIGHT* 18)` 对得上。"
+按 `(MIN (* 输入行数 (UI-BOTTOM-BAR-HEIGHT)) 卡片内高)` 给子 scroller，保证展开的
+三行输入区真能放下三行文字。"
   (declare (ignore width height))
   (let* ((child (first (eikonal.clim:sheet-children pane)))
          (sr (and child (eikonal.clim:compose-space child)))
@@ -383,9 +383,9 @@ SPACING-PANE 默认把孩子的空间要求照抄上来，而孩子是 scroller 
          (left (+ 1 +chat-composer-inset+ pad))
          (right (+ 1 +chat-composer-right-inset+ pad))
          ;; 收起时输入区可能是**零行**：任务条占住了那一行，输入框整个藏起来。
-         ;; 只按「卡片高 - 18」算的话，任务条那一行会被一块隐形输入框盖住（命中被
-         ;; 输入窗格抢走，动作按钮点不到）。
-         (input-height (* (chat-composer-input-lines pane) *status-pane-height*)))
+         ;; 只按卡片内高算的话，任务条那一行会被一块隐形输入框盖住（命中被
+         ;; 输入窗格抢走，动作按钮点不到）。展开时每行按 UI-BOTTOM-BAR-HEIGHT 留。
+         (input-height (* (chat-composer-input-lines pane) (ui-bottom-bar-height))))
     (when child
       (eikonal.clim:resize-sheet child
                                  (- width left right)

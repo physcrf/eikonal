@@ -239,10 +239,11 @@
 - 退格：`Backspace` 删前字符，`C-Backspace`/`M-Backspace` 删前词，
   `Shift-C-Backspace`/`Shift-M-Backspace` 删光标所在整条源码行（含行尾换行，进
   kill ring）；输入框与编辑区共用。
-- 高度三档（`CHAT-COMPOSER-EXPANDED-P`）：展开三行 + 18px；收起有任务时一行 +
-  18px 的任务条；收起什么都没时高度 0，整块消失。发出消息后自动收起；回合结束自动
-  展回三行（`COM-CHAT-COMPOSER-RESTORE`），光标原在对话区时交回输入框；人已把字
-  交给编辑区时不抢焦点。
+- 高度三档（`CHAT-COMPOSER-EXPANDED-P`）：展开三行 + 18px（每行按
+  `UI-BOTTOM-BAR-HEIGHT`，保证三个完整行盒都装下）；收起有任务时一行 + 18px 的
+  任务条；收起什么都没时高度 0，整块消失。发出消息后自动收起；回合结束自动展回
+  三行（`COM-CHAT-COMPOSER-RESTORE`），光标原在对话区时交回输入框；人已把字交给
+  编辑区时不抢焦点。
   点卡片/任务条/`C-M-R` 也展开。有未发送草稿时收起留一行。`Escape` 开/收编辑区；
   回合在跑、输入收着时对话区和编辑区的 `Escape` 都是开/收编辑区；其它时候编辑区里
   `Escape` 开/收聊天面板（打开时先按当前页面锚点重选会话，放回时光标进聊天，收起
@@ -295,7 +296,8 @@
 - 点条上非动作位置或 `C-M-R` 展开并聚焦输入框（`CHAT-INPUT-START-TYPING`）；动作
   图标走 `CHAT-GOAL-ACTION` / `CHAT-GOAL-EDIT`，结果记系统消息。
 - 任务条占位时输入窗格高度 0（`CHAT-COMPOSER-INPUT-LINES`），焦点交给对话区
-  （`CHAT-TRANSCRIPT-BUFFER-FOCUS`）。高度：展开 `*CHAT-INPUT-HEIGHT*`（三行 + 18）；
+  （`CHAT-TRANSCRIPT-BUFFER-FOCUS`）。高度：展开 `*CHAT-INPUT-HEIGHT*`（三行，每行
+  按 `UI-BOTTOM-BAR-HEIGHT`，+18）；
   收起有任务条或草稿 `+CHAT-COMPOSER-COLLAPSED-HEIGHT+`（一行 + 18）；都没有 0
   （`CHAT-COMPOSER-COLLAPSED-ROWS`）。改高度只重排聊天这一列
   （`CHAT-COMPOSER-RELAYOUT`）。

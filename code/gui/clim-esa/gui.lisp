@@ -28,9 +28,8 @@
 ;;; 缓冲区名现在由底部 info 窗格那条 mode line 承担（Emacs 惯例，见 DISPLAY-INFO）。
 (defparameter *window-height* (round (* +window-base-height+ *ui-scale*)))
 
-;;; 一行的高度，给**面板内部**那几条用：输入框 3 行、底下那行回合状态（见
-;;; *CHAT-INPUT-HEIGHT* / *CHAT-STATUS-HEIGHT*）。写死数字的话，*FONT-SIZE* 一变大
-;;; 就会把文字裁掉。
+;;; 一行的高度，给**面板内部**的状态行用（见 *CHAT-STATUS-HEIGHT*）。写死数字的话，
+;;; *FONT-SIZE* 一变大就会把文字裁掉。输入框的 3 行不用它，见 *CHAT-INPUT-HEIGHT*。
 ;;;
 ;;; **不要拿它当 info / minibuffer 的高度**：1.4×26=36 比 26pt 的行高 39.648 还矮，
 ;;; 最底下那条消息会被窗格自己裁掉（用户 2026-10-19 报的「位置偏低」）。窗口最底下
@@ -41,8 +40,8 @@
 ;;; minibuffer 的 COMPOSE-SPACE 认死 `:HEIGHT`，写 36 就只给 36，比它自己那行字还矮。
 ;;; 1.8×26=47 留得下两行空白（0.625 缩放、16pt 那一档行高 25.17：1.7×16=27 只剩
 ;;; 一行、字的尾巴仍贴到底；1.8×16=29 与那边 info 窗格被撑到的 29 一致）。面板内部
-;;; 那几行（输入框 3 行、回合状态行）仍按 *STATUS-PANE-HEIGHT* 算，字号和布局各自
-;;; 独立，不跟着这条变。
+;;; 的状态行仍按 *STATUS-PANE-HEIGHT* 算；输入框 3 行也按这条的每行高度留，因为
+;;; 1.4×字号装不下真正的行盒。
 ;;; 底栏高度改读 (UI-BOTTOM-BAR-HEIGHT)，见 APPEARANCE-UI.LISP。
 
 ;;; 窗口**顶上**那条 AI 状态栏的高度。和底下那两条一样按行高算（见上面那段）；
@@ -834,9 +833,12 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部�
 ;;; PLACE-WINDOWS 里（这个文件上的布局引擎摆放不一致，文本区的位置是手工摆的，见那里）。
 (defparameter *chat-panel-width* (design-px base:+chat-panel-base-width+))
 ;;; 输入框给三行高：它是块真文本窗格，写长了会自己滚（见 chat.lisp）。
+;;; 每行按 UI-BOTTOM-BAR-HEIGHT（1.8×字号）而不是 *STATUS-PANE-HEIGHT*（1.4×字号）：
+;;; 后者比实际行盒矮，三行装不下时，光标走到第三行会触发视口向上滚，字符看起来
+;;; 向上跳（用户 2026-12-23）。
 ;;; 2026-10-17 起外面多包了一张 composer 卡片（上下各 8 像素 + 1 像素边框），
 ;;; 所以这个数要再加上卡片的 18 像素；否则 vrack 只分到 3 行高，卡片底边会被裁掉。
-(defparameter *chat-input-height* (+ (* 3 *status-pane-height*)
+(defparameter *chat-input-height* (+ (* 3 (ui-bottom-bar-height))
                                       (design-px base:+space-4+)))
 ;;; 面板底下那行状态（这一回合跑了多久 / 上一个回合的 token 用量）只占一行，见 chat.lisp。
 ;;;

@@ -2,6 +2,8 @@
 ;;; 光标见 DOCUMENT-SURFACE-CARET.LISP。
 (cl:in-package #:eikonal.editor.surface)
 
+(declaim (ftype (function (t) t) document-surface-body-padding))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 滚动
 ;;; ---------------------------------------------------------------------------
@@ -172,7 +174,8 @@
             (document-surface-resolve-caret pane :layout layout)
           (declare (ignore position side x))
           (when (and y (plusp pane-height))
-            (let* ((whole-lines (document-surface-whole-lines-p pane))
+            (let* ((padding (document-surface-body-padding pane))
+                   (whole-lines (document-surface-whole-lines-p pane))
                    (top (+ y draw-y))
                    ;; WHOLE-LINES 会把底边超过裁剪区的行整行跳过；光标行要留下，就得把
                    ;; descent 也算进可见高度，否则最后一行只露 ascent、被当成半行裁掉。
@@ -182,17 +185,17 @@
               ;; 5640.0957 这种半像素值上，每行字画在非整数像素上，滚起来就是成片残影
               ;; （用户 2026-12-14「鼠标滚动的话，残影严重」，活镜像实测滚动量
               ;; 5640.0957；2026-12-13 同一症状在 SCROLL-TO 里已经取整过，这两条是漏的）。
-              (cond ((< top (ui-body-padding))
+              (cond ((< top padding)
                      (setf (base:view-state-scroll state)
                            (max 0 (round (- scroll
-                                            (- (ui-body-padding) top))))))
-                    ((> bottom (- pane-height (ui-body-padding)))
+                                            (- padding top))))))
+                    ((> bottom (- pane-height padding))
                      (setf (base:view-state-scroll state)
                            (round (min (document-surface-scroll-limit pane)
                                        (+ scroll
                                           (- bottom
                                              (- pane-height
-                                                (ui-body-padding))))))))))
+                                                padding)))))))))
         (base:view-state-scroll state)))))))
 
 ;;; ---------------------------------------------------------------------------

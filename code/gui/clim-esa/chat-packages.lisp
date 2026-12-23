@@ -66,6 +66,7 @@
                 #:with-noted-errors
                 #:refresh-chat-transcript
                 #:ui-ai-line-height
+                #:ui-bottom-bar-height
                 #:bind-key
                 #:global-table
                 #:*ui-scale*

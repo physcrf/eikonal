@@ -420,6 +420,7 @@
    #:replace-buffer-text
    #:refresh-chat-transcript
    #:ui-ai-line-height
+   #:ui-bottom-bar-height
    #:%frame-document-panes
    #:chat-copy-markdown
    #:chat-focus-transcript

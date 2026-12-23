@@ -244,7 +244,7 @@ layout 命中先试；嵌套表格 cell 的 y 不可靠时回退到按几何扫�
          (pane-height (or (ignore-errors
                             (round (eikonal.clim:bounding-rectangle-height pane)))
                           0))
-         (padding (ui-body-padding)))
+         (padding (document-surface-body-padding pane)))
     (when (and rect (plusp pane-height))
       (let ((top (eikonal.focus:rect-y rect))
             (bottom (+ (eikonal.focus:rect-y rect)
