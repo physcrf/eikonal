@@ -82,9 +82,22 @@
 
 The content projection stays empty: a picture contributes no characters to
 DOCUMENT-PLAIN-TEXT / DOCUMENT-CHARACTER-COUNT."
+  (image-object-placeholder-label object))
+
+(defun image-object-placeholder-label (object)
+  "缺图占位框/无障碍文字：ALT，否则来源路径的文件名；无路径来源给 \"image\"。"
   (or (image-object-alt object)
       (let ((source (image-object-source object)))
-        (and (stringp source) source))
+        (cond
+          ((image-object-candidates-p object)
+           (let ((first (first source)))
+             (and (or (stringp first) (pathnamep first))
+                  (file-namestring first))))
+          ((image-object-bytes-p object) nil)
+          ((%svg-source-string-p source) nil)
+          ((%drawing-source-p object) nil)
+          ((or (stringp source) (pathnamep source)) (file-namestring source))
+          (t nil)))
       "image"))
 
 (defun image-object-format (object)
@@ -1227,7 +1240,7 @@ PDF 图 660ms、DSL 图 585ms），而且整页录制阶段会提前碰到屏外
                                           (+ (- y ascent) height)
                                           :filled nil))
           (eikonal.clim:draw-text* stream
-                                   (or (image-object-alt object) "image unavailable")
+                                   (image-object-placeholder-label object)
                                    (+ x 8) (+ (- y ascent) 16))
           (when (and (image-object-async-p object)
                      (member (image-object-decode-state object) '(:idle :running)))
