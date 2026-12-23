@@ -8,6 +8,7 @@
  '(default ((t (:foreground "#ffffff" :background "#000000"))))
  '(cursor ((t (:foreground "#000000" :background "#ffff00"))))
  '(region ((t (:foreground "#ffffff" :background "#0050a0"))))
+ '(selection-inactive ((t (:foreground "#a0a0a0" :background "#303030"))))
  '(shadow ((t (:foreground "#b0b0b0"))))
  '(link ((t (:foreground "#66ccff" :underline t))))
  '(highlight ((t (:foreground "#000000" :background "#ffff00"))))

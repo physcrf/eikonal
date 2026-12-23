@@ -596,6 +596,7 @@
    #:schedule-inline-animation-tick
    #:document-surface-set-session
    #:document-surface-refresh
+   #:document-surface-refresh-chrome
    #:paint-trace-entries
    #:paint-trace-last-writers
    #:paint-trace-clear

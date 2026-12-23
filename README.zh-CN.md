@@ -1,12 +1,11 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="documentation/assets/brand/eikonal-logo-on-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="documentation/assets/brand/eikonal-logo-on-light.png">
-    <img alt="eikonal" src="documentation/assets/brand/eikonal-logo-on-light.png" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="documentation/assets/brand/eikonal-empty-on-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="documentation/assets/brand/eikonal-empty-on-light.png">
+    <img alt="eikonal — resolved into view — Common Lisp · CLIM · Harness" src="documentation/assets/brand/eikonal-empty-on-light.png" width="360">
   </picture>
 </p>
 
-<p align="center"><strong>resolved into view</strong></p>
 <p align="center"><strong>一个用 Common Lisp 写的、以 document 为中心的类 Emacs 编辑器<br>—— 也是一个由 eikonal.harness 驱动的自开发工作台。</strong></p>
 
 <p align="center"><a href="README.md">English</a> | 简体中文</p>

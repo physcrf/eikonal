@@ -7,6 +7,7 @@
 ;;;   * frame-focus-state 可读可写（:active/:inactive/:hidden）；
 ;;;   * 收到 OS focus 事件后，port focus 从 top-level sheet 还给 activity pane，
 ;;;     不会 alt-tab 回来丢键。
+;;;   * 失焦时文档光标实心灰块、选区切灰（:caret-inactive / selection-inactive），恢复回蓝。
 ;;; 失焦暂停 IME/blink、多 frame 只有 OS-active 收键仍未接。
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
@@ -36,6 +37,12 @@
   (funcall predicate))
 
 (cl:in-package #:eikonal.editor.base)
+
+(defun probe-same-ink-p (left right)
+  (and left right
+       (equalp (multiple-value-list (eikonal.clim:color-rgb left))
+               (multiple-value-list (eikonal.clim:color-rgb right)))))
+
 (define-internal-command (com-probe-os-focus :command-table global-table) ()
   (setf cl-user::*result* nil
         cl-user::*error* nil)
@@ -78,6 +85,12 @@
                           :sheet sheet))
           (setf (getf cl-user::*result* :state-lost)
                 (eikonal.focus:frame-focus-state frame))
+          (setf (getf cl-user::*result* :caret-role-lost)
+                (eikonal.editor.surface:document-surface-caret-role target))
+          (setf (getf cl-user::*result* :selection-inactive-p)
+                (probe-same-ink-p
+                 (eikonal.editor.surface:document-surface-selection-ink target)
+                 (eikonal.theme:face-ink :selection-inactive :background nil)))
           (setf (getf cl-user::*result* :ime-after-lost)
                 (getf (eikonal.editor.platform:platform-ui-state
                        frame :records nil :trace 0)
@@ -91,6 +104,8 @@
                           :sheet sheet))
           (setf (getf cl-user::*result* :state-regained)
                 (eikonal.focus:frame-focus-state frame))
+          (setf (getf cl-user::*result* :caret-role-regained)
+                (eikonal.editor.surface:document-surface-caret-role target))
           (setf (getf cl-user::*result* :port-regained)
                 (eikonal.clim:port-keyboard-input-focus port))
           (let ((ui (eikonal.editor.platform:platform-ui-state
@@ -161,12 +176,20 @@
                     (getf result :accepts-after))
              (check "OS focus-lost 后 frame-focus-state 是 :inactive"
                     (eq :inactive (getf result :state-lost)))
+             (check "OS focus-lost 后文档光标是 :caret-inactive"
+                    (eq :caret-inactive (getf result :caret-role-lost))
+                    (format nil "role=~s" (getf result :caret-role-lost)))
+             (check "OS focus-lost 后选区用 selection-inactive face"
+                    (getf result :selection-inactive-p))
              (check "OS focus-lost 后 IME 锚点被清掉"
                     (null (getf result :ime-after-lost)))
              (check "OS focus-lost 后不收键"
                     (not (getf result :accepts-lost)))
              (check "OS focus 再获得后回到 :active"
                     (eq :active (getf result :state-regained)))
+             (check "OS focus 再获得后文档光标回到 :caret"
+                    (eq :caret (getf result :caret-role-regained))
+                    (format nil "role=~s" (getf result :caret-role-regained)))
              (check "OS focus 再获得后 port focus 仍还给 activity pane"
                     (eq (getf result :target) (getf result :port-regained)))
              (check "editor state :focus 报 frame-focus :active"

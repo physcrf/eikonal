@@ -340,6 +340,9 @@ form 用字段矩形，window 用 pane 矩形。
 - 多 frame（帮助窗口、独立文档窗口）：同一时刻只有一个 OS-active frame；各 frame
   active path 独立；键盘路由按 OS 焦点，不按 `*application-frame*` 猜。外部事件入口
   统一 `handle-frame-focus`，各 pane 不得自己监听 WM 事件。
+- 失焦视觉：文档光标仍是实心块，切成 `:caret-inactive`（主题 `cursor-inactive` 的
+  灰底/灰字）；选区/选择框当前项用 `selection-inactive` 灰底；只刷新文档 surface 的
+  chrome 和已登记浮层，不整帧重放、不重排正文。
 - 接口：`frame-focus-state`、`frame-visibility`、`handle-frame-focus`、
   `with-focus-transition :reason :focus-loss`。验收 `check-os-focus` /
   `check-multi-frame-focus`。
@@ -408,14 +411,14 @@ window   → frame-focus-state（§5.0）
 | 状态 | 画法 | record role | 收键 |
 | --- | --- | --- | --- |
 | active caret | 实心块 | `:caret` | 是 |
-| inactive caret | 空心/暗色 | `:caret-inactive` | 否 |
+| inactive caret | 实心灰块（含块内文字） | `:caret-inactive` | 否 |
 | selection / region | 选区高亮 | `:selection` | — |
 | mark set（多选勾选） | check / pill | `:mark` 或内容 paper | — |
 | hover | 轻微描边 | `:hover`（可 ephemeral） | 否 |
 | preview（isearch/补全） | 预览光标/匹配色 | `:preview-caret` | 提交前否 |
 | IME preedit | 下划线/组合文本 | `:preedit` | — |
 
-可见性策略：editor 的 active caret 可用，非活动 pane caret 空心/暗色（可选）；chat
+可见性策略：editor 的 active caret 可用，非活动 pane caret 实心灰块（可选）；chat
 input 与 transcript 互斥（各自 active 时另一个不画）；question modal、M-x modal、
 help/temporary 隐藏底层 caret（选中行/候选行/链接焦点高亮）；isearch 底层冻结，按
 view 计 `:preview-caret`。`check-caret-records` 要求 active `:caret` 恰好一条，
@@ -435,6 +438,13 @@ context 内 cursor 移动只更新 position；frame deactivate / OS focus loss �
 `ime-policy`；恢复时重设锚点。IME 回调带 `(frame, context-id, generation)`，过期
 结果直接丢弃，不得写进新 context 的 buffer。验收：切分窗、开 M-x、进问题框、公式
 enter/exit、失焦/恢复后候选窗不留在旧位置、组合文字不进错 buffer。
+
+IME 锚点几何只有一个来源：document surface 的 `projection-caret-region`（光标格 +
+2px 余量），CLIM 的 decoration 层据此调用 `note-text-input-position`。应用侧的
+`frame-ime-anchor` 只是同一矩形的诊断快照，**不得**再用含组合串宽度的 decoration
+region 单独上报一次：同一帧两个不同矩形会让输入法候选窗在两个位置之间抖（用户
+2026-12-23 报「输入框打字时候选框会颤抖」）。验收：组合串从短变长时锚点矩形不变；
+`check-ime-anchor`。
 
 ### 5.6 线程、锁与性能预算
 

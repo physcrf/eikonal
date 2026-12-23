@@ -1,12 +1,11 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="documentation/assets/brand/eikonal-logo-on-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="documentation/assets/brand/eikonal-logo-on-light.png">
-    <img alt="eikonal" src="documentation/assets/brand/eikonal-logo-on-light.png" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="documentation/assets/brand/eikonal-empty-on-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="documentation/assets/brand/eikonal-empty-on-light.png">
+    <img alt="eikonal — resolved into view — Common Lisp · CLIM · Harness" src="documentation/assets/brand/eikonal-empty-on-light.png" width="360">
   </picture>
 </p>
 
-<p align="center"><strong>resolved into view</strong></p>
 <p align="center"><strong>An Emacs-like, document-first editor written in Common Lisp<br>— and a self-development workbench powered by eikonal.harness.</strong></p>
 
 <p align="center">English | <a href="README.zh-CN.md">简体中文</a></p>

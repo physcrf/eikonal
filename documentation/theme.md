@@ -163,7 +163,9 @@ style → 更新已开窗口 → 画一遍，所以字体/字号对已打开的�
 
 **已接线的 face**（默认值由消费它的包定义：core 保留通用 UI 色，`formula` /
 `markdown-*` 由 math / markdown 加载时 `defface`；插件未加载时主题项只是未被查询的
-数据）：窗格底色/前景 `default`；选区 `region`；块光标 `cursor`；链接 `link`；
+数据）：窗格底色/前景 `default`；选区 `region`；块光标 `cursor`；失焦光标
+`cursor-inactive`（实心灰块）；链接 `link`；失焦窗口里的选区/当前项
+`selection-inactive`；
 弱提示/状态行 `shadow`；Markdown 行级样式 `markdown-*`、行内
 `markdown-strong` / `-emphasis` / `-code-inline` / `-link`；公式聚焦底色/结构光标
 `formula`；聊天选区 `region`、助手正文 `chat-assistant`、用户气泡 `chat-user`、

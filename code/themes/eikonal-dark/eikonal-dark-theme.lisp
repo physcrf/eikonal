@@ -11,6 +11,7 @@
  '(default ((t (:foreground "#d4d4d4" :background "#0f1115"))))
  '(cursor ((t (:foreground "#1e1e1e" :background "#4b8bf5"))))
  '(region ((t (:foreground "#e8e8e8" :background "#264f78"))))
+ '(selection-inactive ((t (:foreground "#4c525a" :background "#2d3137"))))
  '(shadow ((t (:foreground "#8a8a8a"))))
  '(link ((t (:foreground "#4fc1ff" :underline t))))
  '(highlight ((t (:foreground "#f0e6b0" :background "#4a3f00"))))

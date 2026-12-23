@@ -1,14 +1,16 @@
-;;; check-chat-focus-stay.lisp --- 发完字 / 回合结束都不自动搬焦点
+;;; check-chat-focus-handoff.lisp --- 发完字去对话区末尾，回合结束从对话区回输入框
 ;;;
-;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-chat-focus-stay.lisp
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-chat-focus-handoff.lisp
 ;;;
-;;; 用户 2026-12-17：每次在输入框输入之后，光标到对话区末尾。反过来，思考的时候光标
-;;; 如果在对话区，思考结束之后光标回到输入框。
+;;; 用户 2026-12-23：输入之后卡片收起，光标到对话区末尾；思考时在对话区，思考结束
+;;; 之后光标回到输入框。
 ;;;
 ;;; 手工探针，不进 make test。
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
+;; 输入窗格在没有 DEEPSEEK_API_KEY 时是停用的；这个探针只验焦点/布局，用假 key。
+(setf (uiop:getenv "DEEPSEEK_API_KEY") "chat-focus-probe-key")
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
@@ -33,7 +35,7 @@
 
 (cl:in-package #:eikonal.editor.base)
 
-(define-internal-command (com-probe-chat-focus-stay :command-table global-table) ()
+(define-internal-command (com-probe-chat-focus-handoff :command-table global-table) ()
   (setf cl-user::*out* nil cl-user::*error* nil)
   (handler-case
       (let* ((frame eikonal.clim:*application-frame*)
@@ -45,8 +47,14 @@
                     (eikonal.editor.surface:focus-target frame)))
                  (expanded ()
                    (and (eikonal.editor.chat::frame-chat-composer-expanded-p frame) t))
+                 (at-end-p ()
+                   (let ((pane (eikonal.editor.chat:chat-surface-pane frame)))
+                     (and pane
+                          (eikonal.editor.chat::chat-transcript-caret-at-end-p
+                           pane))))
                  (snap (label)
-                   (list label :focus (focus-kind) :expanded (expanded))))
+                   (list label :focus (focus-kind) :expanded (expanded)
+                         :at-end (at-end-p))))
           (unwind-protect
                (progn
                  (setf (eikonal.chat:chat-session-state session) :running)
@@ -91,7 +99,7 @@
                                                (eikonal.editor.api:editor-window *frame*))))
                    (wait-until (lambda () (eikonal.clim:frame-process *frame*)))))
        (eikonal.clim:execute-frame-command
-        *frame* '(eikonal.editor.base::com-probe-chat-focus-stay))
+        *frame* '(eikonal.editor.base::com-probe-chat-focus-handoff))
        (wait-until (lambda () (or *out* *error*)) :seconds 30)
        (check "焦点停留探针无错误" (null *error*)
               (and *error* (format nil "~a" *error*)))
@@ -105,17 +113,18 @@
                      (eq (getf (rest typing) :focus) :input)
                      (getf (rest typing) :expanded))
                 (format nil "~s" typing))
-         (check "发出（卡片收起）后焦点仍留在输入框"
+         (check "发出（卡片收起）后焦点到对话区末尾"
                 (and collapse
-                     (eq (getf (rest collapse) :focus) :input)
-                     (not (getf (rest collapse) :expanded)))
+                     (eq (getf (rest collapse) :focus) :transcript)
+                     (not (getf (rest collapse) :expanded))
+                     (getf (rest collapse) :at-end))
                 (format nil "~s" collapse))
          (check "思考中光标在对话区"
                 (and reading (eq (getf (rest reading) :focus) :transcript))
                 (format nil "~s" reading))
-         (check "回合结束不把焦点拉回输入框：仍在对话区，卡片放回来"
+         (check "回合结束把对话区焦点交回输入框，卡片放回来"
                 (and turn-end
-                     (eq (getf (rest turn-end) :focus) :transcript)
+                     (eq (getf (rest turn-end) :focus) :input)
                      (getf (rest turn-end) :expanded))
                 (format nil "~s" turn-end))
          (check "回合结束不抢编辑区焦点"

@@ -46,6 +46,11 @@
                      :x 0 :y 0 :modifier-state 0
                      :key-name key-name :key-character character)))))
 
+(defun same-ink-p (left right)
+  (and left right
+       (equalp (multiple-value-list (eikonal.clim:color-rgb left))
+               (multiple-value-list (eikonal.clim:color-rgb right)))))
+
 (defparameter *items*
   (list (list :label "Lisp master" :value :lisp-master
               :description "Eikonal 开发：先读约定，再直接查/改/跑")
@@ -84,6 +89,23 @@
                 (eq :hand
                     (eikonal.clim:sheet-pointer-cursor
                      (eikonal.editor.base::chooser-pane-state-pane state))))
+         (let ((pane (eikonal.editor.base::chooser-pane-state-pane state)))
+           (check "活动窗口选择卡当前行用 choice-selected"
+                  (same-ink-p
+                   (eikonal.editor.base::chooser-card-selected-background pane)
+                   (eikonal.theme:face-ink :choice-selected :background nil)))
+           (call-on-frame
+            (lambda () (eikonal.focus:handle-frame-focus *frame* :inactive)))
+           (check "失焦后选择卡当前行底色变灰"
+                  (same-ink-p
+                   (eikonal.editor.base::chooser-card-selected-background pane)
+                   (eikonal.theme:face-ink :selection-inactive :background nil)))
+           (call-on-frame
+            (lambda () (eikonal.focus:handle-frame-focus *frame* :active)))
+           (check "恢复焦点后选择卡当前行回到 choice-selected"
+                  (same-ink-p
+                   (eikonal.editor.base::chooser-card-selected-background pane)
+                   (eikonal.theme:face-ink :choice-selected :background nil))))
          (labels ((row-center-y (index)
                     (let ((row (eikonal.editor.base::chooser-card-row-rect
                                 (eikonal.clim:bounding-rectangle-min-x rect)

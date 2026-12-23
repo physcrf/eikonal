@@ -241,7 +241,8 @@
   kill ring）；输入框与编辑区共用。
 - 高度三档（`CHAT-COMPOSER-EXPANDED-P`）：展开三行 + 18px；收起有任务时一行 +
   18px 的任务条；收起什么都没时高度 0，整块消失。发出消息后自动收起；回合结束自动
-  展回三行并聚焦（`COM-CHAT-COMPOSER-RESTORE`，人已把字交给编辑区时不抢焦点）。
+  展回三行（`COM-CHAT-COMPOSER-RESTORE`），光标原在对话区时交回输入框；人已把字
+  交给编辑区时不抢焦点。
   点卡片/任务条/`C-M-R` 也展开。有未发送草稿时收起留一行。`Escape` 开/收编辑区；
   回合在跑、输入收着时对话区和编辑区的 `Escape` 都是开/收编辑区；其它时候编辑区里
   `Escape` 开/收聊天面板（打开时先按当前页面锚点重选会话，放回时光标进聊天，收起
@@ -288,8 +289,8 @@
   已暂停的目标 / 受阻的目标，完成的目标不显示；目标正文单行省略
   （`CHAT-TASK-BAR-FIT-TEXT`），右侧动作图标：暂停（进行中且 armed）或恢复、编辑、
   清除；只有待办/计划时没有动作（走 `C-c a` / M-x）。
-- 没有任务：卡片高度 0，焦点留原处；回合结束 `COM-CHAT-COMPOSER-RESTORE` 展回三行，
-  同样不搬焦点。
+- 没有任务：卡片高度 0，焦点交给对话区末尾；回合结束 `COM-CHAT-COMPOSER-RESTORE`
+  展回三行，焦点原在对话区就交回输入框。
 - 有草稿时任务条不占位、卡片留一行（`CHAT-COMPOSER-INPUT-EMPTY-P`）。
 - 点条上非动作位置或 `C-M-R` 展开并聚焦输入框（`CHAT-INPUT-START-TYPING`）；动作
   图标走 `CHAT-GOAL-ACTION` / `CHAT-GOAL-EDIT`，结果记系统消息。
@@ -469,8 +470,10 @@
   重画。基准 `dev/tools/bench-chat-layout.lisp`。
 - 折叠/选择已统一到节点坐标 `(消息下标 . 偏移)`；关会话时真拆 agent、空闲回收有
   手动入口；输入框整段替换走 document 写路径。
-- IME 只做手工验证（原 `check-ime-composition` 已退役）：`fcitx5 -d` 后 `./run.sh`，
-  `C-M-R` 聚焦输入框，切拼音输入 `nihao` 检查候选窗贴光标、组合串下划线、空格上屏
-  「你好」、`Esc` 取消不留字符；编辑区再验一次，`C-M-y` 可粘系统剪贴板纯文本。
+- IME 的**真实候选窗**仍只做手工验证（原 `check-ime-composition` 已退役）：`fcitx5 -d`
+  后 `./run.sh`，`C-M-R` 聚焦输入框，切拼音输入 `nihao` 检查候选窗贴光标、组合串
+  下划线、空格上屏「你好」、`Esc` 取消不留字符；编辑区再验一次，`C-M-y` 可粘系统
+  剪贴板纯文本。锚点矩形由 `dev/probes/check-ime-anchor.lisp` 自动检查：组合串变长
+  时锚点不变宽，且 frame/port 用同一个矩形。
 - 相关：[architecture.md](architecture.md)、README.md、`dev/checks/`（聊天 UI 不在
   核心数据完整性检查内）。

@@ -514,11 +514,33 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
   (or (ignore-errors (theme-face-ink :shadow :foreground nil))
       (clim:make-gray-color 0.55)))
 
-(defun smex-overlay-selected-ink ()
+(defun smex-overlay-window-inactive-p (pane)
+  "PANE 所属的 OS 窗口是否已经失焦。"
+  (and pane
+       (eq :inactive
+           (ignore-errors
+             (eikonal.focus:frame-focus-state (clim:pane-frame pane))))))
+
+(defun smex-overlay-selected-ink (&optional pane)
   ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
-  (or (ignore-errors
-        (theme-face-ink :completion-overlay-selected :background nil))
-      (clim:make-rgb-color 0.86 0.92 1.00)))
+  (let ((inactive-p (smex-overlay-window-inactive-p pane)))
+    (or (ignore-errors
+          (theme-face-ink (if inactive-p
+                              :selection-inactive
+                              :completion-overlay-selected)
+                          :background nil))
+        (if inactive-p
+            (clim:make-gray-color 0.91)
+            (clim:make-rgb-color 0.86 0.92 1.00)))))
+
+(defun smex-overlay-caret-ink (pane)
+  "M-x 查询输入的光标：活动时蓝，失焦时灰。"
+  (if (smex-overlay-window-inactive-p pane)
+      ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
+      (or (ignore-errors
+            (theme-face-ink :cursor-inactive :background nil))
+          (clim:make-gray-color 0.62))
+      clim:+blue+))
 
 (defun smex-overlay-selected-text-ink ()
   ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
@@ -860,7 +882,7 @@ M-x 的读键循环读的是迷你缓冲输入流；不抢回来，点完浮层�
           :border (smex-overlay-border-ink)
           :foreground (smex-overlay-foreground-ink)
           :dim (smex-overlay-key-ink)
-          :selected-ink (smex-overlay-selected-ink)
+          :selected-ink (smex-overlay-selected-ink pane)
           :selected-fg (smex-overlay-selected-text-ink))))
 
 (defun smex-overlay-row-model (pane geometry session index selected)
@@ -965,7 +987,7 @@ M-x 的读键循环读的是迷你缓冲输入流；不抢回来，点完浮层�
         (clim:replay-output-record
          (eikonal.typesetting.clim:make-typeset-highlight-record
           caret-x (- baseline ascent) 2 (+ ascent descent)
-          :ink clim:+blue+ :role :caret)
+          :ink (smex-overlay-caret-ink pane) :role :caret)
          pane)))))
 
 (defun smex-overlay-paint-row (pane state slot)

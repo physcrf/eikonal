@@ -10,9 +10,21 @@
 ;;; 绘制
 ;;; ---------------------------------------------------------------------------
 
-(defun document-surface-selection-ink ()
-  (or (with-noted-errors () (eikonal.theme:face-ink :region :background nil))
-      +document-surface-selection-ink+))
+(defun document-surface-window-inactive-p (pane)
+  "PANE 所属的 OS 窗口是否已经失焦。"
+  (let ((frame (and pane (eikonal.clim:pane-frame pane))))
+    (and (typep frame 'eikonal)
+         (eq (eikonal.focus:frame-focus-state frame) :inactive))))
+
+(defun document-surface-selection-ink (&optional pane)
+  "选区底色；PANE 所属窗口失焦时用灰色。"
+  (let ((inactive-p (and pane (document-surface-window-inactive-p pane))))
+    (or (with-noted-errors ()
+          (eikonal.theme:face-ink
+           (if inactive-p :selection-inactive :region) :background nil))
+        (if inactive-p
+            (eikonal.clim:make-gray-color 0.91)
+            +document-surface-selection-ink+))))
 
 (defun document-selection-text-range (document range)
   "RANGE clipped to its ordinary text portion, or NIL when none is left.
@@ -61,7 +73,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
         ;; 对象内部端点由对象自己画；这里只铺普通文本那几段，避免整条公式
         ;; 被一层节点底色盖住。
         (when text-range
-          (let ((ink (document-surface-selection-ink))
+          (let ((ink (document-surface-selection-ink pane))
                 (decorations '()))
             (dolist (rect (eikonal.typesetting:layout-selection-rects
                            layout text-range :y-min y-min :y-max y-max))
@@ -242,12 +254,15 @@ CM3 T2/T3：行由内容行索引给，候选盒就是那一行的盒；不再�
          :filled t :ink (document-surface-caret-ink))))))
 
 (defun %document-surface-note-caret-position (pane x y width height)
-  "告诉 port 光标位置，给输入法放候选窗；失败不影响重画。"
+  "记录 frame 的 IME 锚点（platform UI / 诊断用）。
+
+port 的 text-input position 由 CLIM 的 decoration 层上报（见
+`%NOTE-DECORATION-IME`），这里不再重复调用 `NOTE-TEXT-INPUT-POSITION`：两边都报会
+在同一帧里交替送出两个不同的矩形（decoration region 会被组合串撑宽，
+PROJECTION-CARET-REGION 是光标格加 2px 余量），输入法候选窗因此颤抖。
+"
   (with-noted-errors ()
-    (let ((port (eikonal.clim:port pane)))
-      (when port
-        (eikonal.editor.base::note-frame-ime-anchor pane x y width height)
-        (eikonal.clim:note-text-input-position port pane x y width height)))))
+    (eikonal.editor.base::note-frame-ime-anchor pane x y width height)))
 
 (defun document-surface-caret-shown-p (pane)
   "PANE 上该不该画光标：只剩 FOCUS-TARGET 一个答案（见 FOCUS-TARGET.LISP）。
@@ -300,13 +315,16 @@ FM1.5 起 preview 就是 session text-cursor 上的事务；这里只读事务�
 
 (defun document-surface-caret-role (pane)
   "PANE 现在该画哪种光标：:caret / :preview-caret / :caret-inactive / NIL。"
-  (cond
-    ;; 预览优先：isearch/补全在活动窗格里改的是同一个 session caret，但视觉上
-    ;; 它还不是提交后的 active caret（contract §3.4）。
-    ((document-surface-caret-preview-p pane) :preview-caret)
-    ((document-surface-caret-shown-p pane) :caret)
-    ((document-surface-caret-inactive-p pane) :caret-inactive)
-    (t nil)))
+  (let ((window-inactive-p (document-surface-window-inactive-p pane)))
+    (cond
+      ;; 预览优先：isearch/补全在活动窗格里改的是同一个 session caret，但视觉上
+      ;; 它还不是提交后的 active caret（contract §3.4）。
+      ((document-surface-caret-preview-p pane)
+       (if window-inactive-p :caret-inactive :preview-caret))
+      ((document-surface-caret-shown-p pane)
+       (if window-inactive-p :caret-inactive :caret))
+      ((document-surface-caret-inactive-p pane) :caret-inactive)
+      (t nil))))
 
 (defun document-surface-caret-ink-for-role (role)
   (case role
@@ -319,6 +337,15 @@ FM1.5 起 preview 就是 session text-cursor 上的事务；这里只读事务�
            (eikonal.theme:face-ink :isearch :background nil))
          (document-surface-caret-ink)))
     (t (document-surface-caret-ink))))
+
+(defun document-surface-caret-text-ink-for-role (role)
+  "光标块里字符的颜色；失焦时用 `cursor-inactive` 的前景。"
+  (case role
+    (:caret-inactive
+     (or (with-noted-errors ()
+           (eikonal.theme:face-ink :cursor-inactive :foreground nil))
+         (eikonal.clim:make-rgb-color 0.54 0.58 0.66)))
+    (t (document-surface-caret-text-ink))))
 
 (declaim (ftype (function (t) t) eikonal.editor.surface:document-surface-inline-object-at-caret))
 
@@ -448,13 +475,17 @@ S4 起绘制与 CARET-RECT 共用它；2026-12-11 再收一层：
 COVER-OBJECT 是光标压住的「文字型」行内对象（引用上标角标）：块画完后用反白墨色
 把对象文字重画一遍（用户 2026-12-16：光标是完全盖住上标而不是反白）。
 
+所有 role 都画实心块；:caret-inactive 只是把块/字换成 cursor-inactive 的灰，
+不再用空心框（用户 2026-12-23：失焦后仍要实心，只是颜色变灰）。
+
 This is a decoration drawer: it draws only, never records output history and
 never reports the IME anchor (CLIM's decoration layer owns that)."
   (if (and composition (plusp (length composition)))
       (%document-surface-draw-composition
        pane x (+ top ascent) ascent descent composition composition-caret)
       (let* ((active (eq role :caret))
-             (inactive (eq role :caret-inactive))
+             (show-text-p (or active (eq role :caret-inactive)))
+             (text-ink (document-surface-caret-text-ink-for-role role))
              (height (+ ascent descent)))
         (multiple-value-bind (top-inset bottom-inset)
             (document-surface-caret-block-insets ascent descent)
@@ -462,13 +493,13 @@ never reports the IME anchor (CLIM's decoration layer owns that)."
            pane
            x (+ top top-inset)
            (+ x width) (+ top (- height bottom-inset))
-           :filled (not inactive)
+           :filled t
            :ink (document-surface-caret-ink-for-role role))
           (cond
-            ((and active cover-object)
-             (let ((ink (document-surface-caret-text-ink))
+            ((and show-text-p cover-object)
+             (let ((ink text-ink)
                    (eikonal.typesetting.clim:*inline-object-ink*
-                     (document-surface-caret-text-ink)))
+                     text-ink))
                (eikonal.clim:with-drawing-options
                    (pane :ink ink
                          :text-style (or style
@@ -476,9 +507,9 @@ never reports the IME anchor (CLIM's decoration layer owns that)."
                                            (eikonal.clim:medium-text-style pane))))
                  (eikonal.typesetting.clim:draw-inline-object
                   cover-object pane x (+ top ascent) ascent))))
-            ((and active character)
+            ((and show-text-p character)
              (eikonal.clim:with-drawing-options
-                 (pane :ink (document-surface-caret-text-ink)
+                 (pane :ink text-ink
                        :text-style (or style
                                        (with-noted-errors ()
                                          (eikonal.clim:medium-text-style pane))))
@@ -558,13 +589,16 @@ the old/new rectangles themselves."
                        (and caret (list caret)))))
         (eikonal.clim:set-pane-decorations pane decorations :damage damage)
         ;; eikonal 的 frame-ime-anchor 记录（CLIM 只负责 port 的 text-input
-        ;; position）；活动光标才上报，和旧 DOCUMENT-SURFACE-DRAW-CARET 一致。
+        ;; position）；两边必须用同一个矩形，否则输入法候选窗会在两个位置间抖。
+        ;; 活动光标才上报，和旧 DOCUMENT-SURFACE-DRAW-CARET 一致。
         (when (and caret (eq (eikonal.clim:decoration-role caret) :caret))
-          (multiple-value-bind (x1 y1 x2 y2)
-              (eikonal.clim:bounding-rectangle*
-               (eikonal.clim:decoration-region caret))
-            (%document-surface-note-caret-position
-             pane x1 y1 (- x2 x1) (- y2 y1))))
+          (let ((region (or (ignore-errors
+                              (eikonal.clim:projection-caret-region pane))
+                            (eikonal.clim:decoration-region caret))))
+            (multiple-value-bind (x1 y1 x2 y2)
+                (eikonal.clim:bounding-rectangle* region)
+              (%document-surface-note-caret-position
+               pane x1 y1 (- x2 x1) (- y2 y1)))))
         decorations))))
 
 (defun document-surface-line-number-map (pane layout)

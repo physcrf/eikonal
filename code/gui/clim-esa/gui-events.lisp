@@ -321,9 +321,50 @@ EVAL-LOG。"
   (setf (slot-value frame 'visibility) value)
   value)
 
+(defun frame-document-surface-panes (frame)
+  "FRAME 顶层树里的 DOCUMENT-SURFACE-PANE，含浮层/聊天窗格。"
+  (let ((panes '()))
+    (labels ((walk (sheet)
+               (when sheet
+                 (when (typep sheet 'eikonal.editor.surface:document-surface-pane)
+                   (push sheet panes))
+                 ; swallow-ok: 焦点切换的树遍历遇到半拆的窗格时跳过子树。
+                 (dolist (child (ignore-errors (eikonal.clim:sheet-children sheet)))
+                   (walk child)))))
+      (walk (ignore-errors (eikonal.clim:frame-top-level-sheet frame))))
+    panes))
+
+(defun refresh-frame-focus-chrome (frame)
+  "只刷新随 OS 焦点变色的部分：文档光标/选区，以及登记过的浮层。
+
+不调用整帧 `REDISPLAY-FRAME-PANES`：焦点状态只改这些 chrome，正文/布局不需要重排。
+浮层里的问题框画在转录 surface 上（没有独立 pane），由上面的文档 surface 刷新覆盖。
+"
+  (dolist (pane (frame-document-surface-panes frame))
+    (when (eikonal.clim:sheet-grafted-p pane)
+      ; swallow-ok: 焦点切换的局部 chrome 刷新；失败不影响焦点状态。
+      (with-noted-errors ()
+        (eikonal.editor.surface:document-surface-refresh-chrome pane))))
+  (dolist (entry (frame-chat-overlays frame))
+    (let ((pane (getf entry :pane)))
+      (when (and pane
+                 (not (typep pane 'eikonal.editor.surface:document-surface-pane))
+                 (eikonal.clim:sheet-grafted-p pane))
+        ; swallow-ok: 浮层的局部重画；失败不影响焦点状态。
+        (with-noted-errors ()
+          (eikonal.clim:redisplay-frame-pane frame pane :force-p t))))))
+
 (defmethod eikonal.focus:handle-frame-focus ((frame eikonal) state)
   (check-type state (member :active :inactive))
-  (setf (frame-os-focus-state frame) state)
+  (let ((changed-p (not (eq (frame-os-focus-state frame) state))))
+    (setf (frame-os-focus-state frame) state)
+    ;; 光标的 active/inactive、选区/当前项的蓝/灰都从这里读；状态一变就重画，
+    ;; 否则失焦后画面还停在上一帧的蓝色高亮。
+    (when (and changed-p
+               ; swallow-ok: 焦点/启动早期的重画降级；状态已更新，不阻断事件循环。
+               (eq (ignore-errors (eikonal.clim:frame-state frame)) :enabled))
+      ; swallow-ok: 焦点切换时的视觉刷新；失败不影响焦点状态本身。
+      (with-noted-errors () (refresh-frame-focus-chrome frame))))
   state)
 
 (defmethod eikonal.clim:handle-event :after

@@ -137,6 +137,28 @@
   (or (with-noted-errors () (eikonal.theme:face-ink face attribute nil))
       fallback))
 
+(defun chooser-card-window-inactive-p (stream)
+  "STREAM 所属的 OS 窗口是否已经失焦。"
+  (let ((frame (ignore-errors (eikonal.clim:pane-frame stream))))
+    (and (typep frame 'eikonal)
+         (eq (eikonal.focus:frame-focus-state frame) :inactive))))
+
+(defun chooser-card-selected-background (stream)
+  "选择框当前项的底色；窗口失焦时用灰色。"
+  (let ((inactive-p (chooser-card-window-inactive-p stream)))
+    (chooser-card-ink
+     (if inactive-p :selection-inactive :choice-selected)
+     :background
+     (eikonal.clim:make-gray-color (if inactive-p 0.91 0.94)))))
+
+(defun chooser-card-selected-border (stream)
+  "选择框当前项的描边；窗口失焦时用灰色。"
+  (let ((inactive-p (chooser-card-window-inactive-p stream)))
+    (chooser-card-ink
+     (if inactive-p :selection-inactive :choice-selected-border)
+     :foreground
+     (eikonal.clim:make-gray-color (if inactive-p 0.78 0.70)))))
+
 (defun chooser-card-style (scale &optional (face :roman))
   "界面文字：比例 UI 族、字号按 *UI-FONT-SIZE* 缩放。"
   (eikonal.clim:make-text-style
@@ -337,8 +359,8 @@ X/Y 是卡片本体左上角；滚动量是行区的像素偏移。"
 
 ITEMS 是条目 plist 列表；SELECTION 是当前高亮行下标；MARKS 是多选勾选下标；
 SCROLL 是行区像素偏移。BREADCRUMB 是路径标签列表，只应给层级选择框；
-BRANCH-P/CAN-RETURN-P 只影响底部提示。绘制本身不读焦点、不改状态，宿主
-决定这些值。"
+BRANCH-P/CAN-RETURN-P 只影响底部提示。绘制不读焦点管理器、不改状态（选中项
+由宿主决定）；但 OS 窗口失焦时选中底色切成灰色。"
   (let* ((content-height (chooser-card-content-height
                           items :viewport-height viewport-height))
          (breadcrumb-height (if breadcrumb
@@ -366,10 +388,8 @@ BRANCH-P/CAN-RETURN-P 只影响底部提示。绘制本身不读焦点、不改�
                                     eikonal.clim:+white+))
          (card-border (chooser-card-ink :choice-card-border :foreground
                                         (eikonal.clim:make-gray-color 0.88)))
-         (selected-bg (chooser-card-ink :choice-selected :background
-                                        (eikonal.clim:make-gray-color 0.94)))
-         (selected-border (chooser-card-ink :choice-selected-border :foreground
-                                             (eikonal.clim:make-gray-color 0.70)))
+         (selected-bg (chooser-card-selected-background stream))
+         (selected-border (chooser-card-selected-border stream))
          (badge-bg (chooser-card-ink :choice-badge :background
                                      (eikonal.clim:make-gray-color 0.95)))
          (badge-fg (chooser-card-ink :choice-badge-fg :foreground

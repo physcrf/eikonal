@@ -20,11 +20,16 @@
   '((t (:foreground nil :background "#cfe2ff")))
   "选区底色。")
 
+(defface selection-inactive
+  '((((background light)) (:foreground "#c4c9d0" :background "#e6e8eb"))
+    (((background dark))  (:foreground "#4c525a" :background "#2d3137")))
+  "失焦窗口里的选区 / 当前项底色与描边。")
+
 (defface cursor-inactive
   '((((background light)) (:foreground "#8a94a6" :background "#c8d0dd"))
     (((background dark))  (:foreground "#8a94a6" :background "#5a6270"))
     (t (:foreground "#8a94a6" :background "#c8d0dd")))
-  "非活动分窗的光标（FM1.7.4）：空心/暗色框，与活动 `cursor' 块区分。")
+  "失焦/非活动光标：实心灰块，背景是块、前景是块内文字，与活动 `cursor' 块区分。")
 
 (defface shadow
   '((((background light)) (:foreground "#8a8a8a"))
