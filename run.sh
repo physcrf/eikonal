@@ -24,6 +24,8 @@
 #                                      # （core 与 SDL frame 不兼容；开窗请用 --source）
 #   ./run.sh --source                 # 强制源码
 #   ./run.sh --dev                    # 显式要求自开发回路（默认已开，幂等）
+#   ./run.sh --no-supervise           # 开窗不套重启 supervisor（结构改动需手动重启）
+#   EIKONAL_SUPERVISE=0 ./run.sh      # 同上，环境变量写法
 #   EIKONAL_CORE=0 ./run.sh --core    # 关掉 core，走源码
 #   EIKONAL_CORE=/path ./run.sh --core # 换一个 core 文件
 #   EIKONAL_USERINIT=1 ./run.sh       # 保留读 ~/.sbclrc（默认 --no-userinit，由 bootstrap 加载 quicklisp）
@@ -185,6 +187,8 @@ while [ $# -gt 0 ]; do
     --full) dev_mode=1; full_mode=1; shift ;;
     --lite) dev_mode=1; full_mode=0; shift ;;
     --no-dev) dev_mode=0; shift ;;
+    --supervise) EIKONAL_SUPERVISE=1; shift ;;
+    --no-supervise) EIKONAL_SUPERVISE=0; shift ;;
     --no-content) EIKONAL_CONTENT=0; shift ;;
     --content) EIKONAL_CONTENT=1; shift ;;
     --strict) EIKONAL_STRICT=1; shift ;;
@@ -199,6 +203,9 @@ if [ $# -gt 0 ]; then
   echo "eikonal: 一次只打开一个文件（多余的参数：$*）" >&2
   exit 2
 fi
+# The effective dev choice must survive the supervisor re-exec: the worker
+# re-sources this script and would otherwise fall back to the default (on).
+export EIKONAL_DEV=$dev_mode
 if [ -n "$open_file" ]; then
   case "$open_file" in
     /*) ;;
@@ -347,6 +354,18 @@ fi
 # 避免 .sbclrc + bootstrap 各加载一次 setup。老习惯放不下的设 EIKONAL_USERINIT=1。
 userinit_flag=--no-userinit
 if [ "${EIKONAL_USERINIT:-0}" = 1 ]; then userinit_flag=; fi
+
+# 开窗默认套 restart supervisor：结构改动写 pending-restart 后，supervisor
+# 等 agent 回合并落盘（restart-ready）再重启，新镜像还能续验。子进程/headless
+# （EIKONAL_RUN=0）不套；supervisor 自己启动 worker 时导出 EIKONAL_SUPERVISED=1，
+# 所以这里不会递归。--no-supervise / EIKONAL_SUPERVISE=0 退出这条路径。
+if [ "${EIKONAL_RUN}" = 1 ] \
+   && [ "${EIKONAL_SUPERVISED:-0}" != 1 ] \
+   && [ "${EIKONAL_SUPERVISE:-1}" != 0 ]; then
+  # The worker re-sources this script; carry the effective directory choice.
+  export EIKONAL_DIRECTORY EIKONAL_SUPERVISE
+  exec "$here/dev/self-supervisor.sh" -- "$here/run.sh"
+fi
 
 # 顺序：runtime 选项（--core / --dynamic-space-size）必须在 Lisp 选项之前。
 # 源码模式给 8GB 堆（默认）；core 自带堆大小，传 --dynamic-space-size 可能不兼容，

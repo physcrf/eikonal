@@ -37,6 +37,10 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
   ;; 包系统只在 EIKONAL_PACKAGES=1 等按需场景下存在。它自己决定 selected/all/none，
   ;; 单个包加载失败只 warn，不挡编辑器启动。
   (run-package-startup)
+  ;; A manual (non-supervised) restart must consume the old pending request before
+  ;; the UI starts; the supervisor does the same when it restarts the worker.
+  (when (fboundp 'reconcile-restart-state-at-startup)
+    (funcall 'reconcile-restart-state-at-startup))
   ;; 把上次的会话接回来（见 code/chat/store.lisp）。放在这儿的理由：初始化文件已经读完，
   ;; dsh 后端也已经被 run.lisp 加载并登记好了 —— 这时 DEFAULT-CHAT-BACKEND 才是 harness，恢复
   ;; 出来的会话才接得上真后端。文件不在/读不动都当没有，不挡启动。
@@ -64,6 +68,11 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
       ;; 否则第一帧先按默认 392 排、之后再跳一下。
       ;; TX1.3：frame 的编辑入口绑定到创建它的线程。
       (note-editor-thread)
+      ;; TERM handler + the one-shot post-restart continuation record.  The
+      ;; lifecycle file loads after this one (editor/finish), so resolve it at
+      ;; runtime rather than compile time.
+      (when (fboundp 'install-restart-lifecycle)
+        (funcall 'install-restart-lifecycle frame))
       (let ((width (read-chat-column-width)))
         (when width
           (setf (frame-chat-column-width frame) width)))

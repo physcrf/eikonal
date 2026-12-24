@@ -18,11 +18,20 @@ remember which session asked for the restart.")
 (defun selfmod-pending-restart-file ()
   (merge-pathnames "pending-restart.sexp" (selfmod-audit-directory)))
 
-(defun %write-pending-restart-file (state)
-  (ensure-directories-exist (selfmod-pending-restart-file))
-  (let ((file (selfmod-pending-restart-file))
-        (temporary (merge-pathnames
-                    (format nil ".pending-restart-~a.tmp" (random 1000000))
+(defun selfmod-restart-ready-file ()
+  "Marker: the current agent turn has finished and the image is safe to restart."
+  (merge-pathnames "restart-ready.sexp" (selfmod-audit-directory)))
+
+(defun selfmod-restart-continuation-file ()
+  "One-shot record written at shutdown: pending request plus autosave cutoff."
+  (merge-pathnames "restart-continuation.sexp" (selfmod-audit-directory)))
+
+(defun %write-selfmod-sexp-file (file state)
+  "Write STATE to FILE atomically as one readable sexp."
+  (ensure-directories-exist file)
+  (let ((temporary (merge-pathnames
+                    (format nil ".~a-~a.tmp"
+                            (pathname-name file) (random 1000000))
                     (selfmod-audit-directory))))
     (with-open-file (out temporary :direction :output :if-exists :supersede
                                   :if-does-not-exist :create
@@ -32,6 +41,50 @@ remember which session asked for the restart.")
         (terpri out)))
     (uiop:rename-file-overwriting-target temporary file)
     file))
+
+(defun %write-pending-restart-file (state)
+  (%write-selfmod-sexp-file (selfmod-pending-restart-file) state))
+
+(defun %read-selfmod-sexp-file (file)
+  (when (probe-file file)
+    (handler-case
+        (with-open-file (in file :direction :input :external-format :utf-8)
+          (let ((*read-eval* nil))
+            (values (read in nil nil) t)))
+      (error () (values nil nil)))))
+
+(defun selfmod-restart-ready-p ()
+  (probe-file (selfmod-restart-ready-file)))
+
+(defun selfmod-clear-restart-ready ()
+  "Remove the ready marker.  Best effort; a missing marker is normal."
+  (ignore-errors
+    (when (probe-file (selfmod-restart-ready-file))
+      (delete-file (selfmod-restart-ready-file))))
+  t)
+
+(defun selfmod-mark-restart-ready (&key session-id)
+  "Write the restart-ready marker when this image has a pending restart.
+The harness calls this after the agent turn that requested the restart has
+finished, so the supervisor does not kill the worker mid-turn."
+  (let ((state (selfmod-pending-restart-state)))
+    (when state
+      (let ((record (list :format 1 :ready t :at (get-universal-time)
+                          :session-id (or session-id
+                                          *selfmod-agent-session-id*)
+                          :request state)))
+        (handler-case
+            (%write-selfmod-sexp-file (selfmod-restart-ready-file) record)
+          (error (condition)
+            (warn "restart-ready 落盘失败：~a" condition)))
+        (selfmod-record-audit
+         (list :kind :restart-ready
+               :initiator :agent
+               :operation :restart
+               :target :image
+               :outcome :ready
+               :session (or session-id *selfmod-agent-session-id*)))
+        record))))
 
 (defun selfmod-pending-restart-p ()
   (not (null (selfmod-pending-restart-state))))
@@ -51,6 +104,9 @@ session, which is the whole-image rule in SE1 §3.5."
 
 A pending restart is a legitimate turn result, not a failure.  Repeated
 requests merge their reasons; the first request keeps its :REQUESTED-AT."
+  ;; A new request invalidates any earlier ready marker: the agent is working
+  ;; again and the supervisor must wait for the next finished turn.
+  (selfmod-clear-restart-ready)
   (let* ((now (get-universal-time))
          (reason (or (and (stringp reason)
                           (plusp (length reason))
@@ -117,6 +173,7 @@ requests merge their reasons; the first request keeps its :REQUESTED-AT."
       ;; swallow-ok: best-effort restart cleanup or optional consumed-request scan
       (ignore-errors (when (probe-file (selfmod-pending-restart-file))
                        (delete-file (selfmod-pending-restart-file))))
+      (selfmod-clear-restart-ready)
       (when existing
         (selfmod-record-audit
          (list :kind :pending-restart-clear
@@ -126,6 +183,92 @@ requests merge their reasons; the first request keeps its :REQUESTED-AT."
                :outcome :cleared)))
       existing)))
 
+
+(defun selfmod-write-restart-continuation (&key autosave-count image-id)
+  "Record the shutdown request and autosave cutoff for the next image.
+Written by the worker before a supervisor-initiated TERM or a manual restart;
+the next image reads it once for continuation and recovery."
+  (let ((record (list :format 1
+                      :at (get-universal-time)
+                      :request (selfmod-pending-restart-state)
+                      :autosave-count autosave-count
+                      :image-id image-id)))
+    (handler-case
+        (%write-selfmod-sexp-file (selfmod-restart-continuation-file) record)
+      (error (condition)
+        (warn "restart-continuation 落盘失败：~a" condition)))
+    record))
+
+(defun selfmod-read-restart-continuation ()
+  "Read the one-shot shutdown record, if there is one."
+  (multiple-value-bind (record present)
+      (%read-selfmod-sexp-file (selfmod-restart-continuation-file))
+    (when present record)))
+
+(defun selfmod-clear-restart-continuation ()
+  (ignore-errors
+    (when (probe-file (selfmod-restart-continuation-file))
+      (delete-file (selfmod-restart-continuation-file))))
+  t)
+
+(defun selfmod-take-restart-continuation ()
+  "Read and delete the shutdown record; NIL when there is none."
+  (let ((record (selfmod-read-restart-continuation)))
+    (when record
+      (selfmod-clear-restart-continuation))
+    record))
+
+(defun selfmod-consume-stale-pending-restart ()
+  "Treat a leftover pending request at boot as a consumed restart.
+The supervisor does this normally; an unsupervised manual restart has no
+supervisor, so the new image does it.  The request is moved to a
+restart-request-<stamp> file and copied to last-restart, keeping the pending
+verification available instead of leaving a phantom restart that would fire
+on the next supervisor start."
+  (let ((pending (selfmod-pending-restart-file)))
+    (when (probe-file pending)
+      (multiple-value-bind (state present)
+          (%read-selfmod-sexp-file pending)
+        (let* ((stamp (format nil "~a-~a" (get-universal-time)
+                              (random 1000000)))
+               (consumed (merge-pathnames
+                          (format nil "restart-request-~a.sexp" stamp)
+                          (selfmod-audit-directory)))
+               (last (merge-pathnames "last-restart.sexp"
+                                      (selfmod-audit-directory))))
+          (ensure-directories-exist consumed)
+          (with-open-file (out consumed :direction :output
+                                          :if-exists :supersede
+                                          :if-does-not-exist :create
+                                          :external-format :utf-8)
+            (let ((*print-readably* t))
+              (when present (write state :stream out))
+              (terpri out)))
+          (handler-case (uiop:copy-file consumed last)
+            (error (condition)
+              (warn "last-restart 复制失败：~a" condition)))
+          (ignore-errors (delete-file pending))
+          (bt:with-lock-held (*selfmod-pending-restart-lock*)
+            (setf *selfmod-pending-restart* nil))
+          (selfmod-clear-restart-ready)
+          (selfmod-record-audit
+           (list :kind :pending-restart-consumed-stale
+                 :initiator :owner
+                 :operation :restart
+                 :target :image
+                 :outcome :consumed
+                 :session (and present (getf state :session-ids))))
+          (when present state))))))
+
+(defun selfmod-boot-reconcile-restart-state ()
+  "Startup reconciliation: consume a manual restart's pending request and drop
+a stale ready marker.  Under the supervisor the worker must NOT consume pending
+itself; that would race the supervisor and lose the restart request."
+  (let ((supervised (equal (uiop:getenv "EIKONAL_SUPERVISED") "1")))
+    (selfmod-clear-restart-ready)
+    (unless supervised
+      (selfmod-consume-stale-pending-restart))
+    t))
 
 (defun selfmod-last-restart ()
   "The most recent supervisor-consumed restart request, or NIL.

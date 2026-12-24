@@ -65,21 +65,36 @@ agent 改不可自修改边界，结构化记下修改与回退点；结构变�
 - `lisp-inspect {op:"self"}` 与自开发模式提示显示 pending 和最近一次 supervisor 消费的
   重启请求（`last-restart`）：原因、操作、目标、session、待验证项都在摘要里（不只是
   文件路径或时间）；重启后的 agent 依赖新的 image identity/generation。
+- **ready 握手**：agent 回合结束时（`run-turn-streaming` 收口）若仍有 pending，会写
+  `<state>/selfmod/restart-ready.sexp`；新的 pending 请求会清掉旧 ready。supervisor
+  只在 pending+ready 同时存在后才 TERM，避免在结构拒绝的回合中途打断 agent。
 
 **重启 supervisor**（`dev/self-supervisor.sh`）：worker 只能请求；supervisor 看
-`pending-restart.sexp`，宽限期后 TERM（必要时 KILL）worker，移走请求到
-`restart-request-<stamp>.sexp`，把完整请求复制到 `last-restart.sexp`（旧式通用
-`last-restart.sexp` 也能被 `selfmod-last-restart` 回退读取），再启动 worker。普通退出
-不重启。
-默认命令是 `./run.sh`；也可：
+`pending-restart.sexp` 和 `restart-ready.sexp` 两个文件，ready 后宽限期，再 TERM
+（超时后 KILL）worker，移走请求到 `restart-request-<stamp>.sexp`，把完整请求复制到
+`last-restart.sexp`（旧式通用 `last-restart.sexp` 也能被 `selfmod-last-restart` 回退
+读取），再启动 worker。普通退出不重启。默认 `./run.sh` 在开窗时就会 exec 到 supervisor
+（worker 带 `EIKONAL_SUPERVISED=1`，不会递归）；headless（`EIKONAL_RUN=0`）不套。
+`--no-supervise` / `EIKONAL_SUPERVISE=0` 可走旧的直接启动。探针：
+`make restart-lifecycle`（ready 握手、旧 pending 消费、TERM 落盘、续验选择、默认
+supervisor 接线）。手工命令仍可用：
 
 ```sh
 ./dev/self-supervisor.sh --max-restarts 3 -- ./run.sh
 ```
 
-会话/文档仍由现有会话存储与 autosave 恢复；`pending-restart.sexp` 里的 session ids、
-目标、原因与待验证项保留给重启后的追查。新 image 默认只展示续验提示，由用户发起下一
-回合；不自动续跑、不自动批准、不自动应用边界。
+**worker 收到 TERM**（`code/gui/clim-esa/restart-lifecycle.lisp`）：不硬退，而是在
+frame 线程上 flush 所有编辑器 frame 的 autosave、写 `<state>/selfmod/
+restart-continuation.sexp`（含当时的 pending 请求、autosave 数和 image id），再走正常
+frame 退出，窗口/聊天的 unwind 清理照常执行。下次启动读取这个 one-shot 记录：有 pending
+请求时提示 `M-x resume-restart-verification`，该命令把“只做验证、不要先改新代码”的
+合成消息发回被中断的 chat session；默认不自动续跑，`EIKONAL_RESTART_AUTO_RESUME=1`
+可在启动首拍自动发送。未保存文档本身仍由 autosave 保存，`M-x recover-autosave` 恢复。
+
+**启动清理**：worker 启动时如果仍有 `pending-restart.sexp`（说明是不经 supervisor 的
+手工重启），会把它消费成 `restart-request-<stamp>.sexp` + `last-restart.sexp` 并清空
+内存 pending；supervised worker 不消费 pending（那是 supervisor 的职责），只清理陈旧的
+ready 文件。这样旧的 pending 不会在下一次 supervisor 启动时触发一次过期重启。
 
 ## 3. 扩展、能力与事务
 

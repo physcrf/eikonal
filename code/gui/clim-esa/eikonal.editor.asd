@@ -526,6 +526,8 @@
                ;; 自动保存：改过的纯文本文件缓冲区定期快照，崩溃后 M-x recover-autosave。
                ;; 接在 files 之后：它要用 buffer-file / show-buffer / unique-buffer-name。
                (:file "autosave")
+               ;; Supervisor 发 TERM 时的落盘/续验记录，以及重启后的续验入口。
+               (:file "restart-lifecycle")
                ;; 所有核心命令表加载完。旧 COM- 命令的可见性收口已删除：命令一律在
                ;; 定义处显式登记 :USER / :INTERNAL，没有历史 legacy 桶。
                ))

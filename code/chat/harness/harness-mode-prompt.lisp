@@ -99,6 +99,11 @@ Instrumentation is not a second project:
   restart and resume the session.
 - Structural changes (macros, packages, .asd, class/slot layout) require a restart;
   lisp-source returns :restart-required for them.
+- Once a structural change leaves pending-restart, this turn is terminal: record the
+  pending verification, call editor finish (PENDING-RESTART), and end the turn. The
+  supervisor restarts only after the turn ends; do not keep probing the old image or
+  re-request the same restart. The new image gets last-restart and a continuation
+  prompt for the interrupted session.
 - Checkpoint before a risky load; after a restart, replay only what the recipe says."
   "自托管：热载/重启边界。")
 
@@ -180,6 +185,9 @@ Instrumentation is not a second project:
   restart and resume the session.
 - Structural changes (macros, packages, .asd, class/slot layout) require a restart;
   lisp-source returns :restart-required for them.
+- Once a structural change leaves pending-restart, this turn is terminal: record the
+  pending verification and end the turn. The supervisor restarts only after the turn
+  ends; do not keep probing the old image or re-request the same restart.
 - Checkpoint before a risky load; after a restart, replay only what the recipe says."
   "runtime-dev-lite 自托管：验收用检查/green check，不承诺 run-test。")
 

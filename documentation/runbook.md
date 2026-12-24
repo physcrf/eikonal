@@ -41,8 +41,15 @@ SDL_VIDEODRIVER=wayland ./run.sh  # 原生 Wayland 窗口
 EIKONAL_CHAT=0 ./run.sh  # 不加载聊天后端
 EIKONAL_PACKAGES=0 ./run.sh   # 跳过包启动（不自动加载包）
 ./run.sh FILE            # 像 emacs FILE：先只显示编辑面板，Esc 才挂聊天
-EIKONAL_RUN=0 ./run.sh   # headless 构建/验证
+./run.sh --no-supervise  # 开窗但不套重启 supervisor（结构改动需手动重启）
+EIKONAL_RUN=0 ./run.sh   # headless 构建/验证（不套 supervisor）
 ```
+
+开窗模式默认在 `dev/self-supervisor.sh` 下运行：结构改动写 pending 后，等 agent 回合
+结束写 ready，supervisor 才 TERM；worker 收到 TERM 会 flush autosave 并写 continuation
+记录，重启后可用 `M-x resume-restart-verification` 继续验证。`EIKONAL_RUN=0` 的
+headless/子进程模式不套 supervisor；supervisor 自己启动 worker 时导出
+`EIKONAL_SUPERVISED=1`。细节见 [self-modification.md](self-modification.md)。
 
 默认走 X11/XWayland，因为窗口标题栏和最小化/最大化/关闭按钮由 Mutter 提供，是系统
 自带的装饰。显式走 Wayland 时，GNOME 没有 `xdg-decoration`，SDL3 靠 libdecor 画
@@ -73,6 +80,7 @@ make open-latency    # 5MB 文本打开路径（读入/fragment/of-buffer <2s）
 make typing-latency  # 200k 行键入基准
 make soak            # 50 buffer 循环编辑（默认 120s；EIKONAL_SOAK_SECONDS=1800）
 make turn-threads / stale-turns / stop-supervisor / supervisor-drill / restart-turn
+make restart-lifecycle  # ready 握手/TERM 落盘/续验/默认 supervisor 接线
 sbcl --non-interactive --load dev/probes/check-api-counts.lisp  # API 数字生成物
 ```
 
@@ -87,9 +95,11 @@ sbcl --non-interactive --load dev/probes/check-api-counts.lisp  # API 数字生�
 - **演练**：`M-x autosave-drill`（24MB 合成快照，结束时删除）；或
   `dev/probes/check-restore-drill.lisp`。
 - **结构变化/重启**：`pending-restart` 会让 `editor finish` 返回合法终态
-  `FINISH: PENDING-RESTART`，不要在旧 image 继续测试。用 `./dev/self-supervisor.sh -- ./run.sh`
-  启动时，supervisor 会消费请求并重启，重启后 `lisp-inspect {op:"self"}` 显示最近一次
-  `last-restart`。细节见 [self-modification.md](self-modification.md)。
+  `FINISH: PENDING-RESTART`，不要在旧 image 继续测试。默认 `./run.sh` 已套 supervisor；
+  它等 agent 回合写完 ready 后 TERM，worker 先 flush autosave 再退出，重启后
+  `lisp-inspect {op:"self"}` 显示最近一次 `last-restart`。新镜像提示
+  `M-x resume-restart-verification`；`EIKONAL_RESTART_AUTO_RESUME=1` 可自动发续验消息。
+  细节见 [self-modification.md](self-modification.md)。
 - **卡住的回合**：`M-x stop-all` → 宽限期后仍活的留下说明并 dump 栈；
   `M-x repair-stale-turns` 复位「状态 running 但线程已不在」的会话；
   `M-x restart-last-turn` 重发最后一条用户消息。
@@ -124,7 +134,7 @@ checkout <commit>`，`dev/fresh-checkout.sh` 复核干净构建。**没有发布
 | 窗口位置/大小与聊天列宽 | `config.lisp` 的 `;;; eikonal-window-position:` 注释行 |
 | 临时文件/诊断日志 | `/tmp/eikonal/`（`$TMPDIR` 优先）；日志在 `logs/` 下 |
 | 跨重启开发状态（source-checkpoints/agent-eval-sessions） | `~/.eikonal.d/` |
-| SE1 审计/pending-restart/能力审批 | 状态目录的 `selfmod/` |
+| SE1 审计/pending-restart/ready/continuation/能力审批 | 状态目录的 `selfmod/` |
 | 包安装 | `~/.eikonal.d/packages/`（`auto-load.sexp` 决定启动模式） |
 | core | 由 `dev/make-core.lisp` 生成；只给 headless |
 

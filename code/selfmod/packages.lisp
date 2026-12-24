@@ -60,6 +60,17 @@
    #:selfmod-last-restart
    #:selfmod-last-restart-summary
    #:selfmod-pending-restart-file
+   #:selfmod-restart-ready-file
+   #:selfmod-restart-ready-p
+   #:selfmod-mark-restart-ready
+   #:selfmod-clear-restart-ready
+   #:selfmod-restart-continuation-file
+   #:selfmod-write-restart-continuation
+   #:selfmod-read-restart-continuation
+   #:selfmod-clear-restart-continuation
+   #:selfmod-take-restart-continuation
+   #:selfmod-consume-stale-pending-restart
+   #:selfmod-boot-reconcile-restart-state
    #:*selfmod-agent-session-id*
    ;; Capability registry
    #:selfmod-register-capability

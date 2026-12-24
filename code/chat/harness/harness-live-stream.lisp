@@ -354,6 +354,11 @@ FORCE-EVENT-P 给了就先把 EVENT 交给它；返回真时这次 FLUSH 不走 
 `MAKE-TOOL-WAIT-TRACKER` 把工具名写进会话的等待槽（见
 CHAT-SESSION-NOTE-TOOL-WAIT）：实时思考框改显示工具名和参数预览（命令、路径、
 lisp-eval 的 form 等）。"
+  ;; A new turn means the previous "finished, safe to restart" claim no longer
+  ;; holds.  The cleanup below restores ready when this turn ends, so the
+  ;; supervisor never stops the worker while a user message is being answered.
+  (when (eikonal.selfmod:selfmod-pending-restart-p)
+    (ignore-errors (eikonal.selfmod:selfmod-clear-restart-ready)))
   ;; LET*：FLUSH 的初值要看见前面绑的 EMITTED / MESSAGES / LAST-FLUSH，并在调用时
   ;; SETF 它们；用 LET 的话闭包建在绑定之外，运行时报「EMITTED is unbound」。
   (let* ((emitted 0)
@@ -449,7 +454,15 @@ lisp-eval 的 form 等）。"
       ;; 回合收尾兜底：最后那段思考/回答若没等到落盘（出错 / 被打断），实时框也要收掉。
       (chat:chat-session-clear-live-reasoning session)
       (chat:chat-session-clear-live-answer session)
-      (chat:chat-session-clear-tool-wait session))
+      (chat:chat-session-clear-tool-wait session)
+      ;; A structural change during this turn left a pending-restart request and
+      ;; this turn is now over: write the ready marker so the supervisor stops
+      ;; the worker here instead of mid-turn.  Put this in the unwind cleanup:
+      ;; a run-turn error must not leave the supervisor waiting forever.
+      (when (eikonal.selfmod:selfmod-pending-restart-p)
+        (ignore-errors
+          (eikonal.selfmod:selfmod-mark-restart-ready
+           :session-id (format nil "chat:~a" (chat:chat-session-id session))))))
     (values result emitted messages)))
 
 

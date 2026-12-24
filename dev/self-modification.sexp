@@ -77,6 +77,7 @@
    :files (("eikonal" "code/gui/clim-esa/platform-self.lisp")
            ("eikonal" "code/gui/clim-esa/image.lisp")
            ("eikonal" "code/gui/clim-esa/image-transaction.lisp")
+           ("eikonal" "code/gui/clim-esa/restart-lifecycle.lisp")
            ("eikonal" "run.sh"))
    :packages ("EIKONAL.EDITOR.PLATFORM"))
   (:id :audit-and-trusted-evidence-store

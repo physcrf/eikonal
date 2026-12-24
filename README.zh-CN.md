@@ -47,7 +47,10 @@ Linux 上的 64 位 SBCL。
   持久化、LLM 适配器、沙箱/权限，以及 standard/minimal 启动树。agent 运行时本身的
   入口见 [eikonal.harness README](https://github.com/physcrf/eikonal.harness/blob/master/README.md)。
 - 自修改有边界：边界和审计记录在 `eikonal.selfmod`；结构性修改可以请求重启，并在
-  镜像重启后验证。见 [self-modification.md](documentation/self-modification.md)。
+  镜像重启后验证。默认开窗会通过 `dev/self-supervisor.sh` 管理重启：agent 回合结束后
+  才停 worker，worker 先落盘 autosave/续验记录再退出，新镜像可用
+  `M-x resume-restart-verification` 继续验证。见
+  [self-modification.md](documentation/self-modification.md)。
 - 不要自开发回路时用 `./run.sh --no-dev`；完全不加载 harness/聊天后端时用
   `EIKONAL_CHAT=0 ./run.sh --no-dev`。
 
@@ -113,6 +116,7 @@ EIKONAL_CHAT=0 ./run.sh --no-dev
 | `./run.sh` | 编辑器 + harness 聊天 + 自开发回路（`runtime-dev`） |
 | `./run.sh --lite` | 使用 `runtime-dev-lite` 工具面的自开发回路 |
 | `./run.sh --no-dev` | 编辑器 + harness 聊天，不开启自开发回路 |
+| `./run.sh --no-supervise` | 开窗但不套重启 supervisor（结构改动需手动重启） |
 | `EIKONAL_CHAT=0 ./run.sh --no-dev` | 只有编辑器，不加载 harness/聊天后端 |
 | `EIKONAL_HIDPI=1 ./run.sh` | 使用 SDL3 原生 HiDPI 缩放 |
 | `EIKONAL_RUN=0 ./run.sh` | 只构建和加载校验，不开窗 |

@@ -1,8 +1,9 @@
 #!/bin/sh
 # check-self-supervisor.sh --- SE1.7 supervisor smoke (not a gate).
 #
-# Runs a dummy worker that writes pending-restart once and sleeps; the
-# supervisor must terminate it, consume the request and restart it exactly once.
+# Runs a dummy worker that writes pending-restart once, waits before writing
+# restart-ready, and sleeps.  The supervisor must wait for ready (not kill the
+# mid-turn worker), then terminate it, consume the request and restart it once.
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 root=$(CDPATH= cd -- "$here/../.." && pwd)
@@ -19,6 +20,11 @@ echo run >> "$dir/runs"
 if [ ! -f "$dir/once" ]; then
   touch "$dir/once"
   printf '(:pending t :reasons ("probe") :operations (:restart-required) :targets ("dev/probes/check-util.lisp") :session-ids ("chat:probe") :pending-verification ("run probe check-util.lisp after restart"))\n' > "$dir/pending-restart.sexp"
+  # Deliberately later than the supervisor's grace: an old supervisor that
+  # killed on pending alone would never see this file.
+  sleep 3
+  printf '(:format 1 :ready t)\n' > "$dir/restart-ready.sexp"
+  echo yes > "$dir/ready-written"
   sleep 5
   exit 0
 fi
@@ -34,6 +40,7 @@ runs=0
 ok=1
 [ "$rc" -eq 0 ] || ok=0
 [ "$runs" -eq 2 ] || ok=0
+[ -f "$state/selfmod/ready-written" ] || ok=0
 [ -f "$state/selfmod/last-restart.sexp" ] || ok=0
 ls "$state/selfmod"/restart-request-*.sexp >/dev/null 2>&1 || ok=0
 if [ -f "$state/selfmod/last-restart.sexp" ]; then

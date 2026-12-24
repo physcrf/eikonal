@@ -55,7 +55,10 @@ The default mode is a **self-development workbench**:
   for the agent runtime itself.
 - Self-modification is guarded: the boundary and audit trail live in
   `eikonal.selfmod`; structural changes can request a restart and are verified
-  after the image restarts. See
+  after the image restarts. A windowed launch runs under
+  `dev/self-supervisor.sh` by default: it waits for the agent turn to finish,
+  the worker flushes autosave/continuation state before exiting, and the new
+  image can continue verification with `M-x resume-restart-verification`. See
   [self-modification.md](documentation/self-modification.md).
 - Ordinary editing without the loop is `./run.sh --no-dev`; running without the
   harness/chat backend is `EIKONAL_CHAT=0 ./run.sh --no-dev`.
@@ -129,6 +132,7 @@ EIKONAL_CHAT=0 ./run.sh --no-dev
 | `./run.sh` | Editor + harness chat + self-development loop (`runtime-dev`) |
 | `./run.sh --lite` | Self-development loop with the `runtime-dev-lite` tool surface |
 | `./run.sh --no-dev` | Editor + harness chat, without the self-development loop |
+| `./run.sh --no-supervise` | Window without the restart supervisor; structural changes need a manual restart |
 | `EIKONAL_CHAT=0 ./run.sh --no-dev` | Editor only; no harness/chat |
 | `EIKONAL_HIDPI=1 ./run.sh` | Use native SDL3 HiDPI scaling |
 | `EIKONAL_RUN=0 ./run.sh` | Build and load-check only; do not open a window |
