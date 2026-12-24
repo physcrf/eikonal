@@ -1,11 +1,11 @@
 # eikonal 路线图（远期规划）
 
-> 状态：current；最后核对：2026-12-23。
+> 状态：current；最后核对：2026-12-24。
 > 定位：只记录**暂不执行、未排期**的远期方向。这里不是任务队列，不承诺时间，
 > 也不默认开工；真要执行时按 [tasks/README.md](tasks/README.md) 另建任务页，并从
 > 本页移出。当前任务队列见 [tasks/README.md](tasks/README.md)。
 > 2026-12 收敛路线图已完成并归档，本页不重开其中已完成的条目；历史查 git 提交
-> 历史。当前没有正在推进的远期条目：下面有 MF3、RD7 与 EX6 三条暂不执行的规划。
+> 历史。当前没有正在推进的远期条目：下面有 MF3、RD7、EX6 与 ST1 四条暂不执行的规划。
 
 ## 0. 远期条目
 
@@ -14,6 +14,7 @@
 | MF3 | 数学字体路线：HarfBuzz/OpenType MATH 与换字体 | 远期规划（暂不执行） | §1 |
 | RD7 | 框架层呈现优化：页面/slab 纹理与 scroll-aware present | 远期规划（暂不执行） | §2 |
 | EX6 | 导出输出记录协议：SVG/PDF 共享公式轮廓翻译 | 远期规划（暂不执行） | §3 |
+| ST1 | 存储结构：分块持久节点序列与文本分块 | 远期规划（暂不执行） | §4 |
 
 ## 1. MF3 数学字体路线：HarfBuzz/OpenType MATH 与换字体
 
@@ -401,3 +402,129 @@ chrome、overlay 分层，page/tile 缓存按内容与样式键失效，输出�
 - 协议放在 `eikonal.clim`、`eikonal.export`，还是独立协议系统。
 - 泛型的返回值/坐标系约定；是否包含记录位置偏移和裁剪信息。
 - `eikonal.export` 是否允许依赖 `eikonal.math`，还是继续保留无 math 包的降级路径。
+
+## 4. ST1 存储结构路线：分块持久节点序列与文本分块
+
+> 状态：**远期规划（暂不执行，未排期）**。不开任务窗口、不改代码、不承诺实施。
+> 来源：作者 2026-12-24 连续追问文档节点序列（链表、双向链表、跳表/B-tree、分块）
+> 与光标前后移动的代价；现有 document 根层是节点向量，节点数多时一次编辑复制
+> 整个向量的成本随节点数线性增长（`make typing-latency` 在 20 万行、920 万字符上
+> 实测约 4.4 ms/键），因此记录为远期的结构升级方向。
+> 范围：节点序列的物理存储（根层以及将来必要的大块 children）、子树统计与派生
+> 行/版面索引的配合、单段超长文本在叶子内部的表示。不改 document 节点语义、
+> 路径位置与缝隙代数、事务/undo/annotation/projection/布局契约。
+> 边界：不为“光标往前移动”立项——当前读路径是向量下标和路径运算，已是
+> O(1)/O(嵌套深度)，块内 children 的 `nth` 只是局部代价；也不把裸双向链表、
+> 跳表或 gap buffer 直接作为整个 document 的主存储。本路线不是当前任务。
+> 相关：[document-model.md](document-model.md)、[document-contract.md](document-contract.md)、
+> [simple-document.lisp](../code/document/simple-document.lisp)、
+> [simple-document-edit.lisp](../code/document/simple-document-edit.lisp)、
+> [text-document.lisp](../code/buffer/storage/text-document.lisp)、
+> [storage-spike.lisp](../dev/bench/storage-spike.lisp)、
+> [check-typing-latency.lisp](../dev/probes/check-typing-latency.lisp)、
+> [eikon-large-edit-latency.lisp](../dev/bench/eikon-large-edit-latency.lisp)。
+
+### 4.1 一句话
+
+把节点序列的物理存储升级为**持久化 B+ tree / rope**：叶子块存节点数组（或文本
+chunk），内部节点存子树节点数/字符数/行数等统计，叶子之间保留 next/prev 顺序链；
+位置仍用逻辑 `path + offset`。单段极长文本再在叶子内部用 chunked string/gap/piece
+后端。**不把链接指针放进不可变节点对象，也不把整篇文档改成纯文本 gap buffer。**
+
+### 4.2 现状与证据
+
+- `simple-document` 的根层 `%nodes` 是向量；`%splice-node-vector` 每次插入/删除
+  都分配新向量并复制全部根层节点。即使在 text-run 内敲一个字符、走“合并回同一
+  run”的快路径，最终仍替换该 run 并复制整个节点向量，成本是
+  O(根层节点数)。
+- `text-document` 的行索引是 `%line-starts` 向量，按 edit epoch 惰性重建，行定位
+  二分查找；光标/缝隙移动走 `document-gap-prev` / `document-gap-next`，按路径
+  和 offset 运算。读路径并不慢，主要结构性成本在写入和根层复制。
+- 块节点的 children 是 list，`document-node-at-path`、`%child-at` 用 `nth`；
+  很大的列表/表格块里前后查找是局部 O(child 下标)。这是第二个候选热点，但不在
+  本次路线中默认承担全局重写。
+- 已有尖刺 [storage-spike.lisp](../dev/bench/storage-spike.lisp)：40MB 单字数组的
+  COW 插入约 87ms，gap buffer 接近 0ms；但它测的是**单个巨大字符串**，且 piece
+  table 只是粗略模型。另有 `make typing-latency`（多节点文本）和
+  `make large-edit-latency`（42MB 多段页面，历史观察认为瓶颈在布局盒克隆/GC）。
+  因此不能把“换文字存储”当作解决所有大文档延迟的充分条件；先分清节点序列复制、
+  单 run 字符串复制和 layout/GC 三类成本。
+- 当前没有证据要求立刻换存储；本文只是把将来可选的物理结构写下来，避免把
+  “双向链表/跳表”误当作首选。
+
+### 4.3 如果将来执行，目标形态
+
+#### 节点序列
+
+- 根层节点序列用持久化 B+ tree / rope；叶子存 32～128 个不可变节点对象的数组，
+  叶子间有 next/prev（便于顺序移动和范围扫描）。
+- 内部节点存子块指针及子树统计（节点数、字符数、行数，按需要加其他聚合）；
+  按位置/缝隙定位靠子树统计往下走，O(log n)。
+- 插入/删除在叶子内局部进行；叶子过满分裂、太空合并，保持高度平衡。
+  事务快照/undo 用路径复制或根指针快照，不复制整棵树。
+- 小块/小文档可以保留向量快速路径，达到阈值再切换；块 children 也只在实测
+  需要时迁移成同样结构，不强制全部块都用树。
+- 位置仍是逻辑 `path + offset`：物理树的分裂/合并不改变“第几个 child”的逻辑
+  下标；annotation、选区、布局命中仍按现有位置协议行走。
+- 节点对象继续保持不可变与跨投影共享；树/链指针由 document/backend 拥有。
+
+#### 单段超长文本
+
+- 如果实际工作负载出现极长 text-run / 单行文本，再在文本叶子内部使用 chunked
+  string、gap buffer 或 piece table；优先 chunked/rope，因为它和持久化、绝对
+  位置、多视图、布局缓存更容易共存。
+- gap buffer 只在文本后端完全局部化、没有多视图/持久快照需求时考虑；piece
+  table 的 pieces 若需要按位置查找，仍要树索引，不要停在裸链表/裸向量。
+- text-run 的对外 API（`node-text`、位置映射、line index）不能变成第二份真相；
+  超出当前范围，按需另立任务。
+
+#### 派生索引
+
+- 行索引和 layout content-line 继续是派生缓存，按 document edit epoch 失效；
+  若树已经保存了行数/字符数统计，可由统计加速定位，但不把统计当内容真相。
+- 保持当前“唯一存储、派生可重建”的不变量（见
+  [document-contract.md](document-contract.md)）。
+
+### 4.4 非目标
+
+- 不做 CRDT、多人协同、网络同步。
+- 不用 gap buffer、piece table 或双向链表取代语义节点树；不把文本缓冲区的
+  `(行, 列)` 投影变成新的存储语义。
+- 不改变 `document-gap-*`、`document-position`、annotation、undo 与事务的对外
+  行为；不为存储升级引入新门禁。
+- 不因为“光标左移/块边界”开窗；当前移动路径已经够用，先把真正的复制/布局
+  热点测出来。
+- 不预设必须自研或必须外部依赖；选型在真要开工时再定。
+
+### 4.5 将来可能的工作包（当前不拆任务、不排期）
+
+| 工作包 | 将来开工时的出口 |
+| :--- | :--- |
+| ST1.1 基线与目标规模 | 用 `typing-latency` / `large-edit-latency` / storage spike 定位三类成本；明确目标文档/节点规模和成功指标，若节点序列不是热点则不执行 |
+| ST1.2 序列抽象 | 一个可替换的持久分块序列（叶子数组 + 子树统计 + 分裂/合并），先不改变 `document-node-at/count/nodes` 的语义；随机编辑/路径/行索引性质测试通过 |
+| ST1.3 根层迁移 | 先改 `text-document` 的行级节点，再评估 tree document；位置、缝隙、annotation、undo、事务回滚语义不变；20 万行与目标规模性能复测 |
+| ST1.4 大树块 children | 只在实测热点出现时把大块的 child list 迁到同一分块序列；小块保留向量 |
+| ST1.5 文本叶子 | 如出现单 run 极长，再评估叶子内部 chunked string/rope/gap/piece；不把 gap buffer 提升为整个 document 后端 |
+| ST1.6 验收 | 现有 document/position/transaction/property 测试不回归；光标、选区、布局、注释、保存/导出与真实窗口行为一致；性能预算达到并记录基线 |
+
+### 4.6 真要开工时要先定的问题（现在不决策）
+
+- 目标是“节点数很多（代码/多行文本）”还是“单段很长（大字符流）”，权重是多少。
+- 根层必须做持久化，还是可接受事务期间 copy-on-write；undo 是否需要根指针快照。
+- 自研持久 B+ tree / rope，还是引入/复用成熟的持久序列库；依赖与许可证取舍。
+- 叶子大小、内部聚合字段（节点/字符/行/对象数）、叶子链是否值得维护。
+- 文本 run 的 `node-text` 字符串接口是否保留；长 run 是拆成更多节点还是做文本级
+  叶子后端。
+- `path` 位置在树分裂/合并中的保持与测试范围；块 children 是否也迁移。
+- 是否保留小文档/小块向量快速路径，以及阈值如何定。
+
+### 4.7 验收口径
+
+- 节点/位置/缝隙代数、annotation、undo/事务、projection、布局与保存/导出语义
+  全部保持不变；只换物理存储，不出现第二份内容真相。
+- 可替换序列有随机编辑/路径/行索引/光标移动的性质测试；根指针快照能恢复
+  内容，失败事务可回滚。
+- 性能结论必须有基线与当次测量：区分根层复制、块内查找、layout/GC 和文本内部
+  字符串复制；不把单次 spike 当发布声明。
+- 沿用 [no-gates.md](no-gates.md)：探针/基准用于判断与记录，不升级成提交门禁。
+
