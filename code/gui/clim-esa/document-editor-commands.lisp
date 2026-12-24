@@ -81,7 +81,18 @@
               (progn
                 (base:session-edit session :delete-text :range range)
                 (%document-editor-after-edit pane))
-              (display-message "光标已在文档或块开头，没有可删的字符")))))))
+              ;; 没有字符可删：空标题块首的退格是结构命令——删掉这个空标题块，后面的
+              ;; 小节由树 codec 自动上提一级（用户 2026-12-24：「光标在 sec1 的 1
+              ;; 后面，按 backspace 的时候，应该删除 sec 块，后面的 1.1 升级成 sec」）。
+              (let ((block-range
+                      (document-surface-backspace-block-range document position)))
+                (if block-range
+                    (progn
+                      (base:session-edit session :delete-text :range block-range)
+                      (%document-editor-after-edit pane)
+                      (display-message "已删除空标题块；下面的小节上提一级。"))
+                    (display-message
+                     "光标已在文档或块开头，没有可删的字符")))))))))
 
 (define-internal-command (com-document-editor-delete
                           :name "Delete in document"

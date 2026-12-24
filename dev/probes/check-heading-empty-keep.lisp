@@ -95,11 +95,16 @@
   (eikonal.editor.surface:document-surface-move-caret pane direction))
 
 (defun backspace (pane session)
-  "和 COM-DOCUMENT-EDITOR-BACKSPACE 同一条路径：移动层给 range，会话层删文本。"
+  "和 COM-DOCUMENT-EDITOR-BACKSPACE 同一条路径：移动层给 range，会话层删文本；
+  没有字符可删时，空标题块首退格删掉空标题块（结构分支）。"
   (let* ((document (eikonal.base:session-document session))
          (position (eikonal.editor.surface:document-surface-caret pane))
-         (range (eikonal.editor.surface:document-surface-backspace-range
-                 document position)))
+         (range (or (eikonal.editor.surface:document-surface-backspace-range
+                     document position)
+                    (and (fboundp
+                          'eikonal.editor.surface::document-surface-backspace-block-range)
+                         (eikonal.editor.surface::document-surface-backspace-block-range
+                          document position)))))
     (when range
       (eikonal.base:session-edit session :delete-text :range range)
       (settle pane)
@@ -278,9 +283,67 @@
                       (format nil "~s" (prefixes pane)))))
         (ignore-errors (eikonal.clim:frame-exit frame))))))
 
+(defun scenario-backspace-on-empty-heading-delete ()
+  "场景 3：空标题块首（光标在生成编号「1」后面）再按退格 = 删掉 sec 块，
+  后面的 1.1 由 subsec 上提成 sec —— 用户 2026-12-24 的复现步骤。"
+  (let* ((document (eikonal.file-io:make-tree-document
+                    :nodes (list (heading "P" 1)
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "Body one.")
+                                 (eikonal.document:make-line-break)
+                                 (heading "sub" 2)
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "Body two.")
+                                 (eikonal.document:make-line-break)
+                                 (heading "deep" 3))))
+         (session (eikonal.base:make-document-session
+                   document :backend :tree :mode probe-heading-empty-mode)))
+    (multiple-value-bind (frame ok pane) (probe-frame session "backspace empty heading")
+      (declare (ignore pane))
+      (unwind-protect
+           (progn
+             (check "块首退格场景：frame/session 就绪" ok)
+             (let* ((pane (eikonal.editor.base::document-editor-editor-pane frame))
+                    (document (eikonal.base:session-document session))
+                    (first-line (first (prefixed-lines
+                                        (eikonal.editor.surface:document-surface-layout
+                                         pane)))))
+               (check "块首退格前编号：1 / 1.1 / 1.1.1"
+                      (equal (prefixes pane) '("1 " "1.1 " "1.1.1 "))
+                      (format nil "~s" (prefixes pane)))
+               (when first-line
+                 (to-heading-end pane (cdr first-line) 1)
+                 (backspace pane session)
+                 (check "删掉最后一个字符后是空标题（块还在）"
+                        (equal (heading-blocks document)
+                               '((1 "") (2 "sub") (3 "deep")))
+                        (format nil "~s" (heading-blocks document)))
+                 (let ((deleted (backspace pane session)))
+                   (check "空标题块首退格删掉了 sec 块" (and deleted t))
+                   (check "1.1 从 subsec 上提成 sec，1.1.1 跟着上提"
+                          (equal (heading-blocks document)
+                                 '((1 "sub") (2 "deep")))
+                          (format nil "~s" (heading-blocks document)))
+                   (check "上提后的编号：1 / 1.1"
+                          (equal (prefixes pane) '("1 " "1.1 "))
+                          (format nil "~s" (prefixes pane)))
+                   (check "标题块后面的空行一起删掉，文档不以空行开头"
+                          (let ((first (eikonal.document:document-node-at
+                                        document 0)))
+                            (and (eq (eikonal.document:node-kind first) :text)
+                                 (string= (eikonal.document:node-text first)
+                                          "Body one.")))
+                          (let ((first (eikonal.document:document-node-at
+                                        document 0)))
+                            (format nil "~s ~s" (eikonal.document:node-kind first)
+                                    (ignore-errors
+                                      (eikonal.document:node-text first)))))))))
+        (ignore-errors (eikonal.clim:frame-exit frame))))))
+
 (defun run ()
   (scenario-empty-heading)
-  (scenario-promote-on-heading-delete))
+  (scenario-promote-on-heading-delete)
+  (scenario-backspace-on-empty-heading-delete))
 
 (handler-case (run)
   (error (e)
