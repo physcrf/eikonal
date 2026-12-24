@@ -288,10 +288,11 @@ FM1.5 起 preview 就是 session text-cursor 上的事务；这里只读事务�
          t)))
 
 (defun document-surface-caret-inactive-p (pane)
-  "PANE 是**正在显示的非焦点编辑分窗**时给它画非活动光标（FM1.7.4）。
+  "PANE 不是焦点窗格、但仍有光标时给它画失焦的灰色实心光标。
 
-只对编辑区分窗成立（主窗格/EXTRA-PANES）：聊天输入框/对话区/帮助页不画“另一根
-光标”。焦点不在编辑分窗上、或有模态浮层时也一律不画（contract §3.4）。
+不限编辑区分窗：编辑区（含分窗）、对话区、输入框之间跳焦点时，焦点不在的那块保留
+一根灰色实心光标，而不是直接消失（用户 2026-12-23）。有模态浮层时底层仍不画
+（contract §3.4）。
 "
   (let* ((frame (eikonal.clim:pane-frame pane))
          (focus (and (typep frame 'eikonal)
@@ -302,16 +303,7 @@ FM1.5 起 preview 就是 session text-cursor 上的事务；这里只读事务�
           (let ((modal (find-if (lambda (entry) (getf entry :modal))
                                 (eikonal.editor.base:frame-chat-overlays frame))))
             (and (null modal)
-                 focus
                  (not (eq pane focus))
-                 (or (eq focus (eikonal.editor.base:frame-main-surface-pane frame))
-                     (member focus
-                             (eikonal.editor.base:frame-main-surface-extra-panes frame)
-                             :test #'eq))
-                 (or (eq pane (eikonal.editor.base:frame-main-surface-pane frame))
-                     (member pane
-                             (eikonal.editor.base:frame-main-surface-extra-panes frame)
-                             :test #'eq))
                  (document-surface-caret pane)
                  t))))))
 
