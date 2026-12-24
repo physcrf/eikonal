@@ -74,9 +74,12 @@ subsection still shows the enclosing chapter number."
         (appendix-level nil))
     (labels ((visit (node)
                (cond
+                 ;; 文档标题块（带 `:title t' 的 :heading，页面页头 `:title' 在树里的
+                 ;; 节点）是标题本身，不是第 1 节：不计数、不给编号、不进 TOC。
                  ((and sections
                        (eq (doc:node-kind node) :block)
-                       (eq (doc:node-block-kind node) :heading))
+                       (eq (doc:node-block-kind node) :heading)
+                       (not (getf (doc:node-attributes node) :title)))
                   (let ((level (%heading-level node)))
                     (when (and (null appendix-level)
                                (%appendix-heading-p node))

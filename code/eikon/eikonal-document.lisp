@@ -48,13 +48,25 @@
          (bare (if (and (>= (length key) 8)
                         (string= "eikonal-" key :end2 8))
                    (subseq key 8)
-                   key))
-         (fields (eikon-document-header-fields document))
-         (entry (or (assoc key fields :test #'string=)
-                    (assoc bare fields :test #'string=)
-                    (assoc (concatenate 'string "eikonal-" bare)
-                           fields :test #'string=))))
-    (if entry (cdr entry) default)))
+                   key)))
+    ;; 标题字段的真相是树里第一个顶层节点（带 :title t 的标题块）：光标能进去改字，
+    ;; 字段跟着节点走（用户 2026-12-24「标题应该和 sec 一样是个块」）。
+    (when (and (string= bare "title") (typep document 'eikon-document))
+      (let ((nodes (eikonal.document:document-nodes document)))
+        (when (plusp (length nodes))
+          (let ((first (elt nodes 0)))
+            (when (and (eq (eikonal.document:node-kind first) :block)
+                       (eq (eikonal.document:node-block-kind first) :heading)
+                       (getf (eikonal.document:node-attributes first) :title))
+              (return-from eikon-document-field
+                (string-trim '(#\Space #\Tab #\Newline)
+                             (eikonal.document:node-plain-text first))))))))
+    (let* ((fields (eikon-document-header-fields document))
+           (entry (or (assoc key fields :test #'string=)
+                      (assoc bare fields :test #'string=)
+                      (assoc (concatenate 'string "eikonal-" bare)
+                             fields :test #'string=))))
+      (if entry (cdr entry) default))))
 
 (defun (setf eikon-document-field) (value document name)
   "写一个导言字段；VALUE 为 NIL 时删掉它。未知字段也允许（原样写回）。
@@ -85,25 +97,88 @@
          (style (find-eikon-style name)))
     (values style name (and explicit (null style)))))
 
+(defun %eikon-title-block-p (node)
+  "NODE 是文档标题块吗（页头 `:title` 在文档树里的节点）。"
+  (and node
+       (eq (eikonal.document:node-kind node) :block)
+       (eq (eikonal.document:node-block-kind node) :heading)
+       (getf (eikonal.document:node-attributes node) :title)))
+
+(defun eikon-title-block (title)
+  "把页头 TITLE 造成标题块节点：和章节标题同一套块、光标、样式，但没有编号
+（`:title t'，编号层跳过它），写盘时再收回导言 `:title'（用户 2026-12-24：
+「标题本质上应该是和 sec 类似的一个块，光标应该能进去」）。"
+  (eikonal.document:make-block
+   :heading
+   (list (eikonal.document:make-text-run title))
+   :attributes (list :level 1 :title t)))
+
+(defun eikon-title-node (document)
+  "DOCUMENT 的标题块节点（第一个顶层节点且带 `:title t'）；没有给 NIL。"
+  (when (typep document 'eikon-document)
+    (let ((nodes (eikonal.document:document-nodes document)))
+      (and (plusp (length nodes))
+           (let ((first (elt nodes 0)))
+             (and (%eikon-title-block-p first) first))))))
+
+(defun %eikon-blank-node-p (node)
+  "空行节点：`:line-break' 或零长度 text run（块与块之间的那一行空白）。"
+  (and node
+       (or (eq (eikonal.document:node-kind node) :line-break)
+           (and (eq (eikonal.document:node-kind node) :text)
+                (zerop (length (eikonal.document:node-text node)))))))
+
+(defun %eikon-shift-annotations (annotations count)
+  "注解按顶层下标记；前面插（COUNT > 0）或删（COUNT < 0）节点就整体挪。"
+  (let ((list (coerce annotations 'list)))
+    (if (null list)
+        annotations
+        (let ((shifted (if (plusp count)
+                           (append (make-list count) list)
+                           (nthcdr (- count) list))))
+          (if (vectorp annotations)
+              (coerce shifted 'vector)
+              shifted)))))
+
 (defun make-eikon-document (&key nodes annotations path read-only format
                                  fields style style-name style-missing-p
                                  definitions pagedata)
   "造一个 EIKON-DOCUMENT；NODES 已经按 document 节点序列给好。
 
+页头的 `:title' 在这里物化成第一个顶层节点（标题块 + 它后面的空行），这样标题和章节
+标题一样是文档节点：光标进得去、能改字。字段与节点同一个真相：`EIKON-DOCUMENT-FIELD'
+读 `title' 时以节点正文为准，写盘时标题块再收回导言 `:title'。
+
 PAGE-USE 是页头的 `eikonal-use`（有序小写包名表）；保存时据此写短名并保留
 import 头。"
-  (make-instance 'eikon-document
-                 :nodes (coerce nodes 'vector)
-                 :annotations annotations
-                 :path path
-                 :read-only read-only
-                 :fields fields
-                 :style style
-                 :style-name style-name
-                 :style-missing-p style-missing-p
-                 :definitions definitions
-                 :pagedata pagedata
-                 :format (or format (base:document-format-for-type "eikon"))))
+  (let* ((nodes (coerce nodes 'vector))
+         (header-title
+           (let ((value (or (cdr (assoc "eikonal-title" fields :test #'string=))
+                            (cdr (assoc "title" fields :test #'string=)))))
+             (and (stringp value)
+                  (string-trim '(#\Space #\Tab #\Newline) value))))
+         (header-title (and header-title (plusp (length header-title)) header-title))
+         (add-title-p (and header-title
+                           (not (and (plusp (length nodes))
+                                     (%eikon-title-block-p (elt nodes 0)))))))
+    (when add-title-p
+      (setf nodes (concatenate 'vector
+                               (list (eikon-title-block header-title)
+                                     (eikonal.document:make-line-break))
+                               nodes)
+            annotations (%eikon-shift-annotations annotations 2)))
+    (make-instance 'eikon-document
+                   :nodes nodes
+                   :annotations annotations
+                   :path path
+                   :read-only read-only
+                   :fields fields
+                   :style style
+                   :style-name style-name
+                   :style-missing-p style-missing-p
+                   :definitions definitions
+                   :pagedata pagedata
+                   :format (or format (base:document-format-for-type "eikon")))))
 
 (defun eikon-document-from-page (page &key path)
   "页面 → EIKON-DOCUMENT；保留页面的只读 header。
@@ -308,19 +383,37 @@ PF1 定义名读时 intern 在页面命名空间，写端原用 `~(~a~)'，会�
                    (write-char char stream))
           (write-char #\| stream)))))
 
+(defun %eikon-save-body-nodes (document)
+  "写进 `(document …)' 的节点序列：标题块（和它后面那行空行）收回导言 `:title'。
+
+标题在树里是第一个顶层节点（见 MAKE-EIKON-DOCUMENT），但文件里它写在页头字段，
+不进正文：不摘掉就会多写一个 `(block :heading … :title t)'，读回时和 `:title'
+重复。摘掉和读入时补上的那两个节点一一对应，读写往返不变。"
+  (let ((nodes (eikonal.document:document-nodes document)))
+    (if (and (plusp (length nodes)) (%eikon-title-block-p (elt nodes 0)))
+        (let ((start (if (and (> (length nodes) 1)
+                              (%eikon-blank-node-p (elt nodes 1)))
+                         2
+                         1)))
+          (subseq nodes start))
+        nodes)))
+
 (defun eikon-page-elements-for-save (document)
   "写盘用的页面元素：先把内存里的旧 figure/caption 表示在临时副本上迁移。
 
 这样即使文档是程序化构造的、还没经过页面读入迁移，保存时也只写规范
 figure block / `:CAPTION` 块；annotations 按同一顶层下标带过去。"
-  (let* ((nodes (eikonal.document:document-nodes document))
-         (migrated (eikon-figure-objects-as-blocks nodes)))
-    (if (eq migrated nodes)
-        (base:document-page-elements document)
-        (base:document-page-elements
-         (eikonal.document:make-simple-document
-          :nodes migrated
-          :annotations (eikonal.document:document-annotations document))))))
+  (let* ((all-nodes (eikonal.document:document-nodes document))
+         (nodes (%eikon-save-body-nodes document))
+         (dropped (- (length all-nodes) (length nodes)))
+         (migrated (eikon-figure-objects-as-blocks nodes))
+         (annotations (%eikon-shift-annotations
+                       (eikonal.document:document-annotations document)
+                       (- dropped))))
+    (base:document-page-elements
+     (eikonal.document:make-simple-document
+      :nodes migrated
+      :annotations annotations))))
 
 (defun write-eikon-document-to-stream (document stream)
   "把 DOCUMENT 写成一个 v1 `.eikon` 页面：`(preamble …)` + `(document …)`。
