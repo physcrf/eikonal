@@ -69,7 +69,7 @@ frame 的 binding 收键盘；其余保留 binding 但不收键、不闪、不�
 - 失焦：按 [focus-model.md](focus-model.md) §5.5 关闭/提交 IME，暂停闪烁；模态不
   自动关闭，输入暂停；超时/异步会话按 §5.7 定赢家。恢复：恢复原 binding（含 pane），
   不跳到别的窗格；IME 锚点重设；不重放整帧。
-- 失焦视觉：光标保持实心块、变灰（`:caret-inactive`），选区与选择框当前项改用
+- 失焦视觉（含窗格间跳焦点：编辑区 / 对话区 / 输入框）：光标保持实心块、变灰（`:caret-inactive`），选区与选择框当前项改用
   `selection-inactive` 灰底；恢复焦点后回到蓝色。只刷新 chrome/浮层，不重排正文。
 - 多 frame：同一时刻只有一个 OS-active frame；各 frame binding 栈独立，键盘路由按
   OS 焦点，不按 `*application-frame*` 猜。验收 `check-os-focus` /

@@ -77,7 +77,7 @@
 
 **I10 扩口径**（focus-model.md §5.4）：每个有活动 caret 的 view 在 CLIM decoration
 层恰好一条 `:caret`，content history 里 0 条 caret/selection；`:caret-inactive`
-（非活动分窗）与 `:preview-caret`（isearch/补全预览）按 view 计数，不算 active
+（非焦点文档窗格，含编辑区分窗与对话区/输入框）与 `:preview-caret`（isearch/补全预览）按 view 计数，不算 active
 caret、不得盖在 active 光标上；模态隐藏底层 active caret；选中行高亮用
 `:selection`/`:mark`，不是第二根 `:caret`。主题必须有对应样式。
 
