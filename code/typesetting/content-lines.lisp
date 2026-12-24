@@ -648,7 +648,21 @@ content box (the line end).
       position))
 
 (defun %layout-fold-block-gap (layout position)
-  (fold-block-gap (layout-document layout) position))
+  "Fold a block gap forward only when the folded gap sits on the same content line.
+
+顶层块边界缝隙属于**上一行**的行尾（光标就画在上一节正文末尾）；无条件折成块内第一行
+的行首以后，`CARET-CELL-LINE` / `CARET-CELL-GEOMETRY` 都按块的第一行算，从上一节末尾
+按 ↓ 就成了从标题行往下走，直接跳过标题落到正文行（用户 2026-12-24，derivations.eikon：
+删掉标题行和正文行之后光标停在上一节末尾，按下跳过下一个标题行）。块和上一段同一行
+（行内块）时折叠照旧，2026-12-11 的嵌套块循环不受影响。"
+  (let ((folded (fold-block-gap (layout-document layout) position)))
+    (if (and folded
+             (not (eikonal.document:position= folded position))
+             (let ((line (layout-line-index layout position))
+                   (folded-line (layout-line-index layout folded)))
+               (or (null line) (null folded-line) (eq line folded-line))))
+        folded
+        position)))
 
 (defun %object-gap-position-p (layout position)
   "True when POSITION is the gap just before an inline-object node.
