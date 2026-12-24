@@ -25,6 +25,25 @@
               (getf definition :type) (getf definition :name)
               (getf definition :line)))))
 
+(defun %documentation-first-line (documentation)
+  "The first line of DOCUMENTATION (a string), or NIL when absent.
+The platform :documentation field is the raw docstring, not a list of lines;
+(FIRST string) is a type error.  Keep this in one place for apropos/describe paths."
+  (when (stringp documentation)
+    (let ((newline (position #\Newline documentation)))
+      (string-right-trim '(#\Return)
+                         (subseq documentation 0 newline)))))
+
+(defun %lisp-apropos-text (row)
+  "Render one APROPOS-SYMBOLS row as model-facing text."
+  (with-output-to-string (out)
+    (dolist (symbol (getf row :symbols))
+      (format out "~a ~a:~a~@[  ~a~]~%"
+              (getf symbol :kind)
+              (getf symbol :package)
+              (getf symbol :name)
+              (%documentation-first-line (getf symbol :documentation))))))
+
 (defun register-devtools (ctx)
   "Register the in-image compile/introspection tools on CTX.
 
@@ -96,14 +115,7 @@ first documentation line."
                                                 :package (%editor-arg args "package")
                                                 :limit (and present limit))
                                           exec)))
-                (list "text"
-                      (with-output-to-string (out)
-                        (dolist (symbol (getf row :symbols))
-                          (format out "~a ~a:~a~@[  ~a~]~%"
-                                  (getf symbol :kind)
-                                  (getf symbol :package)
-                                  (getf symbol :name)
-                                  (first (getf symbol :documentation))))))))))
+                (list "text" (%lisp-apropos-text row))))))
          (%editor-tool
           "lisp-find-definition"
           "Show the source file, form path and character offset of a function ~
@@ -349,7 +361,7 @@ still enforces them when that op is selected.
   "editor-act 的联合参数；只要求 op。")
 
 (defun %merged-tool-definition (name description parameters ops definitions
-                                &key (default-op (caar ops)))
+                                &key (default-op (caar ops)) precheck)
   "Build a dispatcher tool NAME over OPS (op . tool-name) from DEFINITIONS.
 
 DEFAULT-OP fills in an absent (or blank) OP.  lisp-eval uses it so the common
@@ -357,7 +369,10 @@ one-form call works without spelling `op:\"eval\"` (2026-12-05: a window turn
 lost a call to \"missing required property op\").  The target tool's own EXECUTE runs
 with the same JSON arguments (extra keys such as OP are ignored by its reader),
 so rendering, required-argument checks and failure text stay exactly those of
-the merged tool."
+the merged tool.  PRECHECK, when given, runs on the resolved op and arguments
+before EXECUTE; a merged schema cannot mark op-specific fields required, so it
+is the place to turn a terse inner \"missing required property\" into the next
+step.  It must return normally to allow the call."
   (let ((table (make-hash-table :test #'equal)))
     (dolist (definition definitions)
       (let ((tool-name (nth-value
@@ -375,6 +390,8 @@ the merged tool."
          (unless definition
            (error "~a: unknown op ~s (one of ~{~a~^, ~})"
                   name op (mapcar #'car ops)))
+         (when precheck
+           (funcall precheck op args))
          (funcall (nth-value 0 (eikonal.harness.util.json:json-object-field
                                 definition "execute"))
                   args exec))))))
@@ -438,14 +455,14 @@ the merged tool."
               "description" "replace-form (one form), patch-form (delta in one form), repair-attempt (patch + probe + rollback), write-file (whole file), session-reset, or session-replay."
               "enum" (coerce (mapcar #'car +lisp-source-ops+) 'vector))
         "path" (list "type" "string" "description" "Source file or buffer (replace-form, patch-form, repair-attempt).")
-        "new-text" (list "type" "string" "description" "Replacement form text (replace-form).")
-        "text" (list "type" "string" "description" "Full replacement text (write-file).")
+        "new-text" (list "type" "string" "description" "Replacement form text (replace-form; required for that op).")
+        "text" (list "type" "string" "description" "Full replacement text (write-file; required for that op).")
         "old" (list "type" "string"
-                    "description" "Text inside the form to replace (patch-form, repair-attempt; must be unique).")
+                    "description" "Text inside the form to replace (patch-form, repair-attempt; required for those ops; must be unique).")
         "new" (list "type" "string"
                     "description" "Replacement for old; empty deletes it (patch-form, repair-attempt).")
         "probe" (list "type" "string"
-                      "description" "Probe file under dev/probes to run after the edit (repair-attempt).")
+                      "description" "Probe file under dev/probes to run after the edit (repair-attempt; required for that op).")
         "env" (list "type" "string"
                     "description" "Space-separated KEY=VALUE for the probe (repair-attempt).")
         "live" (list "type" "boolean"
@@ -456,7 +473,7 @@ the merged tool."
                            "description" "Probe wall timeout in ms (repair-attempt; live default 5000, cold default 300000).")
         "index" (list "type" "integer" "description" "0-based top-level form index (replace-form, patch-form, repair-attempt).")
         "name" (list "type" "string" "description" "Top-level form name (replace-form, patch-form, repair-attempt).")
-        "revision" (list "type" "integer" "description" "Outline revision (replace-form, patch-form, repair-attempt).")
+        "revision" (list "type" "integer" "description" "Outline revision, mandatory for every write op (replace-form, patch-form, repair-attempt, write-file); get it from lisp-source {op:\"source-outline\", path:...}.")
         "dry-run" (list "type" "boolean" "description" "Preview only (replace-form, patch-form, session-replay).")
         "limit" (list "type" "integer" "description" "Entries to replay, max 20 (session-replay).")
         "since" (list "type" "integer" "description" "Only entries at/after this universal time (session-replay).")
@@ -486,6 +503,26 @@ compiles and only loads the fasl when compilation succeeds; load-file(file) and
 load-system(system) load definitions only. Structural changes still need a restart."
    +lisp-load-parameter-spec+ +lisp-load-ops+ definitions))
 
+(defparameter +lisp-source-required-args+
+  '(("replace-form" "new-text" "revision")
+    ("patch-form" "old" "revision")
+    ("repair-attempt" "old" "probe" "revision")
+    ("write-file" "text" "revision"))
+  "Required fields per write op, mirrored from the wrapped tool schemas.
+They stay optional in the merged schema because the two session ops do not need
+them, so the dispatcher checks them per op and names the prerequisite.")
+
+(defun %lisp-source-check-required-args (op args)
+  "Signal one actionable error when OP's wrapped schema would reject missing fields."
+  (let* ((required (cdr (assoc op +lisp-source-required-args+ :test #'string-equal)))
+         (missing (loop for field in required
+                        unless (nth-value 1 (%platform-arg-value args field))
+                          collect field)))
+    (when missing
+      (error "lisp-source: op ~a 缺少必填参数 ~{~a~^, ~}~@[；revision 来自 lisp-source {op:\"source-outline\", path:...}~]"
+             op missing
+             (member "revision" missing :test #'string=)))))
+
 (defun %lisp-source-definition (definitions)
   (%merged-tool-definition
    "lisp-source"
@@ -497,12 +534,15 @@ env,live,rollback,timeout_ms) patches, loads, runs the acceptance probe once, an
 the old form when the probe is still red (live:true runs a GUI-free LIVE-PROBE-marked
 probe in this image and is a candidate, not cold evidence); write-file(path,text,revision,
 dry-run,save,load) replaces the whole buffer/file. All source ops go through the editor's
-transaction and can save+load into the image. On a Lisp buffer the final text must be
+transaction and can save+load into the image. revision is mandatory for all four
+write ops (replace-form, patch-form, repair-attempt, write-file); read it from
+lisp-source {op:\"source-outline\", path:...}. On a Lisp buffer the final text must be
 delimiter-balanced (strings/comments/|symbols|/character literals excluded); otherwise
 PAREDIT_UNBALANCED rolls the whole batch back and leaves the revision unchanged.
 session-reset() clears package/history;
 session-replay(limit,since,dry-run,continue-on-error) re-runs successful transcript entries."
-   +lisp-source-parameter-spec+ +lisp-source-ops+ definitions))
+   +lisp-source-parameter-spec+ +lisp-source-ops+ definitions
+   :precheck #'%lisp-source-check-required-args))
 
 (defun %editor-read-definition (definitions)
   (%merged-tool-definition

@@ -197,7 +197,12 @@ Each later form is evaluated in the package the previous result left behind."
                         (and (stringp form) (plusp (length form))))
                       forms))
     (error "RUNTIME_COMPILE_REFUSED: forms 必须是 1..20 个非空字符串"))
-  (when package
+  ;; The tool layer sends "" when the optional PACKAGE argument is absent; that
+  ;; means the session's package, not a package named "".  Same normalization as
+  ;; the body below and %PLATFORM-LISP-EVAL.
+  (when (and package
+             (or (not (stringp package))
+                 (plusp (length package))))
     (unless (find-package package)
       (error "RUNTIME_COMPILE_REFUSED: 没有这个包 ~a" package)))
   ;; SE1: check every form before evaluating any of them.
