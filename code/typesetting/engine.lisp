@@ -781,7 +781,13 @@ decoration boxes with no document position."
                                 (gethash (first paragraph) child-indices 0)))
                       (paragraph-style
                         (typeset-block-paragraph-style node paragraph context))
-                      (paragraph-align (getf paragraph-style :align))
+                      ;; 文档标题（:TITLE 标题块）整行居中：文字在可用宽里居中，
+                      ;; 位移每次排版按当前行宽重算，删字后位置跟着变（用户 2026-12-24）。
+                      (paragraph-align
+                        (or (getf paragraph-style :align)
+                            (and (eq kind :heading)
+                                 (getf attributes :title)
+                                 :center)))
                       (paragraph-after (or (getf paragraph-style :after) 0.0))
                       ;; **可用宽要扣掉块的横向缩进**：代码卡左边留 8px、引用条 12px，
                       ;; 行随后整体右移 INDENT。不扣的话行宽仍是整幅宽，右边缘就冲出
@@ -876,6 +882,10 @@ decoration boxes with no document position."
         (when (eq kind :rule)
           ;; 水平线没有子节点：块宽取可用宽，高度由 before/after 撑出来。
           (setf width (typeset-context-width context)))
+        (when (eq kind :heading)
+          ;; 标题是整行，不是贴着文字宽的有限块：块盒占满可用宽，
+          ;; 居中的标题才有整行可居中（用户 2026-12-24）。
+          (setf width (max width (- (typeset-context-width context) indent))))
         ;; Section numbers are generated at layout time: "1 ", "1.1 ", ….
         ;; The number is a non-document text box, so editing the title does not
         ;; have to keep a number string in sync with the document tree.
