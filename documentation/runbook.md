@@ -35,14 +35,27 @@ EIKONAL_RUN=1 to launch the frame) ===`。干净环境复核：
 ## 3. 启动
 
 ```sh
-./run.sh                 # Wayland 会话默认走 SDL3 Wayland；默认只加载 core + eikonal.clim + harness，其余包由 .eikonal.d 设置加载
-SDL_VIDEODRIVER=x11 ./run.sh  # 需要 X11/XWayland 时显式指定（例如调试 X11 路径）
+./run.sh                 # X11/XWayland（Wayland 会话默认走 XWayland）；默认只加载 core + eikonal.clim + harness，其余包由 .eikonal.d 设置加载
+SDL_VIDEODRIVER=wayland ./run.sh  # 原生 Wayland 窗口
 ./run.sh --no-dev        # 关自开发回路
 EIKONAL_CHAT=0 ./run.sh  # 不加载聊天后端
 EIKONAL_PACKAGES=0 ./run.sh   # 跳过包启动（不自动加载包）
 ./run.sh FILE            # 像 emacs FILE：先只显示编辑面板，Esc 才挂聊天
 EIKONAL_RUN=0 ./run.sh   # headless 构建/验证
 ```
+
+默认走 X11/XWayland，因为窗口标题栏和最小化/最大化/关闭按钮由 Mutter 提供，是系统
+自带的装饰。显式走 Wayland 时，GNOME 没有 `xdg-decoration`，SDL3 靠 libdecor 画
+装饰；eikonal 的 SDL 事件循环在独立线程，libdecor 的 GTK 插件用不了，需要
+`libdecor-0-plugin-1-cairo` 才能显示 Cairo 回退标题栏（样式不是 GNOME 原生）。
+
+X11 的文本输入走 XIM。fcitx5 的 XIM 服务名取自它**自己**进程的 `XMODIFIERS`；
+`run.sh` 会读取正在运行的 fcitx5 的环境并让 eikonal 用同一个名字，读不到时按
+`@im=fcitx` 兜底。若 fcitx5 和 GNOME 的 IBus 都按 `@im=ibus` 启动，登录时
+fcitx5 的 XIM 服务可能与 IBus 争用同名 selection 而启动失败：让 fcitx5 自启动带
+`XMODIFIERS=@im=fcitx`（或登录后在终端重启 fcitx5），并用
+`xprop -root XIM_SERVERS` 检查。fcitx5 不在跑时，`run.sh` 不覆盖调用方已有的
+`XMODIFIERS`。
 
 **不要用 `--core` 开窗**：core 里的 SDL foreign 指针不随 dump 保留，`--core` +
 `EIKONAL_RUN=1` 会直接 exit 2；core 只给 headless。
