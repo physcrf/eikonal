@@ -25,6 +25,7 @@
     :block.list
     :block.quote
     :block.code
+    :code.execute
     :block.table
     :block.edit
     :document.read-only
@@ -56,6 +57,9 @@
     (:insert-list . :block.list)
     (:wrap-quote . :block.quote)
     (:insert-code-block . :block.code)
+    (:insert-code-cell . :block.code)
+    (:execute-code-cell . :code.execute)
+    (:clear-code-output . :code.execute)
     (:insert-table . :block.table)
     (:edit-block . :block.edit)
     (:select . :selection)
@@ -88,6 +92,7 @@ core 只知道通用的 `:INLINE.OBJECT`，不再硬编码 :LINK / :IMAGE。"
        ((:list :ordered-list :unordered-list :task-list) :block.list)
        (:quote :block.quote)
        (:code :block.code)
+       ((:code-cell :code-output) :code.execute)
        (:table :block.table)
        (t :block.edit)))
     (t nil)))

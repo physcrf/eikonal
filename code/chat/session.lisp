@@ -87,6 +87,10 @@
    ;; 置 NIL，不落盘。
    (%live-reasoning-start :initform nil
                           :accessor %chat-session-live-reasoning-start)
+   ;; 最近一次收到可见实时分片（思考/回答）的内核时间；实时框据此提示模型已经
+   ;; 多少秒没有新输出。短暂状态，不落盘。
+   (%live-output-at :initform nil
+                    :accessor %chat-session-live-output-at)
    ;; ---- 对话管理用的元数据（2026-11-15：*Chats* 列表）----------------------
    ;; 标题：用户改过就用它；没改过是 NIL，显示时退回「第一条用户消息的第一行」
    ;; （见 CHAT-SESSION-DISPLAY-TITLE）。落盘。
@@ -281,6 +285,8 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
         (bt:with-lock-held ((chat-session-message-lock session))
           (let ((before (chat-log-live-reasoning (chat-session-event-log session))))
             (chat-log-append (chat-session-event-log session) :reasoning-delta delta)
+            (setf (%chat-session-live-output-at session)
+                  (get-internal-real-time))
             (when (and (zerop (length before))
                        (zerop (length (chat-log-live-answer
                                        (chat-session-event-log session)))))
@@ -296,6 +302,13 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
   (if session
       (bt:with-lock-held ((chat-session-message-lock session))
         (%chat-session-live-reasoning-start session))
+      nil))
+
+(defun chat-session-live-output-at (session)
+  "SESSION 最近一次收到可见实时分片（思考/回答）的内核时间；没有就是 NIL。"
+  (if session
+      (bt:with-lock-held ((chat-session-message-lock session))
+        (%chat-session-live-output-at session))
       nil))
 
 (defun chat-session-clear-live-reasoning (session)
@@ -322,6 +335,8 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
       (progn
         (bt:with-lock-held ((chat-session-message-lock session))
           (chat-log-append (chat-session-event-log session) :answer-delta delta)
+          (setf (%chat-session-live-output-at session)
+                (get-internal-real-time))
           ;; 回答正文一开始流，模型那一步的“思考”阶段就结束了；思考行的实时计时到此
           ;; 为止，哪怕实时思考正文还要等整步落盘才清空。计时对象随后由转录刷新撤掉。
           (setf (%chat-session-live-reasoning-start session) nil))

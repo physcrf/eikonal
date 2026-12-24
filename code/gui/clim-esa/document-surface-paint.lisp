@@ -718,6 +718,31 @@ compares it to decide :select vs :update.
           (slot-value pane 'layout-font-key)
           (slot-value pane 'layout-node-count))))
 
+(defun %code-cell-run-status-label (document cell)
+  (let* ((status (and (fboundp 'code-cell-run-status)
+                      (funcall 'code-cell-run-status document
+                               (eikonal.code-cell:code-cell-id cell))))
+         (outputs (eikonal.code-cell:code-cell-output-nodes cell)))
+    (cond
+      ((eq status :running) (list :label "运行中" :face :warning))
+      ((eq status :queued) (list :label "排队中" :face :shadow))
+      ((eq status :done) (list :label "完成" :face :success))
+      ((eq status :error) (list :label "错误" :face :error))
+      ((eq status :cancelled) (list :label "已取消" :face :shadow))
+      (outputs (list :label "已有结果" :face :success))
+      (t (list :label "就绪" :face :shadow)))))
+
+(defun %document-surface-code-cell-status-function (pane)
+  "Return the frame filter that maps a block path to its code-cell status."
+  (lambda (kind path)
+    (when (eq kind :code-cell)
+      (let* ((session (document-surface-session pane))
+             (document (and session (base:session-document session)))
+             (cell (and document path
+                        (doc:document-node-at-path document path))))
+        (when (and cell (eikonal.code-cell:code-cell-node-p cell))
+          (%code-cell-run-status-label document cell))))))
+
 (defun paint-document-item (pane painter box)
   "Draw one box on the record path; block boxes become TYPESET-BLOCK-RECORDs.
 
@@ -753,11 +778,14 @@ text stayed).
                       :painter
                       (lambda (stream layout x y)
                         (declare (ignore stream))
-                        (eikonal.typesetting:paint-box
-                         (eikonal.typesetting.clim:typeset-painter-subpainter
-                          painter
-                          :x x :y y :baseline (+ y line-ascent))
-                         layout)))))
+                        (let ((eikonal.typesetting.clim:*code-cell-status-function*
+                                (or eikonal.typesetting.clim:*code-cell-status-function*
+                                    (%document-surface-code-cell-status-function pane))))
+                          (eikonal.typesetting:paint-box
+                           (eikonal.typesetting.clim:typeset-painter-subpainter
+                            painter
+                            :x x :y y :baseline (+ y line-ascent))
+                           layout))))))
         ;; **非录制显示（滚动时的露出带、局部 damage）不能把块记录塞进
         ;; retained history**：那会在每个滚动步里重复添加同一条块记录，历史
         ;; 越滚越大，页边界重录/平移越来越贵（2026-12-17 探针在 main_v2 上
@@ -774,7 +802,10 @@ text stayed).
         ;; 块 presentation 由 PAINT-BOX 的 NOTE-TYPESET-BLOCK-PRESENTATION 记；
         ;; 这里再记一条会让每个块多出一个透明 outline record。
         (eikonal.clim:replay-output-record record pane))
-      (eikonal.typesetting:paint-box painter box))))
+      (let ((eikonal.typesetting.clim:*code-cell-status-function*
+              (or eikonal.typesetting.clim:*code-cell-status-function*
+                  (%document-surface-code-cell-status-function pane))))
+        (eikonal.typesetting:paint-box painter box)))))
 
 (defun document-surface-paint-overlay (pane layout draw-y scroll pane-height)
   "视口级浮层（提问选择框）：按当前视口坐标直接画，不进入 retained content。
@@ -923,6 +954,26 @@ paragraph between sections 2 and 2.1 shifted out from under the caret."
         (when (numberp box-x)
           (setf leftmost (if leftmost (min leftmost box-x) box-x)))))))
 
+(defun %document-surface-place-paragraph-record (record bbox-x origin-y)
+  "把段落记录放到 BBOX-X、内容原点 Y=ORIGIN-Y。
+
+`WITH-OUTPUT-TO-OUTPUT-RECORD` 录的时候 painter 的 y=0 是行顶，但记录的
+`OUTPUT-RECORD-POSITION` 指的是**包围盒左上角**。CLIM 会把文字包围盒的高度/下伸
+取整，包围盒顶会比行顶高出一小段；只把包围盒顶设到目标行顶，实际字形就整体低下去。
+
+HarmonyOS Sans SC 18pt 时这段是 0.758px：光标反白字按行顶基线画，普通字却低
+0.758px，看起来就是光标压上去时那个字向上跳 1px（用户 2026-12-23）。这里用记录的
+origin 与包围盒顶的差补偿，保证 painter 的 y=0 正好落在 ORIGIN-Y。"
+  (multiple-value-bind (bbox-x0 bbox-y0)
+      (eikonal.clim:output-record-position record)
+    (declare (ignore bbox-x0))
+    (multiple-value-bind (origin-x origin-y0)
+        (eikonal.clim.internals::output-record-origin record)
+      (declare (ignore origin-x))
+      ;; 只补偿 Y；X 维持调用方原来的写法，避免改变水平像素位置。
+      (setf (eikonal.clim:output-record-position record)
+            (values bbox-x (- origin-y (- origin-y0 bbox-y0)))))))
+
 (defun %document-surface-record-paragraph (pane line-index start end x draw-y)
   "Record (or reuse) the paragraph covering LINE-INDEX lines START..END.
 
@@ -953,8 +1004,7 @@ content alone would reuse stale pixels."
        (let ((parent (eikonal.clim:output-record-parent reused)))
          (when parent (eikonal.clim:delete-output-record reused parent)))
        (unless (eikonal.clim:output-record-parent reused)
-         (setf (eikonal.clim:output-record-position reused)
-               (values record-x record-y))
+         (%document-surface-place-paragraph-record reused record-x record-y)
          (incf *document-surface-reused-paragraph-count*)
          (eikonal.clim:add-output-record
           reused (eikonal.clim:stream-output-history pane))))
@@ -976,8 +1026,7 @@ content alone would reuse stale pixels."
                        do (dolist (box (eikonal.typesetting:line-box-boxes line))
                             (paint-document-item pane painter box)))))
          (when record
-           (setf (eikonal.clim:output-record-position record)
-                 (values record-x record-y))
+           (%document-surface-place-paragraph-record record record-x record-y)
            (incf *document-surface-recorded-paragraph-count*)
            (eikonal.clim:add-output-record
             record (eikonal.clim:stream-output-history pane))))))
@@ -1449,6 +1498,16 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
 行视图（line view）、主编辑区、聊天面板可以**共用同一块 surface 窗格**：Esc / C-x C-v
 换的只是 session，不用换窗格、不碰 scroller。换完丢版面缓存（宽度/文档都变了），
 按需恢复光标与滚动，再重画。"
+  (let ((old-session (document-surface-session pane)))
+    (when (and old-session session (not (eq old-session session))
+               (fboundp 'eikonal.editor.surface::%cancel-code-cell-document))
+      ;; NB1: a document detached from every surface must not keep a code cell
+      ;; writing its result later.  The cancellation is best-effort and only
+      ;; affects this old document's own queue.
+      (ignore-errors
+        (funcall (symbol-function
+                  'eikonal.editor.surface::%cancel-code-cell-document)
+                 (base:session-document old-session)))))
   (let ((state (and session (base:session-view-state session))))
     (setf (document-surface-session pane) session
           (document-surface-caret-affinity pane) nil

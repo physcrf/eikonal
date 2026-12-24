@@ -6,16 +6,22 @@
 (cl:in-package #:eikonal.editor.surface)
 
 (defun %document-code-block-at-caret (session)
-  "光标所在顶层代码块；不在代码块里给 NIL。"
+  "光标所在代码块（含代码格里的源码块）；不在代码块里给 NIL。"
   (let* ((document (base:session-document session))
          (caret (base:view-state-caret (base:session-view-state session)))
-         (path (doc:document-position-path caret))
-         (node (and (plusp (length path))
-                    (doc:document-node-at document (aref path 0)))))
-    (when (and node
-               (eq (doc:node-kind node) :block)
-               (eq (doc:node-block-kind node) :code))
-      node)))
+         (path (doc:document-position-path caret)))
+    (multiple-value-bind (cell cell-path)
+        (eikonal.code-cell:nearest-code-cell document caret)
+      (declare (ignore cell-path))
+      (cond
+        (cell
+         (eikonal.code-cell:code-cell-source-node cell))
+        ((plusp (length path))
+         (let ((node (doc:document-node-at document (aref path 0))))
+           (when (and node
+                      (eq (doc:node-kind node) :block)
+                      (eq (doc:node-block-kind node) :code))
+             node)))))))
 
 (define-internal-command (com-document-editor-copy-code-block
                           :name "Copy code block"
@@ -163,6 +169,9 @@
 (defvar *document-click-translator-count* 0
   "Test instrumentation: number of translator-driven document clicks.")
 
+(defvar *document-block-action-hook* nil
+  "Optional click hook for block-specific controls: (lambda (handle event) -> handled-p).")
+
 (defun %document-click-from-presentation (event)
   "Run the document click for the original presentation pointer EVENT.
 
@@ -179,9 +188,12 @@ command argument."
                           :name "Click block"
                           :command-table global-table)
     ((object t) (event t))
-  "把块 presentation 的左键点击交给 DOCUMENT-SURFACE-NOTE-PRESS。"
-  (declare (ignore object))
-  (%document-click-from-presentation event))
+  "把块 presentation 的左键点击交给 DOCUMENT-SURFACE-NOTE-PRESS。
+先给块内控件（例如代码格运行按钮）一个拦截机会。"
+  (if (and *document-block-action-hook*
+           (funcall *document-block-action-hook* object event))
+      t
+      (%document-click-from-presentation event)))
 
 (define-internal-command (com-document-node-click
                           :name "Click document node"

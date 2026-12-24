@@ -27,7 +27,44 @@
 **这是 `.eikon` 文件里那个形式的名字**：文件内容就是 `(document 元素…)`，
 所以载入文件得到的正是这里造出来的对象。类名与方法同名是有意的（CL 里类与函数是两个
 命名空间）：写文件时看见的就是这个函数，看到它的名字就知道文件跑完会得到什么。"
-  (make-instance 'document :elements elements))
+  (make-instance 'document
+                 :elements (normalize-page-elements elements)))
+
+(defvar *page-element-normalizers* '()
+  "Page-element normalizers, run by `DOCUMENT` before the page is built.
+
+Each normalizer is a function taking the top-level page elements and returning
+the elements to keep (possibly with missing identity attributes filled in).
+Signalling an error aborts the page form: `EVAL-PAGE-FORM` turns that into a
+placeholder, which is how an invalid .eikon page opens read-only instead of
+silently repairing itself.
+")
+
+(defun register-page-element-normalizer (normalizer)
+  "Register NORMALIZER (a function designator) for every `DOCUMENT` page.
+
+Registering the same designator twice is a no-op; this matters because packages
+may be reloaded in a live image."
+  (check-type normalizer (or symbol function))
+  (pushnew normalizer *page-element-normalizers* :test #'eq)
+  normalizer)
+
+(defun unregister-page-element-normalizer (normalizer)
+  "Remove NORMALIZER; answer true when it was registered."
+  (let ((present (member normalizer *page-element-normalizers* :test #'eq)))
+    (setf *page-element-normalizers*
+          (remove normalizer *page-element-normalizers* :test #'eq))
+    (not (null present))))
+
+(defun normalize-page-elements (elements)
+  "Run all registered page-element normalizers, in registration order.
+
+Normalizers may return a new element list (for example to fill missing
+code-cell ids).  They may signal an error; the page operator catches it and the
+whole page form becomes a placeholder."
+  (let ((elements elements))
+    (dolist (normalizer (reverse *page-element-normalizers*) elements)
+      (setf elements (funcall normalizer elements)))))
 
 (defmethod print-object ((object document) stream)
   (print-unreadable-object (object stream :type t)

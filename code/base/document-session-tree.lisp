@@ -11,9 +11,57 @@
 ;;; 块内（嵌套路径）的重建。命令层因此不用再区分整节点与 run 内两种粒度。
 ;;; ---------------------------------------------------------------------------
 
-(defun %text-run-with-attributes (text node)
-  "造一个 TEXT，属性沿用 NODE —— 拆 run 不该顺手丢掉行内样式。"
-  (doc:make-text-run text :attributes (doc:node-attributes node)))
+(defun %code-block-node-p (node)
+  "NODE is a :CODE block."
+  (and node
+       (eq (doc:node-kind node) :block)
+       (eq (doc:node-block-kind node) :code)))
+
+(defun %code-text-attributes (attributes)
+  "ATTRIBUTES with :CODE / :CODE-BLOCK set for a code-block text run."
+  (list* :code t :code-block t
+         (loop for (key value) on attributes by #'cddr
+               unless (member key '(:code :code-block) :test #'eq)
+                 append (list key value))))
+
+(defun %text-run-with-attributes (text node &optional code-block-p)
+  "造一个 TEXT，属性沿用 NODE —— 拆 run 不该顺手丢掉行内样式。
+
+CODE-BLOCK-P 时确保代码块属性存在；页面读取后的 run 通常已有，这里覆盖插入时
+旧节点不带属性的情况。"
+  (doc:make-text-run
+   text
+   :attributes (if code-block-p
+                   (%code-text-attributes (doc:node-attributes node))
+                   (doc:node-attributes node))))
+
+(defun %position-code-block (document position)
+  "The nearest :CODE block containing POSITION, or NIL."
+  (let ((path (doc:document-position-path position)))
+    (loop for length from (length path) downto 1
+          for node = (doc:document-node-at-path document
+                                                (subseq path 0 length))
+          when (%code-block-node-p node)
+            return node)))
+
+(defun %with-code-text-attributes (document position nodes)
+  "Give plain text nodes inserted at POSITION code-block attributes when needed.
+
+This is the insertion-side half of the code-cell source invariant: a user typing
+into an empty/new code line or pasting across lines must get the same
+:CODE / :CODE-BLOCK run attributes as a page-loaded source.  Existing attributes
+(for example syntax faces) are preserved; only the two code markers are forced.
+"
+  (if (or (null nodes) (null (%position-code-block document position)))
+      nodes
+      (mapcar (lambda (node)
+                (if (eq (doc:node-kind node) :text)
+                    (doc:make-text-run
+                     (doc:node-text node)
+                     :attributes (%code-text-attributes
+                                  (doc:node-attributes node)))
+                    node))
+              nodes)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 块内（嵌套路径）编辑：改 run → 重建块 → 替换顶层节点
@@ -117,6 +165,9 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
          (prefix (subseq text 0 (doc:document-position-offset start)))
          (suffix (subseq text (doc:document-position-offset end)))
          (block-index (aref path 0))
+         (parent (doc:document-node-at-path
+                  document (subseq path 0 (1- (length path)))))
+         (code-block-p (%code-block-node-p parent))
          ;; 插入的节点带属性/是行内对象时才值得拆 run；普通纯文字仍合成一个 run，
          ;; 保持代码块逐行编辑的原有路径/光标语义（check-tree-editing）。
          (splice-p (some (lambda (node)
@@ -126,15 +177,13 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
     (if (not splice-p)
         ;; 纯删除或纯文字插入：原有行为（prefix+inserted+suffix 合成一个 run）。
         (let* ((new-text (concatenate 'string prefix (%nodes-text nodes) suffix))
-               (parent (doc:document-node-at-path
-                        document (subseq path 0 (1- (length path)))))
                (new-block (if (and (zerop (length new-text))
                                    (eq (doc:node-block-kind parent) :table-cell))
                               ;; 清空表格单元格：去掉 run，不留零长度节点。
                               (%replace-descendant-children
                                block (subseq path 1) '())
                               (let ((new-run (%text-run-with-attributes
-                                              new-text old-node)))
+                                              new-text old-node code-block-p)))
                                 (%replace-descendant
                                  block (subseq path 1) new-run))))
                (run-index (aref path (1- (length path))))
@@ -158,9 +207,11 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
            path (+ (doc:document-position-offset start) 0)))
         ;; 插入/替换：prefix run + 插入节点 + suffix run，保留插入节点的 attrs/对象。
         (let* ((prefix-node (when (plusp (length prefix))
-                              (%text-run-with-attributes prefix old-node)))
+                              (%text-run-with-attributes
+                               prefix old-node code-block-p)))
                (suffix-node (when (plusp (length suffix))
-                              (%text-run-with-attributes suffix old-node)))
+                              (%text-run-with-attributes
+                               suffix old-node code-block-p)))
                (clean-nodes (%clean-block-children
                              (remove-if (lambda (node)
                                           (and (eq (doc:node-kind node) :text)
@@ -217,27 +268,37 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
           (doc:make-document-position-path caret-path caret-offset)))))
 
 (defun %tree-block-edit-span (document block start end nodes)
-  "代码块里**跨行**的编辑（Backspace 并行、Enter 拆行）：把块当平面子节点表切。
+  "块里**跨行**的编辑（Backspace 并行、Enter 拆行）：把块当平面子节点表切。
 
-只支持 `:CODE` 块（子节点是 text / line-break 的扁平表）；表格的跨格编辑等选区跨格
-（Stage 4.3）再接。"
+块可以是顶层块，也可以是嵌套块（例如代码格里的 `:CODE` 源码块）；子节点必须是
+text / line-break 的扁平表。表格的跨格编辑仍走 `%TREE-TABLE-EDIT-SPAN`。"
+  (declare (ignore block))
   (let* ((start-path (doc:document-position-path start))
          (end-path (doc:document-position-path end))
-         (block-index (aref start-path 0))
-         (s (aref start-path 1))
-         (e (aref end-path 1))
-         (children (doc:node-children block)))
-    ;; 原来只允许 :CODE；但 quote / heading / list-item 的子节点同样是扁平的
-    ;; text / line-break，C-k 在块内接行、Backspace 并行都该走同一条重建路径。
-    ;; 表格走 %TREE-TABLE-EDIT-SPAN；这里只接「顶层扁平块」，别把单元格/嵌套
-    ;; 块的局部下标误当成块内子节点下标。
-    (unless (and (= (length start-path) 2)
-                 (= (length end-path) 2)
+         (depth (length start-path)))
+    (unless (and (plusp depth)
+                 (= depth (length end-path))
+                 (equalp (subseq start-path 0 (1- depth))
+                         (subseq end-path 0 (1- depth))))
+      (error "跨 run 编辑只支持同一个扁平块：~s → ~s。"
+             start-path end-path))
+    (let* ((block-path (subseq start-path 0 (1- depth)))
+           (block-index (aref start-path 0))
+           (block (doc:document-node-at-path document block-path))
+           (s (aref start-path (1- depth)))
+           (e (aref end-path (1- depth)))
+           (children (doc:node-children block)))
+      (unless (and block (eq (doc:node-kind block) :block))
+        (error "跨 run 编辑的父节点不是块：~s。" block-path))
+    ;; quote / heading / list-item / code / code-cell 里的源码块子节点同样是扁平的
+    ;; text / line-break；表格走 %TREE-TABLE-EDIT-SPAN。这里按实际块路径找父块，
+    ;; 不能把嵌套块的局部下标误当成顶层块下标。
+    (unless (and
                  (every (lambda (child)
                           (member (doc:node-kind child)
                                   '(:text :line-break)))
                         children))
-      (error "跨 run 编辑只支持扁平的顶层块（~s）。"
+      (error "跨 run 编辑只支持扁平的块（~s）。"
              (doc:node-block-kind block)))
     (unless (<= s e)
       (error "范围方向反了：~s → ~s。" start-path end-path))
@@ -252,13 +313,17 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
              (suffix (subseq (doc:node-text end-node)
                              (doc:document-position-offset end)))
              (prefix-node (when (plusp (length prefix))
-                            (%text-run-with-attributes prefix start-node)))
+                            (%text-run-with-attributes
+                             prefix start-node (%code-block-node-p block))))
              (suffix-node (when (plusp (length suffix))
-                            (%text-run-with-attributes suffix end-node)))
+                            (%text-run-with-attributes
+                             suffix end-node (%code-block-node-p block))))
              (inserted (%clean-block-children
                         (mapcar (lambda (node)
                                   (case (doc:node-kind node)
-                                    (:text (doc:make-text-run (doc:node-text node)))
+                                    (:text (%text-run-with-attributes
+                                            (doc:node-text node) node
+                                            (%code-block-node-p block)))
                                     (:line-break (doc:make-line-break))
                                     (t (error "块内编辑不支持 ~s 节点。"
                                               (doc:node-kind node)))))
@@ -272,7 +337,7 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
                         inserted
                         (when suffix-node (list suffix-node))
                         (subseq children (1+ e)))))
-             (new-block (doc:make-block :code new-children
+             (new-block (doc:make-block (doc:node-block-kind block) new-children
                                         :attributes (doc:node-attributes block)))
              (last-insert (car (last inserted)))
              ;; 光标必须按**清理过**的 new-children 算：prefix 为空时它不在表里，
@@ -293,12 +358,17 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
              ;; DP1.2：跨 run 重建也要映射注解，否则块内注解留着旧下标。被替换的
              ;; 子节点里的注解丢掉（文字已经没了），之后的按子节点数差平移。
              (remap (doc:make-block-span-annotation-mapper
-                     (vector block-index) s e
-                     (- (length new-children) (length children)))))
-        (%replace-top-node document block-index new-block
+                     (coerce block-path 'vector) s e
+                     (- (length new-children) (length children))))
+             (top-node (doc:document-node-at document block-index))
+             (new-top (%replace-descendant
+                       top-node
+                       (subseq block-path 1)
+                       new-block)))
+        (%replace-top-node document block-index new-top
                            :remap-annotations remap)
         (doc:make-document-position-path
-         (vector block-index caret-index) caret-offset)))))
+         (concatenate 'vector block-path (vector caret-index)) caret-offset))))))
 
 (defun %cell-run-text (cell)
   "单元格里的文字（取所有 text 子节点的拼接）。"
@@ -438,6 +508,7 @@ NODES 只接文字，接在起点格后面。
 
 (defun %tree-block-edit (document start end nodes)
   "块内编辑：同一个 run 内替换，或代码块里跨行替换/插入。"
+  (setf nodes (%with-code-text-attributes document start nodes))
   (let* ((start-path (doc:document-position-path start))
          (end-path (doc:document-position-path end))
          (block-index (aref start-path 0))
@@ -494,7 +565,9 @@ NODES 只接文字，接在起点格后面。
       ;; 嵌套 REPLACE 处理（CM3 T4），run 内部的文字插入仍走 tree 的块编辑。
       (when (zerop (doc:document-position-offset position))
         (return-from %tree-document-insert
-          (doc:document-insert document position nodes)))
+          (doc:document-insert
+           document position
+           (%with-code-text-attributes document position nodes))))
       (return-from %tree-document-insert
         (%tree-block-edit document position position nodes))))
   ;; 顶层（含 run 内部）的切分与注解重映射在 document 层做（SIMPLE-DOCUMENT），
@@ -537,4 +610,3 @@ NODES 只接文字，接在起点格后面。
     (if (null nodes)
         position
         (%tree-document-insert document position nodes))))
-

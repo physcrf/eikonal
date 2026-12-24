@@ -16,6 +16,7 @@
                "eikonal.clim"
                ;; PLATFORM-/SURFACE-PACKAGES.LISP directly import these.
                "eikonal.document"
+               "eikonal.code-cell"
                "eikonal.conditions"
                "eikonal.buffer"
                "eikonal.typesetting.clim"
@@ -141,6 +142,8 @@
                ;; show-document-editor），见 document-editor.lisp。
                (:file "document-editor")
                (:file "document-editor-commands")
+               ;; M-y：用上一次 yank 的事务做 surface 侧的 yank-pop。
+               (:file "document-yank-pop")
                ;; EX2：把窗格当前 layout 导出成 SVG（懒加载 eikonal.export）。
                (:file "document-export-commands")
                ;; 对外暴露 document-editor 的命令表对象（math 做子表用）。
@@ -455,6 +458,9 @@
                ;; C-M-x / eval-defun / region / source jump：求值仍走 EVAL-STRING。
                (:file "eval-commands")
                (:file "eval-commands-batch")
+               ;; NB1: executable code cells (output capture, queue, Lisp runner,
+               ;; document-editor commands).  Needs EVAL and the chat input table.
+               (:file "code-cell-commands")
                ;; RP1 A4：失败求值的 *Debugger* 事后视图与 M-x retry。
                (:file "debugger")
                ;; 迷你缓冲 REPL 与 *Lisp REPL* 输入 buffer。

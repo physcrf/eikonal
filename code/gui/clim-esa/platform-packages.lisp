@@ -583,6 +583,7 @@
    #:scan-eval-effect
    #:%eval-note-image-mutation
    #:eval-form
+   #:eval-form-noninteractive
    #:eval-string
    #:%read-batch-form
    #:%eval-batch-result

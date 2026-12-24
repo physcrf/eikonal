@@ -25,6 +25,7 @@
     :block.list
     :block.quote
     :block.code
+    :code.execute
     :block.table
     :block.edit
     :selection

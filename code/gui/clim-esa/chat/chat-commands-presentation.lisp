@@ -31,6 +31,13 @@
               (display-message "开不了新对话")
               (progn
                 (eikonal.editor.chat:show-chat-session frame session)
+                ;; C-x n 从对话区发出时，新会话没有消息，焦点若留在只读的转录区，
+                ;; C-y/M-y 和普通字符都会报未绑定/被吞掉（2026-12-23 用户报）。
+                ;; 新对话是「要开始写」的动作，把焦点交给输入框；从编辑区发出时不抢。
+                (when (eq (eikonal.editor.surface:focus-target-kind
+                           (eikonal.editor.surface:focus-target frame))
+                          :transcript)
+                  (eikonal.editor.chat:chat-layout-intent frame :type))
                 (display-message "开了一条新对话")))))))
 
 (eikonal.editor.base:define-internal-command (com-chat-interrupt :name "Interrupt the running turn"

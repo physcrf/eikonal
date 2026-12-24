@@ -119,6 +119,13 @@ side/prefix 写回。
   text-box 的抬升/下沉）；`DOCUMENT-SURFACE-PAINT-CARET` 画反白字时和正常排版一样
   用 `baseline - RISE`。漏掉它，光标滑过上标时字符会掉回行基线（用户 2026-12-23）。
   回归：`check-caret-script-rise`。
+- **段落记录原点**：`%DOCUMENT-SURFACE-PLACE-PARAGRAPH-RECORD` 把记录的内容原点
+  （painter 的 y=0）对齐行顶，而不是把包围盒顶对齐。CLIM 会取整文字包围盒的高度/
+  下伸，包围盒顶可能高于行顶；直接 `(setf output-record-position)` 摆到行顶会把
+  普通字形整体压低零点几像素。HarmonyOS Sans SC 18pt 是 0.758px，光标反白字仍按
+  行顶基线画，所以看起来还会向上跳 1px（用户 2026-12-23）。回归：
+  `check-paragraph-record-content-y`（纵向）；水平定位另见
+  `check-paragraph-record-origin`。
 - **滚动余量**：`DOCUMENT-SURFACE-CONTENT-HEIGHT-FOR`、
   `DOCUMENT-SURFACE-ENSURE-CARET-VISIBLE` 和 focus-view 的 `VIEW-ENSURE-VISIBLE` 都
   使用 `DOCUMENT-SURFACE-BODY-PADDING`，与内容原点一致。自定义内边距的窗格（聊天

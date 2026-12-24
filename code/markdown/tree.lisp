@@ -694,6 +694,8 @@ nodes, so no source-offset bookkeeping is needed."
          (raw (getf attributes :raw))
          (children (eikonal.document:node-children block))
          (inline (tree-inline-markdown children :canonical canonical)))
+    (when (member kind '(:code-cell :code-output) :test #'eq)
+      (error 'markdown-canonical-unsupported :nodes (list block)))
     ;; 跨行 strong 在块内也是字面 **；保留块源码，避免 canonical 把它转义。
     (when (and raw
                (not (member kind '(:code :table) :test #'eq))
@@ -787,7 +789,10 @@ nodes, so no source-offset bookkeeping is needed."
 `TREE-BLOCK-REBUILT-RAW`。
 
 围栏块已经由 `TREE-CODE-REBUILT-RAW` 带围栏（并按内容加长），不要再包一层；
-缩进代码块没有围栏，独立插入时补一对。"
+    缩进代码块没有围栏，独立插入时补一对。"
+  (when (member (eikonal.document:node-block-kind block)
+                '(:code-cell :code-output) :test #'eq)
+    (error 'markdown-canonical-unsupported :nodes (list block)))
   (if (eq (eikonal.document:node-block-kind block) :code)
       (let ((attributes (eikonal.document:node-attributes block))
             (language (getf (eikonal.document:node-attributes block) :language)))

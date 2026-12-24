@@ -633,6 +633,15 @@ the form may be a side-effecting expression, not only a variable."
              :document document
              :operation 'document-note-edit
              :revision (document-revision document)))
+    ;; Shape validators run only when the edit adds/removes a block.  Plain
+    ;; top-level text typing stays on the fast path; nested block rebuilds and
+    ;; structural inserts re-check the whole sequence before the transaction can
+    ;; commit (a validator error rolls the transaction back).
+    (when (some (lambda (node)
+                  (eq (node-kind node) :block))
+                (append (document-edit-nodes edit)
+                        (document-edit-removed edit)))
+      (validate-document-shapes (document-nodes document)))
     (push edit (document-transaction-edits transaction))
     (note-document-edit-epoch document)
     edit))

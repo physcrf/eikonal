@@ -1,11 +1,11 @@
 # eikonal 路线图（远期规划）
 
-> 状态：current；最后核对：2026-12-22。
+> 状态：current；最后核对：2026-12-23。
 > 定位：只记录**暂不执行、未排期**的远期方向。这里不是任务队列，不承诺时间，
 > 也不默认开工；真要执行时按 [tasks/README.md](tasks/README.md) 另建任务页，并从
 > 本页移出。当前任务队列见 [tasks/README.md](tasks/README.md)。
 > 2026-12 收敛路线图已完成并归档，本页不重开其中已完成的条目；历史查 git 提交
-> 历史。当前没有正在推进的远期条目：下面有 MF3 与 RD7 两条暂不执行的规划。
+> 历史。当前没有正在推进的远期条目：下面有 MF3、RD7 与 EX6 三条暂不执行的规划。
 
 ## 0. 远期条目
 
@@ -13,6 +13,7 @@
 | :--- | :--- | :--- | :--- |
 | MF3 | 数学字体路线：HarfBuzz/OpenType MATH 与换字体 | 远期规划（暂不执行） | §1 |
 | RD7 | 框架层呈现优化：页面/slab 纹理与 scroll-aware present | 远期规划（暂不执行） | §2 |
+| EX6 | 导出输出记录协议：SVG/PDF 共享公式轮廓翻译 | 远期规划（暂不执行） | §3 |
 
 ## 1. MF3 数学字体路线：HarfBuzz/OpenType MATH 与换字体
 
@@ -194,8 +195,8 @@ eikonal.math 继续负责数学布局；不手写 OpenType 解析器，也不把
 > 最终纹理合成，缺的是纹理/页面缓存和 present 语义。全量 GPU 文本/矢量渲染只在
 > 页面纹理与分层仍不够时再评估；不引入 HTML/CSS/JS、不换 SDL3 后端、不改文档/
 > 命令/焦点语义。
-> 相关：[RD5 滚动/输入基线](tasks/RD5-scroll-repaint-tail.md)、
-> [RD6 无框架应用侧优化](tasks/RD6-scroll-app-optimizations.md)、
+> 相关：RD5（滚动/输入基线）与 RD6（无框架应用侧优化）的已完成任务页已按归档规则
+> 移除，历史见 git 提交历史；
 > [medium-hw.lisp](../../eikonal.clim/backends/sdl3/medium-hw.lisp)、
 > [staging.lisp](../../eikonal.clim/backends/sdl3/staging.lisp)、
 > [damage.lisp](../../eikonal.clim/silex/windowing/damage.lisp)、
@@ -322,3 +323,81 @@ chrome、overlay 分层，page/tile 缓存按内容与样式键失效，输出�
 - 不改 HTML/CSS/JS、不换唯一窗口后端、不引入浏览器引擎。
 - 不把 RD6 的无框架优化、CL2 的新组件、CL3 的视觉现代化混进本路线。
 - 不在本路线里改应用命令、文档模型、字体映射或滚动交互语义；需要时另开任务。
+
+## 3. EX6 导出输出记录协议：SVG/PDF 共享公式轮廓翻译
+
+> 状态：**远期规划（暂不执行，未排期）**。不开任务窗口、不改代码、不承诺实施。
+> 来源：2026-12-23 修复公式 PDF 导出后，SVG 与 PDF 已共用 `eikonal.export`
+> 的公式轮廓辅助函数；作者明确目前只考虑 SVG 和 PDF，不引入正式通用协议，
+> 将协议整理放入远期路线图。
+> 范围：`eikonal.export` 中 output record 翻译的公共宿主、公式轮廓记录的共享
+> 翻译，以及未来是否升级为 CLIM/独立协议包上的泛型接口。
+> 边界：不改公式排版、盒布局或当前 SVG/PDF 的输出；不新增第三导出器；不把
+> 公式改成文本层；不引入 cl-pdf。
+> 相关：[eikonal.export packages](../code/export/packages.lisp)、
+> [svg.lisp](../code/export/svg.lisp)、
+> [eikonal.pdf/pdf-records.lisp](../../eikonal.pdf/pdf-records.lisp)。
+
+### 3.1 一句话
+
+当前 SVG 和 PDF 共用一个导出的轮廓辅助函数就够；只有当出现第三种导出格式或
+更多自定义 output record 时，才把动态查找升级为正式协议。
+
+### 3.2 现状
+
+- 公式字形在录制流上是 `eikonal.math` 的 `OUTLINE-CONTOURS-OUTPUT-RECORD`；
+  SVG/PDF 都需要把其中的轮廓翻成后端自己的路径。
+- 目前共用的是 `eikonal.export` 导出的
+  `outline-contours-output-record-contours`：定义在 `svg.lisp`，通过
+  `find-package`/`find-symbol` 懒查 math 的类和 reader，因此 `eikonal.export`
+  不静态依赖 `eikonal.math`。
+- SVG 的记录翻译器和 PDF 的 `pdf-emit-record` 都调用它；PDF 把记录中的多条
+  轮廓写成一条非零环绕填充的路径，和 SVG 的 `fill-rule="nonzero"` 保持一致。
+- 现在没有 CLOS 泛型协议，也没有记录类型注册表。只考虑 SVG/PDF 时尚无重复
+  实现，协议升级不是当前需求；辅助函数放在 `svg.lisp` 只是历史位置，不影响
+  行为。
+
+### 3.3 如果将来执行，倾向的路线
+
+#### 阶段 A：公共宿主整理
+
+- 把 `outline-contours-output-record-contours` 从 `svg.lisp` 移到
+  `eikonal.export` 下的共享模块（例如 `output-records.lisp`），调整
+  `eikonal.export.asd` 的加载顺序，保持导出名和调用方不变。
+- 这一步只整理模块归属，不改 SVG/PDF 输出、不改依赖边界；如果始终只有这两种
+  导出器，做到这一步即可停止。
+
+#### 阶段 B：正式协议（按需）
+
+- 在 `eikonal.clim` 或独立的轻量协议包中定义泛型，例如
+  `output-record-contours`；`eikonal.math` 为
+  `outline-contours-output-record` 实现方法。
+- SVG/PDF 改调泛型，删除运行时对 math 包名、类名和 reader 的动态查找。
+- 新记录类型由所属包实现方法，不再往单个辅助函数里堆分支；未知记录保持
+  现有的递归/跳过语义。
+- 协议放 `eikonal.clim` 还是独立包要按依赖图决定：math 和两个导出器都已依赖
+  CLIM，但不应为了一个协议制造新的系统环。
+
+### 3.4 将来可能的工作包（当前不拆任务、不排期）
+
+| 工作包 | 将来开工时的出口 |
+| :--- | :--- |
+| EX6.1 公共宿主 | 辅助函数移出 `svg.lisp`，SVG/PDF 调用不变，`eikonal.export` 测试通过 |
+| EX6.2 正式协议 | 泛型 + math 方法落地；SVG/PDF 不再做包/类名动态查找 |
+| EX6.3 扩展与退路 | 新记录类型的接入方式明确；未知记录和缺失 math 包仍安全回退 |
+| EX6.4 验收 | SVG/PDF 公式矢量输出一致；现有导出测试不回归 |
+
+### 3.5 验收口径与边界
+
+- SVG/PDF 的公式输出与当前视觉一致，仍是矢量轮廓，不可选中/搜索。
+- `eikonal.export` 不静态依赖 `eikonal.math`；引入泛型后也不能形成系统依赖环。
+- SVG 与 PDF 共用同一份轮廓语义；不再出现只属于某一个导出器的公式分支。
+- 只在出现第三种导出格式、或第二种需要轮廓/矢量翻译的自定义记录类型时，才
+  升级到阶段 B；不为未来的假想需求提前抽象。
+
+### 3.6 真要开工时要先定的问题（现在不决策）
+
+- 只做阶段 A，还是直接做泛型协议；是否需要记录类型注册表。
+- 协议放在 `eikonal.clim`、`eikonal.export`，还是独立协议系统。
+- 泛型的返回值/坐标系约定；是否包含记录位置偏移和裁剪信息。
+- `eikonal.export` 是否允许依赖 `eikonal.math`，还是继续保留无 math 包的降级路径。

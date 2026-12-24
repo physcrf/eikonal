@@ -111,6 +111,9 @@ PATH 是块在 document 里的路径（`#(i j …)`；顶层是 `#(i)`）。嵌�
   (block-kind nil)
   ;; 代码块的语言标签（`PAINT-BLOCK-FRAME` 画在卡片抬头里）；别的块不用。
   (language nil)
+  ;; :CODE-OUTPUT 的流标签（:STDOUT / :STDERR / :TRACE / :RESULT / :ERROR），
+  ;; 帧绘制按它选标题与颜色；别的块不用。
+  (stream nil)
   (padding 0 :type real)
   (indent 0 :type real)
   (spacing-before 0 :type real)
@@ -130,13 +133,14 @@ ROW-GEOMETRY 是 `(Y . HEIGHT)` 的向量，按块内行顺序排；绘制/命�
   (row-geometry #() :type vector)
   (decorations nil))
 
-(defun make-card-box (&key children width height depth path y block-kind language
+(defun make-card-box (&key children width height depth path y block-kind language stream
                            padding indent spacing-before spacing-after background columns
                            row-geometry decorations)
   "CARD-BOX 的完整构造器：先建 block-box 的槽，再挂行几何/装饰数据。"
   (%make-card-box :children children :width width :height height :depth depth
                   :path (or path #()) :y (or y 0.0)
                   :block-kind block-kind :language language
+                  :stream stream
                   :padding (or padding 0) :indent (or indent 0.0)
                   :spacing-before (or spacing-before 0.0)
                   :spacing-after (or spacing-after 0.0)

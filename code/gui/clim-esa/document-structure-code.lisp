@@ -6,12 +6,30 @@
     (declare (ignore frame))
     (let* ((document (base:session-document session))
            (index (eikonal.editor.surface:top-level-block-index document block)))
-      (unless index
-        (error "这个代码块不在文档顶层；先选父块。"))
       (let* ((old (getf (doc:node-attributes block) :language))
              (new-block (doc:code-block-with-language block language))
              (new (getf (doc:node-attributes new-block) :language)))
-        (eikonal.editor.surface:replace-top-level-block document index new-block session)
+        (cond
+          (index
+           (eikonal.editor.surface:replace-top-level-block
+            document index new-block session))
+          (t
+           (let ((cell (loop for node in (coerce (doc:document-nodes document) 'list)
+                             when (and (eikonal.code-cell:code-cell-node-p node)
+                                       (eq (eikonal.code-cell:code-cell-source-node node)
+                                           block))
+                               return node)))
+             (unless cell
+               (error "这个代码块既不在文档顶层，也不是代码格的源码块。"))
+             (let* ((cell-index (eikonal.editor.surface:top-level-block-index
+                                 document cell))
+                    (new-cell (doc:make-block
+                               :code-cell
+                               (cons new-block
+                                     (rest (doc:node-children cell)))
+                               :attributes (doc:node-attributes cell))))
+               (eikonal.editor.surface:replace-top-level-block
+                document cell-index new-cell session)))))
         (eikonal.editor.surface:refresh-after-structure-edit pane)
         (display-message "代码语言 ~a → ~a。"
                               (or old "（无）") (or new "（无）"))

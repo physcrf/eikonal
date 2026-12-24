@@ -1018,25 +1018,15 @@ inline-object node."
          "公式输入：直接键入；Tab 展开/循环字母或乘号变体或跳空槽；C-c C-] 退出。"
          "当前没有可编辑的 document surface。"))))
 
-(defun formula-display-variant (name count index candidates)
-  "Report the Tab variant just installed and redraw its pane."
+(defun formula-refresh-after-variant ()
+  "Redraw the pane after Tab installed a variant.
+
+Variant cycling is a direct edit, the way TeXmacs Tab works: the glyph changes,
+the minibuffer stays free of a candidate list.  The completion/typing hints are
+shown by the character-insertion path, not by Tab."
   ; swallow-ok: 公式显示变体探测回落
   (ignore-errors
-    (formula-refresh-session-pane (api:current-document-session)))
-  (api:display-message
-   "变体 ~a（~a/~a）：~{~a~^ | ~}~:[~; …~]"
-   name index count
-   (subseq candidates 0 (min 6 (length candidates)))
-   (> (length candidates) 6)))
-
-(defun formula-display-operator-variant (name count index candidates)
-  "Report the multiplication variant just installed and redraw its pane."
-  ; swallow-ok: 公式显示运算符变体探测回落
-  (ignore-errors
-    (formula-refresh-session-pane (api:current-document-session)))
-  (api:display-message
-   "运算符 ~a（~a/~a）：~{~a~^ | ~}"
-   name index count candidates))
+    (formula-refresh-session-pane (api:current-document-session))))
 
 (api:define-user-command (formula-next-empty-slot
                           :name "Next formula placeholder or variant"
@@ -1048,18 +1038,17 @@ inline-object node."
         ((formula-editor-confirm-space state)
          (api:display-message "已插入空格"))
         (t
-         (multiple-value-bind (name count index candidates)
+         (multiple-value-bind (name)
              (formula-editor-complete-variant state)
            (cond
              (name
-              (formula-display-variant name count index candidates))
+              (formula-refresh-after-variant))
              (t
-              (multiple-value-bind (op-name op-count op-index op-candidates)
+              (multiple-value-bind (op-name)
                   (formula-editor-cycle-operator-variant state)
                 (cond
                   (op-name
-                   (formula-display-operator-variant
-                    op-name op-count op-index op-candidates))
+                   (formula-refresh-after-variant))
                   (t
                    (let ((path (formula-editor-next-empty-slot state)))
                      (if path
@@ -1073,18 +1062,17 @@ inline-object node."
   "Shift-Tab：反向循环字母/乘号变体；没有变体时跳上一个空槽。"
   (let ((state (current-formula-edit-state)))
     (when (and state (formula-edit-state-formula state))
-      (multiple-value-bind (name count index candidates)
+      (multiple-value-bind (name)
           (formula-editor-complete-variant state :previous t)
         (cond
           (name
-           (formula-display-variant name count index candidates))
+           (formula-refresh-after-variant))
           (t
-           (multiple-value-bind (op-name op-count op-index op-candidates)
+           (multiple-value-bind (op-name)
                (formula-editor-cycle-operator-variant state :previous t)
              (cond
                (op-name
-                (formula-display-operator-variant
-                 op-name op-count op-index op-candidates))
+                (formula-refresh-after-variant))
                (t
                 (let ((path (formula-editor-previous-empty-slot state)))
                   (if path

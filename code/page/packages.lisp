@@ -31,6 +31,9 @@
    ;; Page object
    #:document
    #:document-elements
+   #:register-page-element-normalizer
+   #:unregister-page-element-normalizer
+   #:normalize-page-elements
    #:document-read-only-p
    #:document-fields
    #:document-field-placeholders-p

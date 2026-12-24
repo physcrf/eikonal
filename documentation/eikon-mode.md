@@ -1,6 +1,6 @@
 # eikon 模式（`.eikon` 全量文档）
 
-> 状态：current；最后核对：2026-12-21。实现：`../code/eikon/`（core，系统名
+> 状态：current；最后核对：2026-12-23。实现：`../code/eikon/`（core，系统名
 > `eikonal.eikon` 保留）；核心只提供 document / session / 页面 codec 框架与文档格式注册表。
 
 ## 0. 一句话
@@ -87,7 +87,7 @@ serializer、form-function、`define-file-type ("eikon")`。打开/保存按后�
 
 `eikon-mode` 能力：`:text.edit :text.markup :selection :copy :inline.link :inline.image
 :inline.object :object.edit :block.heading :block.heading.numbered :block.list
-:block.quote :block.code :block.table :block.edit`。编辑走 `session-edit` / document 事务；不允许的操作在开事务前
+:block.quote :block.code :block.table :block.edit :code.execute`。编辑走 `session-edit` / document 事务；不允许的操作在开事务前
 拒绝。主编辑区用 `:tree` backend 的 document surface；`C-x C-v` 在 line view（只读源码）
 与 surface 之间切换，回 surface 复用同一棵树；每个窗格独立 session / view state / 撤销
 归属。
@@ -127,6 +127,38 @@ document surface 生效。公式里定界符默认自动配对（`(` `[` `{` `|`
 结构编辑、不能再用它退出；`C-c C-i`/`C-c C-t`/`C-c C-k`/`C-c C-l` 在公式里分别委托 math 的
 insert/type/delete/last。`M-x eikon-save-as` 另存为新的 `.eikon`；
 `M-x eikon-import-document` 把另一个 `.eikon` 的内容铺平插入（不保留引用）。
+
+### 可执行代码格
+
+`.eikon` 顶层可以放 `:code-cell` 复合块：第一个子块是普通 `:code` 源码块，后面是零个或
+多个 `:code-output` 输出块（`:stream` 取 `:stdout` / `:stderr` / `:trace` /
+`:result` / `:error`）。格属性 `:id` 在同一文档内唯一（缺 id 时页面读取补全），
+`:session` 缺省 `"default"`，可选 `:timeout` 是正整数秒。代码格首版只允许顶层；违反结构
+或重复 id 按页面错误打开成只读占位，不会静默修复。
+
+- `C-c C-c`（`code-cell-run`）运行光标所在格；光标在源码或输出上都归到该格。M-x 还有
+  `code-cell-run-all`（多于一个格时确认）、`code-cell-interrupt`、
+  `code-cell-clear-output`、`insert-code-cell`。聊天输入框里的 `C-c C-c` 仍是聊天打断。
+- 代码格画成整宽圆角卡片：格头左侧是语言徽标，右侧是状态（就绪/排队中/运行中/完成/
+  错误/已取消/已有结果）和“运行”按钮；点“运行”等同运行该格。源码不另套代码卡，
+  输出按流显示“输出/错误/跟踪/结果”标签。格壳和标签由共享排版层绘制，SVG/PNG 导出
+  也保持同一外观（点击与瞬态状态只属于 GUI）。
+- 内置只执行 Common Lisp；可选 [eikonal.loom](../../eikonal.loom/README.md) 加载后
+  注册 `:language "loom"` 的 Loom 格（setup、会话包和公式结果见该 README；未加载时
+  仍明确报找不到执行器，不回退 Lisp）。整格先读入再求值（`*read-eval*` 关闭），
+  运行时错误停止后续形式；最后形式的值显示为 `:result`，读入错误整格不求值。输出
+  分开捕获 `:stdout` / `:stderr` / `:trace`，每格总上限约 256 KiB（超出截断并标记）。
+- 同一文档同名 `:session` 的格共享当前包（缺省 `CL-USER`）和镜像里的定义；不承诺会话间
+  隔离。`in-package` 只影响该会话后续格的读入/求值，不影响同一格已经预读的后续 form。
+- 运行不阻塞 frame 线程；完成后输出替换是一条可撤销的 document 事务，没有输出时不留空
+  输出块。撤销只回退文档内容，不回滚 Lisp 镜像里的定义与副作用；关闭或删除文档也不回滚。
+- 文本结果之外，runner 可以返回文档节点作为 `:result` 内容；Loom 公式结果以公式节点
+  保存、重开仍是公式，不需要时回退文本。含嵌套代码格/输出的结果节点会被拒绝，文档
+  输出不变。
+- **运行等同于用户主动执行任意 Lisp 代码**，信任级别与 `lisp-eval` 相同（当前 OS 用户
+  权限，不是沙箱）。打开、保存、导出、Markdown 围栏和 agent 调用都不会自动执行代码格；
+  只读页面拒绝运行。含 `:code-cell` 的文档写 Markdown 会明确报错，Markdown 围栏仍是普通
+  `:code` 块。
 
 ## 5. 嵌入文档与只读
 

@@ -299,6 +299,9 @@
    #:simple-document
    #:make-simple-document
    #:normalize-document-nodes
+   #:validate-document-shapes
+   #:register-document-shape-validator
+   #:unregister-document-shape-validator
    #:sync-document-nodes
    #:make-text-document
    #:document-from-elements))

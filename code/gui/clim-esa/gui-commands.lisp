@@ -271,6 +271,9 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                                           '(undo redo com-undo com-redo
                                             eikonal.editor.surface:com-document-editor-undo
                                             eikonal.editor.surface:com-document-editor-redo
+                                            ;; M-y 先撤销上一次 yank 的事务再插入下一条；包着
+                                            ;; 事务时 DOCUMENT-UNDO 会拒绝（见 DOCUMENT-YANK-POP）。
+                                            eikonal.editor.surface::com-document-editor-yank-pop
                                             eikonal.editor.platform:com-editor-apply-edit eikonal.editor.platform:com-editor-bridge-read)
                                           :test #'eq)
                                   (run-command))

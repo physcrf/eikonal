@@ -7,12 +7,15 @@
                           :command-table main-document-surface-table)
     ()
   "把 kill ring 当前项当纯文本插到 surface 光标处。"
+  (clear-surface-yank)
   (let* ((pane (eikonal.editor.surface:document-surface-pane-of-frame eikonal.clim:*application-frame*))
          (session (and pane
                        (eikonal.editor.surface:document-surface-editable-p pane)
                        (eikonal.editor.surface:document-surface-session pane)))
          ;; 系统剪贴板里是别处刚复制的文本时先用它（2026-11-17）。
-         (fragment (and session (yank-source-fragment))))
+         (fragment (and session
+                        (progn (base:kill-ring-reset-index)
+                               (yank-source-fragment)))))
     (cond
       ((null session)
        (display-message "当前没有 document surface"))
@@ -21,6 +24,7 @@
       (t
        (eikonal.editor.surface:yank-fragment-into-session
         session fragment :position (eikonal.editor.surface:document-surface-caret pane))
+       (note-surface-yank session)
        (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
        (eikonal.editor.surface:document-surface-refresh (eikonal.clim:pane-frame pane))
        (display-message "已粘贴 ~d 个字符"

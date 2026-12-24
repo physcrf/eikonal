@@ -25,6 +25,12 @@ agent 动作按分权表放行。
 compile/compile-file/compile-load 与 live `lisp-load` 同样。要隔离代码用 `eval` 工具
 （子进程，不是 OS 沙箱）或 `EIKONAL_AGENT_TRUST=guarded`。
 
+**可执行代码格（`:code-cell`）是同一档信任**：只有用户显式按 `C-c C-c`、M-x 或点击
+格头“运行”按钮才求值，打开、保存、导出、页面载入和 agent 调用都不会自动运行；命令行
+首版 `:agent-callable :no`。
+它同样以当前 OS 用户权限执行、不是沙箱；输出替换的撤销不回滚 Lisp 定义或副作用，关闭
+文档也不回滚。只读页面拒绝运行。
+
 ## 2. 动作空间在执行前校验
 
 - 建树时按 agent 记录 `:mode` 与允许集；`tools/pre-execute` 拿到的**真实工具名**（合并工具

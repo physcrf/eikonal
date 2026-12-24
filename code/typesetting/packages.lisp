@@ -21,6 +21,12 @@
    #:block-box #:block-box-p #:make-block-box #:block-box-kind #:block-box-padding
    #:block-box-indent #:block-box-spacing-before #:block-box-spacing-after
    #:block-box-background #:block-box-columns #:block-box-path #:block-box-y #:block-box-language
+   #:block-box-stream
+   ;; 可执行代码格：排版、块框与点击命中共用的几何常量。
+   #:+code-cell-header-height+ #:+code-cell-padding+
+   #:+code-cell-control-height+ #:+code-cell-run-width+
+   #:+code-cell-run-right-margin+ #:+code-output-label-height+
+   #:code-cell-run-button-rect
    #:glue #:glue-p #:make-glue #:glue-width #:glue-stretch #:glue-shrink
    #:kern #:kern-p #:make-kern #:kern-width
    #:rule #:rule-p #:make-rule #:rule-width #:rule-height #:rule-depth

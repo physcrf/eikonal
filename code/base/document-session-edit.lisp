@@ -242,6 +242,23 @@ CARET-AFTER 覆盖这次编辑最终的文档光标（包括事务里记录的 r
             (if (member operation '(:insert-text :insert-nodes) :test #'eq)
                 (or range (%session-caret-range session))
                 (%session-edit-range session range)))))
+    ;; NB1: pasted code cells/outputs are mode-gated like any other structured
+    ;; node.  Generic :insert-nodes intentionally stays permissive for legacy
+    ;; rich-text paste; only these two kinds carry the stricter :code.execute
+    ;; boundary here.
+    (when (eq operation :insert-nodes)
+      (let ((code-cell-p nil))
+        (dolist (node nodes)
+          (when (eikonal.code-cell:code-cell-node-p node)
+            (setf code-cell-p t))
+          (when (or (eikonal.code-cell:code-cell-node-p node)
+                    (eikonal.code-cell:code-output-node-p node))
+            (ensure-document-operation session :insert-block :node node)))
+        ;; A paste is a copy: give pasted code cells fresh identity so results
+        ;; cannot land on the source cell (moves do not go through :insert-nodes).
+        (when code-cell-p
+          (setf nodes
+                (eikonal.code-cell:reassign-code-cell-ids nodes document)))))
     (let ((caret-before (and state (view-state-caret state))))
       (doc:with-document-transaction (document)
        (prog1 (ecase operation

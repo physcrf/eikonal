@@ -30,6 +30,16 @@
         when (eq (first state) frame)
           return buffer))
 
+(defun set-temporary-window-return-focus (buffer focus)
+  "改掉临时窗口 BUFFER 关闭时要恢复的焦点（:editor / :input / :transcript）。
+
+聊天清单里新建空会话时，关闭清单后该回到输入框，而不是打开清单前那个只读对话区
+（2026-12-23：清单 n 出来的新会话按 C-y/M-y 报未绑定）。"
+  (let ((state (gethash buffer *temporary-window-states*)))
+    (when state
+      (setf (fourth state) focus)))
+  buffer)
+
 (defun temporary-window-enter (buffer frame)
   "让 BUFFER 占满整页并把焦点交给它；记下打开前的布局与替换缓冲区。"
   (unless (temporary-window-open-p buffer)

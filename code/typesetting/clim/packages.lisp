@@ -127,6 +127,7 @@
    #:call-with-typeset-presentation-scope
    ;; 块框
    #:block-frame-ink
+   #:*code-cell-status-function*
    ;; CG1.3：块级 output record
    #:typeset-highlight-record
    #:make-typeset-highlight-record

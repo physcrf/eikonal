@@ -968,14 +968,17 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
                           :name "Yank into document"
                           :command-table document-editor)
     ()
+  (clear-surface-yank)
   (multiple-value-bind (frame pane session)
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-edit-at-caret-p pane))
+      (base:kill-ring-reset-index)
       (let ((fragment (yank-source-fragment)))
         (when fragment
           (yank-fragment-into-session
            session fragment :position (eikonal.editor.surface:document-surface-caret pane))
+          (note-surface-yank session)
           (%document-editor-after-edit pane))))))
 
 ;;; ---------------------------------------------------------------------------

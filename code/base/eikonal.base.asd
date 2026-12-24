@@ -10,6 +10,8 @@
                "eikonal.buffer-storage"
                ;; The node/position/annotation/fragment protocol.
                "eikonal.document"
+               ;; NB1: executable code-cell model and page/validation hooks.
+               "eikonal.code-cell"
                ;; FM1.4：补全/候选的选中项是 eikonal.focus 的 list cursor。
                "eikonal.focus")
   :serial t

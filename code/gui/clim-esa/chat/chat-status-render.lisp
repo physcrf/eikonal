@@ -483,10 +483,25 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                         (let* ((reasoning-start
                                  (eikonal.chat:chat-session-live-reasoning-start
                                   session))
+                               (reasoning
+                                 (eikonal.chat:chat-session-live-reasoning session))
+                               (answer
+                                 (eikonal.chat:chat-session-live-answer session))
+                               ;; 第四个元素只在提示阈值到达后才出现；它每秒变一次，
+                               ;; 让「模型已 N 秒无新输出」在停顿时也跟着走。
+                               (silence
+                                 (and (or (plusp (length reasoning))
+                                          (plusp (length answer)))
+                                      (null (eikonal.chat:chat-session-waiting-tool
+                                             session))
+                                      (not (eikonal.chat:chat-session-awaiting-user-p
+                                            session))
+                                      (chat-live-silence-tick session)))
                                (live (list
-                                      (length (eikonal.chat:chat-session-live-reasoning session))
-                                      (length (eikonal.chat:chat-session-live-answer session))
-                                      reasoning-start))
+                                      (length reasoning)
+                                      (length answer)
+                                      reasoning-start
+                                      silence))
                                (old (frame-chat-live-reasoning-seen frame)))
                           (unless (equal live old)
                             (setf (frame-chat-live-reasoning-seen frame) live)

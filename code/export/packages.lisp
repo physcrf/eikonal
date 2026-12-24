@@ -62,4 +62,6 @@
    #:render-page-png
    ;; SVG 低层入口
    #:render-page-svg
-   #:svg-for-page))
+   #:svg-for-page
+   ;; 公式轮廓记录 → 轮廓坐标（给 SVG/PDF 等记录翻译器共享）
+   #:outline-contours-output-record-contours))

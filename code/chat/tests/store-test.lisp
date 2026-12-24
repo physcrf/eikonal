@@ -233,6 +233,26 @@ see the test sessions under the real state directory."
     (eikonal.chat:chat-session-clear-live-reasoning session)
     (is (null (eikonal.chat:chat-session-live-reasoning-start session)))))
 
+(test live-output-at-tracks-visible-chunks
+  (let ((session (make-chat-session :anchor (uiop:temporary-directory))))
+    (is (null (eikonal.chat:chat-session-live-output-at session)))
+    (eikonal.chat:chat-session-note-live-reasoning session "thinking")
+    (let ((first (eikonal.chat:chat-session-live-output-at session)))
+      (is (integerp first))
+      (is (<= 0 (- (get-internal-real-time) first)
+              internal-time-units-per-second))
+      (sleep 0.02)
+      (eikonal.chat:chat-session-note-live-reasoning session " more")
+      (is (> (eikonal.chat:chat-session-live-output-at session) first)))
+    ;; Whitespace-only deltas are not visible output and must not reset the clock.
+    (let ((before (eikonal.chat:chat-session-live-output-at session)))
+      (eikonal.chat:chat-session-note-live-reasoning session "   ")
+      (is (eql before (eikonal.chat:chat-session-live-output-at session))))
+    (sleep 0.02)
+    (let ((before (eikonal.chat:chat-session-live-output-at session)))
+      (eikonal.chat:chat-session-note-live-answer session "answer")
+      (is (> (eikonal.chat:chat-session-live-output-at session) before)))))
+
 (test tool-argument-preview-covers-lisp-tools
   (is (equal "(+ 1 2)"
              (eikonal.chat:chat-tool-arguments-preview

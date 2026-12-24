@@ -189,6 +189,7 @@
    #:chat-session-note-live-reasoning
    #:chat-session-clear-live-reasoning
    #:chat-session-live-reasoning-start
+   #:chat-session-live-output-at
    #:chat-register-live-updated-hook
    ;; 模型此刻正在生成的回答正文（`:text-delta`；与思考对称，见 CHAT.LISP）。
    #:chat-session-live-answer

@@ -744,7 +744,8 @@ source; it is cheap (no whole-tree hash), so every result can carry it."
                 (let ((place (find-package *package*)))
                   (and place (package-name place))))))
 
-(defun %eval-form-now (form check source &optional package restart)
+(defun %eval-form-now (form check source &optional package restart
+                       &key (capture-p t))
   "Evaluate FORM on the calling thread, capturing condition, restarts and output.
 
 RESTART, when non-NIL, names an active restart to invoke on the first error.
@@ -802,18 +803,22 @@ function like any other nonlocal exit."
                                              (setf retry-p t)))))))))
               (when check
                 (funcall check form))
-              (setf output
-                    (with-output-to-string (stream)
-                      (let ((*standard-output* stream)
-                            (*error-output* stream)
-                            (*package* (or (find-package package) *package*)))
-                        ;; The package a form leaves in *PACKAGE* is session
-                        ;; state (IN-PACKAGE / (SETF *PACKAGE* ...)), not a
-                        ;; temporary binding: record it on success, on error and
-                        ;; on any nonlocal exit so the next call can resume it.
-                        (unwind-protect
-                             (setf values (multiple-value-list (eval form)))
-                          (setf result-package (package-name *package*)))))))
+              (flet ((evaluate ()
+                       (let ((*package* (or (find-package package) *package*)))
+                         ;; The package a form leaves in *PACKAGE* is session
+                         ;; state (IN-PACKAGE / (SETF *PACKAGE* ...)), not a
+                         ;; temporary binding: record it on success, on error and
+                         ;; on any nonlocal exit so the next call can resume it.
+                         (unwind-protect
+                              (setf values (multiple-value-list (eval form)))
+                           (setf result-package (package-name *package*))))))
+                (setf output
+                      (if capture-p
+                          (with-output-to-string (stream)
+                            (let ((*standard-output* stream)
+                                  (*error-output* stream))
+                              (evaluate)))
+                          (progn (evaluate) "")))))
           (error (caught)
             (unless condition
               (setf condition caught))
@@ -1169,6 +1174,31 @@ never falls back to the live image: child failure is a failed result."
                        :form form :source source)))))
       (%eval-note-image-mutation form result source thread)
       result))))
+
+(defun eval-form-noninteractive (form &key (package *package*)
+                                            (source :code-cell)
+                                            (lock-image t))
+  "Evaluate FORM without an interactive debugger or an automatic watchdog.
+
+This is the low-level primitive for the executable code-cell runner; the runner
+owns the per-cell deadline, cancellation registration and the bounded output
+streams (`*standard-output*`, `*error-output*`, `*trace-output*`).  No output is
+captured here, so the caller must bind those streams around the call.
+
+Unlike `EVAL-FORM`, this never installs a watchdog and does not prompt on
+errors.  It acquires the live-image write lock with no timeout by default so a
+long cell does not surface `IMAGE-BUSY`; a runner that already holds the lock
+recursively re-enters it.  The result has an empty `:output`.
+"
+  (let ((eikonal.editor.platform:*eval-debugger-p* nil))
+    (let ((thunk (lambda ()
+                   (%eval-form-now form nil source package nil :capture-p nil))))
+      (let ((result
+              (if lock-image
+                  (eikonal.editor.platform:call-with-image-write thunk :timeout nil)
+                  (funcall thunk))))
+        (%eval-note-image-mutation form result source nil)
+        result))))
 
 (defun eval-string (string &key (source :tool) (caller :human)
                                (package *package*) (readtable *readtable*)

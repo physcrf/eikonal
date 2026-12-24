@@ -26,6 +26,12 @@
 (defparameter +chat-live-max-chars+ 2000
   "最多折多少字符（从末尾取）：思考可能几千字，小窗格只显示最新的几行，不必全折。")
 
+(defparameter +chat-live-silence-warning-seconds+ 90.0
+  "多久没有新的可见思考/回答分片后，在实时窗格里提示模型已经多久无新输出。
+
+只做提示，不中断请求：模型偶尔会停顿几十秒才继续吐字；这个提示让人分得清
+「模型没发新内容」和「eikonal 没刷新」。")
+
 (defparameter +chat-live-hide-grace-seconds+ 6.0
   "实时正文清空后，小窗格先保留多久（秒）再收起。
 
@@ -38,6 +44,7 @@
   "FRAME -> 实时小窗格保留到什么时候（内部时间单位）；最后一个实时正文清空后计时。")
 
 (declaim (ftype (function (t t) t) chat-live-schedule-hide-check))
+(declaim (ftype (function () t) chat-warning-ink))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 窗格
@@ -99,6 +106,36 @@
       ((and answer (plusp (length answer))) (values answer :answer))
       ((and reasoning (plusp (length reasoning))) (values reasoning :reasoning))
       (t (values nil nil)))))
+
+(defun chat-live-format-silence (seconds)
+  "把模型无新输出的秒数写成人看的样子。"
+  (let ((seconds (max 0 (floor seconds))))
+    (if (< seconds 60)
+        (format nil "~d 秒" seconds)
+        (multiple-value-bind (minutes rest) (floor seconds 60)
+          (format nil "~d 分 ~2,'0d 秒" minutes rest)))))
+
+(defun chat-live-silence-seconds (session)
+  "距离最近一次可见实时分片的秒数；没有记录给 NIL。"
+  (let ((at (and session (eikonal.chat:chat-session-live-output-at session))))
+    (and at (eikonal.chat:chat-seconds-since at))))
+
+(defun chat-live-silence-tick (session)
+  "模型已经超过阈值没有新输出的整秒数；没到阈值给 NIL。"
+  (let ((seconds (chat-live-silence-seconds session)))
+    (when (and seconds (>= seconds +chat-live-silence-warning-seconds+))
+      (floor seconds))))
+
+(defun chat-live-silence-warning (session kind)
+  "实时窗格该显示的「模型多久没有新输出」提示；不需要提示给 NIL。"
+  (when (and session
+             (eq (eikonal.chat:chat-session-state session) :running)
+             (null (eikonal.chat:chat-session-waiting-tool session))
+             (not (eikonal.chat:chat-session-awaiting-user-p session))
+             (member kind '(:reasoning :answer) :test #'eq))
+    (let ((tick (chat-live-silence-tick session)))
+      (when tick
+        (format nil "模型已 ~a无新输出" (chat-live-format-silence tick))))))
 
 (defun chat-live-active-p (frame)
   "现在是不是该展开实时小窗格：回合跑着，而且确实有实时正文。
@@ -243,30 +280,46 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
                 (unless (equal style-key (chat-live-pane-width-cache-key pane))
                   (clrhash cache)
                   (setf (chat-live-pane-width-cache-key pane) style-key))
-                (let* ((lines (last (chat-live-wrap-lines
+                (let* ((warning (chat-live-silence-warning session kind))
+                       (max-lines (if warning
+                                      (max 1 (1- +chat-live-line-count+))
+                                      +chat-live-line-count+))
+                       (lines (last (chat-live-wrap-lines
                                      pane (chat-live-tail text) width cache)
-                                    +chat-live-line-count+))
-                     (count (length lines))
-                     (ascent (eikonal.clim:text-style-ascent style pane))
-                     (top (- pane-height +chat-live-gap+
-                             (* count (ui-ai-line-height))))
-                     (ink (if (member kind '(:reasoning :tool))
-                              (eikonal.editor.chat:chat-meta-ink)
-                              eikonal.clim:+black+)))
-                (when (plusp count)
+                                    max-lines))
+                       (count (length lines))
+                       (warning-lines (if warning 1 0))
+                       (ascent (eikonal.clim:text-style-ascent style pane))
+                       (top (- pane-height +chat-live-gap+
+                             (* (+ count warning-lines) (ui-ai-line-height))))
+                       (ink (if (member kind '(:reasoning :tool))
+                                (eikonal.editor.chat:chat-meta-ink)
+                                eikonal.clim:+black+)))
+                (when (or warning (plusp count))
                   ;; CG1.4：实时窗格用 updating-output；内容/宽度/字体没变时
                   ;; CLIM 选旧记录，不重画这四行。
                   (eikonal.clim:updating-output
                       (pane :unique-id :chat-live
-                            :cache-value (list text width count style-key))
+                            :cache-value (list text width count style-key warning))
                     (eikonal.clim:with-drawing-options
-                        (pane :ink ink :text-style style)
-                      (loop for line in lines
-                            for index from 0
-                            do (eikonal.clim:draw-text*
-                                pane line
-                                +chat-live-side-margin+
-                                (+ top (* index (ui-ai-line-height)) ascent)))))))))))))))
+                        (pane :text-style style)
+                      (when warning
+                        (eikonal.clim:draw-text*
+                         pane warning
+                         +chat-live-side-margin+
+                         (+ top ascent)
+                         :ink (chat-warning-ink)))
+                      (eikonal.clim:with-drawing-options
+                          (pane :ink ink)
+                        (loop for line in lines
+                              for index from 0
+                              do (eikonal.clim:draw-text*
+                                  pane line
+                                  +chat-live-side-margin+
+                                  (+ top
+                                     (* (+ warning-lines index)
+                                        (ui-ai-line-height))
+                                     ascent))))))))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 显示 / 隐藏与重画

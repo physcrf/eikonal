@@ -307,7 +307,16 @@ Markdown 模式用它把围栏内的位置判成 :CODE（WB1 §3.6）。")
     nil))
 
 (defun %node-word-boundary-kind (document caret)
-  "按光标所在顶层节点的类型猜 kind：代码块 → :CODE，表格 → :CELL，其余 :PROSE。"
+  "按光标所在节点的类型猜 kind：代码块/代码格源码 → :CODE，表格 → :CELL，其余 :PROSE。"
+  (multiple-value-bind (cell cell-path)
+      (eikonal.code-cell:nearest-code-cell document caret)
+    (when cell
+      (let ((path (doc:document-position-path caret)))
+        (return-from %node-word-boundary-kind
+          (if (and (> (length path) (length cell-path))
+                   (zerop (aref path (length cell-path))))
+              :code
+              :prose)))))
   (let* ((index (doc:document-position-index caret))
          (count (doc:document-node-count document))
          (node (and (< index count)

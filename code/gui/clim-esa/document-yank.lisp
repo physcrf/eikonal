@@ -3,6 +3,49 @@
 ;;; Split out of DOCUMENT-EDITOR.LISP to keep it under the file-size ratchet.
 (cl:in-package #:eikonal.editor.surface)
 
+;;; ---------------------------------------------------------------------------
+;;; 上一次 surface yank 的事务
+;;; ---------------------------------------------------------------------------
+;;;
+;;; buffer 的 M-y 记 (行 . 列) 区间；surface 的节点/块位置会随编辑移动，所以这里改记
+;;; 「这次 yank 的 document 事务」。yank-pop 把该事务撤销掉，光标自然回到 yank 前，
+;;; 再在同一个位置插入 kill ring 的下一条。只在上一条命令确实是 surface yank 时
+;;; 才动，且必须仍是当前撤销栈顶，免得把别的编辑撤掉。
+
+(defvar *surface-yank-session* nil
+  "上一次 surface yank 所在的 session。")
+
+(defvar *surface-yank-transaction* nil
+  "上一次 surface yank 的事务；yank-pop 撤销它。")
+
+(defun clear-surface-yank ()
+  "忘掉上一次 surface yank（命令失败、换手段等）。"
+  (setf *surface-yank-session* nil
+        *surface-yank-transaction* nil)
+  (values))
+
+(defun note-surface-yank (session)
+  "记下 SESSION 刚完成一次 surface yank。
+
+命令循环会先开事务再跑命令；正常编辑时当前事务就是这次 yank 的事务。直接调用命令
+（探针/脚本）时 yank 已经提交，撤销栈顶就是它。两种都记下来，yank-pop 用栈顶比较。"
+  (let* ((document (and session (base:session-document session)))
+         (transaction (and document
+                           (or (doc:current-document-transaction document)
+                               (doc:document-top-undo-transaction document)))))
+    (setf *surface-yank-session* session
+          *surface-yank-transaction* transaction)
+    session))
+
+(defun surface-yank-current-p (session)
+  "SESSION 的撤销栈顶是不是上一次 surface yank 的事务。"
+  (let ((document (and session (base:session-document session))))
+    (and document
+         *surface-yank-transaction*
+         (eq session *surface-yank-session*)
+         (eq *surface-yank-transaction*
+             (doc:document-top-undo-transaction document)))))
+
 (defun %yank-annotate-buffer (buffer fragment line column)
   "把 FRAGMENT 的注解按插入点（LINE / COLUMN）投影成 BUFFER 的 decoration。
 

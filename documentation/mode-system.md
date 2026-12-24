@@ -76,7 +76,8 @@ mode 声明 document 允许什么。能力用关键字集合（`+document-capabi
 操作 → 能力映射在 `+document-operation-capabilities+`：`:insert-text` / `:delete-text` /
 `:replace-text` → `:text.edit`，`:wrap-inline` → `:text.markup`，`:set-heading` →
 `:block.heading` 等；节点按种类查 `document-node-capability`（链接 `:inline.link`、图片
-`:inline.image`、其他对象 `:inline.object`、标题块 `:block.heading` 等）。这是**白名单**：
+`:inline.image`、其他对象 `:inline.object`、标题块 `:block.heading`、代码格/输出
+`:code.execute` 等）。这是**白名单**：
 没登记的操作一律拒绝。
 
 `document-session` 把 document、mode、backend（`:buffer` / `:tree` / `:builder`）和 view

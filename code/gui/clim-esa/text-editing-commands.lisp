@@ -45,6 +45,7 @@
 (bind-key 'text-editing-table '(#\k :control) 'eikonal.editor.surface:com-document-editor-kill-line)
 (bind-key 'text-editing-table '(#\w :control) 'com-document-editor-kill-region)
 (bind-key 'text-editing-table '(#\y :control) 'com-document-editor-yank)
+(bind-key 'text-editing-table '(#\y :meta) 'com-document-editor-yank-pop)
 (bind-key 'text-editing-table '(#\d :control) 'eikonal.editor.surface:com-document-editor-delete)
 (bind-key 'text-editing-table '(#\d :meta) 'com-document-editor-kill-word)
 (bind-key 'text-editing-table '(#\Backspace :meta) 'com-document-editor-erase-word)
@@ -76,4 +77,3 @@
       for character = (code-char i)
       do (bind-key 'text-editing-table `(,character)
                    'eikonal.editor.surface:com-document-editor-insert character))
-

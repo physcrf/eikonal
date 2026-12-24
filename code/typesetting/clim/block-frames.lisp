@@ -320,6 +320,166 @@
                              :choice-recommended)
                    (%choice-chip stream line (eikonal.typesetting:box-x line) x1 x2 top))))))
 
+(defvar *code-cell-status-function* nil
+  "Optional GUI hook for :CODE-CELL frame status.
+
+Called as (FUNCTION :CODE-CELL PATH) and returns a plist (:LABEL string :FACE
+keyword).  The editor binds it while repainting a document surface; exports and
+other callers get a neutral \"就绪\" chip.")
+
+(defun %block-frame-pill (stream x1 y1 x2 y2 fill border)
+  (let ((radius (/ (- y2 y1) 2)))
+    (when fill
+      (%block-frame-fill-rounded stream x1 y1 x2 y2 radius fill))
+    (when border
+      (%block-frame-stroke-rounded stream x1 y1 x2 y2 radius border))))
+
+(defun %block-frame-centered-text (stream text x1 x2 y1 y2 style ink)
+  (let ((width (text-string-width stream text style)))
+    (render-text stream text
+                 (+ x1 (/ (- (- x2 x1) width) 2))
+                 (%choice-baseline stream text style y1 (- y2 y1))
+                 :text-style style
+                 :ink ink)))
+
+(defun %draw-code-cell-language (stream language x1 y1)
+  (let* ((label (string-upcase (if language (string language) "code")))
+         (style (eikonal.clim:make-text-style :ui :bold 11))
+         (pad 9)
+         (dot 6)
+         (gap 6)
+         (height 22)
+         (text-width (text-string-width stream label style))
+         (pill-x1 (+ x1 eikonal.typesetting:+code-cell-padding+))
+         (pill-y1 (+ y1 (/ (- eikonal.typesetting:+code-cell-header-height+
+                              height)
+                           2)))
+         (pill-x2 (+ pill-x1 pad dot gap text-width pad))
+         (pill-y2 (+ pill-y1 height))
+         (fill (block-frame-ink :surface-2 :background
+                                (eikonal.clim:make-gray-color 1.0)))
+         (border (block-frame-ink :border-subtle :foreground
+                                  (eikonal.clim:make-gray-color 0.88)))
+         (ink (block-frame-ink :chat-code :foreground
+                               (eikonal.clim:make-gray-color 0.15)))
+         (accent (block-frame-ink :accent :foreground
+                                  (eikonal.clim:make-rgb-color 0.15 0.39 0.92))))
+    (%block-frame-pill stream pill-x1 pill-y1 pill-x2 pill-y2 fill border)
+    (eikonal.clim:draw-ellipse* stream
+                                (+ pill-x1 pad (/ dot 2))
+                                (+ pill-y1 (/ height 2))
+                                (/ dot 2) 0 0 (/ dot 2)
+                                :filled t :ink accent)
+    (render-text stream label
+                 (+ pill-x1 pad dot gap)
+                 (%choice-baseline stream label style pill-y1 height)
+                 :text-style style
+                 :ink ink)
+    pill-x2))
+
+(defun %draw-code-cell-status (stream status right y1)
+  (let ((label (getf status :label)))
+    (when (and label (plusp (length label)))
+      (let* ((style (eikonal.clim:make-text-style :ui :roman 10))
+             (pad 8)
+             (dot 6)
+             (gap 5)
+             (height 20)
+             (text-width (text-string-width stream label style))
+             (pill-x2 (- right 6))
+             (pill-x1 (- pill-x2 (+ pad dot gap text-width pad)))
+             (pill-y1 (+ y1 (/ (- eikonal.typesetting:+code-cell-header-height+
+                                  height)
+                               2)))
+             (pill-y2 (+ pill-y1 height))
+             (face (or (getf status :face) :shadow))
+             (ink (block-frame-ink face :foreground
+                                   (eikonal.clim:make-gray-color 0.4)))
+             (fill (block-frame-ink :surface-2 :background
+                                    (eikonal.clim:make-gray-color 1.0)))
+             (border (block-frame-ink :border-subtle :foreground
+                                      (eikonal.clim:make-gray-color 0.9))))
+        (%block-frame-pill stream pill-x1 pill-y1 pill-x2 pill-y2 fill border)
+        (eikonal.clim:draw-ellipse* stream
+                                    (+ pill-x1 pad (/ dot 2))
+                                    (+ pill-y1 (/ height 2))
+                                    (/ dot 2) 0 0 (/ dot 2)
+                                    :filled t :ink ink)
+        (render-text stream label
+                     (+ pill-x1 pad dot gap)
+                     (%choice-baseline stream label style pill-y1 height)
+                     :text-style style
+                     :ink ink)
+        pill-x1))))
+
+(defun %draw-code-cell-run-button (stream x y width)
+  (multiple-value-bind (x1 y1 x2 y2)
+      (eikonal.typesetting:code-cell-run-button-rect x y width)
+    (let* ((style (eikonal.clim:make-text-style :ui :bold 11))
+           (fill (block-frame-ink :accent :foreground
+                                  (eikonal.clim:make-rgb-color 0.15 0.39 0.92)))
+           (ink (block-frame-ink :surface-0 :background
+                                 (eikonal.clim:make-gray-color 1.0))))
+      (%block-frame-fill-rounded stream x1 y1 x2 y2 (/ (- y2 y1) 2) fill)
+      (%block-frame-centered-text stream "运行" x1 x2 y1 y2 style ink))))
+
+(defun %draw-code-cell-header (stream box x1 y1 x2 width)
+  (let* ((status (or (and *code-cell-status-function*
+                          (funcall *code-cell-status-function*
+                                   :code-cell
+                                   (eikonal.typesetting:block-box-path box)))
+                     (list :label "就绪" :face :shadow))))
+    (%draw-code-cell-language stream
+                              (eikonal.typesetting:block-box-language box)
+                              x1 y1)
+    (multiple-value-bind (run-x1 run-y1)
+        (eikonal.typesetting:code-cell-run-button-rect x1 y1 width)
+      (declare (ignore run-y1))
+      (%draw-code-cell-status stream status run-x1 y1))
+    (%draw-code-cell-run-button stream x1 y1 width)
+    (let ((line-y (+ y1 eikonal.typesetting:+code-cell-header-height+)))
+      (when (%block-frame-line-in-band-p line-y)
+        (eikonal.clim:draw-line* stream
+                                 (+ x1 eikonal.typesetting:+code-cell-padding+)
+                                 line-y
+                                 (- x2 eikonal.typesetting:+code-cell-padding+)
+                                 line-y
+                                 :line-thickness 1
+                                 :ink (block-frame-ink
+                                       :chat-code-border :foreground
+                                       (eikonal.clim:make-gray-color 0.88)))))))
+
+(defun %code-output-label (stream)
+  (case stream
+    (:stderr (values "错误" :error))
+    (:trace (values "跟踪" :shadow))
+    (:result (values "结果" :accent))
+    (:error (values "错误" :error))
+    (t (values "输出" :shadow))))
+
+(defun %draw-code-output-label (stream box x1 x2 y1)
+  (let* ((kind (eikonal.typesetting:block-box-stream box)))
+    (multiple-value-bind (label face) (%code-output-label kind)
+      (let ((line-y y1))
+        (when (%block-frame-line-in-band-p line-y)
+          (eikonal.clim:draw-line* stream (+ x1 2) line-y (- x2 2) line-y
+                                   :line-thickness 1
+                                   :ink (block-frame-ink
+                                         :chat-code-border :foreground
+                                         (eikonal.clim:make-gray-color 0.88)))))
+      (when (%block-frame-intersects-band-p
+             y1 (+ y1 eikonal.typesetting:+code-output-label-height+))
+        (let ((style (eikonal.clim:make-text-style :ui :bold 10)))
+          (render-text stream label
+                       (+ x1 4)
+                       (%choice-baseline
+                        stream label style
+                        (+ y1 1)
+                        (- eikonal.typesetting:+code-output-label-height+ 2))
+                       :text-style style
+                       :ink (block-frame-ink face :foreground
+                                             (eikonal.clim:make-gray-color 0.4))))))))
+
 (defmethod eikonal.typesetting:paint-block-frame
     ((painter typeset-painter) (box eikonal.typesetting:block-box))
   (let* ((stream (typeset-painter-stream painter))
@@ -334,31 +494,54 @@
     (when (and (plusp width) (plusp height))
       (case kind
         (:code
-         (%block-frame-fill-rounded
-          stream x1 y1 x2 y2 radius
-          (block-frame-ink :chat-code :background
-                           (eikonal.clim:make-gray-color 0.955)))
-         ;; 语言标签：一条抬头带 + 语言名（只读窗口里看得出这卡是什么语言）。
-         (let ((language (eikonal.typesetting:block-box-language box)))
-           (when (and language
-                      (%block-frame-intersects-band-p
-                       y1 (min y2 (+ y1 18))))
-             (let ((header-height (min height 18)))
-               (eikonal.clim:draw-rectangle*
-                stream x1 y1 x2 (+ y1 header-height) :filled t
-                :ink (block-frame-ink :chat-code-header :background
-                                      (eikonal.clim:make-gray-color 0.92)))
-               (render-text stream (string-downcase (string language))
-                            (+ x1 8)
-                            (+ y1 (- header-height 5))
-                            :text-style (eikonal.clim:make-text-style
-                                         :fix :roman 11)
-                            :ink (block-frame-ink :shadow :foreground
-                                                  (eikonal.clim:make-gray-color 0.45))))))
-         (%block-frame-stroke-rounded
-          stream x1 y1 x2 y2 radius
-          (block-frame-ink :chat-code-border :foreground
-                           (eikonal.clim:make-gray-color 0.88))))
+         ;; A :CODE block nested as a code-cell source has its frame supplied by
+         ;; the :CODE-CELL parent; only standalone code blocks paint this card.
+         (when (eikonal.typesetting:block-box-background box)
+           (%block-frame-fill-rounded
+            stream x1 y1 x2 y2 radius
+            (block-frame-ink :chat-code :background
+                             (eikonal.clim:make-gray-color 0.955)))
+           ;; 语言标签：一条抬头带 + 语言名（只读窗口里看得出这卡是什么语言）。
+           (let ((language (eikonal.typesetting:block-box-language box)))
+             (when (and language
+                        (%block-frame-intersects-band-p
+                         y1 (min y2 (+ y1 18))))
+               (let ((header-height (min height 18)))
+                 (eikonal.clim:draw-rectangle*
+                  stream x1 y1 x2 (+ y1 header-height) :filled t
+                  :ink (block-frame-ink :chat-code-header :background
+                                        (eikonal.clim:make-gray-color 0.92)))
+                 (render-text stream (string-downcase (string language))
+                              (+ x1 8)
+                              (+ y1 (- header-height 5))
+                              :text-style (eikonal.clim:make-text-style
+                                           :fix :roman 11)
+                              :ink (block-frame-ink :shadow :foreground
+                                                    (eikonal.clim:make-gray-color 0.45))))))
+           (%block-frame-stroke-rounded
+            stream x1 y1 x2 y2 radius
+            (block-frame-ink :chat-code-border :foreground
+                             (eikonal.clim:make-gray-color 0.88)))))
+        (:code-cell
+         (let ((cell-radius 10))
+           ;; Soft pseudo-shadow first; then the card and header controls.
+           (%block-frame-fill-rounded
+            stream x1 (+ y1 2) x2 (+ y2 3) cell-radius
+            (block-frame-ink :overlay-shadow :background
+                             (eikonal.clim:make-gray-color 0.9)))
+           (%block-frame-fill-rounded
+            stream x1 y1 x2 y2 cell-radius
+            (block-frame-ink :chat-code :background
+                             (eikonal.clim:make-gray-color 0.955)))
+           (when (%block-frame-intersects-band-p
+                  y1 (+ y1 eikonal.typesetting:+code-cell-header-height+))
+             (%draw-code-cell-header stream box x1 y1 x2 width))
+           (%block-frame-stroke-rounded
+            stream x1 y1 x2 y2 cell-radius
+            (block-frame-ink :chat-code-border :foreground
+                             (eikonal.clim:make-gray-color 0.88)))))
+        (:code-output
+         (%draw-code-output-label stream box x1 x2 y1))
         (:card
          (let* ((decorations (and (typep box 'eikonal.typesetting:card-box)
                                   (eikonal.typesetting:card-box-decorations box)))

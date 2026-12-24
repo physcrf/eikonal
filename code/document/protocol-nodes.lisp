@@ -126,14 +126,36 @@ paragraph (and used to fail much later with "段落里出现 :LINE-BREAK 节点"
   (when (typep node 'block)
     (when (eq (node-block-kind node) :table-cell)
       (%validate-table-cell-children (node-children node)))
-    (dolist (child (node-children node))
-      (validate-node-shapes child)))
+        (dolist (child (node-children node))
+          (validate-node-shapes child)))
   node)
+
+(defvar *document-shape-validators* '()
+  "Extra whole-document shape validators, registered by content systems.
+
+Each validator is called with the top-level node sequence after the built-in
+recursive rules (table cells) have run.  It may signal a condition; the error
+propagates out of the document transaction/constructor, so the edit fails
+before a half-invalid tree is stored.")
+
+(defun register-document-shape-validator (validator)
+  "Register VALIDATOR (a function designator) for every document shape check."
+  (check-type validator (or symbol function))
+  (pushnew validator *document-shape-validators* :test #'eq)
+  validator)
+
+(defun unregister-document-shape-validator (validator)
+  "Remove VALIDATOR; answer true when it was registered."
+  (let ((present (member validator *document-shape-validators* :test #'eq)))
+    (setf *document-shape-validators*
+          (remove validator *document-shape-validators* :test #'eq))
+    (not (null present))))
 
 (defun validate-document-shapes (nodes)
   "Check the shape rules over NODES; answer NODES."
-  (dolist (node nodes)
-    (validate-node-shapes node))
+  (map nil #'validate-node-shapes nodes)
+  (dolist (validator (reverse *document-shape-validators*))
+    (funcall validator nodes))
   nodes)
 
 (defun make-block (block-kind children &key attributes)

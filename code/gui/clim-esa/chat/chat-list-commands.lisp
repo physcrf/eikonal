@@ -47,6 +47,8 @@
              ;; 销毁，人就落在刚选中的那条对话上。标题要在销毁前取。
              (let ((title (eikonal.chat:chat-session-display-title session)))
                (chats-refresh-panel frame session buffer)
+               (when (null (eikonal.chat:chat-session-messages session))
+                 (eikonal.editor.base::set-temporary-window-return-focus buffer :input))
                (close-temporary-window buffer frame)
                (chats-message "切到「~a」" title))))
         ;; 目标自己是归档/废纸篓里的隐藏会话、且正在跑时 SET-FOLDER 会拒绝；
@@ -63,6 +65,9 @@
         ((null session) (chats-message "开不了新对话"))
         (t
          (chats-refresh-panel frame session buffer)
+         ;; 新会话是空的：清单关掉后把焦点交给输入框（否则打开清单前的 :transcript
+         ;; 会被 CLOSE-TEMPORARY-WINDOW 还原回来，C-y/M-y 落在只读表上）。
+         (eikonal.editor.base::set-temporary-window-return-focus buffer :input)
          (eikonal.editor.chat:chats-render buffer)
          (chats-message "新对话（~a）" (namestring anchor)))))))
 

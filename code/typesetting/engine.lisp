@@ -106,6 +106,25 @@ key is computed (e.g. generated bibliography/list blocks).  Default does nothing
   (declare (ignore node context))
   (error "typeset-node 没有为这个行内对象提供盒。"))
 
+(defparameter +code-cell-header-height+ 32.0)
+(defparameter +code-cell-padding+ 12.0)
+(defparameter +code-cell-control-height+ 22.0)
+(defparameter +code-cell-run-width+ 52.0)
+(defparameter +code-cell-run-right-margin+ 12.0)
+(defparameter +code-output-label-height+ 20.0)
+
+(defun code-cell-run-button-rect (x y width)
+  "Run-button rectangle for a code cell at (X, Y) with WIDTH.
+
+The frame painter and the GUI click hit-test both use this one geometry.
+"
+  (let* ((margin +code-cell-run-right-margin+)
+         (height +code-cell-control-height+)
+         (y1 (+ y (/ (- +code-cell-header-height+ height) 2)))
+         (x2 (- (+ x width) margin))
+         (x1 (- x2 +code-cell-run-width+)))
+    (values x1 y1 x2 (+ y1 height))))
+
 (defun %block-style (kind &key compact)
   "块的基本排版参数：quote/code/list；未知的块不额外留白。
 
@@ -119,6 +138,10 @@ COMPACT 为真时不留缩进/段距（只保留背景标记）：聊天用它�
         ;; Code cards draw an 18px language header over the top of the block; leave
         ;; that height before the first text line (2026-11-16 review §2.7).
         (:code (values 8.0 22.0 4.0 :code))
+        ;; 可执行代码格外壳：顶部抬头由 CODE-CELL 帧画；源块在格内不再另画卡。
+        (:code-cell (values 0.0 +code-cell-header-height+ 8.0 nil))
+        ;; 输出块上方留标签/分隔条高度；流标题由 CODE-OUTPUT 帧画。
+        (:code-output (values 0.0 +code-output-label-height+ 2.0 nil))
         (:list (values 12.0 2.0 2.0 nil))
         (:list-item (values 12.0 2.0 2.0 nil))
         (:rule (values 0.0 8.0 8.0 nil))
@@ -670,6 +693,23 @@ decoration boxes with no document position."
   (let* ((children (doc:node-children node))
          (kind (doc:node-block-kind node))
          (attributes (doc:node-attributes node))
+         ;; A :CODE block inside a :CODE-CELL is the cell's source body; the cell
+         ;; frame owns the card/header, so this nested block keeps only its text.
+         (cell-source-p
+           (and (eq kind :code)
+                *typeset-parent-block*
+                (eq (doc:node-block-kind *typeset-parent-block*) :code-cell)))
+         (source-node
+           (and (eq kind :code-cell)
+                (find-if (lambda (child)
+                           (and (eq (doc:node-kind child) :block)
+                                (eq (doc:node-block-kind child) :code)))
+                         children)))
+         (block-language
+           (if (eq kind :code-cell)
+               (and source-node
+                    (getf (doc:node-attributes source-node) :language))
+               (getf attributes :language)))
          (paragraphs (%paragraphs children))
          ;; 生成的块前缀（如 figure 题注的 FIG. 1.）在断行前先量宽，第一段让出它；
          ;; 否则前缀后插，长题注会在右边溢出。
@@ -700,9 +740,10 @@ decoration boxes with no document position."
          ;; 卡片的内边距也是行内让出的宽度：行先右移 PADDING、块宽再加回两侧 PADDING，
          ;; 所以内层可用宽必须扣掉两侧 —— 不扣的话文字能排到「可用宽 + PADDING」，
          ;; 卡的右沿再溢出 2×PADDING。
-         (card-padding (if (eq kind :card)
-                           (or (getf attributes :padding) 0)
-                           0))
+         (card-padding (cond
+                         ((eq kind :code-cell) +code-cell-padding+)
+                         ((eq kind :card) (or (getf attributes :padding) 0))
+                         (t 0)))
          (*typeset-heading-level*
            (and (eq (doc:node-block-kind node) :heading)
                 (let ((raw (getf (doc:node-attributes node) :level)))
@@ -717,6 +758,8 @@ decoration boxes with no document position."
     (multiple-value-bind (indent before after background)
         (%block-style kind
                       :compact (getf attributes :compact))
+      (when cell-source-p
+        (setf indent 0.0 before 0.0 after 0.0 background nil))
       ;; 列表项的 :INDENT 是源码里的缩进**列数**（嵌套），不是像素；先按一个空格的
       ;; 宽度换算，再叠在块的基础横向缩进上。以前直接当像素用，`  - nested` 只多 2px，
       ;; 嵌套层级在版面上看不出来（2026-11-16 GUI 审查 §2.1）。
@@ -899,12 +942,18 @@ decoration boxes with no document position."
           (let ((room (- (typeset-context-width context) indent)))
             (when (> room width)
               (setf width room))))
+        ;; Executable cells and their outputs read as structured cards: occupy the
+        ;; full measure so the frame, divider and output labels line up.  Text
+        ;; still wraps to the measure already used above.
+        (when (member kind '(:code-cell :code-output))
+          (setf width (max width (- (typeset-context-width context) indent))))
         (let ((common (list :children ordered
                           ;; 行已经右移 INDENT；块宽只再加左侧这一份，别把缩进算两遍。
                           :width (+ width indent)
                           :height y :depth 0.0
                           :path *typeset-path*
-                          :language (getf attributes :language)
+                          :language block-language
+                          :stream (getf attributes :stream)
                           :block-kind kind
                           :padding (or card-padding 0) :indent indent
                           :spacing-before before :spacing-after after
