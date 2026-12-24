@@ -43,7 +43,12 @@ repository process."
 - Runtime state (registered or visible tools, current values, class/instance state,
   buffer/document contents, behaviour): lisp-inspect, then lisp-eval.
 - Source edits: lisp-source {op:\"replace-form\", save:true, load:true} for one
-  top-level form; lisp-load for a whole file or system.
+  top-level form; prefer replace-form/patch-form over write-file for Lisp source.
+  Build a large definition as a balanced skeleton, then fill it with small patches;
+  after PAREDIT_UNBALANCED fix only the reported line/column instead of rewriting
+  the whole form. Keep lisp-eval/eval-batch/lisp-load {op:\"compile\"} forms short;
+  for large code write it to source and load the file. lisp-load for a whole file
+  or system.
 - GUI state: editor {op:\"state\"} and {op:\"records\"} before judging; reproduce
   input with editor-act {op:\"input\"}; take a screenshot with
   editor-act {op:\"snapshot\"}.
@@ -131,7 +136,12 @@ the evidence you already have."
 - Static facts (where a definition lives, what the source/doc/table says): read/grep/glob first.
 - Runtime state: lisp-inspect, then lisp-eval for a one-form probe.
 - Source edits: lisp-source {op:\"replace-form\", save:true, load:true} for one
-  top-level form (or patch-form); lisp-load for a whole file or system.
+  top-level form (or patch-form); prefer these over write-file for Lisp source.
+  Build a large definition as a balanced skeleton, then fill it with small patches;
+  after PAREDIT_UNBALANCED fix only the reported line/column instead of rewriting
+  the whole form. Keep lisp-eval/eval-batch/lisp-load {op:\"compile\"} forms short;
+  for large code write it to source and load the file; lisp-load for a whole file
+  or system.
 - GUI state: editor {op:\"state\"} and {op:\"records\"} before judging; reproduce
   input with editor-act {op:\"input\"}; take a screenshot with editor-act {op:\"snapshot\"}.
 - Verification in this lite action space: run-test, run-probe, repair-verify and

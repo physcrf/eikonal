@@ -191,10 +191,11 @@ stack must end empty."
         (count (delimiter-report-count report)))
     (ecase (delimiter-report-kind report)
       (:unexpected-close
-       (format nil "第 ~d 行第 ~d 列多了一个 ')'" line column))
+       (format nil "第 ~d 行第 ~d 列多了一个 ')'；删掉它或检查它前面最近的 '('"
+               line column))
       (:unclosed-open
-       (format nil "第 ~d 行第 ~d 列的 '(' 没有闭合~@[（共 ~d 个未闭合）~]"
-               line column (and (> count 1) count)))
+       (format nil "第 ~d 行第 ~d 列的 '(' 没有闭合~@[（共 ~d 个未闭合）~]；若末尾只是少了右括号，可追加 ~d 个 ')'"
+               line column (and (> count 1) count) count))
       (:unterminated-string
        (format nil "第 ~d 行第 ~d 列开始的字符串没有结束" line column))
       (:unterminated-block-comment

@@ -491,7 +491,9 @@ step.  It must return normally to allow the call."
 deployment gate EIKONAL_AGENT_RUNTIME_WRITE). op: eval(form,restart,package,
 thread,timeout) or batch(forms,package,timeout); op may be omitted for a single
 form. thread=frame is for second-level buffer/CLIM probes; worker (default) is
-pure Lisp.  frame is capped at 10s and the form is interrupted at the cap."
+pure Lisp.  frame is capped at 10s and the form is interrupted at the cap.
+Every form must be delimiter-balanced; an unbalanced form is rejected before
+evaluation. Keep eval forms short; write large code to a source file and load it."
    +lisp-eval-parameter-spec+ +lisp-eval-ops+ definitions :default-op "eval"))
 
 (defun %lisp-load-definition (definitions)
@@ -500,7 +502,10 @@ pure Lisp.  frame is capped at 10s and the form is interrupted at the cap."
    "Compile or load Lisp into this image. op: compile(form);
 compile-file(file,package) compiles without loading; compile-load(file,package)
 compiles and only loads the fasl when compilation succeeds; load-file(file) and
-load-system(system) load definitions only. Structural changes still need a restart."
+load-system(system) load definitions only. compile takes one balanced definition
+form; an unbalanced form is rejected before reading. Structural changes still
+need a restart. For a large new definition write it with lisp-source (balanced
+skeleton first, then patches) and load the file."
    +lisp-load-parameter-spec+ +lisp-load-ops+ definitions))
 
 (defparameter +lisp-source-required-args+
@@ -527,7 +532,9 @@ them, so the dispatcher checks them per op and names the prerequisite.")
   (%merged-tool-definition
    "lisp-source"
    "Edit or replay source in this conversation. op: replace-form(path,new-text,index|name,
-revision,dry-run,save,load) replaces one top-level form; patch-form(path,old,new,index|name,
+revision,dry-run,save,load) replaces one top-level form; prefer replace-form/patch-form
+over write-file for Lisp source, one top-level form at a time, and build a large
+definition as a balanced skeleton followed by small patches; patch-form(path,old,new,index|name,
 revision,dry-run,save,load) replaces just OLD→NEW inside the form (OLD must be unique),
 which is the cheap edit path; repair-attempt(path,old,new,index|name,revision,probe,
 env,live,rollback,timeout_ms) patches, loads, runs the acceptance probe once, and restores

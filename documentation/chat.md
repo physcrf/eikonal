@@ -407,6 +407,12 @@
   `{op:"source-form"}` 只读；`lisp-source {op:"replace-form"}` 按 name/index 整块
   替换，必须带 outline 的 revision，一个事务一个 undo；`save`/`load` 中 `load` 只装回
   该 form（整文件重跑走 `write-file`），结构改动返回 `:restart-required`；
+  **Lisp 编辑/求值先过括号策略**：buffer/source 事务由 `paredit-mode` 在提交前扫描，
+  `lisp-eval`、`eval-batch`、`lisp-load {op:"compile"}` 和 `lisp-source` 的新 form 文本
+  在 reader/求值前也走同一个 `lisp-delimiter-scan`，不平衡直接 `PAREDIT_UNBALANCED`
+  （带行列、未闭合数量和修复提示），不会半求值/半写盘；AI 写 Lisp 时优先小范围的
+  `replace-form`/`patch-form`，大定义先写平衡骨架再 patch，出错只修报错位置。不自动补
+  括号——平衡不等于语义正确；
   `editor {op:"read-file"}` 在文件已打开时读 buffer（带 `:disk-stale`），只允许仓库或
   会话工作区内路径、单次 8 MiB；快照输出路径只允许临时目录（默认
   `/tmp/eikonal/screenshots/`）或工作区。`lisp-eval` 有 `thread`（`worker` / `frame`

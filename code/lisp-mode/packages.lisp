@@ -24,6 +24,8 @@
    #:paredit-unbalanced-code
    #:paredit-unbalanced-report
    #:paredit-unbalanced-before-report
+   #:paredit-unbalanced-operation
+   #:paredit-unbalanced-label
    #:paredit-status
    #:delimiter-report
    #:delimiter-report-kind
@@ -33,4 +35,5 @@
    #:delimiter-report-count
    #:delimiter-report-message
    #:lisp-delimiter-scan
-   #:validate-lisp-edit-for-tool))
+   #:validate-lisp-edit-for-tool
+   #:validate-lisp-form-for-tool))

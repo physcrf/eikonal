@@ -71,6 +71,8 @@ while source edits can be disabled without disabling eval/compile."
   "编译一条定义：只接受 DEFUN/DEFMETHOD/DEFMACRO/DEFGENERIC。"
   (unless (platform-lisp-write-enabled-p)
     (error "RUNTIME_COMPILE_REFUSED: 运行时写没有开启（EIKONAL_AGENT_RUNTIME_WRITE）"))
+  (eikonal.lisp-mode:validate-lisp-form-for-tool
+   form-string :operation :compile)
   (let* ((form (eikonal.editor.base::read-command-argument form-string))
          (operator (and (consp form) (symbolp (car form)) (symbol-name (car form)))))
     (unless (member operator +platform-compile-operators+ :test #'string=)
@@ -117,6 +119,11 @@ image and the editor image is never evaluated.  The result carries
 :guarded t and :image with :profile :child; frame/buffer probes are unavailable
 in this mode.  Child eval needs no live write gate (it cannot touch the image),
 so the deployment gate is skipped on this path only."
+  ;; Delimiter balance is checked before the form reaches the reader.  This
+  ;; gives the same line/column diagnostic as buffer edits and keeps an
+  ;; unbalanced form from starting a partial eval (the guarded child included).
+  (eikonal.lisp-mode:validate-lisp-form-for-tool
+   form-string :operation :eval)
   ;; SE1: the static boundary check runs on both the live and guarded paths.
   ;; It only rejects definitions/setf on protected symbols; reading or calling
   ;; them stays available.
@@ -197,6 +204,13 @@ Each later form is evaluated in the package the previous result left behind."
                         (and (stringp form) (plusp (length form))))
                       forms))
     (error "RUNTIME_COMPILE_REFUSED: forms 必须是 1..20 个非空字符串"))
+  ;; Check every form's delimiters before any evaluation; one broken form in a
+  ;; batch must not let the earlier forms run.  The label identifies its slot.
+  (loop for form across forms
+        for index from 0
+        do (eikonal.lisp-mode:validate-lisp-form-for-tool
+            form :operation :eval
+            :label (format nil "batch 第 ~d 个 form" (1+ index))))
   ;; The tool layer sends "" when the optional PACKAGE argument is absent; that
   ;; means the session's package, not a package named "".  Same normalization as
   ;; the body below and %PLATFORM-LISP-EVAL.

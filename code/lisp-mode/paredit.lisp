@@ -37,14 +37,31 @@ a separate, later concern.")
    (report :initarg :report :reader paredit-unbalanced-report)
    (before-report :initarg :before-report
                   :initform nil
-                  :reader paredit-unbalanced-before-report))
+                  :reader paredit-unbalanced-before-report)
+   (operation :initarg :operation :initform :edit
+              :reader paredit-unbalanced-operation)
+   (label :initarg :label :initform nil
+          :reader paredit-unbalanced-label))
   (:report
    (lambda (condition stream)
-     (format stream "PAREDIT_UNBALANCED: ~a；这次编辑已回滚。~@[ 编辑前缓冲区已经不平衡（~a），这次编辑也没有把它修好。~]"
-             (delimiter-report-message
-              (paredit-unbalanced-report condition))
-             (let ((before (paredit-unbalanced-before-report condition)))
-               (and before (delimiter-report-message before))))))
+     (let ((operation (paredit-unbalanced-operation condition))
+           (label (paredit-unbalanced-label condition)))
+       (format stream "PAREDIT_UNBALANCED: ~a；~a~@[（~a）~]~@[ 编辑前缓冲区已经不平衡（~a），这次编辑也没有把它修好。~]"
+               (delimiter-report-message
+                (paredit-unbalanced-report condition))
+               (case operation
+                 (:edit "这次编辑已回滚。")
+                 (:eval "这次求值没有执行。")
+                 (:compile "这次编译没有执行。")
+                 (:source "这次源码修改没有执行。")
+                 (otherwise "这次操作没有执行。"))
+               label
+               (and (eq operation :edit)
+                    (paredit-unbalanced-before-report condition))
+               (and (eq operation :edit)
+                    (paredit-unbalanced-before-report condition)
+                    (let ((before (paredit-unbalanced-before-report condition)))
+                      (and before (delimiter-report-message before))))))))
   (:documentation
    "The AI batch edit left a Lisp buffer with unbalanced parentheses, an
 unterminated string or an unterminated block comment.  Signalled inside the
@@ -63,6 +80,22 @@ value means the buffer was already unbalanced, so the message distinguishes
     (unless (base:minor-mode-active-p buffer mode)
       (base:enable-minor-mode buffer mode))
     mode))
+
+(defun validate-lisp-form-for-tool (text &key (operation :eval) label)
+  "Reject an unbalanced Lisp form string before an eval/compile-side effect.
+
+TEXT is scanned as a whole with the same tolerant delimiter scanner that
+PAREDIT-MODE uses for buffer edits.  An unclosed string/comment, an extra `)`
+or leftover opens signal PAREDIT-UNBALANCED with line/column and the count of
+remaining opens; no evaluator or compiler is entered.  OPERATION selects the
+report sentence (:eval/:compile); LABEL can name the form in a batch."
+  (let ((report (lisp-delimiter-scan text)))
+    (when report
+      (error 'paredit-unbalanced
+             :report report
+             :operation operation
+             :label label)))
+  text)
 
 (defun validate-lisp-edit-for-tool (document &key before-text)
   "Validate an AI batch edit's final text in DOCUMENT.

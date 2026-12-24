@@ -524,6 +524,12 @@ index after looking at the outline."
 
 (defun %source-read-one-form (text package)
   "Read exactly one form from TEXT (comments/whitespace after it allowed)."
+  ;; Delimiter balance before the reader: an unbalanced form gets the same
+  ;; line/column diagnostic as buffer edits, not a bare end-of-file error.
+  (handler-case
+      (eikonal.lisp-mode:validate-lisp-form-for-tool
+       text :operation :source)
+    (eikonal.lisp-mode:paredit-unbalanced (condition) (error condition)))
   (handler-case
       (let ((*read-eval* nil)
             (*package* (or (find-package package) *package*))
@@ -1333,6 +1339,10 @@ not-open file is opened first; the disk is never written directly.  DRY-RUN
 previews.  SAVE/LOAD are the same chain as REPLACE-FORM."
   (unless (stringp new-text)
     (%source-error "REPLACE_READ_ERROR" "new-text 必须是字符串。"))
+  ;; A whole-file write is a Lisp source edit: check delimiters before opening
+  ;; the target or recording a checkpoint.
+  (eikonal.lisp-mode:validate-lisp-form-for-tool
+   new-text :operation :source)
   (multiple-value-bind (text document path) (%source-current-text designator frame)
     (let ((target document)
           (target-revision revision)
