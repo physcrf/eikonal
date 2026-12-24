@@ -793,6 +793,42 @@ content box (the line end).
                 ((typep last-box 'text-box) right)
                 (t (max left (- right 0.01))))))))
 
+(defun %content-line-inside-x (line x)
+  "把 X 推到 LINE 某个内容盒内部一点，给「夹到行尾的命中落到相邻行上」兜底。
+
+  行尾缝隙（`LINE-BOX-END-POSITION`）和下一行的行首是同一个文档缝隙时（标题块后面
+  直接跟正文、中间没有 :line-break，见 derivations.eikon），按行尾命中解析出来的是
+  下一行的细胞：比 y 时这一行整个被跳过（用户 2026-12-24）。退到盒内一点，命中才是
+  这一行自己的文字。"
+  (let* ((first-box (%line-first-content-box line))
+         (last-box (%line-last-content-box line)))
+    (when last-box
+      (let ((left (+ (content-line-x line) (box-x first-box)))
+            (right (+ (content-line-x line) (box-x last-box) (box-width last-box))))
+        (cond ((< x left) (+ left 0.01))
+              ((< x right) x)
+              (t (max left (- right 0.01))))))))
+
+(defun %content-line-vertical-candidate (layout target target-y x direction from-y)
+  "在候选行 TARGET 上按像素 X 命中一个光标细胞；落点必须就在这一行、且真的换了 y。"
+  (let* ((hit (layout-gap-at-pixel layout x (+ target-y 1.0)))
+         (hit-position (and hit (if (consp hit) (second hit) hit))))
+    (when hit-position
+      (let* ((hit-position (%layout-fold-block-gap layout hit-position))
+             (side (and (eikonal.document:position=
+                         hit-position
+                         (line-box-start-position (content-line-line target)))
+                        (nth-value 4 (layout-stop-geometry layout hit-position))
+                        :next))
+             (candidate (caret-cell layout hit-position side))
+             (to-y (nth-value 1 (caret-cell-geometry layout candidate))))
+        (when (and (numberp to-y)
+                   (eq (caret-cell-line layout candidate) target)
+                   (if (eq direction :up)
+                       (< to-y (- from-y +caret-cell-y-tolerance+))
+                       (> to-y (+ from-y +caret-cell-y-tolerance+))))
+          candidate)))))
+
 (defun caret-cell-vertical (layout cell direction &key goal-x)
   "纵向上/下的邻居细胞（总函数）；到头给 NIL。
 
@@ -817,37 +853,23 @@ content box (the line end).
                   (loop for next = (+ here step) then (+ next step)
                         while (and (<= 0 next) (< next (length lines)))
                         do (let* ((target (aref lines next))
-                                  (target-y (content-line-y target)))
-                             (when (if (eq direction :up)
-                                       (< target-y from-y)
-                                       (> target-y from-y))
-                               (let* ((hit (layout-gap-at-pixel
-                                            layout
-                                            (%content-line-clamp-x target x)
-                                            (+ target-y 1.0)))
-                                      (hit-position
-                                        (and hit (if (consp hit) (second hit) hit))))
-                                 (when hit-position
-                                   (let* ((hit-position
-                                            (%layout-fold-block-gap layout hit-position))
-                                          (side
-                                            (and (eikonal.document:position=
-                                                  hit-position
-                                                  (line-box-start-position
-                                                   (content-line-line target)))
-                                                 (nth-value 4
-                                                            (layout-stop-geometry
-                                                             layout hit-position))
-                                                 :next))
-                                          (candidate (caret-cell layout hit-position side))
-                                          (to-y (nth-value 1
-                                                           (caret-cell-geometry
-                                                            layout candidate))))
-                                     (when (and (numberp to-y)
-                                                (if (eq direction :up)
-                                                    (< to-y (- from-y
-                                                               +caret-cell-y-tolerance+))
-                                                    (> to-y (+ from-y
-                                                               +caret-cell-y-tolerance+))))
-                                       (return candidate)))))))
+                                  (target-y (content-line-y target))
+                                  (target-x (%content-line-clamp-x target x))
+                                  (candidate
+                                    (and (if (eq direction :up)
+                                             (< target-y from-y)
+                                             (> target-y from-y))
+                                         (or (%content-line-vertical-candidate
+                                              layout target target-y target-x
+                                              direction from-y)
+                                             ;; 夹到行尾的命中落到相邻行上时（标题块
+                                             ;; 后面直接跟正文），退到盒内一点再命中一次。
+                                             (let ((inside (%content-line-inside-x
+                                                            target target-x)))
+                                               (and inside
+                                                    (%content-line-vertical-candidate
+                                                     layout target target-y inside
+                                                     direction from-y)))))))
+                             (when candidate
+                               (return candidate)))
                         finally (return nil)))))))))))
