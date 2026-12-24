@@ -5,60 +5,89 @@
 ;;; 命令依赖 DOCUMENT-EDITOR 里的 %DOCUMENT-EDITOR-KILL-RANGE，所以加载顺序放在它之后。
 (cl:in-package #:eikonal.editor.surface)
 
-(defun document-editor-tree-source-line-range (document caret)
-  "tree 文档的源码行范围：以光标所在的**顶层节点**为一行。
+(defun %tree-paragraph-node-p (node)
+  "NODE 是正文段落里的节点：顶层连续的文字 / inline 对象。
 
-树文档里一个顶层节点就是一行：行尾那个换行属于**下一个**顶层 line-break 节点。按整篇
-纯文本偏移算出来的行尾会落进下一个顶层节点里（通常是块，路径变嵌套），整行删除就成了
-跨块编辑，被树编辑层拒掉（「跨块编辑未支持」）。
+排版层（`%PARAGRAPHS`）把中间没有 line-break、也没有块的顶层节点拼成**一个**段落，所以
+.eikon 页面里一个段落常常是好几棵树节点（连续几个字符串、夹着 inline 数学）。
+"
+  (case (doc:node-kind node)
+    (:text t)
+    (:inline-object
+     (not (eikonal.typesetting:typeset-display-object-p (doc:node-object node))))
+    (t nil)))
+
+(defun document-editor-tree-source-line-range (document caret)
+  "tree 文档的源码行范围：以光标所在的**顶层单位**为一行。
+
+树文档里行尾那个换行属于**下一个**顶层 line-break 节点。按整篇纯文本偏移算出来的行尾
+会落进下一个顶层节点里（通常是块，路径变嵌套），整行删除就成了跨块编辑，被树编辑层
+拒掉（「跨块编辑未支持」）。
 
   * 顶层 line-break（空行）：删这一个换行符。
-  * 节点纯文本里没有换行：整节点就是一行，连它后面的顶层 line-break 一起删。
-  * 块内有多行（代码块等）：行还在块里，把纯文本行夹在块的扁平区间内；最后一行到块尾
+  * 正文段落：整段删——光标左右所有连续的段落节点，连段后的顶层 line-break。只看
+    「光标所在的那个节点」会只删掉一段话的第一个字符串（页面里相邻字符串同属一段）。
+  * 块（标题 / 表格 / 图 / display 公式…）：块自身一行，连块后的顶层 line-break；
+    块内有多行（代码块等）时行还在块里，把纯文本行夹在块的扁平区间内，最后一行到块尾
     时不跨出块（返回 NIL）。"
   (let* ((path (doc:document-position-path caret))
          (index (if (plusp (length path)) (aref path 0) 0))
          (count (doc:document-node-count document))
          (node (and (< index count) (doc:document-node-at document index))))
     (when node
-      (let ((text (doc:node-plain-text node))
-            (kind (doc:node-kind node)))
-        (cond
-          ((eq kind :line-break)
-           (doc:make-document-range
-            (doc:make-document-position index 0)
-            (doc:make-document-position (1+ index) 0)))
-          ((not (find #\Newline text))
-           (let* ((next (and (< (1+ index) count)
-                             (doc:document-node-at document (1+ index))))
-                  (end (if (and next
-                                (eq (doc:node-kind next) :line-break)
-                                (member kind '(:text :block)))
-                           (+ index 2)
-                           (1+ index))))
+      (cond
+        ((eq (doc:node-kind node) :line-break)
+         (doc:make-document-range
+          (doc:make-document-position index 0)
+          (doc:make-document-position (1+ index) 0)))
+        ((%tree-paragraph-node-p node)
+         (let ((start index) (end index))
+           (loop while (and (plusp start)
+                            (%tree-paragraph-node-p
+                             (doc:document-node-at document (1- start))))
+                 do (decf start))
+           (loop while (and (< (1+ end) count)
+                            (%tree-paragraph-node-p
+                             (doc:document-node-at document (1+ end))))
+                 do (incf end))
+           (let* ((after (and (< (1+ end) count)
+                              (doc:document-node-at document (1+ end))))
+                  (stop (if (and after (eq (doc:node-kind after) :line-break))
+                            (+ end 2)
+                            (1+ end))))
              (doc:make-document-range
-              (doc:make-document-position index 0)
-              (doc:make-document-position (min end count) 0))))
-          (t
-           (let* ((all (doc:document-plain-text document))
-                  (node-start (loop for i below index
-                                    sum (length (doc:node-plain-text
-                                                 (doc:document-node-at document i)))))
-                  (node-end (+ node-start (length text)))
-                  (flat (min (eikonal.editor.surface:document-surface-flat-position
-                              document caret)
-                             (length all)))
-                  (start (max node-start
-                              (eikonal.editor.surface:document-surface-line-start-offset
-                               all flat)))
-                  (line-end (min node-end
-                                 (eikonal.editor.surface:document-surface-line-end-offset
-                                  all flat)))
-                  (end (if (< line-end node-end) (1+ line-end) line-end)))
-             (when (and (< start end) (< end node-end))
-               (doc:make-document-range
-                (eikonal.editor.surface:document-surface-position-from-flat document start)
-                (eikonal.editor.surface:document-surface-position-from-flat document end))))))))))
+              (doc:make-document-position start 0)
+              (doc:make-document-position (min stop count) 0)))))
+        (t
+         (let ((text (doc:node-plain-text node)))
+           (if (not (find #\Newline text))
+               (let* ((next (and (< (1+ index) count)
+                                 (doc:document-node-at document (1+ index))))
+                      (end (if (and next (eq (doc:node-kind next) :line-break))
+                               (+ index 2)
+                               (1+ index))))
+                 (doc:make-document-range
+                  (doc:make-document-position index 0)
+                  (doc:make-document-position (min end count) 0)))
+               (let* ((all (doc:document-plain-text document))
+                      (node-start (loop for i below index
+                                        sum (length (doc:node-plain-text
+                                                     (doc:document-node-at document i)))))
+                      (node-end (+ node-start (length text)))
+                      (flat (min (eikonal.editor.surface:document-surface-flat-position
+                                  document caret)
+                                 (length all)))
+                      (start (max node-start
+                                  (eikonal.editor.surface:document-surface-line-start-offset
+                                   all flat)))
+                      (line-end (min node-end
+                                     (eikonal.editor.surface:document-surface-line-end-offset
+                                      all flat)))
+                      (end (if (< line-end node-end) (1+ line-end) line-end)))
+                 (when (and (< start end) (< end node-end))
+                   (doc:make-document-range
+                    (eikonal.editor.surface:document-surface-position-from-flat document start)
+                    (eikonal.editor.surface:document-surface-position-from-flat document end)))))))))))
 
 (defun document-editor-source-line-range (pane session)
   "光标所在的**源码行**范围（连同行尾换行）；最后一行没有换行就只到行尾。

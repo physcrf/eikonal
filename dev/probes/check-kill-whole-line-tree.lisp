@@ -60,9 +60,10 @@
             :attributes (list :level 1))
            ;; 2 换行
            (eikonal.document:make-line-break)
-           ;; 3 顶层正文 TEXT 节点
+           ;; 3/4 顶层正文 TEXT 节点：相邻两个字符串中间没有换行，排版上同属**一段**
            (eikonal.document:make-text-run "First paragraph text.")
-           ;; 4 换行
+           (eikonal.document:make-text-run "Second sentence in same paragraph.")
+           ;; 5 换行
            (eikonal.document:make-line-break)
            ;; 5 单行 paragraph 块（光标在块内 = 嵌套路径）
            (eikonal.document:make-block
@@ -140,17 +141,28 @@
   (eikonal.document:document-plain-text document))
 
 (defun run ()
-  ;; 1. 顶层 TEXT 节点：整行（节点 + 后面的 line-break）一起删。
+  ;; 1. 正文段落（相邻两个 TEXT 节点 = 一段）：整段连段后换行一起删。
   (multiple-value-bind (err doc)
-      (kill-at (make-probe-document) "First paragraph" 3)
+      (kill-at (make-probe-document) "First paragraph" 0)
     (let ((text (plain doc)))
-      (check "顶层 TEXT 节点：删整行不报错"
+      (check "正文段落：删整段不报错"
              (null err) (format nil "err=~a" err))
-      (check "顶层 TEXT 节点：整行文字没了"
+      (check "正文段落：两个相邻字符串都被删，别的行还在"
              (and (null (search "First paragraph text." text))
+                  (null (search "Second sentence in same paragraph." text))
                   (search "Second para" text)
                   (search "Tail" text))
              (format nil "text=~s" text))))
+  ;; 1b. 光标落在段落第二个节点里，同样整段删。
+  (multiple-value-bind (err doc)
+      (kill-at (make-probe-document) "Second sentence" 5)
+    (let ((text (plain doc)))
+      (check "正文段落（光标在后一个节点）：整段都删掉"
+             (and (null err)
+                  (null (search "First paragraph text." text))
+                  (null (search "Second sentence in same paragraph." text))
+                  (search "Tail" text))
+             (format nil "err=~a text=~s" err text))))
   ;; 2. 单行 paragraph 块（嵌套光标）：整块删掉。
   (multiple-value-bind (err doc)
       (kill-at (make-probe-document) "Second para" 5)
