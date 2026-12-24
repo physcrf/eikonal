@@ -54,19 +54,23 @@ here=$(cd "$(dirname "$self")" && pwd)
 : "${DISPLAY:=:0}"
 export DISPLAY
 
-# 剪贴板：历史上 Wayland 后端曾写不进系统剪贴板（2026-11-17 实测，X11 正常）；
-# 默认仍保留这条 X11 优先规则。想用原生 Wayland 就显式
-# `SDL_VIDEODRIVER=wayland ./run.sh`。
-if [ -z "${SDL_VIDEODRIVER:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ] && [ -n "${DISPLAY:-}" ]; then
-    SDL_VIDEODRIVER=x11
+# 默认走 SDL3 原生 Wayland：输入法走 compositor 的 text-input。XWayland 下 SDL3
+# 的 X11 文本输入走 XIM，在部分 fcitx5 会话里 XIM 打不开（用户 2026-12-24 实测
+# Wayland 恢复）。历史上 Wayland 后端曾写不进系统剪贴板（2026-11-17 实测，X11
+# 正常）；需要 X11 时显式 `SDL_VIDEODRIVER=x11 ./run.sh`。
+if [ -z "${SDL_VIDEODRIVER:-}" ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    SDL_VIDEODRIVER=wayland
     export SDL_VIDEODRIVER
 fi
 
-# 输入法：SDL3 的 X11 文本输入走 XIM，必须用 XMODIFIERS 指定 fcitx 的 XIM
-# 服务名；GNOME Wayland 下 im-config 不再把这两个变量导出到终端，漏掉时
-# fcitx 收不到按键，Ctrl+Space 切不了输入法，组合态也不工作。只在 fcitx5
-# 确实在跑且调用方没设时兜底，显式设置保持优先。
-if [ -z "${XMODIFIERS:-}" ] && command -v fcitx5-remote >/dev/null 2>&1 && fcitx5-remote --check >/dev/null 2>&1; then
+# 输入法（仅 X11/XIM 路径）：SDL3 的 X11 文本输入走 XIM，必须用 XMODIFIERS 指定
+# fcitx 的 XIM 服务名；GNOME Wayland 下 im-config 不再把这两个变量导出到终端，
+# 漏掉时 fcitx 收不到按键，Ctrl+Space 切不了输入法，组合态也不工作。只在 X11
+# 且 fcitx5 确实在跑、调用方没设时兜底，显式设置保持优先。
+if [ "${SDL_VIDEODRIVER:-x11}" = "x11" ] \
+   && [ -z "${XMODIFIERS:-}" ] \
+   && command -v fcitx5-remote >/dev/null 2>&1 \
+   && fcitx5-remote --check >/dev/null 2>&1; then
     XMODIFIERS=@im=fcitx
     SDL_IM_MODULE=${SDL_IM_MODULE:-fcitx}
     export XMODIFIERS SDL_IM_MODULE

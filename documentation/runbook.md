@@ -35,7 +35,8 @@ EIKONAL_RUN=1 to launch the frame) ===`。干净环境复核：
 ## 3. 启动
 
 ```sh
-./run.sh                 # 开窗 + harness 标准档 + 包系统（缺省 :selected）+ 自开发回路；可信本地
+./run.sh                 # Wayland 会话默认走 SDL3 Wayland；开窗 + harness 标准档 + 包系统 + 自开发回路
+SDL_VIDEODRIVER=x11 ./run.sh  # 需要 X11/XWayland 时显式指定（例如调试 X11 路径）
 ./run.sh --no-dev        # 关自开发回路
 EIKONAL_CHAT=0 ./run.sh  # 不加载聊天后端
 EIKONAL_PACKAGES=0 ./run.sh   # 跳过包启动（不自动加载包）
