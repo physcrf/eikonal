@@ -1,0 +1,237 @@
+;;; check-heading-empty-keep.lisp --- 删空标题不能把标题行删掉；删掉父标题时子标题升级一级。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-heading-empty-keep.lisp
+;;;
+;;; 用户 2026-12-24：
+;;;   "当我删除 sec1 的标题的时候，1.1 应该自动升级，自动从 subsec 升级成 sec。
+;;;    另外，当 sec1 标题被删除只剩一个字符的时候，再删除最后这个字符的时候，
+;;;    sec1 应该仍然在，相当于一个空标题而不是标题行直接被删除。"
+;;;
+;;; 契约：
+;;;   * 逐字删除一级标题的正文，删到最后一个字符之后，标题块仍然在（空标题、level 不变），
+;;;     而不是整行标题被删掉；后面的 1.1 仍然是 1.1。
+;;;   * 标题块被删掉时，它下面的子标题（level 更深、直到遇到同级或更浅的标题为止）
+;;;     自动升级一级：1.1 subsec → 1 sec。
+
+(setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
+(setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-case
+    (handler-bind ((warning #'muffle-warning))
+      (ql:quickload "eikonal.editor" :silent t))
+  (error (e)
+    (format t "~&@@@ ERROR-LOAD: ~a~%"
+            (substitute #\Space #\Newline (princ-to-string e)))
+    (uiop:quit 1)))
+(format t "~&@@@ 环境就绪~%") (finish-output)
+
+(eikonal.base:define-mode probe-heading-empty-mode
+    (:description "Probe heading empty keep" :lighter "PHE"))
+(defmethod eikonal.base:mode-document-capabilities ((mode probe-heading-empty-mode))
+  '(:text.edit :selection :copy :block.heading :block.heading.numbered))
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok (incf *failures*))
+  (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name (and (not ok) detail))
+  (finish-output)
+  ok)
+
+(defun wait-until (predicate &key (seconds 10))
+  (loop repeat (round (* seconds 100))
+        until (funcall predicate)
+        do (sleep 0.01))
+  (funcall predicate))
+
+(defun heading (title level)
+  (eikonal.document:make-block
+   :heading
+   (list (eikonal.document:make-text-run title))
+   :attributes (list :level level)))
+
+(defun prefixed-lines (layout)
+  "((PREFIX-STRING . LINE-START-POSITION) ...)，按版面顺序。"
+  (let ((out nil))
+    (loop for line across (eikonal.typesetting:layout-content-lines layout)
+          for prefix = (eikonal.typesetting:content-line-prefix line)
+          for box = (eikonal.typesetting:content-line-line line)
+          when prefix
+            do (push (cons (eikonal.typesetting:text-box-string prefix)
+                           (eikonal.typesetting:line-box-start-position box))
+                     out))
+    (nreverse out)))
+
+(defun prefixes (pane)
+  (mapcar #'car
+          (prefixed-lines (eikonal.editor.surface:document-surface-layout pane))))
+
+(defun heading-blocks (document)
+  "((LEVEL TEXT) ...)：顶层标题块的 level 和正文。"
+  (loop for node in (eikonal.document:document-nodes document)
+        when (and (eq (eikonal.document:node-kind node) :block)
+                  (eq (eikonal.document:node-block-kind node) :heading))
+          collect (list (getf (eikonal.document:node-attributes node) :level)
+                        (eikonal.document:node-plain-text node))))
+
+(defun settle (pane)
+  (eikonal.editor.surface:document-surface-invalidate-layout pane)
+  (eikonal.editor.surface:document-surface-request-refresh pane)
+  (sleep 0.05))
+
+(defun seed (pane position)
+  (eikonal.editor.surface:document-surface-apply-caret pane position :prefix nil)
+  (eikonal.editor.surface:document-surface-invalidate-layout pane)
+  (eikonal.editor.surface:document-surface-request-refresh pane)
+  (sleep 0.05))
+
+(defun press (pane direction)
+  (eikonal.editor.surface:document-surface-move-caret pane direction))
+
+(defun backspace (pane session)
+  "和 COM-DOCUMENT-EDITOR-BACKSPACE 同一条路径：移动层给 range，会话层删文本。"
+  (let* ((document (eikonal.base:session-document session))
+         (position (eikonal.editor.surface:document-surface-caret pane))
+         (range (eikonal.editor.surface:document-surface-backspace-range
+                 document position)))
+    (when range
+      (eikonal.base:session-edit session :delete-text :range range)
+      (settle pane)
+      t)))
+
+(defun to-heading-end (pane start length)
+  "从标题行文字开头按右走 LENGTH 步，落到标题正文末尾。"
+  (seed pane start)
+  (loop repeat length do (press pane :right)))
+
+(defun delete-top-level-nodes (pane session start-index end-index)
+  "删掉顶层 [START-INDEX, END-INDEX) 的节点（和选区删除/kill-region 同一条路径）。"
+  (let* ((document (eikonal.base:session-document session))
+         (range (eikonal.document:make-document-range
+                 (eikonal.document:document-position-from-path
+                  document (vector start-index) 0)
+                 (eikonal.document:document-position-from-path
+                  document (vector end-index) 0))))
+    (eikonal.base:session-edit session :delete-text :range range)
+    (settle pane)))
+
+(defun probe-frame (session title)
+  "打开 offscreen frame，等到 pane/session/layout 都就绪，返回 pane。"
+  (let ((frame (eikonal.editor.surface:open-document-session
+                session :title title)))
+    (values frame
+            (wait-until
+             (lambda ()
+               (let ((pane (eikonal.editor.base::document-editor-editor-pane frame)))
+                 (and pane
+                      (eikonal.editor.surface:document-surface-session pane)
+                      (eikonal.editor.surface:document-surface-layout pane)))))
+            (eikonal.editor.base::document-editor-editor-pane frame))))
+
+(defun scenario-empty-heading ()
+  "场景 1：删光标题文字，标题块仍然在（空标题），后面的小节级别不变。"
+  (let* ((document (eikonal.file-io:make-tree-document
+                    :nodes (list (heading "sec1" 1)
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "Body one.")
+                                 (eikonal.document:make-line-break)
+                                 (heading "sub" 2)
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "Body two."))))
+         (session (eikonal.base:make-document-session
+                   document :backend :tree :mode probe-heading-empty-mode)))
+    (multiple-value-bind (frame ok pane) (probe-frame session "heading empty keep")
+      (declare (ignore pane))
+      (unwind-protect
+           (progn
+             (check "frame/session 就绪" ok)
+             (let* ((pane (eikonal.editor.base::document-editor-editor-pane frame))
+                    (layout (eikonal.editor.surface:document-surface-layout pane))
+                    (first-line (first (prefixed-lines layout))))
+               (check "初始编号：\"1 \" 和 \"1.1 \""
+                      (equal (prefixes pane) '("1 " "1.1 "))
+                      (format nil "~s" (prefixes pane)))
+               (when first-line
+                 (to-heading-end pane (cdr first-line) 4)
+                 (loop for step from 1 to 4
+                       do (backspace pane session)
+                          (format t "~&@@@ 删第 ~d 个字后：headings=~s 编号=~s~%"
+                                  step
+                                  (heading-blocks
+                                   (eikonal.base:session-document session))
+                                  (prefixes pane))
+                          (finish-output))
+                 (check "删空最后一个字符后标题块仍然在（空标题，level 1）"
+                        (equal (heading-blocks
+                                (eikonal.base:session-document session))
+                               '((1 "") (2 "sub")))
+                        (format nil "headings=~s"
+                                (heading-blocks
+                                 (eikonal.base:session-document session))))
+                 (check "空标题的编号仍然是 1，子标题仍是 1.1"
+                        (equal (prefixes pane) '("1 " "1.1 "))
+                        (format nil "~s" (prefixes pane))))))
+        (ignore-errors (eikonal.clim:frame-exit frame))))))
+
+(defun scenario-promote-on-heading-delete ()
+  "场景 2：删掉 sec1 标题行，1.1 小节自动上提成 sec（level 1），它的子节 1.1.1 成 1.2。"
+  (let* ((document (eikonal.file-io:make-tree-document
+                    :nodes (list (heading "sec1" 1)
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "Body one.")
+                                 (eikonal.document:make-line-break)
+                                 (heading "sub" 2)
+                                 (eikonal.document:make-line-break)
+                                 (eikonal.document:make-text-run "Body two.")
+                                 (eikonal.document:make-line-break)
+                                 (heading "deep" 3)
+                                 (eikonal.document:make-line-break)
+                                 (heading "next-sec" 1)
+                                 (eikonal.document:make-line-break)
+                                 (heading "untouched" 2))))
+         (session (eikonal.base:make-document-session
+                   document :backend :tree :mode probe-heading-empty-mode)))
+    (multiple-value-bind (frame ok pane) (probe-frame session "heading promote")
+      (declare (ignore pane))
+      (unwind-protect
+           (progn
+             (check "升级场景：frame/session 就绪" ok)
+             (let ((pane (eikonal.editor.base::document-editor-editor-pane frame)))
+               (check "升级场景初始编号"
+                      (equal (prefixes pane) '("1 " "1.1 " "1.1.1 " "2 " "2.1 "))
+                      (format nil "~s" (prefixes pane)))
+               ;; 顶层第 0 个节点就是 sec1 标题块，第 1 个是它后面的换行：只删标题块本身。
+               (delete-top-level-nodes pane session 0 1)
+               (format t "~&@@@ 删掉 sec1 标题行后：headings=~s 编号=~s~%"
+                       (heading-blocks (eikonal.base:session-document session))
+                       (prefixes pane))
+               (finish-output)
+               (check "sec1 删掉后 1.1 上提成 level 1（sec），它的子节跟着降一级"
+                      (equal (heading-blocks (eikonal.base:session-document session))
+                             '((1 "sub") (2 "deep") (1 "next-sec") (2 "untouched")))
+                      (format nil "headings=~s"
+                              (heading-blocks (eikonal.base:session-document session))))
+               (check "上提后的编号：1 / 1.1 / 2 / 2.1"
+                      (equal (prefixes pane) '("1 " "1.1 " "2 " "2.1 "))
+                      (format nil "~s" (prefixes pane)))))
+        (ignore-errors (eikonal.clim:frame-exit frame))))))
+
+(defun run ()
+  (scenario-empty-heading)
+  (scenario-promote-on-heading-delete))
+
+(handler-case (run)
+  (error (e)
+    (incf *failures*)
+    (format t "~&@@@ ERROR: ~a~%"
+            (substitute #\Space #\Newline (princ-to-string e)))
+    (sb-debug:print-backtrace :count 18)))
+
+(format t "~&@@@ HEADING-EMPTY-KEEP：检查数 = ~d，失败数 = ~d~%"
+        *checks* *failures*)
+(finish-output)
+(if (zerop *failures*)
+    (progn (format t "~&@@@ HEADING-EMPTY-KEEP-OK~%") (uiop:quit 0))
+    (progn (format t "~&@@@ HEADING-EMPTY-KEEP-FAILED~%") (uiop:quit 1)))

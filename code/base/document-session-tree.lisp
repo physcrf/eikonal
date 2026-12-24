@@ -625,7 +625,65 @@ NODES 只接文字，接在起点格后面。
                           nil))))
   ;; 端点规范化后交给 document：整节点删除与 run 内删除走同一条路径
   ;; （见 SIMPLE-DOCUMENT 的 %SIMPLE-DELETE-SPAN），这里不再自己算注解。
-  (doc:document-delete document (%canonical-document-range document range)))
+  ;; 顶层删除可能删掉标题块：删完把下面的小节上提一级。
+  (let ((before-nodes (copy-list (doc:document-nodes document))))
+    (prog1 (doc:document-delete document (%canonical-document-range document range))
+      (%tree-promote-headings-after-delete document before-nodes))))
+
+;;; ---------------------------------------------------------------------------
+;;; 标题删除的自动升级
+;;;
+;;; 删掉一个标题块后，它下面的小节在层级上属于被删标题的父级：把删除点之后、
+;;; 比被删标题更深的标题逐级上提一级，直到遇到同级或更高层标题（或文档末尾）。
+;;; 编号由编号层从 :LEVEL 属性推导，改完属性编号自动跟上，这里不碰数字。
+;;;
+;;; 只把标题文字删空（空标题块）不走这里：空标题仍然是标题，块留在文档里。
+
+(defun %tree-heading-level (node)
+  "NODE 是标题块时给它的 :LEVEL，否则 NIL。"
+  (when (and (eq (doc:node-kind node) :block)
+             (eq (doc:node-block-kind node) :heading))
+    (let ((level (getf (doc:node-attributes node) :level)))
+      (and (integerp level) level))))
+
+(defun %tree-heading-with-level (node level)
+  "NODE 的 :LEVEL 改成 LEVEL 的标题块新节点；其余属性与子节点原样。"
+  (let ((attributes (copy-list (doc:node-attributes node))))
+    (setf (getf attributes :level) level)
+    (doc:node-with-attributes node attributes)))
+
+(defun %tree-promote-headings-after-delete (document before-nodes)
+  "BEFORE-NODES 是删除前的顶层节点表。删掉的节点里有标题块时，从删除点起把
+更深的标题各上提一级，直到同级或更高层标题。没有标题被删就什么都不做。"
+  (let* ((before (coerce before-nodes 'vector))
+         (after (coerce (doc:document-nodes document) 'vector))
+         (before-count (length before))
+         (after-count (length after))
+         (prefix 0)
+         (suffix 0))
+    ;; 共同前缀与共同后缀按节点身份比对，剩下的中段就是这次删掉的顶层节点。
+    (loop while (and (< prefix before-count)
+                     (< prefix after-count)
+                     (eq (aref before prefix) (aref after prefix)))
+          do (incf prefix))
+    (loop while (and (< suffix (- before-count prefix))
+                     (< suffix (- after-count prefix))
+                     (eq (aref before (- before-count suffix 1))
+                         (aref after (- after-count suffix 1))))
+          do (incf suffix))
+    (let ((removed-level
+            (loop for i from prefix below (- before-count suffix)
+                  for level = (%tree-heading-level (aref before i))
+                  when level minimize level)))
+      (when removed-level
+        (loop for i from prefix below after-count
+              for node = (aref after i)
+              for level = (%tree-heading-level node)
+              when level
+                do (if (<= level removed-level)
+                       (return)
+                       (doc:document-swap-node
+                        document i (%tree-heading-with-level node (1- level)))))))))
 
 (defun %tree-document-replace (document range nodes)
   "用 NODES 替换 RANGE；先删后插，两步在同一个外层事务里。"
