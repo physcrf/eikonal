@@ -484,7 +484,16 @@ AFFINITY picked one).
                            (let ((first-box (%line-first-content-box line))
                                  (last-box (%line-last-content-box line)))
                              (cond
-                               ((null first-box) line-x)
+                               ;; 行上没有任何文档文字盒（空标题：唯一的盒是生成前缀「1 」）。
+                               ;; 这时光标要落在前缀**之后**——文字本来该开始的位置；落在行左缘
+                               ;; 会正好盖住节号那一位，而那里没有文档字符可重画，光标块一涂
+                               ;; 「1」就没了（用户 2026-12-24：「标题删除最后一个字符后 1 看不见
+                               ;; 了，光标跑到编辑区最前面」）。
+                               ((null first-box)
+                                (let ((prefix (content-line-prefix line)))
+                                  (if prefix
+                                      (+ line-x (box-x prefix) (box-width prefix))
+                                      line-x)))
                                ((%gap<= position start)
                                 (+ line-x (box-x first-box)))
                                (t

@@ -32,10 +32,14 @@
 
 (defvar *checks* 0)
 (defvar *failures* 0)
+(defvar *failed* nil)
+(defvar *notes* nil)
 
 (defun check (name ok &optional detail)
   (incf *checks*)
-  (unless ok (incf *failures*))
+  (unless ok
+    (incf *failures*)
+    (push (list name detail) *failed*))
   (format t "~&@@@ ~:[失败~;通过~] ~a~@[  ~a~]~%" ok name (and (not ok) detail))
   (finish-output)
   ok)
@@ -149,6 +153,8 @@
              (check "frame/session 就绪" ok)
              (let* ((pane (eikonal.editor.base::document-editor-editor-pane frame))
                     (layout (eikonal.editor.surface:document-surface-layout pane))
+                    (lines-before (length (eikonal.typesetting:layout-content-lines
+                                           layout)))
                     (first-line (first (prefixed-lines layout))))
                (check "初始编号：\"1 \" 和 \"1.1 \""
                       (equal (prefixes pane) '("1 " "1.1 "))
@@ -161,8 +167,20 @@
                                   step
                                   (heading-blocks
                                    (eikonal.base:session-document session))
-                                  (prefixes pane))
-                          (finish-output))
+                                   (prefixes pane))
+                           (let* ((lines (eikonal.typesetting:layout-content-lines
+                                          (eikonal.editor.surface:document-surface-layout pane)))
+                                  (ln (first (coerce lines 'list)))
+                                  (p (and ln (eikonal.typesetting:content-line-prefix ln)))
+                                  (lb (and ln (eikonal.typesetting:content-line-line ln))))
+                             (push (list step
+                                         (and p (eikonal.typesetting:text-box-string p))
+                                         (and lb (round (eikonal.typesetting:line-box-ascent lb)))
+                                         (and lb (round (eikonal.typesetting:line-box-descent lb)))
+                                         (and ln (round (eikonal.typesetting::content-line-y ln)))
+                                         (length lines))
+                                   *notes*))
+                           (finish-output))
                  (check "删空最后一个字符后标题块仍然在（空标题，level 1）"
                         (equal (heading-blocks
                                 (eikonal.base:session-document session))
@@ -172,7 +190,49 @@
                                  (eikonal.base:session-document session))))
                  (check "空标题的编号仍然是 1，子标题仍是 1.1"
                         (equal (prefixes pane) '("1 " "1.1 "))
-                        (format nil "~s" (prefixes pane))))))
+                        (format nil "~s" (prefixes pane)))
+                 (let* ((caret (eikonal.document:document-position-path
+                                (eikonal.editor.surface:document-surface-caret pane)))
+                        (content (eikonal.typesetting:layout-content-lines
+                                  (eikonal.editor.surface:document-surface-layout pane)))
+                        (pbox (and (plusp (length content))
+                                   (eikonal.typesetting:content-line-prefix
+                                    (aref content 0))))
+                        (lines (length content)))
+                   (check "空标题的节号前缀盒带着标题文字样式（样式 NIL 就画不出来）"
+                          (and pbox
+                               (string= (eikonal.typesetting:text-box-string pbox) "1 ")
+                               (not (null (eikonal.typesetting:text-box-style pbox))))
+                          (format nil "prefix=~s style=~s"
+                                  (and pbox (eikonal.typesetting:text-box-string pbox))
+                                  (and pbox (eikonal.typesetting:text-box-style pbox))))
+                   (multiple-value-bind (caret-x caret-y)
+                       (eikonal.typesetting:layout-stop-geometry
+                        (eikonal.editor.surface:document-surface-layout pane)
+                        (eikonal.editor.surface:document-surface-caret pane))
+                     (declare (ignore caret-y))
+                     (let* ((line0 (and (plusp (length content)) (aref content 0)))
+                            (prefix-right
+                              (and line0 pbox
+                                   (+ (eikonal.typesetting::content-line-x line0)
+                                      (eikonal.typesetting:box-x pbox)
+                                      (eikonal.typesetting:box-width pbox)))))
+                       ;; 用户 2026-12-24：「删除最后一个字符 P，整个 sec1 标题都没有了……
+                       ;; 似乎标题块还在，但是 1 已经看不见了，光标也到编辑区最前面」。
+                       ;; 空标题那行唯一的盒是生成前缀「1 」：光标要停在前缀之后（文字本该
+                       ;; 开始的位置），停在前缀上会盖住节号且没字符可重画。
+                       (check "空标题的光标停在前缀之后，不压在节号「1」上"
+                              (and prefix-right caret-x (>= caret-x prefix-right))
+                              (format nil "caret-x=~s prefix-right=~s"
+                                      caret-x prefix-right))))
+                   (check "删空后光标还落在标题块里，没被挤到文档开头"
+                          (and (>= (length caret) 2)
+                               (zerop (aref caret 0))
+                               (zerop (aref caret 1)))
+                          (format nil "caret-path=~s" (coerce caret 'list)))
+                   (check "删空后排版行数不减少（标题行还在版面上）"
+                          (= lines lines-before)
+                          (format nil "lines ~d → ~d" lines-before lines))))))
         (ignore-errors (eikonal.clim:frame-exit frame))))))
 
 (defun scenario-promote-on-heading-delete ()
@@ -229,6 +289,8 @@
             (substitute #\Space #\Newline (princ-to-string e)))
     (sb-debug:print-backtrace :count 18)))
 
+(format t "~&@@@ 度量 ~s~%" (reverse *notes*))
+(format t "~&@@@ 失败项：~s~%" (reverse *failed*))
 (format t "~&@@@ HEADING-EMPTY-KEEP：检查数 = ~d，失败数 = ~d~%"
         *checks* *failures*)
 (finish-output)

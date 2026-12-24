@@ -887,9 +887,13 @@ decoration boxes with no document position."
                                          (eq (doc:node-kind child) :text))
                                        children))
                    (style-plist
-                     (and text-node
-                          (%context-for context text-node 0 0
-                                        (length (doc:node-text text-node))))))
+                     ;; 标题被删空后块里没有 text 子节点：行首节号仍要用标题字号，
+                     ;; 否则前缀盒的 :TEXT-STYLE 是 NIL，整行节号画不出来
+                     ;; （用户 2026-12-24：删掉标题最后一个字符后 "1" 看不见）。
+                     (if text-node
+                         (%context-for context text-node 0 0
+                                       (length (doc:node-text text-node)))
+                         (%context-for context node 0 0 0))))
               (%prefix-block-line-label
                first-line number (typeset-context-metrics context)
                0 *typeset-path*
