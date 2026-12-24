@@ -109,6 +109,24 @@
                     (eikonal.typesetting:caret-cell layout caret))))
     (and cell (nth-value 1 (eikonal.typesetting:caret-cell-geometry layout cell)))))
 
+(defun line-label (document line)
+  (caret-label document
+               (eikonal.typesetting:line-box-start-position
+                (eikonal.typesetting::content-line-line line))))
+
+(defun heading-line (pane document prefix)
+  (let* ((layout (eikonal.editor.surface:document-surface-layout pane))
+         (lines (eikonal.typesetting::layout-content-lines layout)))
+    (loop for i below (length lines)
+          when (eql 0 (search prefix (line-label document (aref lines i))))
+            return (aref lines i))))
+
+(defun caret-line-object (pane)
+  (let* ((layout (eikonal.editor.surface:document-surface-layout pane))
+         (cell (and layout (eikonal.typesetting:caret-cell
+                            layout (eikonal.editor.surface:document-surface-caret pane)))))
+    (and cell (eikonal.typesetting:caret-cell-line layout cell))))
+
 (defun place-caret (pane position)
   (eikonal.editor.surface:document-surface-apply-caret pane position :prefix nil))
 
@@ -182,6 +200,19 @@
                (let ((y0 (caret-line-y pane))
                      (p0 (eikonal.editor.surface:document-surface-caret pane)))
                  (note "上一节末尾：标签=~s 行y=~s" (caret-label doc p0) y0)
+                 ;; 光标 x 在标题行右缘之外（上一节的行比居中的标题行宽）时按「下」：
+                 ;; 直接以 goal-x 极端值走纵向邻居，落点必须是标题行自己。
+                 (let* ((layout (eikonal.editor.surface:document-surface-layout pane))
+                        (cell (eikonal.typesetting:caret-cell layout p0))
+                        (target (heading-line pane doc "Hc"))
+                        (next (eikonal.typesetting:caret-cell-vertical
+                               layout cell :down :goal-x 400))
+                        (line (and next (eikonal.typesetting:caret-cell-line layout next))))
+                   (note "goal-x 极限按下：落点行=~a"
+                         (and line (line-label doc line)))
+                   (check "光标 x 越过标题行右缘时按「下」仍落在标题行"
+                          (and target line (eq line target))
+                          (format nil "落点行=~s" (and line (line-label doc line)))))
                  (down pane)
                  (let ((y1 (caret-line-y pane))
                        (p1 (eikonal.editor.surface:document-surface-caret pane)))
