@@ -267,6 +267,29 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
                              :remap-annotations remap)
           (doc:make-document-position-path caret-path caret-offset)))))
 
+(defun %tree-block-clamp-end-gap (children position)
+  "把块尾缝隙（孩子下标 = 孩子数、偏移 0）读成最后一个文字叶的末尾。
+
+`DOCUMENT-POSITION-CANONICAL` 把「run 末尾」折成同层下一个缝隙；对块里最后一个
+子节点，下一个缝隙就是块尾缝隙。位置相等判据上两者是一回事，但编辑原语按孩子
+下标取节点，块尾缝隙取不到节点，于是块尾的退格/输入被当成「端点不落在文字上」
+拒掉（用户 2026-12-24：标题最右边按退格毫无反应）。这里折回等价的文字端点。
+"
+  (let ((count (length children))
+        (path (doc:document-position-path position)))
+    (if (and (> (length path) 1)
+             (plusp count)
+             (= (aref path (1- (length path))) count)
+             (zerop (doc:document-position-offset position)))
+        (let ((last (car (last children))))
+          (if (eq (doc:node-kind last) :text)
+              (let ((clamped (copy-seq path)))
+                (setf (aref clamped (1- (length clamped))) (1- count))
+                (doc:make-document-position-path
+                 clamped (length (doc:node-text last))))
+              position))
+        position)))
+
 (defun %tree-block-edit-span (document block start end nodes)
   "块里**跨行**的编辑（Backspace 并行、Enter 拆行）：把块当平面子节点表切。
 
@@ -285,9 +308,12 @@ text / line-break 的扁平表。表格的跨格编辑仍走 `%TREE-TABLE-EDIT-S
     (let* ((block-path (subseq start-path 0 (1- depth)))
            (block-index (aref start-path 0))
            (block (doc:document-node-at-path document block-path))
-           (s (aref start-path (1- depth)))
-           (e (aref end-path (1- depth)))
-           (children (doc:node-children block)))
+           (children (doc:node-children block))
+           ;; 块尾缝隙等价于最后一个文字叶的末尾（见 %TREE-BLOCK-CLAMP-END-GAP）。
+           (start (%tree-block-clamp-end-gap children start))
+           (end (%tree-block-clamp-end-gap children end))
+           (s (aref (doc:document-position-path start) (1- depth)))
+           (e (aref (doc:document-position-path end) (1- depth))))
       (unless (and block (eq (doc:node-kind block) :block))
         (error "跨 run 编辑的父节点不是块：~s。" block-path))
     ;; quote / heading / list-item / code / code-cell 里的源码块子节点同样是扁平的
@@ -508,6 +534,15 @@ NODES 只接文字，接在起点格后面。
 
 (defun %tree-block-edit (document start end nodes)
   "块内编辑：同一个 run 内替换，或代码块里跨行替换/插入。"
+  ;; 块尾缝隙（孩子下标 = 孩子数）是块里最后一个文字叶末尾的规范拼法；先折回文字
+  ;; 端点，否则这个合法位置既取不到子节点、又被「端点必须落在文字上」拒掉。
+  (let ((top (and (plusp (length (doc:document-position-path start)))
+                  (doc:document-node-at
+                   document (aref (doc:document-position-path start) 0)))))
+    (when (and top (eq (doc:node-kind top) :block))
+      (let ((children (doc:node-children top)))
+        (setf start (%tree-block-clamp-end-gap children start)
+              end (%tree-block-clamp-end-gap children end)))))
   (setf nodes (%with-code-text-attributes document start nodes))
   (let* ((start-path (doc:document-position-path start))
          (end-path (doc:document-position-path end))
