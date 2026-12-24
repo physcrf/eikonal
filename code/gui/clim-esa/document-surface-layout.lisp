@@ -265,6 +265,20 @@ GUI 不编译依赖 EIKONAL.EIKON（聊天/普通文档不是 eikonal-document�
 ;;; 布局缓存
 ;;; ---------------------------------------------------------------------------
 
+(defvar *document-surface-previous-layout*
+  (make-hash-table :test #'eq :weakness :key)
+  "PANE → 上一次被 `DOCUMENT-SURFACE-INVALIDATE-LAYOUT' 丢掉的版面（编辑前那一份）。
+
+编辑后的局域重画（`DOCUMENT-SURFACE-EDIT-BAND'）靠它和当前版面逐行比对，算出这次
+编辑到底改了哪几行；比对完就 REMHASH，不留引用。")
+
+(defvar *document-surface-painted-scroll*
+  (make-hash-table :test #'eq :weakness :key)
+  "PANE → 上一次局域重画落帧时的滚动值。
+
+`DOCUMENT-SURFACE-REPAINT-EDIT' 用它判断屏幕上的行位置是否还成立：编辑顺带把滚动值
+改了（光标顶到视口边、删行后被夹紧）时整页都挪了位，行带就不够用，得整块可见区重画。")
+
 (defun document-surface-invalidate-layout (pane &key keep-metrics)
   "丢掉 PANE 的版面缓存；下一次 display / 命中测试重新量。
 
@@ -274,6 +288,10 @@ KEEP-METRICS 给“行内对象内容变了、正文字体/字号没变”的编
 
 重建不等于全排：TYPESET-DOCUMENT 的段落缓存按节点/对象编辑指纹复用，只有被改对象
 的段落重排。500 段文档（含一个公式）headless 热排约 0.6ms/键。"
+  ;; 旧版面留给编辑后的局域重画逐行比对（见 DOCUMENT-SURFACE-EDIT-BAND）。
+  (let ((old (document-surface-pane-layout pane)))
+    (when old
+      (setf (gethash pane *document-surface-previous-layout*) old)))
   (setf (document-surface-pane-layout pane) nil
         ;; 版面要变了：旧的软换行「下一行行首」一侧与旧 goal 列都不再可信，
         ;; 下一次按键从默认侧/当前位置起算。
@@ -630,6 +648,12 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                                :equation-numbers nil
                                :view-style-key font-key
                                :paragraph-style nil))))))
+              ;; 旧版面留给编辑后的局域重画逐行比对（见 DOCUMENT-SURFACE-EDIT-BAND）。
+              ;; 编辑不经过 INVALIDATE-LAYOUT（版面是按 revision 惰性重建的），所以
+              ;; 存点在这里，而不是只放在 invalidate 里。
+              (let ((previous (document-surface-pane-layout pane)))
+                (when (and previous (not (eq previous layout)))
+                  (setf (gethash pane *document-surface-previous-layout*) previous)))
               (setf (document-surface-pane-layout pane) layout
                     (document-surface-endnotes-layout pane) endnotes-layout
                     ;; 软换行侧（:NEXT）不在重排时清：方向键的一次移动里，取旧光标矩形 /

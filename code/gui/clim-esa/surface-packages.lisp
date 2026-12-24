@@ -470,6 +470,9 @@
    #:document-surface-prose-base-p
    #:document-surface-default-paragraph-style
    #:document-surface-invalidate-layout
+   #:document-surface-repaint-edit
+   #:document-surface-edit-band
+   #:document-surface-redraw-band
    #:document-surface-typeset-metrics
    #:*document-surface-style-stream*
    #:*document-surface-view-style-function*
