@@ -27,6 +27,8 @@
                (:file "protocol-document")
                ;; UD3：表格/代码基础块的纯操作（GUI 与 eikonal.eikon 共用）。
                (:file "block-operations")
+               ;; 列表组件：:list-item 段、自动编号序号（Eikonal 自己的列表语义）。
+               (:file "list")
                ;; XR1 X1: 文档对象 identity 协议与对象图查询。
                (:file "identity")
                (:file "objects")

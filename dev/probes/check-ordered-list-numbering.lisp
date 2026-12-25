@@ -59,6 +59,11 @@
   (let ((eikonal.eikon::*eikonal-export-document* nil))
     (eikonal.eikon::eikon-latex-blocks nodes nil :skip-first-heading nil)))
 
+(defun doc-fn (name)
+  "文档模型列表组件的函数（用 FIND-SYMBOL 取，父提交上没有就返回 NIL）。"
+  (let ((symbol (find-symbol name "EIKONAL.DOCUMENT")))
+    (and symbol (fboundp symbol) (symbol-function symbol))))
+
 (defun run-checks ()
   (let* ((a (item "A" :ordered t))
          (b (item "B" :ordered t))
@@ -72,7 +77,9 @@
                                  (item "Md" :ordered t :marker "2."))))
          (latex-text (export-latex (list a b bullet c d)))
          (attributes (eikonal.document:node-attributes a))
-         (want (format nil "\\begin{enumerate}~%\\item A~%\\item B~%\\end{enumerate}")))
+         (want (format nil "\\begin{enumerate}~%\\item A~%\\item B~%\\end{enumerate}"))
+         (run (doc-fn "LIST-RUN"))
+         (ordinal (doc-fn "LIST-ITEM-ORDINAL")))
     (check "有序项编号由树现算" (equal derived '("1. " "2. " "• " "1. " "2. "))
            (format nil "~s" derived))
     (check "节点属性里没有预先写死的 marker"
@@ -95,7 +102,20 @@
                    (count-occurrences "\\begin{itemize}" latex-text)
                    (count-occurrences "\\begin{description}" latex-text)))
     (check "LaTeX 第一段连续项是完整 enumerate"
-           (and (search want latex-text) t) (format nil "want=~s" want))))
+           (and (search want latex-text) t) (format nil "want=~s" want))
+    (check "列表段由文档模型切分（list-run）"
+           (and run
+                (multiple-value-bind (items rest)
+                    (funcall run (list a b bullet c d))
+                  (and (equal items (list a b))
+                       (equal rest (list bullet c d)))))
+           (format nil "run=~a" (and run t)))
+    (check "列表项序号由文档模型现算（list-item-ordinal）"
+           (and ordinal
+                (eql (funcall ordinal document b) 2)
+                (eql (funcall ordinal (doc c) c) 1)
+                (null (funcall ordinal document bullet)))
+           (format nil "ordinal=~a" (and ordinal t)))))
 
 (handler-case (run-checks)
   (error (e)

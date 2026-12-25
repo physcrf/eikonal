@@ -20,6 +20,12 @@
    #:node-attributes
    #:node-with-attributes
    #:node-equal
+   ;; List component: list items, auto-numbered items, derived ordinals and
+   ;; list runs (consecutive auto-numbered items).
+   #:list-item-p
+   #:list-item-auto-numbered-p
+   #:list-item-ordinal
+   #:list-run
    #:node-plain-text
    #:text-run
    #:make-text-run

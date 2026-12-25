@@ -493,68 +493,49 @@ to the target's anchor."
                            (eikonal.document::caption-block-p child))
                  collect (eikonal.document:node-rendered-text child))))
 
-(defun eikon-latex-ordered-list-item-p (node)
-  "NODE 是自动编号列表项（:ordered，无显式 :marker，非任务项）时非 NIL。"
-  (and (eq (eikonal.document:node-kind node) :block)
-       (eq (eikonal.document:node-block-kind node) :list-item)
-       (let ((attributes (eikonal.document:node-attributes node)))
-         (and (getf attributes :ordered)
-              (null (getf attributes :marker))
-              (eq (getf attributes :checked :eikonal-absent) :eikonal-absent)))))
-
 (defun eikon-latex-blocks (nodes book-p &key (skip-first-heading nil))
   "渲染节点列表；SKIP-FIRST-HEADING 用于外置章（章标题已写 \\chapter）。
 
-连续的自动编号列表项合成一个 \\begin{enumerate}：编号由 LaTeX 自己数，页面里
-不存编号数字（自动编号项只有 :ordered t，没有 :marker）。
+列表段由文档模型的列表组件切分（EIKONAL.DOCUMENT:LIST-RUN）：连续的自动编号
+列表项投影成一个 \\begin{enumerate}，编号由 LaTeX 自己数。这里不定义列表
+语义，只把切好的段渲染成 TeX。
 "
   (with-output-to-string (out)
     (let ((first-heading-skipped nil)
           (rest (coerce nodes 'list)))
       (loop while rest
-            for node = (first rest)
-            do (if (eikon-latex-ordered-list-item-p node)
-                   (let ((items '()))
-                     ;; 连续的自动编号项（项间允许 :line-break）合成一个 enumerate。
-                     (loop while rest
-                           do (cond
-                                ((eikon-latex-ordered-list-item-p (first rest))
-                                 (push (pop rest) items))
-                                ((and items
-                                      (eq (eikonal.document:node-kind (first rest))
-                                          :line-break)
-                                      (second rest)
-                                      (eikon-latex-ordered-list-item-p (second rest)))
-                                 (pop rest))
-                                (t (return))))
-                     (format out "\\begin{enumerate}~%")
-                     (dolist (item (nreverse items))
-                       (format out "\\item ~a~%"
-                               (eikon-latex-blocks
-                                (coerce (eikonal.document:node-children item) 'list)
-                                book-p)))
-                     (format out "\\end{enumerate}~%~%"))
-                   (progn
-                     (pop rest)
-                     (case (eikonal.document:node-kind node)
-                       (:text
-                        (write-string (eikon-latex-inline-text node) out))
-                       (:line-break
-                        (write-string "\\\\" out) (terpri out))
-                       (:inline-object
-                        ;; 不在这里换行：公式后紧跟的标点/文字必须留在同一行，否则
-                        ;; TeX 会在公式与逗号之间找断点，出现「, …」单独起行（EX4.4）。
-                        (write-string (eikon-latex-inline-text node) out))
-                       (:block
-                        ;; 块（尤其以 % 注释开头的退化块）必须从新行开始，避免被
-                        ;; 前一行的注释吃掉；inline object 之后的文本仍保持紧贴。
-                        (terpri out)
-                        (eikon-latex-block
-                         out node book-p
-                         (lambda () (and skip-first-heading
-                                         (not first-heading-skipped)
-                                         (setf first-heading-skipped t)))))
-                       (t nil))))))))
+            do (multiple-value-bind (items remaining)
+                   (eikonal.document:list-run rest)
+                 (if items
+                     (progn
+                       (setf rest remaining)
+                       (format out "\\begin{enumerate}~%")
+                       (dolist (item items)
+                         (format out "\\item ~a~%"
+                                 (eikon-latex-blocks
+                                  (coerce (eikonal.document:node-children item) 'list)
+                                  book-p)))
+                       (format out "\\end{enumerate}~%~%"))
+                     (let ((node (pop rest)))
+                       (case (eikonal.document:node-kind node)
+                         (:text
+                          (write-string (eikon-latex-inline-text node) out))
+                         (:line-break
+                          (write-string "\\\\" out) (terpri out))
+                         (:inline-object
+                          ;; 不在这里换行：公式后紧跟的标点/文字必须留在同一行，否则
+                          ;; TeX 会在公式与逗号之间找断点，出现「, …」单独起行（EX4.4）。
+                          (write-string (eikon-latex-inline-text node) out))
+                         (:block
+                          ;; 块（尤其以 % 注释开头的退化块）必须从新行开始，避免被
+                          ;; 前一行的注释吃掉；inline object 之后的文本仍保持紧贴。
+                          (terpri out)
+                          (eikon-latex-block
+                           out node book-p
+                           (lambda () (and skip-first-heading
+                                           (not first-heading-skipped)
+                                           (setf first-heading-skipped t)))))
+                         (t nil)))))))))
 
 (defun eikon-latex-footnote-body (object)
   "Render a footnote object's content document as LaTeX blocks."
