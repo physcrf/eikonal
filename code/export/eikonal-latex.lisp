@@ -263,17 +263,16 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
                          :index *eikon-export-index*)
                         (or (cross-reference-suffix object) "")))
                  (label (eikon-export-target-label entry))
-                 (entry-label (and entry (cross-reference-entry-label entry)))
+                 (citation-key (cross-reference-entry-citation-key entry))
                  (rendered
                    (cond
-                     ;; A cite/<key> cross-reference points at the bibliography entry, whose
-                     ;; anchor is the hyertarget, not an xr: label.
-                     ((and entry (eq (cross-reference-entry-kind entry) :citation)
-                           entry-label (uiop:string-prefix-p "cite/" entry-label))
+                     ;; A citation entry points at the bibliography entry, whose anchor is
+                     ;; the hypertarget, not an xr: label.
+                     (citation-key
                       (if (eq *eikon-latex-citations* :cite)
-                          (format nil "\\cite{~a}" (eikon-latex-escape (subseq entry-label 5)))
+                          (format nil "\\cite{~a}" (eikon-latex-escape citation-key))
                           (format nil "\\hyperlink{bib:~a}{~a}"
-                                  (eikon-latex-escape (subseq entry-label 5))
+                                  (eikon-latex-escape citation-key)
                                   (eikon-latex-escape text))))
                      (label
                       (format nil "\\hyperref[~a]{~a}" label
@@ -299,7 +298,7 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
             (unless (integerp number)
               (error "LaTeX 导出需要脚注编号：脚注 ~a 没有派生编号。"
                      number))
-            (if (string= marker (format nil "~a" number))
+            (if (string= marker (eikon-footnote-default-marker number))
                 (format nil "\\footnote{~a}" body)
                 (format nil "{\\renewcommand{\\thefootnote}{~a}\\footnote{~a}}"
                         (eikon-latex-escape
@@ -320,7 +319,7 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
             (if (eikonal.typesetting:typeset-display-object-p object)
                 (if (and effective
                          (not (string= effective
-                                       (format nil "(~a)" number))))
+                                       (eikon-equation-default-label number))))
                     (format nil "\\begin{equation*}~@[\\tag*{~a}~]~@[\\label{~a}~]~a\\end{equation*}"
                             (eikon-latex-escape effective)
                             label fragment)
@@ -462,13 +461,10 @@ to the target's anchor."
                     entry (and *eikon-export-document*
                                (eikon-document-style *eikon-export-document*))
                     *eikon-export-document*)))
-            (label (eikon-export-target-label entry))
-            (entry-label (cross-reference-entry-label entry)))
+            (label (eikon-export-target-label entry)))
         (cond
           ((eq (cross-reference-entry-kind entry) :citation)
-           (let ((key (and entry-label
-                           (uiop:string-prefix-p "cite/" entry-label)
-                           (subseq entry-label 5))))
+           (let ((key (cross-reference-entry-citation-key entry)))
              (when key
                (if (eq *eikon-latex-citations* :cite)
                    (format out "\\item \\cite{~a}~%" (eikon-latex-escape key))
@@ -490,7 +486,7 @@ to the target's anchor."
   (apply #'concatenate 'string
          (loop for child in (eikonal.document:node-children node)
                unless (and (typep child 'eikonal.document:block)
-                           (eikonal.document::caption-block-p child))
+                           (eikonal.document:caption-block-p child))
                  collect (eikonal.document:node-rendered-text child))))
 
 (defun eikon-latex-blocks (nodes book-p &key (skip-first-heading nil))
@@ -600,7 +596,10 @@ to the target's anchor."
 
 Only the first marked heading switches LaTeX into appendix numbering; later
 headings (and duplicate markers) stay inside the same appendix sequence."
-  (when (and (getf (eikonal.document:node-attributes node) :appendix)
+  (when (and (eikonal.document:heading-appendix-p node)
+             (or (null *eikon-export-document*)
+                 (eq node (eikonal.document:document-appendix-start-heading
+                           *eikon-export-document*)))
              (not *eikon-latex-appendix-emitted-p*))
     (format out "\\appendix~%~%")
     (setf *eikon-latex-appendix-emitted-p* t)))
@@ -652,26 +651,23 @@ level-1 heading and may return true to suppress it (external chapter title)."
          (format out "\\begin{verbatim}~%~a~%\\end{verbatim}~%~%"
                  (eikon-latex-code-content node))))
       (:list-item
-       ;; A custom marker is represented by a description item; the default
-       ;; marker keeps the lightweight itemize approximation.
-       (let* ((marker (and *eikon-export-document*
+       ;; 文档模型决定项是不是显式自定义 marker；是就用 description 项，
+       ;; 其余（无序、任务、自动编号）保持轻量的 itemize 近似。
+       (let* ((items (coerce (eikonal.document:node-children node) 'list))
+              (marker (and *eikon-export-document*
                            (eikon-list-marker-value
                             *eikon-export-document* node)))
-              (default (eikon-list-marker-default node))
-              (text (and marker
-                         (eikon-heading-label-string marker)))
-              (custom-p (and text (not (string= text default)))))
-         (if custom-p
+              (text (or (and marker (eikon-heading-label-string marker))
+                        (let ((raw (getf (eikonal.document:node-attributes node)
+                                         :marker)))
+                          (and (stringp raw) raw)))))
+         (if (eikonal.document:list-item-explicit-marker-p node)
              (format out "\\begin{description}~%\\item[~a] ~a~%\\end{description}~%"
                      (eikon-latex-escape
-                      (string-trim '(#\Space #\Tab #\Newline) text))
-                     (eikon-latex-blocks
-                      (coerce (eikonal.document:node-children node) 'list)
-                      book-p))
+                      (string-trim '(#\Space #\Tab #\Newline) (or text "")))
+                     (eikon-latex-blocks items book-p))
              (format out "\\begin{itemize}\\item ~a\\end{itemize}~%"
-                     (eikon-latex-blocks
-                      (coerce (eikonal.document:node-children node) 'list)
-                      book-p)))))
+                     (eikon-latex-blocks items book-p)))))
       (:figure
        (let* ((entry (eikon-export-entry-for-node node))
               (image (eikon-latex-figure-image node))
@@ -746,26 +742,13 @@ between columns, :all also boxes the table."
   "Render a :TABLE block with its caption/label as a table environment."
   (declare (ignore book-p))
   (let* ((attributes (eikonal.document:node-attributes node))
-         (rows (remove-if-not
-                (lambda (child)
-                  (and (typep child 'eikonal.document:block)
-                       (eq (eikonal.document:node-block-kind child) :table-row)))
-                (coerce (eikonal.document:node-children node) 'list)))
-         (columns (max 1
-                       (reduce (lambda (max row)
-                                 (max max (count-if
-                                           (lambda (cell)
-                                             (and (typep cell 'eikonal.document:block)
-                                                  (eq (eikonal.document:node-block-kind cell)
-                                                      :table-cell)))
-                                           (coerce (eikonal.document:node-children row)
-                                                   'list))))
-                               rows :initial-value 1)))
+         (rows (eikonal.document:table-block-rows node))
+         (columns (eikonal.document:table-column-count node))
          (aligns (getf attributes :aligns))
          (rules (getf attributes :rules :none))
          (kinds (eikon-latex-table-rule-kinds rules))
          (spec (eikon-latex-tabular-spec columns aligns rules))
-         (header-rows (eikonal.document::table-header-rows node))
+         (header-rows (eikonal.document:table-header-rows node))
          (top-p (or (eq rules :all) (member :top kinds)))
          (bottom-p (or (eq rules :all) (member :bottom kinds)))
          (between-rows-p (or (eq rules :rows)
@@ -774,7 +757,7 @@ between columns, :all also boxes the table."
          (entry (eikon-export-entry-for-node node)))
     (format out "\\begin{table}[htbp]~%\\centering~%")
     (let ((caption (eikon-latex-caption-block
-                    entry (eikonal.document::block-caption-node node))))
+                    entry (eikonal.document:block-caption-node node))))
       (when caption
         (format out "\\caption*{~a}~%" caption)))
     (when (eikon-export-target-label entry)
@@ -783,12 +766,7 @@ between columns, :all also boxes the table."
     (when top-p (format out "\\hline~%"))
     (loop for row in rows
           for row-index from 0
-          do (let ((cells (remove-if-not
-                           (lambda (cell)
-                             (and (typep cell 'eikonal.document:block)
-                                  (eq (eikonal.document:node-block-kind cell)
-                                      :table-cell)))
-                           (coerce (eikonal.document:node-children row) 'list))))
+          do (let ((cells (eikonal.document:table-row-cells row)))
                (loop for cell in cells
                      for firstp = t then nil
                      do (unless firstp (write-string " & " out))
@@ -893,9 +871,8 @@ ASCII 通道）。CITATIONS 是 :HYPERLINK（XR1 默认）或 :CITE。
                        ;; SKIP-FIRST-HEADING suppresses the heading node, so its
                        ;; label has to be emitted on the manual \\chapter here.
                        (when (and first-heading
-                                  (getf (eikonal.document:node-attributes first-heading)
-                                        :appendix)
-                                  (not *eikon-latex-appendix-emitted-p*))
+                                  (eikonal.document:heading-appendix-p first-heading)
+                                  (not *eikonal-latex-appendix-emitted-p*))
                          (format out "\\appendix~%~%")
                          (setf *eikon-latex-appendix-emitted-p* t))
                        (format out "\\chapter{~a}~@[\\label{~a}~]~%~%"

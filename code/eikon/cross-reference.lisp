@@ -58,6 +58,29 @@ between two affiliations of one author)."
   (cross-reference target :label label :path path
                    :superscript superscript :suffix suffix))
 
+;;; ---------------------------------------------------------------------------
+;;; 文献条目标签约定：`cite/<key>`，<key> 是 BibTeX 键。
+;;; ---------------------------------------------------------------------------
+
+(defparameter *citation-label-prefix* "cite/"
+  "文献条目标签的前缀：条目标签是 `cite/<key>`。")
+
+(defun citation-entry-label (key)
+  "文献键 KEY 对应的条目标签（`cite/<key>`）。"
+  (format nil "~a~a" *citation-label-prefix* key))
+
+(defun citation-key-from-label (label)
+  "标签 LABEL 是 `cite/<key>` 时给 <key>，否则 NIL。"
+  (and (stringp label)
+       (uiop:string-prefix-p *citation-label-prefix* label)
+       (subseq label (length *citation-label-prefix*))))
+
+(defun cross-reference-entry-citation-key (entry)
+  "文献条目 ENTRY 的引用键（BibTeX 键）；非文献条目或标签不是 `cite/<key>` 给 NIL。"
+  (and entry
+       (eq (cross-reference-entry-kind entry) :citation)
+       (citation-key-from-label (cross-reference-entry-label entry))))
+
 (defmethod print-object ((object cross-reference) stream)
   (print-unreadable-object (object stream :type t)
     (format stream "~a~@[ → ~a~]~@[ (dangling)~]"
@@ -140,8 +163,8 @@ DOCUMENT, when given, resolves the section label through the display
        (cond
          (number (format nil "文献 [~a]" number))
          ((cross-reference-entry-caption entry))
-         ((and label (uiop:string-prefix-p "cite/" label))
-          (format nil "[~a?]" (subseq label 5)))
+         ((citation-key-from-label label)
+          (format nil "[~a?]" (citation-key-from-label label)))
          (label)
          (t "文献")))
       (:include (or label "章"))
@@ -190,8 +213,7 @@ report can find it."
             (cross-reference-label object)
             (cross-reference-index-unloaded index))
        (format nil "⟦章未加载或未定义: ~a⟧" (cross-reference-label object)))
-      ((and (cross-reference-label object)
-            (uiop:string-prefix-p "cite/" (cross-reference-label object)))
+      ((citation-key-from-label (cross-reference-label object))
        (format nil "⟦未引用: ~a⟧" (cross-reference-label object)))
       ((cross-reference-label object)
        (format nil "⟦未定义: ~a⟧" (cross-reference-label object)))

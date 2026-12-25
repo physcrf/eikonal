@@ -248,6 +248,12 @@ touch the plist."
             (%eikon-cached-slot-value document slot node full-context))
           (%eikon-cached-slot-value document slot node context)))))
 
+(defun eikon-footnote-default-marker (number &optional (mode :reference))
+  "脚注 marker 的默认显示文字：:reference 模式是编号本身，:text 模式是 [n]。"
+  (if (eq mode :reference)
+      (format nil "~a" number)
+      (format nil "[~a]" number)))
+
 (defun eikon-footnote-marker-context (document footnote mode)
   (let* ((number (or (footnote-number footnote) 0))
          (style (eikon-document-style document)))
@@ -256,9 +262,7 @@ touch the plist."
                      (and style (eikon-style-name style))
                      "")
           :mode mode
-          :default-marker (if (eq mode :reference)
-                              (format nil "~a" number)
-                              (format nil "[~a]" number)))))
+          :default-marker (eikon-footnote-default-marker number mode))))
 
 (defun eikon-footnote-marker-value (document footnote mode)
   "Resolve the :footnote-marker slot for FOOTNOTE in MODE (:reference/:text)."
@@ -328,6 +332,10 @@ DOCUMENT 给了、该项是 :ordered 又没有显式 :marker 时，marker 用现
   (when (eq (eikonal.document:node-block-kind node) :list-item)
     (eikon-list-marker-value document node)))
 
+(defun eikon-equation-default-label (number)
+  "公式标签的默认显示文字（\"(1)\"）；NUMBER 为 NIL 时为空串。"
+  (if number (format nil "(~a)" number) ""))
+
 (defun eikon-equation-display-context (document node)
   (let* ((numbering (eikonal.typesetting:document-numbering
                      document :sections nil :equations t))
@@ -346,7 +354,7 @@ DOCUMENT 给了、该项是 :ordered 又没有显式 :marker 时，marker 用现
                      (and style (eikon-style-name style))
                      "")
           :default-number (or raw "")
-          :default-label (if raw (format nil "(~a)" raw) ""))))
+          :default-label (eikon-equation-default-label raw))))
 
 (defun eikon-equation-slot-value (document node slot-name)
   (let ((slot (or (eikonal.display:find-display-slot slot-name)

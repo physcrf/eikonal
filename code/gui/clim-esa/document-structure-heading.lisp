@@ -48,7 +48,7 @@
 
 (defun heading-starts-appendix-p (block)
   "Whether BLOCK carries the `:appendix t` start marker."
-  (not (null (getf (doc:node-attributes block) :appendix))))
+  (doc:heading-appendix-p block))
 
 (defun heading-with-appendix (block value)
   "Clone heading BLOCK with the appendix start marker set or removed."

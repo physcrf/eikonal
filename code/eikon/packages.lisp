@@ -116,7 +116,10 @@
    #:eikon-heading-label-for-node #:eikon-heading-label-string
    #:eikon-heading-reference-label
    #:eikon-list-marker-value #:eikon-list-marker-default
-   #:eikon-equation-slot-value
+   #:eikon-equation-slot-value #:eikon-equation-default-label
+   #:eikon-footnote-default-marker
+   #:citation-entry-label #:citation-key-from-label
+   #:cross-reference-entry-citation-key
    #:eikon-reference-label-value
    #:eikon-object-slot-value #:eikon-caption-prefix-for-entry
    #:eikon-front-matter-label-value #:eikon-metadata-label-value

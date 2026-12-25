@@ -36,12 +36,13 @@ HEADINGS / EQUATIONS 的 key 是编号生效的节点（heading block / display 
     (if (and (integerp raw) (<= 1 raw 6)) raw 1)))
 
 (defun %appendix-heading-p (node)
-  "Whether NODE is the heading that starts the document's appendix.
+  "Whether NODE carries the appendix switch, `:appendix t`.
 
-The switch is a heading attribute, `:appendix t`: the first heading carrying
-it begins appendix numbering (A, A.1, B, …).  Later markers are harmless; only
-the first switch changes the mode."
-  (not (null (getf (doc:node-attributes node) :appendix))))
+The switch is a heading attribute: the first heading carrying it begins
+appendix numbering (A, A.1, B, …).  Later markers are harmless; only the first
+switch changes the mode.  The rule itself lives in the document model
+(DOC:HEADING-APPENDIX-P)."
+  (doc:heading-appendix-p node))
 
 (defun %appendix-letter (number)
   "The appendix letter for NUMBER ≥ 1: A, B, …, Z, AA, AB, …"

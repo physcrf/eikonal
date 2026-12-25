@@ -24,8 +24,14 @@
    ;; list runs (consecutive auto-numbered items).
    #:list-item-p
    #:list-item-auto-numbered-p
+   #:list-item-explicit-marker-p
    #:list-item-ordinal
    #:list-run
+   ;; Heading component: headings, the appendix start marker and the first
+   ;; appendix heading of a document.
+   #:heading-block-p
+   #:heading-appendix-p
+   #:document-appendix-start-heading
    #:node-plain-text
    #:text-run
    #:make-text-run
@@ -94,6 +100,10 @@
    #:table-cell-block-p
    #:table-block-rows
    #:table-row-cells
+   #:table-header-rows
+   #:table-column-count
+   #:caption-block-p
+   #:block-caption-node
    #:table-cell-location
    #:make-empty-table-cell
    #:table-rebuild-with-rows

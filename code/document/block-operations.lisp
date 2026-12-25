@@ -61,6 +61,16 @@
   "ROW 的 :TABLE-CELL 子块（保持顺序）。"
   (remove-if-not #'table-cell-block-p (node-children row)))
 
+(defun table-column-count (table)
+  "TABLE 的列数：各行 :TABLE-CELL 子块数的最大值，至少 1。
+
+列数从行内容现算（列增删后自动跟上），不依赖表块上缓存的分栏属性。"
+  (let ((rows (table-block-rows table)))
+    (let ((columns (reduce (lambda (max row)
+                             (max max (length (table-row-cells row))))
+                           rows :initial-value 1)))
+      (max 1 columns))))
+
 (defun table-cell-location (document cell)
   "在 DOCUMENT 里找 CELL（一个 :TABLE-CELL 块），返回
 \(values TABLE-INDEX ROW-INDEX COLUMN-INDEX TABLE ROW)。

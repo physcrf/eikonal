@@ -21,6 +21,20 @@
          (null (getf attributes :marker))
          (eq (getf attributes :checked :eikonal-absent) :eikonal-absent))))
 
+(defun list-item-explicit-marker-p (node)
+  "NODE 是带显式自定义 :marker 的列表项时非 NIL。
+
+显式 marker 是存在、非空、且不是无序圆点别名（`-` `*` `+`）的 :marker；
+任务项（带 :checked）和自动编号项（:ordered 无 :marker）都不算。
+"
+  (and (list-item-p node)
+       (let* ((attributes (node-attributes node))
+              (marker (getf attributes :marker)))
+         (and (eq (getf attributes :checked :eikonal-absent) :eikonal-absent)
+              (stringp marker)
+              (plusp (length marker))
+              (not (member marker '("-" "*" "+") :test #'string=))))))
+
 (defun list-item-ordinal (document node)
   "NODE 在 DOCUMENT 的自动编号列表段里的序号（1 起）；非自动编号项为 NIL。
 

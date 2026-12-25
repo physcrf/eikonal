@@ -29,6 +29,8 @@
                (:file "block-operations")
                ;; 列表组件：:list-item 段、自动编号序号（Eikonal 自己的列表语义）。
                (:file "list")
+               ;; 标题组件：标题谓词与附录起始标记（`:appendix t`）。
+               (:file "heading")
                ;; XR1 X1: 文档对象 identity 协议与对象图查询。
                (:file "identity")
                (:file "objects")

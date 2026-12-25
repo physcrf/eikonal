@@ -271,7 +271,7 @@ sites only bump the count.  Missing keys go to UNRESOLVED with a reason."
                (entry (%make-cross-reference-entry
                        :kind :citation
                        :number number
-                       :label (format nil "cite/~a" key)
+                       :label (citation-entry-label key)
                        :object nil
                        :node nil
                        :path nil
