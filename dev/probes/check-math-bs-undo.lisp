@@ -75,6 +75,31 @@
     (format t "~&@@@ ERROR-MODEL: ~a~%"
             (substitute #\Space #\Newline (princ-to-string e)))))
 
+;;; --- 1b. 光标在直立文字叶内部（路径 (0 0)）按 Backspace ---------------------
+;;;
+;;; 用户 2026-12-25：「光标所在位置按 BS 显示删除不被接受」。点进 `(upright "d")`
+;;; 的叶内部后路径是 `(0 0)`、偏移 1（d 之后）；旧代码把 `(EMPTY)` 写进直立节点
+;;; 的参数，构造节点时报 `(EMPTY) is not of type VECTOR`。应当清空整格。
+
+(handler-case
+    (progn
+      (let* ((formula (eikonal.math:make-math-formula
+                       (eikonal.math:seq (eikonal.math:uprt "d") #\τ #\= #\d #\t)))
+             (state (fresh-state)))
+        (eikonal.math:formula-editor-focus state formula '(0 0) 1)
+        (eikonal.math:formula-editor-backspace state)
+        (check "直立文字叶内部的 BS 清空该格（不报 (EMPTY) 不是 VECTOR）"
+               (equal (expression-string formula) "(LIST (EMPTY) TAU = D T)")
+               (expression-string formula))
+        (check "清空后焦点落回格子路径 (0)"
+               (equal (eikonal.math::formula-edit-state-path state) '(0))
+               (format nil "path=~s" (eikonal.math::formula-edit-state-path state)))))
+  (error (e)
+    (incf *failures*)
+    (push :leaf-error *failed*)
+    (format t "~&@@@ ERROR-LEAF: ~a~%"
+            (substitute #\Space #\Newline (princ-to-string e)))))
+
 ;;; --- 2. 命令层：公式键入要能被 document undo 撤销 -------------------------
 
 (defun wait-until (predicate &key (seconds 20))

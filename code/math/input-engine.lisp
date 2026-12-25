@@ -1944,14 +1944,34 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
           (let* ((new-text (concatenate 'string
                                         (subseq text 0 (1- offset))
                                         (subseq text offset)))
-                 (new-value (if (zerop (length new-text))
-                                (formula-empty-slot formula path)
+                 (empty-p (zerop (length new-text)))
+                 ;; A leaf-internal path addresses the leaf's text argument:
+                 ;; `(0 0)` is cell 0's text inside `(UPRIGHT "d")`.  When the
+                 ;; last character goes, the whole cell becomes the empty slot;
+                 ;; putting `(EMPTY)` into the leaf's argument built
+                 ;; `(UPRIGHT (EMPTY))` and failed the node constructor
+                 ;; (user 2026-12-25: Backspace inside `d` was not accepted).
+                 (empty-path (if (and empty-p
+                                      (consp path)
+                                      (or (stringp current)
+                                          (symbolp current)
+                                          (numberp current)))
+                                 (butlast path)
+                                 path))
+                 (record (not (formula-edit-state-delete-run state)))
+                 (new-value (if empty-p
+                                (formula-empty-slot formula empty-path)
                                 (formula-rebuild-text-leaf current new-text))))
-            (formula-editor-replace-content
-             state new-value :record (not (formula-edit-state-delete-run state)))
+            (when (not (equal empty-path path))
+              ;; Move the caret onto the cell itself so REPLACE-CONTENT installs
+              ;; the empty slot there; same delete run for undo grouping.
+              (let ((*formula-preserve-typing-session* t))
+                (formula-editor-focus state formula empty-path)))
+            (formula-editor-replace-content state new-value :record record)
             (formula-editor-focus state
                                   (formula-edit-state-formula-or-error state)
-                                  path (if (zerop (length new-text)) 0 (1- offset)))
+                                  (if empty-p empty-path path)
+                                  (if empty-p 0 (1- offset)))
             (setf (formula-edit-state-typing state) ""
                   (formula-edit-state-typing-path state) nil
                   (formula-edit-state-text-run state) nil)
