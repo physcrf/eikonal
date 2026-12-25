@@ -1251,47 +1251,56 @@ the next key redraws the editor.  Find the pane by session and force that one."
             ; swallow-ok: 公式刷新当前 pane 是可选 UI 刷新
             (ignore-errors (api:refresh-current-pane frame)))))))
 
-(defun formula-editor-delete-formula (state &key session)
-  "Delete the focused formula from the document when its expression is empty.
+(defun formula-node-delete (formula &key session)
+  "Delete FORMULA's inline-object node from the document (top level or in a block).
 
-Backspace/Delete inside an empty root has nothing left to edit; the next key
-removes the math object itself and leaves the document caret where it was.
-Only top-level inline-object formulas can be removed this way (a formula inside
-a block keeps its block path and is left to the block editor).
-
-With SESSION (or the current document session) go through SESSION-EDIT so the
-deletion is one document undo step; the direct document fallback is for
-headless tests without a session."
-  (let* ((formula (formula-edit-state-formula state))
-         (view-state (formula-edit-state-view-state state))
-         (session (or session
+Returns the gap position the node occupied (where the caret belongs after the
+deletion), or NIL when FORMULA is not in the document.  With SESSION (or the
+current document session) the deletion goes through SESSION-EDIT so it is one
+document undo step; the direct document fallback is for headless tests."
+  (let* ((session (or session
                       ; swallow-debt: 删除公式的 session/document 探测失败会漏删或丢撤销，需报告
                       (ignore-errors (api:current-document-session))))
          (document (or (and session (api:session-document session))
                        ; swallow-debt: 删除公式的 session/document 探测失败会漏删或丢撤销，需报告
                        (ignore-errors (formula-edit-document))))
-         (index (formula-edit-state-node-index state)))
-    (when (and formula
-               document
-               index
-               (<= 0 index)
-               (< index (eikonal.document:document-node-count document))
-               (eq (eikonal.document:node-kind
-                    (eikonal.document:document-node-at document index))
-                   :inline-object))
-      (let ((range (eikonal.document:make-document-range
-                    (eikonal.document:make-document-position index 0)
-                    (eikonal.document:make-document-position (1+ index) 0))))
-        (deactivate-structure-formula state formula)
+         (path (and document formula
+                    (or (formula-node-path-in document formula)
+                        (formula-node-path-by-identity
+                         document (formula-identity formula))))))
+    (when path
+      (let* ((start (eikonal.document:document-position-from-path document path 0))
+             (end-path (copy-seq path))
+             ;; 路径末位 +1：同层最后一个孩子之后也是合法缝隙（CM3 T1 的间隙规则）。
+             (_ (incf (aref end-path (1- (length end-path)))))
+             (end (eikonal.document:document-position-from-path document end-path 0))
+             (range (eikonal.document:make-document-range start end)))
         (if session
             (api:session-edit session :delete-text :range range)
             (eikonal.document:with-document-edit (document)
               (eikonal.document:document-replace document range '())))
-        (when view-state
-          (setf (api:view-state-caret view-state)
-                (eikonal.document:make-document-position index 0)))
-        (formula-refresh-session-pane session)
-        t))))
+        start))))
+
+(defun formula-editor-delete-formula (state &key session)
+  "Delete the focused formula from the document when its expression is empty.
+
+Backspace/Delete inside an empty root has nothing left to edit; the next key
+removes the math object itself and leaves the document caret where it was.
+块内公式（列表项/标题/引用里的公式）和顶层公式一样能删：路径取公式节点在文档里的
+完整路径（用户 2026-12-25）。"
+  (let* ((formula (formula-edit-state-formula state))
+         (view-state (formula-edit-state-view-state state)))
+    (when formula
+      (let ((start (formula-node-delete formula :session session)))
+        (when start
+          (deactivate-structure-formula state formula)
+          (when view-state
+            (setf (api:view-state-caret view-state) start))
+          (formula-refresh-session-pane
+           (or session
+               ; swallow-debt: 刷新 pane 的 session 探测失败只是少一次重画，需报告
+               (ignore-errors (api:current-document-session))))
+          t)))))
 
 (defun formula-editor-clear-cell (state &key (record t))
   "Replace the focused cell with a visible empty slot, keeping the structure.
@@ -2714,6 +2723,19 @@ formula (user 2026-11-24).  C-Backspace/kill still deletes the item wholesale."
                t))))
     (let ((state (current-formula-edit-state)))
       (cond
+        ;; C-Backspace / M-Backspace：整个数学环境一次删掉，不进去按字符删（用户 2026-12-25）。
+        ((eq direction :object)
+         (if (and state (eq object (formula-edit-state-formula state)))
+             (formula-editor-delete-formula state)
+             (let ((start (formula-node-delete object)))
+               (when start
+                 (let ((view-state (api:current-view-state)))
+                   (when view-state
+                     (setf (api:view-state-caret view-state) start)))
+                 (formula-refresh-session-pane
+                  ; swallow-ok: 刷新 pane 的 session 探测失败只是少一次重画
+                  (ignore-errors (api:current-document-session)))
+                 t))))
         ((and state (eq object (formula-edit-state-formula state)))
          (delete-in state))
         ;; Backspace just after an unfocused formula: enter at its right edge,

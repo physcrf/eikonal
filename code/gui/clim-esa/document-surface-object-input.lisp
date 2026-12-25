@@ -52,6 +52,24 @@ Backspace 还要看光标**前面**紧挨着的对象：公式右侧的光标通
       t)))
 
 
+(defun document-surface-try-inline-object-delete-object (pane)
+  "C-Backspace / M-Backspace：把光标处（或紧挨在光标前面）的行内对象整个删掉。
+
+对象自己处理（公式走 `INLINE-OBJECT-DELETE ... :OBJECT`，一次会话撤销、整节点
+删除；用户 2026-12-25）。对象没吃就给 NIL，落回文档的删词。"
+  (multiple-value-bind (object node) (document-surface-inline-object-at-caret pane)
+    (unless object
+      (multiple-value-bind (previous-object previous-node)
+          (document-surface-inline-object-before-caret pane)
+        (setf object previous-object node previous-node)))
+    (when (and object node
+               (document-surface-object-editable-p pane node)
+               (inline-object-delete object :object))
+      (document-surface-invalidate-layout pane :keep-metrics t)
+      (document-surface-request-refresh pane)
+      t)))
+
+
 (defun document-surface-try-inline-object-kill (pane)
   "光标处的行内对象先吃掉 C-k；吃掉就重画并返回 T（CM2.2）。
 

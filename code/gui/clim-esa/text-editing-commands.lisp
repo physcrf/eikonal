@@ -30,13 +30,14 @@
                           :name "Erase word backward"
                           :command-table text-editing-table)
     ()
-  "M-Backspace：杀掉光标前面的一个词。"
+  "M-Backspace / C-Backspace：光标处（或紧挨在光标前面）的数学环境整个删掉；否则杀掉光标前面的一个词。（用户 2026-12-25）"
   (multiple-value-bind (frame pane session)
       (eikonal.editor.surface:%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (eikonal.editor.surface:document-surface-edit-at-caret-p pane))
-      (let ((range (%document-editor-word-range pane session :backward)))
-        (when range (%document-editor-kill-range pane session range))))))
+      (unless (document-surface-try-inline-object-delete-object pane)
+        (let ((range (%document-editor-word-range pane session :backward)))
+          (when range (%document-editor-kill-range pane session range)))))))
 
 ;; 共享文本编辑键：编辑区与输入框都从 TEXT-EDITING-TABLE 继承。输入框只在
 ;; CHAT-INPUT-TABLE 里覆盖 Return / Escape / C-上/C-下 历史（见 CHAT-COMMANDS）。
