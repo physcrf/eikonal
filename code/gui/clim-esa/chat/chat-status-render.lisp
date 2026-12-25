@@ -66,6 +66,28 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
     (eikonal.clim:stream-add-output-record pane record)
     record))
 
+(defun chat-status-whale-y (pane)
+  "Running whale's top y: center its box on the status text's line box.
+
+状态文字用 PANE 的 text style（界面档一般比正文字号小），而状态窗格的高度按正文字号
+算；按窗格高度居中时，鲸鱼和文字会在不同主题字体下相对漂移。用文字自己的 ascent /
+descent 和当前 stream cursor y 居中，字号、字体、窗格留白变化都跟着文字走。
+"
+  (let* ((box eikonal.editor.chat:+chat-icon-box+)
+         (drop eikonal.editor.chat:+chat-status-whale-drop+)
+         (style (eikonal.clim:pane-text-style pane))
+         (ascent (with-noted-errors ()
+                   (eikonal.clim:text-style-ascent style pane)))
+         (descent (with-noted-errors ()
+                    (eikonal.clim:text-style-descent style pane)))
+         (cursor-y (nth-value 1 (eikonal.clim:stream-cursor-position pane)))
+         (line-height (and ascent descent (+ ascent descent))))
+    (if (and line-height cursor-y)
+        (round (+ cursor-y (/ (- line-height box) 2) drop))
+        (round (+ (/ (- (eikonal.clim:bounding-rectangle-height pane) box)
+                     2)
+                  drop)))))
+
 (defun display-chat-status (frame pane)
   "把底下那行状态写进 PANE（只在显式刷新时被调到，见 REFRESH-CHAT-STATUS）。
 
@@ -132,10 +154,7 @@ APNG 是 60 帧、每帧 1/20 秒、3 秒一轮，所以帧号就是「过了几
         (setf (chat-status-whale-record pane)
               (chat-draw-status-whale-record
                pane (+ left run-indent)
-               (round (+ (/ (- (eikonal.clim:bounding-rectangle-height pane)
-                               eikonal.editor.chat:+chat-icon-box+)
-                           2)
-                        eikonal.editor.chat:+chat-status-whale-drop+))
+               (chat-status-whale-y pane)
                (chat-whale-frame-index session)))
         (setf (chat-status-whale-record pane) nil))
     (when text-x

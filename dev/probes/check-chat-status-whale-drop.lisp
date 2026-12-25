@@ -11,8 +11,13 @@
 ;;; （18px 方框 ≈ 5px），而行首图标只挪 CHAT-ICON-BASELINE-DROP（方框的 11%，≈ 2px）。
 ;;; 鲸鱼墨迹上下留白不对称，多出来的那 3px 把整条尾巴压到状态行正文基线下面。
 ;;;
-;;; 判据：2026-12-23 的 drop=+4 太高（底边比正文低 1px），回到 +3（18px 方框）；
-;;; 上移不超过方框的 12%，额外下移不超过 5px。
+;;; 2026-12-25 最终把鲸鱼从「按窗格高度居中」改成「按正文行盒居中」：窗格高度按正文
+;;; 字号，文字用界面档字号/主题字体，二者本来就不重合（真实配置下 drop=+3 时鲸鱼
+;;; 比正文低 4px）。drop 现在只是额外的光学微调，默认必须为 0。
+;;;
+;;; 注意：本探针只锁常量。量实际墨迹必须加载与真实窗口相同的用户字体配置（例如
+;;; ~/.eikonal.d/config.lisp）；不带它的离屏 frame 字体不同，2026-12-25 就因此给出过
+;;; 与实际窗口相反的结论。
 ;;;
 ;;; 手动探针，不进 make test。
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
@@ -30,17 +35,9 @@
   ok)
 
 (let* ((box eikonal.editor.chat:+chat-icon-box+)
-       (drop eikonal.editor.chat:+chat-status-whale-drop+)
-       (expected (- 4 (max 1 (round (* box 0.06))))))
-  ;; 2026-12-16 用户仍报「还是偏低」：实测底边齐平要方框上移方框的 6%（18px 方框 -1px）。
-  ;; 2026-12-22 用户报「稍微高了一点」：在前一档上再下移 1px（18px 方框 0）。
-  ;; 2026-12-23 用户仍报偏高：墨迹中心再下移 4px（18px 方框 +4）。
-  ;; 2026-12-25 用户又报太靠下：回退 1px（18px 方框 +3），底边与正文齐平。
-  (check "鲸鱼下沉量 = 2026-12-23 的 +4 回退 1px（18px 方框 +3）"
-         (= drop expected)
-         (format nil "drop=~d expected=~d box=~d" drop expected box))
-  (check "鲸鱼下沉量在合理范围（最多下移 5px，上移不超过方框的 12%）"
-         (and (<= drop 5) (>= drop (- (round (* box 0.12)))))
+       (drop eikonal.editor.chat:+chat-status-whale-drop+))
+  (check "鲸鱼按正文行盒居中，不再叠历史下沉量（drop=0）"
+         (zerop drop)
          (format nil "drop=~d box=~d" drop box)))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
