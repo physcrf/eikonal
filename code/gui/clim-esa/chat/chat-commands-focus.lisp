@@ -41,7 +41,7 @@
     (and layout (eq (chat-layout-focus layout) :input))))
 
 ;;; M-方向键：**导航**。只搬焦点、把需要的列放回来，**不展开输入卡片**（用户 2026-11-21）：
-;;; 想打字走点卡片 / C-M-R（`:TYPE`）。焦点落点见 CHAT-LAYOUT-INTENT 的表。
+;;; 想打字走点输入框/展开卡片留白 / C-M-R（`:TYPE`）。焦点落点见 CHAT-LAYOUT-INTENT 的表。
 
 (defun window-focus-up (frame)
   "M-上：编辑区 -> 聊天（能收字就输入框，否则对话区）；已经在输入框就上到对话区。"

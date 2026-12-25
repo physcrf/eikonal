@@ -154,7 +154,8 @@ history。懒建；active pane 是唯一 active context。")
                       :initform (make-hash-table :test #'eq)
                       :documentation "会话 -> 输入框草稿；切会话时换进换出。")
    ;; 输入框的展开状态：发出去之后收成一行（有目标等任务时那一行换成任务条），
-   ;; 点任务条 / C-M-R 再展回三行。见 CHAT-COMPOSER 与 CHAT-TASK-BAR。
+   ;; 点输入框/展开卡片留白 / C-M-R 再展回三行；点任务条不展开。
+   ;; 见 CHAT-COMPOSER 与 CHAT-TASK-BAR。
    (chat-composer-expanded-p :accessor frame-chat-composer-expanded-p :initform t
                              :documentation "为真时输入卡片是三行；NIL 时收成一行（任务条或单行输入）。")
    ;; 后端状态（目标 / 计划 / 待办）的缓存：AI 顶栏与任务条共用一份，最多每秒问后端一次。

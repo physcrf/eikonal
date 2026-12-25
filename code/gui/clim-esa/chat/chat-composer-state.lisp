@@ -10,7 +10,8 @@
 (cl:in-package #:eikonal.editor.chat)
 
 ;; 输入框的聚焦在 CHAT-INPUT 里、对话区聚焦在 CHAT-SURFACE-SUPPORT 里（本文件之后
-;; 加载）：点任务条展开时用前者，任务条占住输入框时把焦点交给后者。
+;; 加载）：点输入框/展开卡片留白时用前者；任务条占住输入框时把焦点交给后者，但点
+;; 任务条本身不展开，想打字走 C-M-R。
 ;; `CHAT-LAYOUT-INTENT` 在 CHAT-LAYOUT-STATE 里（本文件之后）：卡片上的点击与任务条抢
 ;; 焦点都翻成意图，别在这里自己拼 setter。
 (declaim (ftype (function (t) t) eikonal.editor.chat:chat-input-focus)
@@ -136,20 +137,22 @@ CHAT-COMPOSER），所以这一次重画落在屏幕上的总是一份完整的�
               t))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 点卡片：动作按钮 / 展开输入框
+;;; 点卡片：动作按钮 / 输入框留白
 ;;; ---------------------------------------------------------------------------
 
 (defmethod eikonal.clim:handle-event ((pane chat-composer-pane)
                                       (event eikonal.clim:pointer-button-press-event))
-  "点输入卡片：动作按钮执行目标动作；别处展开输入框并聚焦。
+  "点输入卡片：动作按钮由子窗格执行目标动作；空白处展开输入框并聚焦。
 
-任务条占住卡片时输入框是零行的（见 CHAT-COMPOSER-INPUT-LINES），所以这里的
-HANDLE-EVENT 能接到整条任务条上的点击；展开之后点卡片留白也是「我要打字」。
+任务条占住卡片时输入框是零行的（见 CHAT-COMPOSER-INPUT-LINES），但点任务条本身
+只是点了一下状态显示，**不是**「我要打字」：不展开输入框（用户 2026-12-25：
+思考中点击待办栏，输入框被自动叫了出来，这是 bug）。想输入仍可走 C-M-R。
 "
   (declare (ignore event))
   (let ((frame (eikonal.clim:pane-frame pane)))
-    (when (typep frame 'eikonal)
+    (when (and (typep frame 'eikonal)
+               (not (eikonal.editor.chat:chat-task-bar-visible-p frame :peek t)))
       ;; 任务条动作由 composer 的 ICON-BUTTON-PANE 子窗格先接收；落到 composer
-      ;; 本身只可能是「点卡片要打字」。
+      ;; 本身且没有任务条占位时才是「点卡片要打字」。
       (eikonal.editor.chat:chat-layout-intent frame :type))
     nil))

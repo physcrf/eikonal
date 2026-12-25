@@ -206,7 +206,7 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
   "把焦点交回聊天输入框（面板里的 Escape）；输入卡片收着时**不**展开，返回 NIL。
 
 回合在跑时卡片是收着的（任务条占位 / 整块消失），这是导航路径（`:TO-CHAT`）；要打字
-走 `:TYPE`（点卡片 / C-M-R）。"
+走 `:TYPE`（点输入框/展开卡片留白 / C-M-R）；点任务条不展开。"
   (let ((frame eikonal.clim:*application-frame*))
     (when (typep frame 'eikonal)
       (eikonal.editor.chat:chat-layout-intent frame :to-chat))))

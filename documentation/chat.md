@@ -246,7 +246,7 @@
   任务条；收起什么都没时高度 0，整块消失。发出消息后自动收起；回合结束自动展回
   三行（`COM-CHAT-COMPOSER-RESTORE`），光标原在对话区时交回输入框；人已把字交给
   编辑区时不抢焦点。
-  点卡片/任务条/`C-M-R` 也展开。有未发送草稿时收起留一行。`Escape` 开/收编辑区；
+  点输入框/展开卡片留白/`C-M-R` 也展开；点任务条本身不展开。有未发送草稿时收起留一行。`Escape` 开/收编辑区；
   回合在跑、输入收着时对话区和编辑区的 `Escape` 都是开/收编辑区；其它时候编辑区里
   `Escape` 开/收聊天面板（打开时先按当前页面锚点重选会话，放回时光标进聊天，收起
   焦点回编辑区，都不展开输入卡片）；line view 里 `Escape` 回到编辑 surface（任何
@@ -295,8 +295,9 @@
 - 没有任务：卡片高度 0，焦点交给对话区末尾；回合结束 `COM-CHAT-COMPOSER-RESTORE`
   展回三行，焦点原在对话区就交回输入框。
 - 有草稿时任务条不占位、卡片留一行（`CHAT-COMPOSER-INPUT-EMPTY-P`）。
-- 点条上非动作位置或 `C-M-R` 展开并聚焦输入框（`CHAT-INPUT-START-TYPING`）；动作
-  图标走 `CHAT-GOAL-ACTION` / `CHAT-GOAL-EDIT`，结果记系统消息。
+- 任务条是只读显示：点条上非动作位置**不展开输入框**（用户 2026-12-25）；
+  `C-M-R` 仍展开并聚焦输入框（`CHAT-INPUT-START-TYPING`）。动作图标走
+  `CHAT-GOAL-ACTION` / `CHAT-GOAL-EDIT`，结果记系统消息。
 - 任务条占位时输入窗格高度 0（`CHAT-COMPOSER-INPUT-LINES`），焦点交给对话区
   （`CHAT-TRANSCRIPT-BUFFER-FOCUS`）。高度：展开 `*CHAT-INPUT-HEIGHT*`（三行，每行
   按 `UI-BOTTOM-BAR-HEIGHT`，+18）；
