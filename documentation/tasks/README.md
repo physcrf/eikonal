@@ -11,7 +11,6 @@
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | [RD8 公式编辑刷新性能（重开 RD1.3 未达标项）](RD8-formula-edit-refresh.md) | completed（待效果确认） | 2026-12-25 完成 RD8.0–8.4 核心：公式键入/删除接回局部行带；真实 SDL、虚拟 pending、结构命令/模板/焦点与 presentation 回归探针通过；完整论文基准记录在任务页 §5，规模布局的分配/GC 优化记 roadmap RD9。 |
-| [ME1 数学编辑 cell 模型统一](ME1-math-edit-cell-model.md) | completed（待效果确认） | 2026-12-25 完成 ME1.0–1.6：属现有 `formula-cell-paths/index` 的 cell/owner 口径，caret anchor/affinity、删除意图 A、document gap owner、缓存 fingerprint、source-box 与 no-box cell；数学测试/探针、typesetting 678、`make test` 核心 388、RD1/RD8 公式 21 项、RD8 完整论文 6 项均绿，不新增门禁。 |
 
 2026-12-21：此前全部已完成任务（DE1、DE2、DD1、SE1、SE2、MF1、MF2、RD2、RD3、RD4、LQ1）已按规则清理：
 任务页从本目录删除、从索引移除；历史见 git 提交历史。
@@ -36,7 +35,7 @@
 
 2026-12-25：新建 ME1（design）并登记；数学编辑检查发现 cell 路径/空槽/光标侧/
 document gap/缓存 key/source-box 多套口径，规划与切片见
-[ME1-math-edit-cell-model.md](ME1-math-edit-cell-model.md)。
+ME1 数学编辑 cell 模型统一。
 
 2026-12-25：审查 ME1；确认现有 cell 本体、canonical gap 已有规则且当前工作树已有
 ME1.1/1.2 原型；复跑 typing-engine 53/2、cell-invariant 1904/13、input 455/3、
@@ -48,11 +47,12 @@ inline 9/1（input 新增一项来自未提交原型的 BIG 算符格红灯）�
 测试按新口径更新。复跑 typing-engine 53/2、input 456/2、cell-invariant 1904/13、
 inline 9/1；`make test` 388/0。
 
-2026-12-25：ME1 实现与验证完成（待效果确认）；主实现 `cda9c134`、探针校准
+2026-12-25：ME1 实现与验证完成；主实现 `cda9c134`、探针校准
 `4c3b8537`、单格塌缩/gap 收口 `f0ef714f`。数学检查与相关探针全绿（cell-invariant 1926/0）；typesetting 678/0、
 `make test` 388/0、RD1/RD8 公式 21/0（p95 16–18ms，band 全命中，full/fallback 0）。
 RD8 完整论文探针两遍 6/0（7398 节点 / 2552 公式；no full/fallback）。
 `check-cross-block-edit-repaint` 的事务嵌套红灯在 `86914d8f` 同样失败，另行保留。
+用户确认直接删除 ME1 任务页，效果后续如有问题再重新开单；历史见 git。
 
 ## 规则
 
