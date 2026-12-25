@@ -112,3 +112,38 @@
     (signals document-boundary-error
       (document-insert document (make-document-position-path #(0 0) 0)
                        (list (make-text-run "x"))))))
+
+(test structure-epoch-tracks-only-block-and-inline-object-splices
+  "Text-run edits keep the numbering epoch; block/inline-object splices and undo advance it."
+  (let* ((block (make-block :quote (list (make-text-run "q"))))
+         (text (make-text-run "abc"))
+         (document (make-simple-document :nodes (list block text)))
+         (epoch (document-structure-epoch document)))
+    ;; A top-level text run is sliced/replaced, not a block or inline object.
+    (document-replace
+     document
+     (make-document-range (make-document-position 1 1)
+                          (make-document-position 1 2))
+     (list (make-text-run "X")))
+    (is (= epoch (document-structure-epoch document)))
+    ;; Replacing a block and inserting an inline object both change structure.
+    (document-replace
+     document
+     (make-document-range (make-document-position 0 0)
+                          (make-document-position 1 0))
+     (list (make-block :quote (list (make-text-run "r")))))
+    (let ((after-block (document-structure-epoch document)))
+      (is (> after-block epoch))
+      (document-insert document (make-document-position 1 0)
+                       (list (make-inline-object :probe)))
+      (let ((after-object (document-structure-epoch document)))
+        (is (> after-object after-block))
+        ;; Undo restores the object by deleting the node: another structure splice.
+        (is (document-undo document))
+        (is (> (document-structure-epoch document) after-object))))
+    ;; Deleting a block is structural too.
+    (let ((before-delete (document-structure-epoch document)))
+      (document-delete document
+                       (make-document-range (make-document-position 0 0)
+                                            (make-document-position 1 0)))
+      (is (> (document-structure-epoch document) before-delete)))))

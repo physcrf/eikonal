@@ -687,12 +687,14 @@ typeset paragraphs -> assemble layout."
       (flush))
   (values lines y max-width)))
 
-(defgeneric typeset-document-equation-label-map (document)
+(defgeneric typeset-document-equation-label-map (document &key numbering)
   (:documentation
    "Optional map (equation node -> displayed label string) for layout equation numbers.
-NIL uses the core \"(n)\" labels.")
-  (:method (document)
-    (declare (ignore document))
+NIL uses the core \"(n)\" labels.  NUMBERING, when supplied, is the caller's
+already-computed DOCUMENT-NUMBERING; implementations must not walk the document
+again.")
+  (:method (document &key numbering)
+    (declare (ignore document numbering))
     nil))
 
 (defgeneric typeset-document-list-marker (document node context)
@@ -703,15 +705,17 @@ DOCUMENT is the typeset context's document; NODE is the :list-item block.")
     (declare (ignore document node context))
     nil))
 
-(defgeneric typeset-document-heading-label-map (document)
+(defgeneric typeset-document-heading-label-map (document &key numbering)
   (:documentation
    "Optional documentation-mode heading prefix map (node -> prefix value).
 
 The value may be a string or inline document nodes (text-run/string lists).  The
 default is NIL: the engine builds prefixes from DOCUMENT-NUMBERING.  Modes such
-as eikonal specialize this to supply their display-slot labels.")
-  (:method ((document t))
-    (declare (ignore document))
+as eikonal specialize this to supply their display-slot labels.  NUMBERING, when
+supplied, is the caller's already-computed DOCUMENT-NUMBERING; implementations
+must not walk the document again.")
+  (:method ((document t) &key numbering)
+    (declare (ignore document numbering))
     nil))
 
 (defun %typeset-document (document metrics width style-context line-break justify
@@ -738,7 +742,8 @@ as eikonal specialize this to supply their display-slot labels.")
          (node-indices (make-hash-table :test #'eq))
          (numbering (document-numbering document))
          (*section-numbers* (if *typeset-section-numbers-p*
-                                (or (typeset-document-heading-label-map document)
+                                (or (typeset-document-heading-label-map
+                                     document :numbering numbering)
                                     (let ((table (make-hash-table :test #'eq)))
                                       (dolist (entry (document-numbering-heading-order
                                                       numbering))
@@ -747,7 +752,8 @@ as eikonal specialize this to supply their display-slot labels.")
                                       table))
                                 (make-hash-table :test #'eq)))
          (*equation-numbers* (if equation-numbers
-                                 (or (typeset-document-equation-label-map document)
+                                 (or (typeset-document-equation-label-map
+                                      document :numbering numbering)
                                      (let ((table (make-hash-table :test #'eq)))
                                        (dolist (entry (document-numbering-equation-order
                                                        numbering))
@@ -789,6 +795,7 @@ as eikonal specialize this to supply their display-slot labels.")
                                  :index index
                                  :width max-width
                                  :height y
+                                 :numbering numbering
                                  :paragraph-cache new-cache)))
         (setf (layout-%lazy-boxes-p layout) lazy-p
               (layout-%lazy-sources layout) lazy-sources

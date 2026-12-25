@@ -121,6 +121,7 @@
    #:document-projection
    #:document-revision
    #:document-edit-epoch
+   #:document-structure-epoch
    #:document-object-edit-epoch
    #:document-object-node-revision
    #:document-insert

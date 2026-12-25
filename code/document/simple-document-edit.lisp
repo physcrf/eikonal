@@ -27,8 +27,13 @@
 
 (defun %simple-splice-at (document start end nodes)
   "Replace nodes START..END with the vector NODES; annotations stay untouched."
-  (setf (%simple-nodes document)
-        (%splice-node-vector (%simple-nodes document) start end nodes)))
+  (let* ((old (%simple-nodes document))
+         (structural-p (or (some #'%structure-node-p nodes)
+                           (%structure-edit-in-range-p old start end))))
+    (setf (%simple-nodes document)
+          (%splice-node-vector old start end nodes))
+    (when structural-p
+      (note-document-structure-edit document))))
 
 (defun %edit-position (document position)
   "Answer (VALUES INDEX OFFSET) for POSITION, folding a run end onto the next gap.

@@ -9,6 +9,9 @@
 (defclass document ()
   ((%edit-epoch :initform 0)
    (%object-edit-epoch :initform 0)
+   ;; 顶层块/行内对象结构变了几次。纯文本 run / 换行节点的编辑不动它。
+   ;; 派生编号（标题/公式号）依赖的就是这层结构；排版缓存靠它判断能否复用。
+   (%structure-epoch :initform 0)
    ;; 行内对象节点（EQ）-> 该对象的原地编辑计数。按节点而不是下标存：上方插入
    ;; 节点后下标会移，节点身份不会。
    (%object-edit-revisions :initform (make-hash-table :test #'eq :weakness :key)))
@@ -195,6 +198,30 @@ editing protocol.")
 
 (defmethod note-document-edit-epoch ((document document))
   (incf (slot-value document '%edit-epoch)))
+
+(defgeneric document-structure-epoch (document)
+  (:documentation
+   "A monotonic counter that advances when a top-level BLOCK or INLINE-OBJECT node
+is inserted, deleted or replaced.  Text-run and line-break edits leave it
+unchanged.  Caches derived from heading/equation structure (numbering) key on
+it; a pure text edit does not invalidate them.")
+  (:method ((document t))
+    (declare (ignore document))
+    0))
+
+(defgeneric note-document-structure-edit (document)
+  (:documentation
+   "Advance DOCUMENT's structure epoch.  Called by the node edit primitives when
+the splice changes a block or inline object; not part of the public editing
+protocol.")
+  (:method ((document t))
+    document))
+
+(defmethod document-structure-epoch ((document document))
+  (slot-value document '%structure-epoch))
+
+(defmethod note-document-structure-edit ((document document))
+  (incf (slot-value document '%structure-epoch)))
 
 
 (defgeneric document-insert (document position nodes)

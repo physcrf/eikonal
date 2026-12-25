@@ -79,6 +79,7 @@
                 #:document-position-path
                 #:document-revision
                 #:document-edit-epoch
+                #:document-structure-epoch
                 #:with-document-transaction
                 #:with-document-edit
                 #:call-with-document-command-transaction

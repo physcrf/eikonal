@@ -354,10 +354,11 @@ touch the plist."
           (%eikon-cached-slot-value document slot node context)))))
 
 (defmethod eikonal.typesetting:typeset-document-equation-label-map
-    ((document eikon-document))
+    ((document eikon-document) &key numbering)
   (let ((table (make-hash-table :test #'eq))
-        (numbering (eikonal.typesetting:document-numbering
-                    document :sections nil :equations t)))
+        (numbering (or numbering
+                       (eikonal.typesetting:document-numbering
+                        document :sections nil :equations t))))
     (dolist (entry (eikonal.typesetting:document-numbering-equation-order
                     numbering)
             table)
@@ -1263,10 +1264,11 @@ built-in generic/book styles."
   (%eikon-display-configuration-changed document))
 
 (defmethod eikonal.typesetting:typeset-document-heading-label-map
-    ((document eikon-document))
+    ((document eikon-document) &key numbering)
   "Heading prefix table for the eikonal layout, using the shared display slots."
   (let ((table (make-hash-table :test #'eq))
-        (numbering (eikonal.typesetting:document-numbering document)))
+        (numbering (or numbering
+                       (eikonal.typesetting:document-numbering document))))
     (dolist (entry (eikonal.typesetting:document-numbering-heading-order numbering)
             table)
       (setf (gethash (car entry) table)

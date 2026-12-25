@@ -209,6 +209,8 @@ are copied, not referenced, so a later layout may mutate the boxes safely."
   (version 0 :type integer)
   (paragraph-cache (make-hash-table :test #'equal)
                    :type hash-table)
+  ;; 这份版面用到的派生编号（DOCUMENT-NUMBERING 的缓存对象）。
+  (numbering nil)
   ;; EL1 P1：行索引（lazily built；见 line-index.lisp）。
   (%line-index nil)
   ;; EL1 P1：惰性盒。大文档只留行几何，盒按视口/查询重建。

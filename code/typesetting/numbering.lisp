@@ -21,7 +21,11 @@ HEADINGS / EQUATIONS 的 key 是编号生效的节点（heading block / display 
   (heading-appendix-levels (make-hash-table :test #'eq) :read-only t)
   (heading-order '() :read-only t)
   (equations (make-hash-table :test #'eq) :read-only t)
-  (equation-order '() :read-only t))
+  (equation-order '() :read-only t)
+  ;; Loaded includes are walked as part of the document order.  Their children can
+  ;; change in place without changing the top-level node list, so the numbering
+  ;; cache must not reuse them.
+  (includes-p nil :read-only t))
 
 (defun %heading-level (node)
   "Top-level heading block's level as 1–6, defaulting to 1."
@@ -71,7 +75,8 @@ subsection still shows the enclosing chapter number."
         (equation-order '())
         (counters (make-array 6 :initial-element 0))
         (equation-counter 0)
-        (appendix-level nil))
+        (appendix-level nil)
+        (includes-p nil))
     (labels ((visit (node)
                (cond
                  ;; 文档标题块（带 `:title t' 的 :heading，页面页头 `:title' 在树里的
@@ -113,6 +118,7 @@ subsection still shows the enclosing chapter number."
                  ((and (eq (doc:node-kind node) :block)
                        (eq (doc:node-block-kind node) :include))
                   ;; Loaded include children are the chapter's top level.
+                  (setf includes-p t)
                   (walk (doc:node-children node)))))
              (walk (nodes)
                (loop for node across (coerce nodes 'vector)
@@ -125,20 +131,46 @@ subsection still shows the enclosing chapter number."
      :heading-appendix-levels heading-appendix-levels
      :heading-order (nreverse heading-order)
      :equations equation-table
-     :equation-order (nreverse equation-order))))
+     :equation-order (nreverse equation-order)
+     :includes-p includes-p)))
+
+(defvar *document-numbering-cache*
+  (make-hash-table :test #'eq :weakness :key :synchronized t)
+  "DOCUMENT -> hash table (SECTIONS EQUATIONS) -> (EPOCH NUMBERING INCLUDES-P).
+
+Kept weak on the document so a closed page's numbering (and the node keys it
+holds) can be collected.  The inner table is synchronized because layout and
+display-slot lookups can come from different threads; a miss may compute twice,
+which is harmless because the published numbering is immutable.")
 
 (defun document-numbering (document &key (sections t) (equations t))
   "The derived numbering of DOCUMENT: raw heading and display-equation numbers.
 
-This is the single source XR1 uses for layout, TOC and the reference index.  It
-does not cache: callers that cache (layout paragraph keys, the reference index)
-key on DOCUMENT-REVISION / DOCUMENT-EDIT-EPOCH.
+This is the single source XR1 uses for layout, TOC and the reference index.  The
+result is cached per document and per flag combination, keyed by
+DOCUMENT-STRUCTURE-EPOCH: pure text edits keep the same block/inline-object
+structure and reuse the numbering; inserted/deleted/replaced or include-edited
+documents recompute.  Callers must treat the returned object as read-only.
 
 Return a DOCUMENT-NUMBERING; DOCUMENT-NUMBERING-HEADINGS maps a heading node to
 \"2.1\", while the layout decorates it as \"2.1 \".  Equation numbers are \"3\";
 the layout decorates them as \"(3)\"."
-  (%numbering-from-nodes (doc:document-nodes document)
-                         :sections sections :equations equations))
+  (let* ((epoch (doc:document-structure-epoch document))
+         (cache (or (gethash document *document-numbering-cache*)
+                    (setf (gethash document *document-numbering-cache*)
+                          (make-hash-table :test #'equal :synchronized t))))
+         (key (list sections equations))
+         (entry (gethash key cache)))
+    (if (and entry
+             (eql epoch (first entry))
+             (not (third entry)))
+        (second entry)
+        (let ((numbering (%numbering-from-nodes
+                          (doc:document-nodes document)
+                          :sections sections :equations equations)))
+          (setf (gethash key cache)
+                (list epoch numbering (document-numbering-includes-p numbering)))
+          numbering))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Layout compatibility wrappers

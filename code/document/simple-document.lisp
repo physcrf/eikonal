@@ -281,6 +281,26 @@ vector, so content snapshots (transaction rollback) still see the old one."
              :start2 end :end2 old-count)
     new))
 
+(defun %structure-node-p (node)
+  "NODE 是不是会影响顶层结构（标题/块号/display 公式号）的节点。
+
+保守一点：任何 block / inline-object 的增删改都推进结构 epoch，纯文本 run 与换行
+不算。这样编号缓存只会在文本编辑时命中，也不依赖「块里的属性不会原地改」。
+"
+  (let ((kind (node-kind node)))
+    (or (eq kind :block) (eq kind :inline-object))))
+
+(defun %note-structure-edit-for-nodes (document nodes)
+  "NODES 里有 block/inline-object 就推进 DOCUMENT 的结构 epoch。"
+  (when (some #'%structure-node-p nodes)
+    (note-document-structure-edit document))
+  document)
+
+(defun %structure-edit-in-range-p (nodes start end)
+  "NODES 的 [START, END) 范围里有没有 block/inline-object（不分配子序列）。"
+  (loop for index from start below end
+        thereis (%structure-node-p (aref nodes index))))
+
 (defun %simple-insert-at (document index nodes)
   "Insert the vector NODES before node INDEX.  Answers nothing useful; the
 caller (or the undo layer) knows what it inserted."
@@ -293,6 +313,7 @@ caller (or the undo layer) knows what it inserted."
        (map-annotation-after-insertion annotation
                                        (make-document-position index 0)
                                        (length nodes))))
+    (%note-structure-edit-for-nodes document nodes)
     index))
 
 (defun %simple-delete-at (document start end)
@@ -308,6 +329,7 @@ caller (or the undo layer) knows what it inserted."
         annotation
         (make-document-range (make-document-position start 0)
                              (make-document-position end 0)))))
+    (%note-structure-edit-for-nodes document removed)
     removed))
 
 (defmethod document-swap-node ((document simple-document) index node
