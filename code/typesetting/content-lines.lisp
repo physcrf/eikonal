@@ -391,13 +391,20 @@ X 从行尾（`BOX-WIDTH`，即裁掉空白后的行宽）起逐盒往右加：�
 `BOX-X`，位置只能这样累出来。"
   (let* ((line-box (content-line-line line))
          (position-offset (eikonal.document:document-position-offset position))
-         (cursor-x (box-width line-box)))
+         ;; 行尾空白在**最后一个正文盒之后**。带项目符号/悬挂缩进的行，盒的 X 抬起
+         ;; 了缩进量而 (BOX-WIDTH LINE-BOX) 只是宽度之和，直接拿行宽当基准会把行尾
+         ;; 光标放回正文里（盖住末尾几个字），所以取各正文盒右缘的最大值。
+         (boxes (content-line-boxes line))
+         (cursor-x (if boxes
+                       (loop for b in boxes
+                             maximize (+ (box-x b) (box-width b)))
+                       (box-width line-box))))
     (dolist (box (line-box-trailing line-box))
       (when (text-box-covers-position-p box position document)
-        (setf offset (if document
-                         (text-box-stop-offset box position document)
-                         position-offset))
-        (let* ((offsets (text-box-offsets box))
+        (let* ((offset (if document
+                           (text-box-stop-offset box position document)
+                           position-offset))
+               (offsets (text-box-offsets box))
                (relative (max 0 (min (- offset (text-box-start box))
                                      (1- (length offsets))))))
           (return-from %line-trailing-stop-x
