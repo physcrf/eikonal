@@ -269,8 +269,40 @@ touch the plist."
      document slot footnote
      (eikon-footnote-marker-context document footnote mode))))
 
-(defun eikon-list-marker-default (node)
-  "Core default marker for a :list-item node, mirroring typesetting's rules."
+(defun eikon-list-ordinal (document node)
+  "NODE 在一串连续的自动编号 (:ordered) 列表项里的序号，1 起；非自动编号项为 NIL。
+
+序号从文档树现算，不落在节点属性里：往回数到 NODE 为止，连续的同缩进
+:ordered :list-item 计数（中间的 :line-break 不算断开），遇到别的节点清零。
+"
+  (let* ((attributes (eikonal.document:node-attributes node))
+         (indent (getf attributes :indent)))
+    (when (getf attributes :ordered)
+      (let ((count 0)
+            (ordinal 1))
+        (loop for i below (eikonal.document:document-node-count document)
+              for current = (eikonal.document:document-node-at document i)
+              do (cond
+                   ((eq current node)
+                    (setf ordinal (1+ count))
+                    (return))
+                   ((eq (eikonal.document:node-kind current) :line-break)
+                    nil)
+                   ((and (eq (eikonal.document:node-kind current) :block)
+                         (eq (eikonal.document:node-block-kind current) :list-item)
+                         (getf (eikonal.document:node-attributes current) :ordered)
+                         (eql (getf (eikonal.document:node-attributes current) :indent)
+                              indent))
+                    (incf count))
+                   (t (setf count 0))))
+        ordinal))))
+
+(defun eikon-list-marker-default (node &optional document)
+  "Core default marker for a :list-item node, mirroring typesetting's rules.
+
+DOCUMENT 给了、该项是 :ordered 又没有显式 :marker 时，marker 用现算的序号
+（\"1. \" …）：编号是派生值，增删项后自动重排。
+"
   (let* ((attributes (eikonal.document:node-attributes node))
          (checked (getf attributes :checked :eikonal-absent)))
     (cond
@@ -279,6 +311,8 @@ touch the plist."
       (t
        (let ((marker (getf attributes :marker)))
          (cond
+           ((and document (null marker) (getf attributes :ordered))
+            (format nil "~d. " (eikon-list-ordinal document node)))
            ((null marker) "• ")
            ((member marker '("-" "*" "+") :test #'string=) "• ")
            ((and (stringp marker) (plusp (length marker)))
@@ -290,8 +324,10 @@ touch the plist."
          (checked (getf attributes :checked :eikonal-absent))
          (marker (getf attributes :marker))
          (task-p (not (eq checked :eikonal-absent)))
+         (ordered-auto (and (null marker) (getf attributes :ordered)))
          (kind (cond
                  (task-p :task)
+                 (ordered-auto :ordered)
                  ((or (null marker)
                       (member marker '("-" "*" "+") :test #'string=))
                   :unordered)
@@ -303,7 +339,7 @@ touch the plist."
           :style (or (eikon-document-style-name document)
                      (and style (eikon-style-name style))
                      "")
-          :default-marker (eikon-list-marker-default node))))
+          :default-marker (eikon-list-marker-default node document))))
 
 (defun eikon-list-marker-value (document node)
   "Resolve the :list-marker slot for a :list-item NODE."
