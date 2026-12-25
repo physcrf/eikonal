@@ -1032,7 +1032,8 @@ content alone would reuse stale pixels."
                                   (eikonal.typesetting.clim:text-background-runs-for-line
                                    line)))
                             (eikonal.typesetting.clim:paint-typeset-row-background
-                             painter line)
+                             painter line
+                             :line-index line-index :line-number number)
                             (dolist (box (eikonal.typesetting:line-box-boxes line))
                               (paint-document-item pane painter box))))))
          (when record

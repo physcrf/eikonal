@@ -140,11 +140,12 @@ BUFFER 是清单缓冲区本身（不是临时窗口）；行表在 CHATS-RENDER
 
 (defmethod eikonal.editor.surface:document-surface-caret-moved :after
     ((pane eikonal.editor.surface:document-surface-pane) direction)
-  "对话清单里任何光标移动（方向键/翻页/鼠标）都同步底部详情。"
+  "对话清单里任何光标移动（方向键/翻页/鼠标）都同步底部详情与当前选择的整行蓝底。"
   (declare (ignore direction))
   (let* ((session (eikonal.editor.surface:document-surface-session pane))
          (buffer (and session (base:session-document session))))
     (when (chats-buffer-p buffer)
       (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
         (when (typep frame 'eikonal)
-          (chats-detail-tick frame))))))
+          (chats-detail-tick frame)
+          (chats-caret-selection-tick pane))))))

@@ -296,7 +296,39 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
     (flush)
     (when any table))))
 
-(defun paint-typeset-row-background (painter line)
+(defun %row-background-neighbor-extension (line-index line-number line)
+  "LINE 上下相邻的对话行之间各补多少像素，返回 (values TOP BOTTOM)。
+
+清单的每一行是一个段落，段间留白会把整行底色切成一条条带子。相邻两行都有整行
+底色时，共用那段空白各吃一半：上面一行吃 `floor`，下面一行吃 `ceil`，两半相加
+正好盖满空白（奇数像素不留缝）。中间夹着展开的子行/别的块时邻行没有底色，不补。"
+  (let* ((count (eikonal.typesetting:line-index-count line-index))
+         (top (eikonal.typesetting:line-box-y line))
+         (bottom (+ top
+                    (eikonal.typesetting:line-box-ascent line)
+                    (eikonal.typesetting:line-box-descent line)))
+         (previous (and (> line-number 0)
+                        (eikonal.typesetting:line-index-line
+                         line-index (1- line-number))))
+         (next (and (< (1+ line-number) count)
+                    (eikonal.typesetting:line-index-line
+                     line-index (1+ line-number))))
+         (above (if (and previous (%line-row-background previous))
+                    (max 0 (ceiling
+                            (- top
+                               (+ (eikonal.typesetting:line-box-y previous)
+                                  (eikonal.typesetting:line-box-ascent previous)
+                                  (eikonal.typesetting:line-box-descent previous)))
+                            2))
+                    0))
+         (below (if (and next (%line-row-background next))
+                    (max 0 (floor
+                            (- (eikonal.typesetting:line-box-y next) bottom)
+                            2))
+                    0)))
+    (values above below)))
+
+(defun paint-typeset-row-background (painter line &key line-index line-number)
   "把 LINE 的整行底色铺到 `*PAINT-ROW-WIDTH*`，画在本行所有文字之下。
 
 几何按行盒的 ascent/descent 定上下边（`ROW-BACKGROUND-INSET` 可在上下各收几像素，
@@ -305,15 +337,20 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
   (let ((spec (%line-row-background line))
         (stream (typeset-painter-stream painter)))
     (when (and stream spec *paint-row-width* (plusp *paint-row-width*))
-      (destructuring-bind (ink radius inset) spec
-        (draw-text-background
-         stream
-         (typeset-painter-x painter)
-         (typeset-painter-y painter)
-         (+ (typeset-painter-y painter)
-            (eikonal.typesetting:line-box-ascent line)
-            (eikonal.typesetting:line-box-descent line))
-         *paint-row-width* ink radius inset)))))
+      (multiple-value-bind (above below)
+          (if (and line-index line-number)
+              (%row-background-neighbor-extension line-index line-number line)
+              (values 0 0))
+        (destructuring-bind (ink radius inset) spec
+          (draw-text-background
+           stream
+           (typeset-painter-x painter)
+           (- (typeset-painter-y painter) above)
+           (+ (typeset-painter-y painter)
+              (eikonal.typesetting:line-box-ascent line)
+              (eikonal.typesetting:line-box-descent line)
+              below)
+           *paint-row-width* ink radius inset))))))
 
 (defmethod eikonal.typesetting:paint-box
     ((painter typeset-painter) (box eikonal.typesetting:line-box))
@@ -496,7 +533,9 @@ WHOLE-LINES 为真时**跨过 CLIP-Y1 的行整行不画**：聊天转录的底�
                                    (eikonal.typesetting:layout-width layout)))
                              (*text-background-runs*
                                (text-background-runs-for-line line)))
-                         (paint-typeset-row-background line-painter line)
+                         (paint-typeset-row-background
+                          line-painter line
+                          :line-index line-index :line-number line-number)
                          (dolist (box (eikonal.typesetting:line-box-boxes line))
                            (eikonal.typesetting:paint-box
                             (line-box-child-painter line-painter box) box))))))))))

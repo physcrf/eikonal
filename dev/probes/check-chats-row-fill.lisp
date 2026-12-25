@@ -3,10 +3,13 @@
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive \
 ;;;     --load dev/probes/check-chats-row-fill.lisp
 ;;;
-;;; 用户 2026-12-25：「list-chats 的一行按无限宽度的行来，整体观感搞现代化一点」。
-;;; 这里盯两件会回退的事：
+;;; 用户 2026-12-25：「list-chats 的一行按无限宽度的行来，整体观感搞现代化一点」；
+;;; 随后要求去掉行首箭头/状态点、行间不留缝、用蓝底显示光标选择。
+;;; 这里盯四件会回退的事：
 ;;;   * 行底色铺到工作区的右沿（不是按这行文字宽度截出来的卡片）；
-;;;   * 标题超过最小列宽时不被截断。
+;;;   * 标题超过最小列宽时不被截断；
+;;;   * 光标选择的行是 choice-selected 整行蓝底，未选中的行是 surface-1；
+;;;   * 相邻两条对话之间没有页面底色的缝。
 ;;;
 ;;; 手动探针，不进 make test。
 
@@ -71,6 +74,10 @@
       (check "长标题原样进清单（不截标题）"
              (and visible-p t)
              (format nil "line=~s" row-line)))
+    ;; 光标放到第一条对话再重画：行底色应换成 choice-selected。
+    (eikonal.text.editing:move-cursor-to-line
+     (eikonal.text.editing:point buffer) 1 0)
+    (eikonal.editor.chat:chats-render buffer)
     (let* ((width 900)
            (draw-x 12)
            (draw-y 12)
@@ -114,14 +121,17 @@
                    layout stream :x draw-x :y draw-y)))))
       (let* ((surface-pixel (ink-pixel
                              (eikonal.theme:face-background-ink :surface-1 nil)))
+             (selected-pixel (ink-pixel
+                              (eikonal.theme:face-background-ink
+                               :choice-selected nil)))
              (page-pixel (ink-pixel
                           (eikonal.theme:face-background-ink :default nil)))
+             (lines (coerce (eikonal.typesetting:layout-lines layout) 'list))
              (checked 0))
         (dolist (title (list long-title "短标题"))
           (let* ((line (find-if (lambda (one)
                                   (search title (line-text one)))
-                                (coerce (eikonal.typesetting:layout-lines layout)
-                                        'list)))
+                                lines))
                  (right-x (+ draw-x available-width -8))
                  (mid-y (and line
                              (round (+ draw-y
@@ -132,15 +142,38 @@
                                               line))
                                           2))))))
             (when (and line mid-y)
-              (let ((pixel (pattern-pixel pattern right-x mid-y)))
+              (let ((pixel (pattern-pixel pattern right-x mid-y))
+                    (expected (if (equal title long-title)
+                                  selected-pixel
+                                  surface-pixel)))
                 (check (format nil "「~a」的行底色铺到右沿" title)
-                       (eql pixel surface-pixel)
-                       (format nil "x=~d y=~d pixel=~8,'0x surface=~8,'0x page=~8,'0x"
-                               right-x mid-y pixel surface-pixel page-pixel)))
+                       (eql pixel expected)
+                       (format nil "x=~d y=~d pixel=~8,'0x expected=~8,'0x page=~8,'0x"
+                               right-x mid-y pixel expected page-pixel)))
               (check (format nil "「~a」右沿用页面底色作对照" title)
                      (not (eql page-pixel surface-pixel))
                      (format nil "page=~8,'0x" page-pixel))
               (incf checked))))
+        (let* ((long-line (find-if (lambda (one) (search long-title (line-text one)))
+                                   lines))
+               (short-line (find-if (lambda (one) (search "短标题" (line-text one)))
+                                    lines))
+               (right-x (+ draw-x available-width -8)))
+          (when (and long-line short-line)
+            (let* ((top (round (+ draw-y
+                                  (eikonal.typesetting:line-box-y long-line))))
+                   (bottom (round (+ draw-y
+                                     (eikonal.typesetting:line-box-y short-line)
+                                     (eikonal.typesetting:line-box-ascent short-line)
+                                     (eikonal.typesetting:line-box-descent short-line))))
+                   (gaps (loop for y from (+ top 2) below (- bottom 2)
+                               for pixel = (pattern-pixel pattern right-x y)
+                               when (eql pixel page-pixel)
+                                 collect (list y pixel))))
+              (check "相邻两条对话之间没有页面底色缝"
+                     (null gaps)
+                     (format nil "x=~d y=~d..~d gaps=~s"
+                             right-x top bottom gaps)))))
         (check "两条对话的行都检查到了" (= checked 2)
                (format nil "checked=~d" checked))))))
 

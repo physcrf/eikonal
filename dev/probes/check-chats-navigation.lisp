@@ -68,6 +68,8 @@
                (table (eikonal.clim.esa.frame:find-applicable-command-table frame)))
           (flet ((current-session ()
                    (eikonal.editor.chat:chats-current-session buffer))
+                 (selection-line ()
+                   (eikonal.base:buffer-local-value buffer :chats-selection-line))
                  (caret-line ()
                    (let* ((state (eikonal.base:session-view-state session))
                           (caret (eikonal.base:view-state-caret state)))
@@ -81,6 +83,7 @@
                           :table table
                           :sessions (length sessions)
                           :start-line (caret-line)
+                          :selection (selection-line)
                           :start-session (and (current-session)
                                               (eikonal.chat:chat-session-id
                                                (current-session)))
@@ -99,6 +102,7 @@
               (sleep 0.1)
               (push (list :after-down t
                           :line (caret-line)
+                          :selection (selection-line)
                           :session (and (current-session)
                                         (eikonal.chat:chat-session-id
                                          (current-session))))
@@ -109,6 +113,7 @@
               (sleep 0.1)
               (push (list :after-up t
                           :line (caret-line)
+                          :selection (selection-line)
                           :session (and (current-session)
                                         (eikonal.chat:chat-session-id
                                          (current-session))))
@@ -171,6 +176,10 @@
                      (equal (getf opened :start-session)
                             (getf opened :first)))
                 (format nil "~s" opened))
+         (check "初始选择的蓝底跟第一行"
+                (and opened
+                     (eql (getf opened :selection) (getf opened :start-line)))
+                (format nil "~s" opened))
          (check "↓ 键绑定到 com-chats-next"
                 (and opened
                      (equal (getf opened :down-binding)
@@ -187,11 +196,17 @@
                      (equal (getf down :session)
                             (getf opened :second)))
                 (format nil "~s" down))
+         (check "↓ 后蓝底跟到第二条"
+                (and down (eql (getf down :selection) (getf down :line)))
+                (format nil "~s" down))
          (check "按 ↑ 光标回到第一条对话"
                 (and opened up
                      (eql (getf up :line) 1)
                      (equal (getf up :session)
                             (getf opened :first)))
+                (format nil "~s" up))
+         (check "↑ 后蓝底回到第一条"
+                (and up (eql (getf up :selection) (getf up :line)))
                 (format nil "~s" up))
          (check "RET 选中第二条：面板换过去、清单关闭"
                 (and open

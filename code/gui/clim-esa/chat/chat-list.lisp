@@ -4,14 +4,14 @@
 ;;;; 当前工作区、不能命名/归档/删除。这里给一个真正的清单缓冲区（模式照
 ;;;; PACKAGES-MENU 的文本菜单那套）：
 ;;;;
-;;;;   ▸ ● 测试任务条收起来了吗…       eikonal · 11-15 13:52 · 12 条
-;;;;   ▸ ⟳ 短消息时间戳               eikonal · 11-15 09:10 · 31 条   运行中
-;;;;   ▸   harness 的 goal 投影       eikonal · 11-14 22:03 · 8 条
+;;;;   测试任务条收起来了吗…       eikonal · 11-15 13:52 · 12 条
+;;;;   短消息时间戳               eikonal · 11-15 09:10 · 31 条   运行中
+;;;;   harness 的 goal 投影       eikonal · 11-14 22:03 · 8 条
 ;;;;
-;;;; 折叠箭头后面的状态点：`●` 这是面板正在显示的那条；`⟳` 回合在跑；`A` 归档；
-;;;; `D` 废纸篓。标题只补到最小列宽、不截断；工作区/时间/条数是弱化的元数据，
-;;;; 状态 chip 只在有话说时出现。每行底色是**整行底色**（铺满可用宽），不是按文字
-;;;; 宽度截出来的卡片。
+;;;; 行首不画折叠箭头/状态点；当前**光标选择**的行用 `choice-selected` 整行蓝底，
+;;;; 面板正在显示的那条只靠「当前」chip。标题只补到最小列宽、不截断；工作区/时间/
+;;;; 条数是弱化的元数据，状态 chip 只在有话说时出现。每行底色是**整行底色**
+;;;; （铺满可用宽、相邻行之间不留缝），不是按文字宽度截出来的卡片。
 ;;;; 命令与键位在 CHAT-LIST-COMMANDS.LISP；数据是 `EIKONAL.CHAT` 的
 ;;;; CHAT-SESSION-LIST / CHAT-SESSION-SET-FOLDER。
 ;;;;
@@ -95,6 +95,53 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
     (and line (>= line 0) (< line (length map))
          (aref map line))))
 
+(defparameter +chats-selection-tag+ :chats-selection
+  "当前选择的整行蓝底用的装饰 tag；改选时按它整批摘掉。")
+
+(defvar *chats-rendering-p* nil
+  "重画清单期间为真：重画自己会挂选择底色，别让光标旁路再触发一次整块重画。")
+
+(defun chats-heading-line-for (buffer line)
+  "LINE 所在的那条对话标题行；表头/空行给 NIL。"
+  (let ((headings (base:buffer-local-value buffer :chats-heading-lines '())))
+    (and line
+         (car (last (remove-if (lambda (heading) (> heading line))
+                               headings))))))
+
+(defun chats-apply-selection (buffer line)
+  "把蓝色选择底色挂到 LINE 所在的对话标题行；返回是否真的换了行。
+
+整行底色由版式铺满可用宽，这里只负责在标题行上叠一层
+`:choice-selected`；换行时先按 tag 摘掉旧的那层。"
+  (let* ((heading (chats-heading-line-for buffer line))
+         (old (base:buffer-local-value buffer :chats-selection-line)))
+    (unless (eql heading old)
+      (base:remove-decorations-with-tag buffer +chats-selection-tag+)
+      (when heading
+        (let* ((lengths (base:buffer-local-value buffer :chats-line-lengths #()))
+               (length (and (< heading (length lengths))
+                            (aref lengths heading))))
+          (when (and (integerp length) (plusp length))
+            (base:add-decoration
+             buffer heading 0 heading length
+             (list :row-background-face :choice-selected
+                   :row-background-radius nil
+                   :row-background-inset 0
+                   :tag +chats-selection-tag+)))))
+      (setf (base:buffer-local-value buffer :chats-selection-line) heading)
+      t)))
+
+(defun chats-pane-caret-line (pane)
+  "PANE 里清单光标的行号与缓冲区；不是清单或没有光标给 NIL。"
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
+         (buffer (and session (base:session-document session))))
+    (when (chats-buffer-p buffer)
+      (let* ((state (base:session-view-state session))
+             (caret (and state (base:view-state-caret state))))
+        (when caret
+          (values (nth-value 0 (base:document-position-line-column buffer caret))
+                  buffer))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 工作区名与各列
 ;;; ---------------------------------------------------------------------------
@@ -130,7 +177,7 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
         :background-inset (design-px base:+space-1+)))
 
 (defun chats-status-label (session &optional (current nil))
-  "状态列：当前 / 在跑 / 归档 / 废纸篓；正常对话给空格。"
+  "兼容旧调用：状态点文字；新清单行首不再画状态点，状态由 chip 显示。"
   (let ((folder (eikonal.chat:chat-session-folder session))
         (running (eq (eikonal.chat:chat-session-state session) :running)))
     (cond ((and current running) "●⟳")
@@ -144,7 +191,7 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
   "状态 chip 的文字；正常对话给 NIL（不画空 chip）。"
   (let ((folder (eikonal.chat:chat-session-folder session))
         (running (eq (eikonal.chat:chat-session-state session) :running)))
-    (cond ((and current running) "运行中")
+    (cond ((and current running) "当前 · 运行中")
           (current "当前")
           (running "运行中")
           ((eq folder :archived) "归档")
@@ -158,16 +205,6 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
     (cond ((or current-p running) :list-chip)
           ((or (eq folder :archived) (eq folder :trash)) :list-chip-muted)
           (t nil))))
-
-(defun chats-status-dot-ink (session current-p)
-  "状态点的墨色：当前蓝、运行中绿、废纸篓红，其余弱化。"
-  (let ((folder (eikonal.chat:chat-session-folder session))
-        (running (eq (eikonal.chat:chat-session-state session) :running)))
-    (cond (current-p (eikonal.rich-text:content-face-ink :link eikonal.clim:+blue+))
-          (running (eikonal.rich-text:content-face-ink :success eikonal.clim:+blue+))
-          ((eq folder :trash)
-           (eikonal.rich-text:content-face-ink :error eikonal.clim:+red+))
-          (t (chats-muted-ink)))))
 
 (defun chats-display-width (text)
   "TEXT 的显示列宽（CJK 算 2 列）。"
@@ -224,11 +261,11 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
         (concatenate 'string text
                      (make-string (- width used) :initial-element #\Space)))))
 
-(defun chats-row-segments (session current-p &key (expanded nil))
-  "一行对话的现代布局：折叠/状态点、标题、工作区 · 时间 · 条数、按需的状态 chip。
+(defun chats-row-segments (session current-p)
+  "一行对话的现代布局：标题、工作区 · 时间 · 条数、按需的状态 chip。
 
-标题只补到最小列宽、不截断（行宽无限），元数据弱化并用中点分隔；状态 chip 只在
-当前/运行中/归档/废纸篓时出现，不再给每行留一整列空白。"
+行首不再画折叠箭头/状态点；标题只补到最小列宽、不截断（行宽无限），元数据弱化
+并用中点分隔；状态 chip 只在当前/运行中/归档/废纸篓时出现。"
   (let* ((title (chats-pad-min (eikonal.chat:chat-session-display-title session)
                                +chats-title-width+))
          (workspace (chats-workspace-name session))
@@ -239,13 +276,10 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
          (status-label (chats-status-text session current-p))
          (status-face (and status-label (chats-status-chip-face session current-p)))
          (muted (list :ink (chats-muted-ink)))
-         (title-style (list :text-style (chats-strong-style)))
-         (dot (chats-pad (chats-status-label session current-p) 2)))
+         (title-style (list :text-style (chats-strong-style))))
     (append
      (list
       (chats-segment "  " muted)
-      (chats-segment (if expanded "▾ " "▸ ") muted)
-      (chats-segment dot (list :ink (chats-status-dot-ink session current-p)))
       (chats-segment title title-style)
       (chats-segment "  " muted)
       (chats-segment workspace muted)
@@ -261,8 +295,9 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
 
 (defun chats-line (session current-p &key (expanded nil))
   "兼容旧调用：返回不带属性的清单行文本。渲染走 CHATS-ROW-SEGMENTS。"
+  (declare (ignore expanded))
   (getf (chats-segments-line
-         (chats-row-segments session current-p :expanded expanded))
+         (chats-row-segments session current-p))
         :text))
 
 (defun chats-scope-label (scope)
@@ -274,7 +309,7 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
     (t "本工作区")))
 
 (defun chats-row-prefix (expanded current-p)
-  "兼容旧调用的行前缀；新布局用 CHATS-ROW-SEGMENTS 分段。"
+  "兼容旧调用：旧版行前缀；新清单行首不再画折叠箭头/状态点。"
   (format nil "~a ~a " (if expanded "▾" "▸") (if current-p "●" " ")))
 
 (defun chats-header-segments (scope session-count)
@@ -321,7 +356,7 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
 
 例外：**正在跑回合的会话永远列出来**，即使它属于别的工作区。用户切到另一个工作区/
 标签页时，当前工作区的清单不能把还在后台跑的对话藏掉 —— 那会变成「有一个正在运行的
-对话查看不到」。跑着的行照常显示工作区名与状态列的 `⟳`，RET 仍走 SWITCH-CHAT-SESSION。
+对话查看不到」。跑着的行照常显示工作区名与「运行中」chip，RET 仍走 SWITCH-CHAT-SESSION。
 "
   (let* ((scope (chats-list-scope buffer))
          (anchor (and (eq scope :workspace) (chats-list-anchor buffer)))
@@ -349,7 +384,8 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
   (flet ((render ()
            ;; 擦除 + 插入 + 装饰是一次重画：包进一个事务，中途失败不会留下空清单。
            (doc:with-document-transaction (buffer)
-             (let* ((row (max 0 (or (current-line-number buffer) 0)))
+             (let* ((*chats-rendering-p* t)
+                    (row (max 0 (or (current-line-number buffer) 0)))
                     (sessions (chats-visible-sessions buffer))
                     (current (and (typep eikonal.clim:*application-frame* 'eikonal)
                                   (frame-chat-session
@@ -362,16 +398,8 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                                 for current-p = (and current (eq session current))
                                 for expanded = (chats-expanded-p buffer session)
                                 append (cons (chats-segments-line
-                                              (chats-row-segments
-                                               session current-p :expanded expanded)
-                                              :row-background-face
-                                              (if current-p
-                                                  :choice-selected
-                                                  :surface-1)
-                                              :row-background-radius
-                                              (design-px base:+radius-card+)
-                                              :row-background-inset
-                                              (design-px base:+space-1+)
+                                              (chats-row-segments session current-p)
+                                              :row-background-face :surface-1
                                               :session session
                                               :heading-p t)
                                              (when expanded
@@ -384,6 +412,10 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                                                               :session session)))))
                           (list (chats-empty-record scope))))
                     (records (cons header body))
+                    (cursor-line (min row (max 0 (1- (length records)))))
+                    (line-lengths (mapcar (lambda (record)
+                                            (length (getf record :text)))
+                                          records))
                     (text (with-output-to-string (out)
                               (dolist (record records)
                                 (write-string (getf record :text) out)
@@ -400,10 +432,9 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                      (cursor (edit:point buffer)))
                  (erase-buffer-document buffer)
                  (base:clear-decorations buffer)
+                 (setf (base:buffer-local-value buffer :chats-selection-line) nil)
                  (insert-characters buffer cursor text)
-                 (edit:move-cursor-to-line cursor
-                                           (min row (max 0 (1- (length records))))
-                                           0)
+                 (edit:move-cursor-to-line cursor cursor-line 0)
                  ;; 行底色是「整行底色」属性，由版式铺满可用宽（不是按文字宽度截的
                  ;; 卡片）；先挂它，再叠标题/弱化/chip 等 span。
                  (loop for record in records
@@ -430,6 +461,9 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                      (coerce session-map 'vector))
                (setf (base:buffer-local-value buffer :chats-heading-lines)
                      heading-lines)
+               (setf (base:buffer-local-value buffer :chats-line-lengths)
+                     (coerce line-lengths 'vector))
+               (chats-apply-selection buffer cursor-line)
                (let ((frame (and (typep eikonal.clim:*application-frame* 'eikonal)
                                  eikonal.clim:*application-frame*)))
                  (when (and frame (fboundp 'chats-detail-tick))
@@ -441,6 +475,16 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
                         buffer)))
           (doc:call-with-document-transaction-suspended #'render buffer)
           (render)))))
+
+(defun chats-caret-selection-tick (pane)
+  "光标移到另一条对话时，把整行蓝底换到那一条；没换行就不重画。"
+  (unless *chats-rendering-p*
+    (multiple-value-bind (line buffer) (chats-pane-caret-line pane)
+      (when (and buffer (chats-buffer-p buffer))
+        (when (chats-apply-selection buffer line)
+          (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
+            (when (typep frame 'eikonal)
+              (chats-repaint-pane frame))))))))
 
 (defun ensure-chats-buffer (&optional (frame eikonal.clim:*application-frame*))
   "拿 `*Chats*` 缓冲区（没有就造一个）：只读、`chats-mode`。"
@@ -482,6 +526,10 @@ DOCUMENT/TRANSACTION.LISP），所以外层事务不是清单自己时就先挂�
     (when (plusp (length (chats-sessions buffer)))
       (eikonal.clim:execute-frame-command frame
                                            '(eikonal.editor.surface:com-document-surface-down)))
+    ;; 初始帧就把第一条对话的蓝底挂上，不等下一次光标移动。
+    (let ((pane (eikonal.editor.surface:document-surface-pane-of-frame frame)))
+      (when pane
+        (chats-caret-selection-tick pane)))
     ;; 光标放好后再挂底部详情；关闭时由通用 CLOSE-TEMPORARY-WINDOW 摘掉。
     (when (fboundp 'chats-detail-mount)
       (funcall 'chats-detail-mount frame buffer))
