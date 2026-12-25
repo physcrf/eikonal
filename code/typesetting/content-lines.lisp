@@ -79,7 +79,7 @@ raised \"document-position 的路径不能为空\").
      (eikonal.document:make-document-position-path
       (%path-after (%object-box-document-path box)) 0))))
 
-(defun text-box-covers-position-p (box position)
+(defun text-box-covers-position-p (box position &optional document)
   "POSITION（文档缝隙）落在文字盒 BOX 的左缘到右缘之间吗。
 
 比的是**文档位置**（路径 + 偏移），不是只比偏移。只比偏移的话，换行缝隙（路径已经换到
@@ -88,8 +88,21 @@ raised \"document-position 的路径不能为空\").
 这条 —— 几何按文档位置找不到盒（停在行尾），光标格却按偏移找到了本行第一个字，于是
 行尾的方块里画出了行首那个字。"
   (and (text-box-document-p box)
-       (%gap<= (%box-start-position box) position)
-       (%gap<= position (%box-end-position box))))
+       (%gap<= (%box-start-position box) position document)
+       (%gap<= position (%box-end-position box) document)))
+
+(defun text-box-stop-offset (box position &optional document)
+  "POSITION（盒左缘到右缘之间的缝隙）在文字盒 BOX 内的偏移。
+
+同一个缝隙有两种拼法：盒右缘既能写成本盒的 `(path, END)`，也能写成下一个缝隙
+`(下一节点, 0)`。后者直接取 `DOCUMENT-POSITION-OFFSET` 会得到 0，光标就退回盒的
+左缘（行尾空白的盒右缘、内容盒的右缘都会中招）。给了 DOCUMENT 时按同一个缝隙比较，
+命中盒右缘就取盒右缘的偏移。"
+  (if (and document
+           (eikonal.document:position-same-gap-p
+            document position (%box-end-position box)))
+      (text-box-end box)
+      (eikonal.document:document-position-offset position)))
 
 (defun %assign-line-positions (lines nodes base-path base-index document)
   "Write START-POSITION / END-POSITION into each of LINES (CM3 T2).
@@ -222,9 +235,13 @@ skipped; nested block/table/cell lines are included with absolute Y."
 ;;; 缝隙比较与行查找
 ;;; ---------------------------------------------------------------------------
 
-(defun %gap<= (left right)
+(defun %gap<= (left right &optional document)
+  "LEFT 不晚于 RIGHT。给了 DOCUMENT 时，同一个缝隙的两种拼法
+（`(run, len)` 与下一个缝隙）也算相等（见 `DOCUMENT-POSITION-CANONICAL`）。"
   (or (eikonal.document:position= left right)
-      (eikonal.document:position< left right)))
+      (eikonal.document:position< left right)
+      (and document
+           (eikonal.document:position-same-gap-p document left right))))
 
 (defun %content-line-fits-p (line position)
   "POSITION 是否落在 LINE 的 [start, end] 上（软换行边界两行都算）。"
@@ -360,7 +377,7 @@ anything else chooses the earlier one.  NIL when LAYOUT has no positioned lines.
         (values ascent descent)
         (values (content-line-ascent line) (content-line-descent line)))))
 
-(defun %line-trailing-stop-x (line position)
+(defun %line-trailing-stop-x (line position &optional document)
   "POSITION 落在**被裁掉的行尾空白**里时的行内 X；不在里面给 NIL。
 
 成行时行尾空白盒被裁出来放进 `LINE-BOX-TRAILING`：它们不占行宽，也不再出现在
@@ -373,10 +390,13 @@ anything else chooses the earlier one.  NIL when LAYOUT has no positioned lines.
 X 从行尾（`BOX-WIDTH`，即裁掉空白后的行宽）起逐盒往右加：裁剪时这些盒没被赋过
 `BOX-X`，位置只能这样累出来。"
   (let* ((line-box (content-line-line line))
-         (offset (eikonal.document:document-position-offset position))
+         (position-offset (eikonal.document:document-position-offset position))
          (cursor-x (box-width line-box)))
     (dolist (box (line-box-trailing line-box))
-      (when (text-box-covers-position-p box position)
+      (when (text-box-covers-position-p box position document)
+        (setf offset (if document
+                         (text-box-stop-offset box position document)
+                         position-offset))
         (let* ((offsets (text-box-offsets box))
                (relative (max 0 (min (- offset (text-box-start box))
                                      (1- (length offsets))))))
@@ -455,15 +475,16 @@ AFFINITY picked one).
                            text-ascent text-descent boundary-p))))
             (t
              (let* ((boxes (content-line-boxes line))
+                    (document (layout-document layout))
                     ;; 行尾空白不在 BOXES 里（被裁进 LINE-BOX-TRAILING）：先问它，否则
                     ;; 行尾敲出来的空格会把光标按在行尾不动（见 %LINE-TRAILING-STOP-X）。
-                    (trailing-x (%line-trailing-stop-x line position))
+                    (trailing-x (%line-trailing-stop-x line position document))
                     (x (or (loop for box in boxes
-                                 when (text-box-covers-position-p box position)
+                                 when (text-box-covers-position-p box position document)
                                    return (+ line-x (box-x box)
                                              (aref (text-box-offsets box)
-                                                   (max 0 (min (- (eikonal.document:document-position-offset
-                                                                   position)
+                                                   (max 0 (min (- (text-box-stop-offset
+                                                                   box position document)
                                                                   (text-box-start box))
                                                                (1- (length (text-box-offsets
                                                                             box)))))))
