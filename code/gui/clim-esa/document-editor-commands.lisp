@@ -27,7 +27,12 @@
          (session (and pane (document-surface-session pane))))
     (values frame pane session)))
 
-(defun %document-editor-after-edit (pane)
+(defun document-surface-edit-finished (pane)
+  "一次内容编辑（文本或行内对象/公式原地改写）后的共用收尾。
+
+  RD8：公式键入、结构命令、模板/符号插入都改的是对象内容，落帧必须和普通文本
+  一样走 `DOCUMENT-SURFACE-REPAINT-EDIT` 的局域行带；队列非空只欠帧，队列空先试行带，
+  失败才回退整窗。命令边界抑制整帧重画后，底栏也要在这里自己刷一次。"
   ;; UC1.3：光标只有一个真相（session cursor），不再同步 buffer point。
   ;; 普通字符插入也要记「人在动」：以前只记方向键/聊天输入，编辑区连续打字时
   ;; 流式思考仍在 60ms 一次整段重排（长会话 300ms/次），字符输入排在重排后面
@@ -44,6 +49,8 @@
         (if (eikonal.editor.surface:document-surface-input-pending-p pane)
             (eikonal.editor.surface:document-surface-request-refresh pane)
             (unless (eikonal.editor.surface:document-surface-repaint-edit pane)
+              (when eikonal.editor.surface:*document-surface-refresh-instrumentation*
+                (incf eikonal.editor.surface:*document-surface-repaint-fallback-count*))
               (eikonal.editor.surface:document-surface-request-refresh pane)))
       ;; 编辑命令现在在命令边界抑制整帧重画（见 COMMAND-INHIBITS-FRAME-REDISPLAY-P）：
       ;; 底栏的行号/修改标记要自己刷一次，走的是和方向键 DOCUMENT-SURFACE-CARET-MOVED
@@ -52,6 +59,10 @@
                  (eq pane (editor-window frame)))
         (with-noted-errors ()
           (refresh-editor-info-pane frame))))))
+
+(defun %document-editor-after-edit (pane)
+  "文本编辑命令的旧名字；现在只是共用收尾的别名。"
+  (document-surface-edit-finished pane))
 
 
 (define-internal-command (com-document-editor-insert

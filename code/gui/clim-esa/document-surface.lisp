@@ -33,6 +33,18 @@
 (defvar *document-surface-last-replay-ms* nil
   "最近一次整块刷新里 replay history 的毫秒数。")
 
+;;; RD8：局域重画与整窗刷新分开计数。旧探针只读 LAST-REFRESH-MS，改走行带后那个值
+;;; 不会更新，会读到上一次整窗刷新的旧数字；所以行带重画有自己的次数/耗时，回退整窗
+;;; 也有计数。只有仪器打开时才更新。
+(defvar eikonal.editor.surface:*document-surface-band-repaint-count* 0
+  "局部行带重画（DOCUMENT-SURFACE-REPAINT-EDIT / REDRAW-BAND）的次数。")
+(defvar eikonal.editor.surface:*document-surface-last-band-ms* nil
+  "最后一次局部行带重画的毫秒数（含擦除、重画、overlay 与收尾）。")
+(defvar eikonal.editor.surface:*document-surface-last-band-height* nil
+  "最后一次局部行带重画在窗格坐标里实际覆盖的高度（像素）；看 band 是否跨整屏。")
+(defvar eikonal.editor.surface:*document-surface-repaint-fallback-count* 0
+  "内容编辑本想走局部重画、却回退整窗刷新的次数。")
+
 (defun eikonal.editor.surface:%document-surface-milliseconds-since (start)
   (round (* 1000.0 (- (get-internal-real-time) start))
          internal-time-units-per-second))
@@ -40,7 +52,11 @@
 (defun eikonal.editor.surface:document-surface-reset-refresh-counts ()
   "审计用：把 RD1 计数清零。"
   (setf eikonal.editor.surface:*document-surface-refresh-count* 0
-        eikonal.editor.surface:*document-surface-refresh-defer-count* 0))
+        eikonal.editor.surface:*document-surface-refresh-defer-count* 0
+        eikonal.editor.surface:*document-surface-band-repaint-count* 0
+        eikonal.editor.surface:*document-surface-last-band-ms* nil
+        eikonal.editor.surface:*document-surface-last-band-height* nil
+        eikonal.editor.surface:*document-surface-repaint-fallback-count* 0))
 
 (defvar eikonal.editor.surface:*document-surface-clip-band* nil
   "局部重绘时坏掉的那一条带（窗格 Y 的 (TOP . BOTTOM)）；NIL = 不限制。

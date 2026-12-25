@@ -938,9 +938,8 @@ character go to the document instead of back into the formula."
                            document (api:make-document-position index 0)))))))
           (when after
             (setf (api:view-state-caret view-state) after))))
-      ; swallow-ok: 公式编辑器退出时的 view-state/刷新回落；编辑数据已在文档
-      (ignore-errors
-        (api:refresh-current-pane eikonal.clim:*application-frame*))
+      ;; RD8.2：退出只改焦点/对象内光标，重画这条公式的盒即可。
+      (formula-refresh-focus-object formula)
       t)))
 
 ;;; ---------------------------------------------------------------------------
@@ -1036,6 +1035,7 @@ shown by the character-insertion path, not by Tab."
     (when (and state (formula-edit-state-formula state))
       (cond
         ((formula-editor-confirm-space state)
+         (formula-refresh-current-surface)
          (api:display-message "已插入空格"))
         (t
          (multiple-value-bind (name)
@@ -1052,8 +1052,11 @@ shown by the character-insertion path, not by Tab."
                   (t
                    (let ((path (formula-editor-next-empty-slot state)))
                      (if path
-                         (api:display-message
-                          "空槽 ~a" (formula-path-string path))
+                         (progn
+                           (formula-refresh-focus-object
+                            (formula-edit-state-formula state))
+                           (api:display-message
+                            "空槽 ~a" (formula-path-string path)))
                          (api:display-message "没有下一个空槽。"))))))))))))))
 
 (api:define-user-command (formula-previous-empty-slot
@@ -1076,8 +1079,11 @@ shown by the character-insertion path, not by Tab."
                (t
                 (let ((path (formula-editor-previous-empty-slot state)))
                   (if path
-                      (api:display-message
-                       "空槽 ~a" (formula-path-string path))
+                      (progn
+                        (formula-refresh-focus-object
+                         (formula-edit-state-formula state))
+                        (api:display-message
+                         "空槽 ~a" (formula-path-string path)))
                       (api:display-message "没有上一个空槽。"))))))))))))
 
 (api:define-user-command (formula-choose-symbol
@@ -1101,7 +1107,7 @@ shown by the character-insertion path, not by Tab."
                   (formula-editor-insert-symbol state (first candidates))
                   ; swallow-ok: 公式显示运算符变体探测回落
                   (ignore-errors
-                    (api:refresh-current-pane eikonal.clim:*application-frame*))
+                    (formula-refresh-current-surface))
                   (api:display-message
                    "已插入符号 ~a" (first candidates)))
                  (t
@@ -1123,8 +1129,7 @@ shown by the character-insertion path, not by Tab."
                       (formula-editor-insert-symbol state choice)
                       ; swallow-ok: 公式显示运算符变体探测回落
                       (ignore-errors
-                        (api:refresh-current-pane
-                         eikonal.clim:*application-frame*))
+                        (formula-refresh-current-surface))
                       (api:display-message
                        "已插入符号 ~a" choice)))))))))
         (api:display-message
@@ -1182,7 +1187,7 @@ shown by the character-insertion path, not by Tab."
             (formula-editor-insert-template state choice)
             ; swallow-ok: 公式模板分类探测是可选 UI 元数据
             (ignore-errors
-              (api:refresh-current-pane eikonal.clim:*application-frame*))
+              (formula-refresh-current-surface))
             (api:display-message
              "已插入模板 ~a" choice))))
         (api:display-message
@@ -1206,7 +1211,7 @@ shown by the character-insertion path, not by Tab."
             ((formula-editor-insert-symbol state name)
              ; swallow-ok: 公式模板分类探测是可选 UI 元数据
              (ignore-errors
-               (api:refresh-current-pane eikonal.clim:*application-frame*))
+               (formula-refresh-current-surface))
              (api:display-message
               "已插入符号 ~a" name))
             (t
@@ -1297,7 +1302,7 @@ shown by the character-insertion path, not by Tab."
       (let ((value (formula-editor-cut state)))
         ; swallow-ok: 公式输入状态/提示探测回落
         (ignore-errors
-          (api:refresh-current-pane eikonal.clim:*application-frame*))
+          (formula-refresh-current-surface))
         (api:display-message "已剪切：~s" value)))))
 
 (api:define-user-command (formula-paste-subexpression
@@ -1312,7 +1317,7 @@ shown by the character-insertion path, not by Tab."
             (progn
               ; swallow-ok: 公式输入状态/提示探测回落
               (ignore-errors
-                (api:refresh-current-pane eikonal.clim:*application-frame*))
+                (formula-refresh-current-surface))
               (api:display-message "已粘贴：~s" value))
             (ecase reason
               (:empty
@@ -1340,7 +1345,7 @@ shown by the character-insertion path, not by Tab."
                   (formula-editor-insert-template state name))
              ; swallow-ok: 公式输入状态/提示探测回落
              (ignore-errors
-               (api:refresh-current-pane eikonal.clim:*application-frame*))
+               (formula-refresh-current-surface))
              (api:display-message
               "已插入模板 ~a" name))
             (t
@@ -1410,7 +1415,7 @@ vmatrix/matrix。行列数限制 1..10，避免误输入造出巨大的公式。
                      (api:display-message "插入矩阵失败：~a" condition)
                      nil))
                ; swallow-ok: 矩阵模板的当前 pane 刷新失败不影响数据
-               (ignore-errors (api:refresh-current-pane eikonal.clim:*application-frame*))
+               (ignore-errors (formula-refresh-current-surface))
                (api:display-message "已插入 ~d×~d ~a。" rows columns delimiter)))))
         (api:display-message "当前没有活动的公式编辑。"))))
 
@@ -1483,7 +1488,7 @@ vmatrix/matrix。行列数限制 1..10，避免误输入造出巨大的公式。
             ((formula-editor-insert-template state name)
              ; swallow-ok: 公式符号面板条目探测回落
              (ignore-errors
-               (api:refresh-current-pane eikonal.clim:*application-frame*))
+               (formula-refresh-current-surface))
              (api:display-message "已插入模板 ~a" name))
             (t (api:display-message "没有这个模板：~a" name))))
         (api:display-message "当前没有活动的公式编辑。"))))
@@ -1510,7 +1515,7 @@ vmatrix/matrix。行列数限制 1..10，避免误输入造出巨大的公式。
             ((formula-editor-insert-symbol state name)
              ; swallow-ok: 公式符号面板条目探测回落
              (ignore-errors
-               (api:refresh-current-pane eikonal.clim:*application-frame*))
+               (formula-refresh-current-surface))
              (api:display-message "已补全符号 ~a" name))
             (t (api:display-message "没有这个符号：~a" name))))
         (api:display-message "当前没有活动的公式编辑。"))))
@@ -1524,11 +1529,13 @@ vmatrix/matrix。行列数限制 1..10，避免误输入造出巨大的公式。
         (multiple-value-bind (name count index candidates)
             (formula-editor-complete-symbol state)
           (if name
-              (api:display-message
-               "符号 ~a（~a/~a）：~{~a~^ | ~}~:[~; …~]"
-               name index count
-               (subseq candidates 0 (min 6 (length candidates)))
-               (> (length candidates) 6))
+              (progn
+                (formula-refresh-current-surface)
+                (api:display-message
+                 "符号 ~a（~a/~a）：~{~a~^ | ~}~:[~; …~]"
+                 name index count
+                 (subseq candidates 0 (min 6 (length candidates)))
+                 (> (length candidates) 6)))
               (api:display-message
                "没有匹配的符号名。")))
         (api:display-message
@@ -1558,6 +1565,7 @@ node.  Split from the command for headless tests."
         (session (api:current-document-session)))
     (if (and state session (formula-select-document-range-in state session))
         (progn
+          ;; RD8.2 保留：选区跨越整条公式/文档，属于页面级选择状态。
           (api:refresh-current-pane eikonal.clim:*application-frame*)
           (api:display-message "已把公式选区设为文档选区"))
         (api:display-message "当前没有可选的公式结构选区"))))

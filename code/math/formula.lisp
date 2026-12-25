@@ -728,6 +728,33 @@ design is kept."
           (formula-cell-paths-cache formula) nil)
     formula))
 
+(defun formula-refresh-current-surface ()
+  "RD8.2: repaint the document surface after an in-place formula edit.
+
+Math commands only change one formula object; the old path forced every current
+pane of the frame (chat input, transcript, info panes included) to re-record and
+replay.  The API entry returns NIL when no document-surface pane shows the
+current session (headless, buffer frontend), in which case the old forced
+refresh remains the safe fallback."
+  (let ((session (ignore-errors (api:current-document-session))))
+    (unless (and session
+                 (api:refresh-document-surface-for-session session))
+      (ignore-errors
+        (api:refresh-current-pane eikonal.clim:*application-frame*))))
+  nil)
+
+(defun formula-refresh-focus-object (formula)
+  "RD8.2: repaint only FORMULA's box after a focus/structural-cursor change.
+
+Falls back to the old forced refresh when no document pane shows the current
+session (headless callers, buffer frontend)."
+  (let ((session (ignore-errors (api:current-document-session))))
+    (unless (and session
+                 (api:repaint-document-surface-object formula session))
+      (ignore-errors
+        (api:refresh-current-pane eikonal.clim:*application-frame*))))
+  nil)
+
 (defun formula-scale-for-stream (stream)
   "The scale that draws a formula at the size of STREAM's own text.
 

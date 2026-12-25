@@ -191,7 +191,7 @@ document 事务并标 owner，undo 能一步回到旧对象；不直接碰
        :range range
        :nodes (list (eikonal.document:make-inline-object new-formula)))
       ; swallow-ok: 公式 presentation 度量/刷新回落；文档数据不受影响
-      (ignore-errors (api:refresh-current-pane))
+      (ignore-errors (formula-refresh-current-surface))
       new-formula)))
 
 (defun formula-presentation-target-parts (target)

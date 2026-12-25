@@ -1985,7 +1985,10 @@ CG4.1：滚动不再清 output history、也不重录整帧。录制时 draw 原
         (setf (document-surface-caret-repaint-deferred-p target) nil))
       (let ((start (and *document-surface-refresh-instrumentation*
                         (get-internal-real-time))))
-        (prog1 (document-surface-redraw frame pane)
+        (prog1 (progn
+                 (document-surface-redraw frame pane)
+                 ;; RD8：整块可见区已经按当前版面画完，记作下一帧行带比较的屏幕基准。
+                 (document-surface-note-displayed-layout pane))
           (when start
             (setf *document-surface-last-refresh-ms*
                   (%document-surface-milliseconds-since start)))

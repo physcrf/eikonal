@@ -639,6 +639,8 @@
    #:insert-document-object
    #:insert-characters
    #:refresh-current-pane
+   #:refresh-document-surface-for-session
+   #:repaint-document-surface-object
    #:point
    #:move-cursor-to-line
    #:define-hook

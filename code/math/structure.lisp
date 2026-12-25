@@ -1232,6 +1232,9 @@ structure; incomplete input becomes a partial structure (MI1)."
 `REFRESH-CURRENT-PANE' uses FRAME-CURRENT-PANES, which can be the chat panes
 while the editor still owns SESSION; the new formula then only appears after
 the next key redraws the editor.  Find the pane by session and force that one."
+  ;; RD8.2：先走文档面的增量入口（行带重画/欠帧合并）；找不到窗格才退回旧整窗路径。
+  (when (api:refresh-document-surface-for-session session)
+    (return-from formula-refresh-session-pane t))
   ; swallow-ok: 公式刷新当前 pane 是可选 UI 刷新
   (let ((frame (ignore-errors eikonal.clim:*application-frame*)))
     (when frame
@@ -2358,7 +2361,16 @@ the caret moved into ordinary text must not keep handling structural commands."
 
 (defun structure-refresh (formula &optional (message nil))
   (declare (ignore formula))
-  (api:refresh-current-pane eikonal.clim:*application-frame*)
+  ;; RD8.2：结构命令只改一条公式；优先重画文档面变了的行带，找不到窗格才整窗刷新。
+  (unless (api:refresh-document-surface-for-session (api:current-document-session))
+    (api:refresh-current-pane eikonal.clim:*application-frame*))
+  (if message
+      (api:display-message "~a" message)
+      (structure-note (current-formula-edit-state))))
+
+(defun structure-refresh-focus (formula &optional (message nil))
+  "RD8.2: focus/structural-cursor change repaints just FORMULA's box."
+  (formula-refresh-focus-object formula)
   (if message
       (api:display-message "~a" message)
       (structure-note (current-formula-edit-state))))
@@ -2385,7 +2397,7 @@ the caret moved into ordinary text must not keep handling structural commands."
                     (api:display-message
                      "这条公式不是 Lisp 树，不能做结构编辑。"))
                    (t (formula-editor-focus state formula nil)
-                      (structure-refresh formula "公式结构编辑：C-c C-q 退出"))))))))
+                      (structure-refresh-focus formula "公式结构编辑：C-c C-q 退出"))))))))
 
 (api:define-user-command (formula-structure-exit
                                 :name "Leave the structural formula editor"
@@ -2395,7 +2407,7 @@ the caret moved into ordinary text must not keep handling structural commands."
     (if state
         (let ((formula (formula-edit-state-formula state)))
           (deactivate-structure-formula state)
-          (structure-refresh formula "已退出公式结构编辑"))
+          (structure-refresh-focus formula "已退出公式结构编辑"))
         (api:display-message "没有活动的公式结构编辑。"))))
 
 (defmacro define-structure-command (name doc &body body)
@@ -2426,7 +2438,7 @@ owns a formula; otherwise the command reports that nothing is active."
   "结构编辑：把焦点移到父形式（根则不动）。"
   (define-structure-command formula-structure-parent "parent"
     (formula-editor-focus-parent state)
-    (structure-note state)))
+    (structure-refresh-focus (formula-edit-state-formula state))))
 
 (api:define-user-command (formula-structure-next
                                 :name "Formula structure: next sibling"
@@ -2434,7 +2446,7 @@ owns a formula; otherwise the command reports that nothing is active."
   "结构编辑：把焦点移到下一个兄弟参数。"
   (define-structure-command formula-structure-next "next"
     (formula-editor-focus-next state)
-    (structure-note state)))
+    (structure-refresh-focus (formula-edit-state-formula state))))
 
 (api:define-user-command (formula-structure-previous
                                 :name "Formula structure: previous sibling"
@@ -2442,7 +2454,7 @@ owns a formula; otherwise the command reports that nothing is active."
   "结构编辑：把焦点移到上一个兄弟参数。"
   (define-structure-command formula-structure-previous "previous"
     (formula-editor-focus-previous state)
-    (structure-note state)))
+    (structure-refresh-focus (formula-edit-state-formula state))))
 
 (api:define-user-command (formula-structure-first
                                 :name "Formula structure: first child"
@@ -2450,7 +2462,7 @@ owns a formula; otherwise the command reports that nothing is active."
   "结构编辑：把焦点移到第一个子参数。"
   (define-structure-command formula-structure-first "first"
     (formula-editor-focus-first state)
-    (structure-note state)))
+    (structure-refresh-focus (formula-edit-state-formula state))))
 
 (api:define-user-command (formula-structure-last
                                 :name "Formula structure: last child"
@@ -2458,7 +2470,7 @@ owns a formula; otherwise the command reports that nothing is active."
   "结构编辑：把焦点移到最后子参数。"
   (define-structure-command formula-structure-last "last"
     (formula-editor-focus-last state)
-    (structure-note state)))
+    (structure-refresh-focus (formula-edit-state-formula state))))
 
 (api:define-user-command (formula-structure-replace
                                 :name "Formula structure: replace"
@@ -2646,7 +2658,7 @@ box covers is the root."
          (offset (formula-text-offset-at-x formula path x stream)))
     (activate-structure-formula state formula)
     (formula-editor-focus state formula path (or offset 0))
-    (structure-refresh formula)))
+    (structure-refresh-focus formula)))
 
 (api:define-internal-command (com-formula-focus-at-pointer
                                 :name "Focus the formula structure under the pointer"

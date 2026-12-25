@@ -21,3 +21,52 @@ them; the caller decides, this function does not pick a size."
     ; swallow-ok: 创建 frame 后登记 UI 通知失败不影响 frame/文档
     (ignore-errors (eikonal.editor.base::note-eikonal-frame frame))
     frame))
+
+(defun %document-surface-panes-for-session (session)
+  (let* ((frame (ignore-errors eikonal.clim:*application-frame*))
+         (panes
+           (when (and frame session)
+             (let ((candidate-panes
+                     (append
+                      (ignore-errors (eikonal.clim:frame-current-panes frame))
+                      (list (ignore-errors (frame-main-surface-pane frame))))))
+               (remove-duplicates
+                (remove-if-not
+                 (lambda (pane)
+                   (and pane
+                        (typep pane 'eikonal.editor.surface:document-surface-pane)
+                        (eq (ignore-errors (document-surface-session pane)) session)))
+                 candidate-panes)
+                :test #'eq)))))
+    panes))
+
+(defun refresh-document-surface-for-session (&optional (session (current-document-session)))
+  "RD8: after an in-place object/formula edit, incrementally repaint its document surface.
+
+Only panes that show SESSION are touched; the old API path forced every current
+pane of the frame to re-record and replay.  The surface's shared edit tail picks
+the changed band, keeps the input-queue coalescing (defer while keys are queued)
+and falls back to a full refresh only when the band cannot be computed.
+
+Returns T when at least one pane was handled, NIL when no matching pane exists
+(callers keep the old forced refresh as a fallback)."
+  (let ((session (or session (ignore-errors (current-document-session))))
+        (panes nil))
+    (setf panes (%document-surface-panes-for-session session))
+    (dolist (pane panes)
+      (eikonal.editor.surface:document-surface-edit-finished pane))
+    (and panes t)))
+
+(defun repaint-document-surface-object (object &optional (session (current-document-session)))
+  "RD8.2: repaint only OBJECT's box on the document surface showing SESSION.
+
+Focus/structure-cursor changes inside a formula do not change layout; repainting
+the formula box plus the caret clears the old internal cursor without replaying
+the whole page.  Returns T when a pane showing SESSION was found, NIL otherwise
+(callers keep the forced refresh as a fallback)."
+  (let* ((session (or session (ignore-errors (current-document-session))))
+         (panes (%document-surface-panes-for-session session)))
+    (dolist (pane panes)
+      (ignore-errors
+        (eikonal.editor.surface:document-surface-repaint-inline-object pane object)))
+    (and panes t)))

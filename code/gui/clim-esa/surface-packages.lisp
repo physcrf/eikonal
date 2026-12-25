@@ -437,6 +437,7 @@
    #:document-surface-word-offset
    #:document-surface-input-pending-p
    #:document-surface-request-refresh
+   #:document-surface-edit-finished
    #:document-surface-range-plain-text
    #:document-surface-motion-context
    #:document-surface-line-edge-target
@@ -614,6 +615,10 @@
    #:*document-surface-line-break*
    #:*document-surface-refresh-count*
    #:*document-surface-refresh-defer-count*
+   #:*document-surface-band-repaint-count*
+   #:*document-surface-last-band-ms*
+   #:*document-surface-last-band-height*
+   #:*document-surface-repaint-fallback-count*
    #:*document-surface-refresh-instrumentation*
       #:+document-surface-line-number-gutter+
    #:+document-surface-line-number-text-style+

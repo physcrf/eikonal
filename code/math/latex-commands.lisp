@@ -77,7 +77,7 @@
       (t
        (handler-case
            (let ((new (formula-paste-latex-string state text)))
-             (api:refresh-current-pane eikonal.clim:*application-frame*)
+             (formula-refresh-current-surface)
              (api:display-message "已粘贴 LaTeX：~a"
                                   (formula->latex new)))
          (error (condition)

@@ -124,3 +124,55 @@ falls back to ordinary document editing."
                ;; in that case the ordinary document table must apply again.
                (formula-edit-state-caret-on-formula-p state))
       (formula-editor-command-table))))
+
+;;; RD8.2：以下命令自己已经把改动落到文档面（行带/对象局部重画），不要再让
+;;; EXECUTE-FRAME-COMMAND 在命令边界整帧 REDISPLAY-FRAME-PANES 一遍。只列真正
+;;; 调用 FORMULA-REFRESH-CURRENT-SURFACE / FORMULA-REFRESH-AFTER-VARIANT /
+;;; STRUCTURE-REFRESH*(或 FORMULA-EDITOR-EXIT 的对象局部收尾) 的入口；页面级
+;;; 命令（编号/重排/断行开关、选区、复制）仍走原来的整面刷新。
+(defparameter +formula-self-refreshing-commands+
+  '(formula-structure-enter
+    formula-structure-exit
+    formula-structure-parent
+    formula-structure-next
+    formula-structure-previous
+    formula-structure-first
+    formula-structure-last
+    formula-structure-replace
+    formula-structure-insert
+    formula-structure-delete
+    formula-structure-type
+    formula-structure-fraction
+    formula-structure-superscript
+    formula-structure-subscript
+    formula-structure-sqrt
+    formula-structure-insert-array-row-after
+    formula-structure-delete-array-row
+    formula-structure-insert-array-column-after
+    formula-structure-delete-array-column
+    com-formula-focus-at-pointer
+    formula-next-empty-slot
+    formula-previous-empty-slot
+    formula-choose-symbol
+    formula-choose-template
+    formula-insert-symbol
+    formula-cut-subexpression
+    formula-paste-subexpression
+    formula-insert-template
+    formula-insert-matrix-wizard
+    formula-template-palette
+    formula-symbol-palette
+    formula-complete-symbol
+    formula-exit
+    formula-wrap
+    formula-replace
+    formula-paste-latex
+    eikon-insert-inline-formula
+    eikon-insert-display-formula)
+  "Math 命令中已自己收尾重画的那些；命令边界不再整帧重放。")
+
+(defmethod eikonal.clim.esa.frame:command-inhibits-frame-redisplay-p :around
+    ((frame eikonal.editor.base:eikonal) command)
+  (or (and (consp command)
+           (member (first command) +formula-self-refreshing-commands+))
+      (call-next-method)))

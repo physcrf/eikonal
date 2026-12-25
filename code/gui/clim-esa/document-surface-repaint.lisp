@@ -334,6 +334,7 @@ presentation 的事件时再重建（见 HANDLE-REPAINT / DOCUMENT-SURFACE-NOTE-
                       ;; 逐像素验证过）。注意搬运的目的区本身就覆盖几乎整个 pane，所以
                       ;; present 面积不会因此明显缩小；真正要缩小它得让窗口表面跟着滚动
                       ;; 或改走硬件呈现。
+                      (document-surface-note-displayed-layout pane)
                       (setf (document-surface-content-chrome-key pane)
                             (document-surface-chrome-cache-key pane)
                             (document-surface-refresh-pending-p pane) nil
@@ -1000,11 +1001,17 @@ POSITION is the document position to write when it differs from the caret
 ;;; 过期：内容键不再等于 `DOCUMENT-SURFACE-CONTENT-RECORD-KEY'，下一次整块刷新/滚动照旧
 ;;; 重录（`DOCUMENT-SURFACE-RETAINED-PAGE-P' 自动失配，expose/命中测试本来就只走版面）。
 
-(defun %document-surface-line-signature (line)
-  "一行的身份：段落键（内容 + 段首下标 + 宽度/样式）、行顶、行宽。"
-  (list (eikonal.typesetting::line-box-paragraph-key line)
-        (round (* 100 (eikonal.typesetting::line-box-y line)))
-        (round (* 100 (eikonal.typesetting::box-width line)))))
+(defun %document-surface-line-same-p (a b)
+  "两行是否是同一行：段落键（内容 + 段首下标 + 宽度/样式）、行顶、行宽。
+
+RD8.3：原来是每行各建一个三元素 LIST 再 EQUAL。整篇论文几千行，每键比较
+两万多个小列表，扫描本身就把 GC 推起来。这里直接读三项比较，返回同义的布尔值。"
+  (and (equal (eikonal.typesetting::line-box-paragraph-key a)
+              (eikonal.typesetting::line-box-paragraph-key b))
+       (eql (round (* 100 (eikonal.typesetting::line-box-y a)))
+            (round (* 100 (eikonal.typesetting::line-box-y b))))
+       (eql (round (* 100 (eikonal.typesetting::box-width a)))
+            (round (* 100 (eikonal.typesetting::box-width b))))))
 
 (defun %document-surface-line-top (line)
   (eikonal.typesetting::line-box-y line))
@@ -1028,7 +1035,11 @@ POSITION is the document position to write when it differs from the caret
   ;; 先确保版面是新的（惰性重建时由 DOCUMENT-SURFACE-LAYOUT 把旧版面存进表），
   ;; 再读旧版面。
   (let* ((new (document-surface-layout pane))
-         (old (gethash pane *document-surface-previous-layout*)))
+         ;; RD8：优先和**屏幕上那一帧**的版面比。连打时中间键会重排并覆盖
+         ;; PREVIOUS-LAYOUT，但屏幕仍停在更早的落帧上；只有屏幕版面才是行带基准。
+         ;; 没有屏幕版面记录时退回上一版（首次/未知路径，REPAINT-EDIT 会整块可见区重画）。
+         (old (or (gethash pane *document-surface-displayed-layout*)
+                  (gethash pane *document-surface-previous-layout*))))
     (remhash pane *document-surface-previous-layout*)
     (when (and old new (not (eq old new)))
       (let* ((old-lines (eikonal.typesetting::layout-lines old))
@@ -1039,8 +1050,8 @@ POSITION is the document position to write when it differs from the caret
              (first nil)
              (last nil))
         (dotimes (i n)
-          (unless (equal (%document-surface-line-signature (aref old-lines i))
-                         (%document-surface-line-signature (aref new-lines i)))
+          (unless (%document-surface-line-same-p (aref old-lines i)
+                                                 (aref new-lines i))
             (unless first (setf first i))
             (setf last i)))
         (when (or first (/= old-n new-n))
@@ -1080,20 +1091,29 @@ POSITION is the document position to write when it differs from the caret
 (defun document-surface-repaint-edit (pane)
   "文本编辑后只重画变了的行带（从版面画、不重录）；返回 T=已画，NIL=该走整块刷新。"
   (when (and pane
-             (document-surface-content-record-p pane)
-             ;; 上一次编辑还没落帧（连打时的中间键）：屏幕还停在更早的版面上，旧版面表
-             ;; 也不再对得上屏幕；留给队列空后的整块刷新画。
-             (not (document-surface-refresh-pending-p pane)))
-    (let* ((layout (document-surface-layout pane))
+             (document-surface-content-record-p pane))
+    ;; RD8：折叠标记读的是整帧录下的 PANE-PRESENTATION-SEGMENTS；行带重画不重录，
+    ;; 一旦有折叠块，编辑改变行高后这些段的 y 就过期，`…` 会画在旧位置。最保守的
+    ;; 正确做法是这种视图仍走整窗重录（视图有折叠时公式编辑慢一点，但没有 stale
+    ;; presentation）。没有折叠时整帧段缓存不会被任何消费者读，行带照常走。
+    (let* ((session (document-surface-session pane))
+           (fold-state (and session (block-fold-state session))))
+      (when (and fold-state
+                 (eikonal.fold:fold-expanded-keys fold-state))
+        (return-from document-surface-repaint-edit nil)))
+    (let* ((start (and *document-surface-refresh-instrumentation*
+                       (get-internal-real-time)))
+           (layout (document-surface-layout pane))
            (scroll (document-surface-scroll-value pane))
            (draw-y (and layout
                         (with-noted-errors ()
                           (document-surface-content-origin-y scroll pane))))
            (band (and draw-y (multiple-value-list (document-surface-edit-band pane))))
            (painted (gethash pane *document-surface-painted-scroll*))
+           (displayed (gethash pane *document-surface-displayed-layout*))
            ;; 滚动值变了（光标顶到视口边、或删掉一行后滚动值被夹紧）：整页在窗格里都挪了
            ;; 位置，只画行带会把其余行留在旧滚动位置 —— 这时从版面重画整块可见区。
-           (whole-p (or (null painted) (/= painted scroll)))
+           (whole-p (or (null painted) (/= painted scroll) (null displayed)))
            (caret (document-surface-caret-rect pane)))
       (multiple-value-bind (px1 py1 px2 py2)
           (eikonal.clim:bounding-rectangle* pane)
@@ -1114,6 +1134,12 @@ POSITION is the document position to write when it differs from the caret
                   (bottom (min py2 (ceiling y2))))
               (when (< top bottom)
                 (document-surface-redraw-band pane px1 top px2 bottom)
+                (when start
+                  (incf *document-surface-band-repaint-count*)
+                  (setf *document-surface-last-band-ms*
+                        (%document-surface-milliseconds-since start)
+                        *document-surface-last-band-height*
+                        (- bottom top)))
                 t))))))))
 
 (defun document-surface-redraw-band (pane x1 y1 x2 y2)
@@ -1130,7 +1156,6 @@ POSITION is the document position to write when it differs from the caret
         (%document-surface-paint-decoration-layers pane :under nil :over t)
         (document-surface-paint-overlay-live pane)
         (schedule-inline-animation-tick pane)
-        (setf (gethash pane *document-surface-painted-scroll*)
-              (document-surface-scroll-value pane))
+        (document-surface-note-displayed-layout pane)
         (setf (document-surface-refresh-pending-p pane) nil
               (document-surface-caret-repaint-deferred-p pane) nil)))))

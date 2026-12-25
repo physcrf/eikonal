@@ -4,6 +4,11 @@
 ;;; 文档面与缓冲区两条前端共用同一句规则（见 DOCUMENTATION/EXTENSION-PROTOCOL.MD）。
 (cl:in-package #:eikonal.editor.surface)
 
+;; RD8：对象吃掉一次内容编辑后，收尾与普通文本编辑共用同一套
+;; ENSURE-CARET-VISIBLE / 局域行带重画 / pending 合并逻辑。定义在
+;; DOCUMENT-EDITOR-COMMANDS.LISP（本文件之后加载）。
+(declaim (ftype (function (t) t) document-surface-edit-finished))
+
 (defun document-surface-try-inline-object-insert (pane character)
   "光标处的行内对象先吃掉 CHARACTER；吃掉就重画并返回 T。
 
@@ -16,7 +21,7 @@
                (inline-object-insert-character object character))
       (document-surface-invalidate-layout pane :keep-metrics t)
       ;; RD1.0：公式连打和正文一样合并到队列空后的最后一帧。
-      (document-surface-request-refresh pane)
+      (document-surface-edit-finished pane)
       t)))
 
 (defun document-surface-try-inline-object-delete (pane direction)
@@ -39,7 +44,7 @@ Backspace 还要看光标**前面**紧挨着的对象：公式右侧的光标通
                (inline-object-delete object
                                      (if before-p :backward-enter direction)))
       (document-surface-invalidate-layout pane :keep-metrics t)
-      (document-surface-request-refresh pane)
+      (document-surface-edit-finished pane)
       t)))
 
 (defun document-surface-try-inline-object-newline (pane)
@@ -66,7 +71,7 @@ Backspace 还要看光标**前面**紧挨着的对象：公式右侧的光标通
                (document-surface-object-editable-p pane node)
                (inline-object-delete object :object))
       (document-surface-invalidate-layout pane :keep-metrics t)
-      (document-surface-request-refresh pane)
+      (document-surface-edit-finished pane)
       t)))
 
 
@@ -93,7 +98,7 @@ Backspace 还要看光标**前面**紧挨着的对象：公式右侧的光标通
                      (inline-object-caret-p object pane))
                  (inline-object-kill object))
         (document-surface-invalidate-layout pane :keep-metrics t)
-        (document-surface-request-refresh pane)
+        (document-surface-edit-finished pane)
         t))))
 
 (defun document-surface-try-inline-object-paragraph (pane direction)

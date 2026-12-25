@@ -279,6 +279,24 @@ GUI 不编译依赖 EIKONAL.EIKON（聊天/普通文档不是 eikonal-document�
 `DOCUMENT-SURFACE-REPAINT-EDIT' 用它判断屏幕上的行位置是否还成立：编辑顺带把滚动值
 改了（光标顶到视口边、删行后被夹紧）时整页都挪了位，行带就不够用，得整块可见区重画。")
 
+(defvar *document-surface-displayed-layout*
+  (make-hash-table :test #'eq :weakness :key)
+  "PANE → 屏幕当前那一帧实际画出来的版面。
+
+RD8 的连打尾帧靠它：中间键会把 PANE 的版面重排好几次（ENSURE-CARET-VISIBLE
+也会），`DOCUMENT-SURFACE-PREVIOUS-LAYOUT` 只记得最后一次编辑前的那一刻，而屏幕
+还停在更早的落帧上。行带必须和**屏幕上那一帧的版面**比，才不会把旧行留在屏上或
+漏画已移动的行。只在实际把整块可见区/行带画上屏的路径更新它。")
+
+(defun document-surface-note-displayed-layout
+    (pane &optional (layout (document-surface-pane-layout pane)))
+  "记下 PANE 的屏幕现在对应 LAYOUT（默认当前版面），并同步已画滚动值。"
+  (when (and pane layout)
+    (setf (gethash pane *document-surface-displayed-layout*) layout
+          (gethash pane *document-surface-painted-scroll*)
+          (document-surface-scroll-value pane)))
+  layout)
+
 (defun document-surface-invalidate-layout (pane &key keep-metrics)
   "丢掉 PANE 的版面缓存；下一次 display / 命中测试重新量。
 

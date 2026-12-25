@@ -213,6 +213,28 @@ case must use a paragraph outside every block (2026-12-09)."
       (setf cl-user::*accept-error* condition))))
 (cl:in-package #:cl-user)
 
+(defun probe-edit-at-end ()
+  "RD8: perform a real content edit at the document end on the frame thread.
+
+The command-boundary full redisplay is deliberately not involved here: the
+insertion command's own after-edit tail paints the changed band, leaving the
+retained output history (and its presentation handles) stale.  The following
+ACCEPT click then proves that hit-testing/history rebuilding still resolves the
+block presentation."
+  (eikonal.editor.platform:editor-call-on-frame
+   *frame*
+   (lambda ()
+     (let* ((eikonal.clim:*application-frame* *frame*)
+            (pane (eikonal.editor.api:editor-window *frame*))
+            (session (eikonal.editor.api:document-surface-session pane))
+            (document (eikonal.editor.api:session-document session))
+            (end (eikonal.editor.api:document-end-position document)))
+       (eikonal.editor.api:session-edit session :insert-text
+         :range (eikonal.editor.api:make-document-range end end)
+         :nodes "z")
+       (eikonal.editor.surface:document-surface-edit-finished pane)))
+   :seconds 10))
+
 (defun run-accept-case (target-kind &key (expect-cancel nil))
   "Run COM-PROBE-ACCEPT-BLOCK, click TARGET-KIND (:block/:text/:none), then ESC."
   (setf *accept-started* nil *accept-result* nil *accept-error* nil)
@@ -266,6 +288,19 @@ case must use a paragraph outside every block (2026-12-09)."
                       (uiop:getenv "EIKONAL_PROBE_SCENE"))
               (wait-until (lambda () (and *block-native* *text-native*)) :seconds 8)
               (format nil "block=~s text=~s" *block-native* *text-native*))
+       ;; RD8.1：先做一次真实内容编辑（在文末插字符），让行带重画把 output
+       ;; history 变旧；再验证 presentation accept 仍能从块 presentation 取到块。
+       (setf eikonal.editor.surface:*document-surface-refresh-instrumentation* t)
+       (let ((before-band eikonal.editor.surface:*document-surface-band-repaint-count*)
+             (before-full eikonal.editor.surface:*document-surface-refresh-count*))
+         (probe-edit-at-end)
+         (let ((after-band eikonal.editor.surface:*document-surface-band-repaint-count*)
+               (after-full eikonal.editor.surface:*document-surface-refresh-count*))
+           (check "RD8 行带编辑完成（不改整窗 refresh）"
+                  (and (> after-band before-band)
+                       (= after-full before-full))
+                  (format nil "band ~d→~d full ~d→~d"
+                          before-band after-band before-full after-full))))
        ;; 第一例：accept block，点 block presentation。
        (multiple-value-bind (result error)
            (run-accept-case :block)

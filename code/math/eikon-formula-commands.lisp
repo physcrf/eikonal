@@ -81,11 +81,10 @@
        (api:display-message "当前 surface 没有公式编辑状态。"))
       ((eq formula (formula-edit-state-formula state))
        (formula-editor-exit state)
-       (api:refresh-current-pane eikonal.clim:*application-frame*)
        (api:display-message "已退出公式编辑。"))
       (t
        (formula-editor-focus state formula nil)
-       (api:refresh-current-pane eikonal.clim:*application-frame*)
+       (formula-refresh-focus-object formula)
        (api:display-message
         "公式输入：直接键入；Tab/Shift-Tab 跳空槽；C-c C-] 或 C-c C-e 退出。")))))
 
