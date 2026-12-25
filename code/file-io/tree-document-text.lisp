@@ -96,10 +96,21 @@ ENDS 是对应 end 偏移（升序），STARTS 是 node -> 起始偏移。"
                   ((and (= (length path) 1) (= (aref path 0) count))
                    nil)
                   (t (doc:document-node-at-path document path)))))
-      (if node
-          (+ (or (gethash node starts) 0)
-             (doc:document-position-offset position))
-          (tree-text-index-total (tree-document-text-index document))))))
+      (cond
+        (node
+         (+ (or (gethash node starts) 0)
+            (doc:document-position-offset position)))
+        ((and (= (length path) 1) (= (aref path 0) count))
+         (tree-text-index-total index))
+        (t
+         ;; 块尾 gap 的写法（路径末段 = 子节点数）不是节点：取最深祖先的末尾。
+         (loop for depth from (1- (length path)) downto 1
+               for ancestor = (doc:document-node-at-path
+                               document (subseq path 0 depth))
+               when ancestor
+                 do (return (+ (or (gethash ancestor starts) 0)
+                               (length (doc:node-plain-text ancestor))))
+               finally (return (tree-text-index-total index))))))))
 
 (defun tree-document-position-from-flat (document offset)
   "字符偏移 OFFSET → document 位置（越界给末尾）；叶子 end 偏移二分。
