@@ -1,6 +1,6 @@
 # RD8 公式编辑刷新性能
 
-> 状态：`design`（未开工）（2026-12-25 立案；2026-12-25 审查后修订；规划完成，待从 RD8.0 开始）。
+> 状态：`completed`（待效果确认）（2026-12-25 立案；2026-12-25 完成 RD8.0–8.4 核心实现与完整论文基准；规模布局的分配/GC 后续方向记入 roadmap RD9）。
 > 来源：作者 2026-12-25 在确认完整论文规模/公式密集型文档使用场景后，追问当前交互效率，并要求把优化规划写进 tasks。
 > 范围：公式编辑的交互刷新：字符键入/删除、公式结构/变体命令，以及公式密集型完整论文的窗口回归。优先复用现有局部行带重画与 RD1.0 连击合并；不改公式模型、排版结果、文档/页面格式。
 > 不做：重开 RD7 的框架层页面/slab 纹理与 scroll-aware present；重写数学排版/公式绘制管线；拆论文或减少公式；用降低绘制质量、关闭 scene/选区/焦点 overlay 来凑数字；换渲染后端作为主方案。
@@ -126,10 +126,106 @@
 
 ## 5. 实现记录
 
-（未开工；待从 RD8.0 开始按切片填写。）
+### 5.1 改动文件（2026-12-25）
 
-- 每个切片写：改了哪些文件、跑过哪些命令/探针、p50/p95/alloc/GC 数字、前后对比、未解决风险。
-- 结果写回本节，不把结果只写在任务索引里。
+- surface：`document-editor-commands.lisp`（共用 `document-surface-edit-finished`）、
+  `document-surface-object-input.lisp`（对象内容编辑接入同一收尾）、
+  `document-surface-layout.lisp`（屏幕版面基准）、
+  `document-surface-paint.lisp` / `document-surface-repaint.lisp`（整窗/搬运/行带更新基准，
+  行比较去分配，折叠时保守回退）、`document-surface.lisp` / `surface-packages.lisp`
+  （band/full/fallback/高度计数与导出）。
+- 公开入口：`code/api/editor/frame.lisp`、`code/api/editor/packages.lisp`
+  （`refresh-document-surface-for-session`、`repaint-document-surface-object`）。
+- math：`formula.lisp`（增量/对象重画 helper）、`structure.lisp`
+  （`structure-refresh` / `structure-refresh-focus`）、`input-mode.lisp`、
+  `eikon-formula-commands.lisp`、`editor-table.lisp`（命令边界抑制清单）、
+  `presentation.lisp`、`latex-commands.lisp`。
+- `eikonal.clim/backends/sdl3/keyboard.lisp`：`apply-text-editing` 在无组合串且状态未变时
+  跳过无意义的整窗 `REDISPLAY-FRAME-PANE`（普通可打印键的 `:TEXTINPUT` 后 SDL 会发一次
+  空的 `NOTE-TEXT-EDITING ""`，此前每键都整窗重画）；对应 eikonal.clim 提交 `6d8723c`。
+- 探针：`check-rd1-formula.lisp`（display/inline、band/full/fallback/defer、虚拟 pending）、
+  `check-rd1-refresh.lisp`（修正到 surface 符号）、`check-surface-accept.lisp`（先做
+  行带编辑再 ACCEPT）、新增 `check-rd8-formula-burst.lisp`、
+  `check-rd8-structure-refresh.lisp`、`check-rd8-paper.lisp`。
+
+### 5.2 RD8.0 / RD8.1 核心门禁
+
+- `make test`：388 项 0 失败；`make test-fast`：539 项 0 失败；`make smoke`：25 项 0 失败。
+- `check-rd1-formula.lisp`（离屏 frame，display/inline；每轮固定预热 5 键，再 30 键入 /
+  15 删除；同日最终三轮）：
+
+| 轮次 | display 键入 p95 | display 删除 p95 | inline 键入 p95 | inline 删除 p95 |
+| :--- | ---: | ---: | ---: | ---: |
+| A | 15ms | 16ms | 14ms | 17ms |
+| B | 16ms | 16ms | 16ms | 20ms |
+| C | 16ms | 17ms | 17ms | 17ms |
+
+  所有键 `band=1`、`full=0`、`fallback=0`；layout p50/p95 0–1ms。同日更早若干轮 p95 在
+  14–23ms 之间，均 ≤30ms。虚拟 pending（前 5 键队列非空、尾键空）：deferred 5、
+  band 1、full 0、尾帧 band 10–12ms。
+- `check-rd8-formula-burst.lisp`（真实 SDL key-down/text-input/key-up，同一帧命令表）：
+  display 30 键：按键→落帧 p50 11 / p95 21ms；band p50 7 / p95 14ms（max 39ms 单次尖峰）。
+  display 15 删除：按键→落帧 p50 12 / p95 17ms；band p50 8 / p95 14ms。
+  inline 30 键：按键→落帧 p50 11 / p95 18ms；band p50 7 / p95 13ms。
+  inline 15 删除：按键→落帧 p50 12 / p95 18ms；band p50 8 / p95 14ms。
+  两个变体的 full/fallback 均为 0。
+- 真实 SDL 的 20 字符 burst ×5：full 0、fallback 0、尾帧 pending 0、每轮都落尾帧；
+  defer 列表 display `(0 1 1 1 1)`、inline `(1 0 0 1 1)`；首键→尾帧 p50/p95
+  display 553/844ms、inline 597/837ms。离屏 SDL 的 text-input 队列把键几乎逐事件送到
+  CLIM，所以真实 burst 多数键各自落帧（不是 RD1.0 的「中间键只置 pending」）；但每一帧都是
+  band、尾帧从不回落到整窗。虚拟 pending 专门验证了队列真积压时 5 个中间键合并、尾帧只画
+  band。真实队列的额外合并不是 RD8.1 的代码回归，记在 §6。
+- 行带基准：`document-surface-edit-band` 以屏幕最后落帧的版面为旧版（新增
+  `*document-surface-displayed-layout*`），`repaint-edit` 不再因 `refresh-pending-p`
+  拒绝尾帧；整窗、滚动搬运、行带落帧都更新基准。`check-surface-accept.lisp` 在文末做一次
+  真实 band 编辑（band 0→1、full 0→0）后，SDL 点击块 presentation 的 CLIM ACCEPT 仍成功。
+- 折叠保守回退：有折叠项时行带不重录 `PANE-PRESENTATION-SEGMENTS` 会让折叠 `…` 坐标过期；
+  `repaint-edit` 在这种情况下返回 NIL 走整窗重录。无折叠的公式/正文编辑正常走 band。
+
+### 5.3 RD8.2 结构命令
+
+- `structure-refresh`、`formula-refresh-session-pane` 改走
+  `refresh-document-surface-for-session`；公式焦点/结构光标变化走
+  `repaint-document-surface-object`（只重画公式盒 + 光标）；符号/模板/矩阵/剪贴板等局部
+  内容命令改走 `formula-refresh-current-surface`，并在 `editor-table.lisp` 的
+  `command-inhibits-frame-redisplay-p` `:around` 中抑制命令边界的整帧重画。编号/重排/
+  断行开关、文档选区、复制等页面级命令仍保留整面/整帧刷新。
+- `check-rd8-structure-refresh.lisp`（真实命令表）：插入公式 band 0→1（full 0、fallback 0）；
+  Tab 变体 `d→delta` band 2→3（alloc 2.1MB、GC 0）；`formula-structure-sqrt` band 3→4
+  （alloc 4.7MB、GC 1）；模板 `frac` band 4→5（alloc 2.5MB、GC 0）；结构焦点上移只产生
+  `:partial/:repaint-rect`；退出公式 full 0。整窗次数始终 0。
+
+### 5.4 RD8.3 / RD8.4 规模基准与遗留
+
+- 行比较优化：`document-surface-edit-band` 不再每行构造两个三元素 LIST 再 `EQUAL`，
+  直接比较段落键/行顶/行宽，减少整篇论文每键的扫描分配；band 高度计数已加入探针指标。
+- `check-rd8-paper.lisp`（`../main_v2.eikon`，SHA-256 `bfb4361b…f47e73151b`；本机论文旁
+  `figs/` 指向原始资产，不入库）：
+  - 打开到 `open-path` 返回 3.5–3.8s（full 7 次，band 0）；总节点 **7398**，
+    公式 **2552**（display 142、inline 2410）；顶部第一个 display 公式是一个四行 array。
+  - 顶部大 display 公式键入 20 键：band p50 25 / p95 37ms；total p50 46 / p95 76ms；
+    alloc/key 41.1MB；GC/键 1；full 0、fallback 0。
+  - 普通 40–120 字符 display 公式键入 30 键：band p50 14 / p95 68ms；total p50 75 /
+    p95 106ms；alloc/key 47.2MB；GC/键 1；full 0、fallback 0。`formula-structure-sqrt`
+    命令 band 50→51、full 0、公式从 `\hat{H}\mathit{xxx…}` 变成
+    `\hat{H}\sqrt{\mathit{xxx…}}`。
+  - 含公式正文段（text-run 54，紧邻公式）：total p50 750ms；`ensure-caret-visible` 里的
+    版面重算 p50 689ms；band/edit-tail p50 40ms；full 0、fallback 0。
+  - 结论：离屏真实 SDL 和结构命令的核心门禁已绿；完整论文的规模瓶颈在**每次编辑后的
+    版面重建/分配**（每键约 41–47MB、几乎每键一次 GC），不是 band 高度（普通公式 band
+    高度 88px）。它把完整论文的公式/正文键入 p95 推到 30ms 以上。按本页 §4 的「如需后续
+    优化则另立切片，不在本任务暗扩」，已记入 [roadmap.md](../roadmap.md) RD9；RD8 不修改
+    全局布局算法/阈值。
+
+### 5.5 回归与工具
+
+- `make test`、`make test-fast`、`make smoke` 全绿；上述 RD8 探针与 `check-rd1-refresh.lisp`、
+  `check-surface-accept.lisp`、公式 retained/surface-move/key-path 等核心探针通过。
+- 跨仓 `eikonal.clim.sdl3/test`：180 项 0 失败。
+- `check-rd1-formula.lisp` 改为读 band/full/fallback 分开计数，避免只读旧
+  `*document-surface-last-refresh-ms*` 而把旧整窗数字当新结果。
+- 当前 HEAD 上 `check-inline-formula-caret.lisp` / `check-heading-formula-caret.lisp`
+  自身仍为红（clean worktree 可复现，非本次改动引入）；未在本任务修。
 
 ## 6. 风险与未决问题
 
@@ -141,17 +237,45 @@
 - **漏掉的整窗入口**：`refresh-current-pane` 会重画 frame 的所有 current pane；`structure-refresh` 和 21 处结构命令都走它。P1 只盯 `formula-refresh-session-pane` 会误判「结构命令不再强制整窗」。已把入口和公开 API 边界写入 §1.2、§3.3、RD8.2。
 - **测量失真**：直接 surface 探针不同于真实键盘（RD1.0 合并）；`last-refresh-ms` 在局部重画后不更新；真实窗口的字体/theme/scale/GC 影响数字。需要两套指标、同机同设置比较。
 - **完整论文**：首次布局/结构编辑预算尚未量；论文资产不在仓库里；图片加载/系统字体可能影响，先基线后改阈值。
+- **完整论文规模瓶颈（2026-12-25 实测，后续 RD9）**：7398 节点 / 2552 公式的论文打开
+  3.5–3.8s；公式键入每键约 41–47MB 分配、几乎每键 1 次 GC；普通 display 公式 band p95
+  68ms、顶部大 array 公式 p95 37ms；含公式正文段的 `ensure-caret-visible` 版面重算 p50
+  689ms。band 高度本身只有 88px（公式一行为主），根因是编辑后的版面重建/分配，不是离屏
+  绘制或 band 范围。按 RD8.4 的「另立切片」记入 roadmap RD9；RD8 不改全局布局算法/阈值。
+- **真实 SDL 队列**：离屏 SDL 的 text-input 事件几乎逐个送入 CLIM 命令队列，100 键 burst
+  的 defer 仅 3–4 个，首键→尾帧 p50 553–597ms；每帧仍是 band、尾帧不欠。虚拟 pending
+  验证了队列真积压时中间键合并、尾帧只画 band。若要让真实键盘也合并中间帧，需要另外检查
+  eikonal.clim 的事件投递节奏，不能只改 surface 的 pending 判断。
+- **跨仓依赖**：真实 SDL 的 30ms 门禁依赖 `eikonal.clim/backends/sdl3/keyboard.lisp`
+  中「空组合串且状态未变时跳过整窗 REDISPLAY」的改动；该改动若不在同一集成里，普通可打印
+  键的 `:TEXTINPUT` 后每键会多一次整窗 `:force-p t` 重画。提交时需带同一组依赖并决定是否
+  更新 `dev/deps.sexp` pin。
 - **目标取舍**：30ms 是现有门禁，不是舒适线；若用户把公式编辑作为高频操作，可讨论把长期目标提高到 16–20ms，但先达标再收紧。
 - **历史**：旧 RD1.3 的 14ms 与当前 55–73ms 不一致；不要用旧数字验收。本任务不追责历史，只以当前可复现结果为准。
 
 ## 7. 证据与入口
 
-- 当前公式探针：[check-rd1-formula.lisp](../../dev/probes/check-rd1-formula.lisp)（display；目标 p95 ≤30ms）。inline 变体目前是本次排查的临时复跑，RD8.0 应固化。
-- RD1.0 合并探针：[check-rd1-refresh.lisp](../../dev/probes/check-rd1-refresh.lisp)。
-- 完整论文核对：2026-12-25 的本地副本是 eikonal 仓库外的 `../main_v2.eikon`（528,477 bytes，SHA-256 `bfb4361be94dd14e93e934667d632042b88ab51d16308e226fcc21f47e73151b`）。仍需确认 `figs/` 等资产路径和 7,398 节点/2,552 公式的计数口径；论文和资产不入库。
-- 正确性回归候选：[check-formula-retained-translation.lisp](../../dev/probes/check-formula-retained-translation.lisp)、[check-formula-surface-move.lisp](../../dev/probes/check-formula-surface-move.lisp)、[check-formula-key-path.lisp](../../dev/probes/check-formula-key-path.lisp)、[check-inline-formula-caret.lisp](../../dev/probes/check-inline-formula-caret.lisp)、[check-caret-display-formula-up.lisp](../../dev/probes/check-caret-display-formula-up.lisp)、[check-display-formula-script-cells.lisp](../../dev/probes/check-display-formula-script-cells.lisp)、[check-formula-focus-script.lisp](../../dev/probes/check-formula-focus-script.lisp)。
-- 相关源码：[document-surface-object-input.lisp](../../code/gui/clim-esa/document-surface-object-input.lisp)、[document-surface-repaint.lisp](../../code/gui/clim-esa/document-surface-repaint.lisp)、[document-surface-paint.lisp](../../code/gui/clim-esa/document-surface-paint.lisp)、[document-surface-motion.lisp](../../code/gui/clim-esa/document-surface-motion.lisp)、[document-editor-commands.lisp](../../code/gui/clim-esa/document-editor-commands.lisp)、[document-surface-inline-object.lisp](../../code/gui/clim-esa/document-surface-inline-object.lisp)、[structure.lisp](../../code/math/structure.lisp)、[input-mode.lisp](../../code/math/input-mode.lisp)。
-- 指标口径：[debugging.md](../debugging.md)。公式账本：[2026-12-21-formula-open-delay.md](bugs/2026-12-21-formula-open-delay.md)（视觉错位已修，文末记录 RD1.3 性能探针仍红）。
+- 当前公式探针：[check-rd1-formula.lisp](../../dev/probes/check-rd1-formula.lisp)（display/inline、band/full/fallback 分开计数、虚拟 pending；目标 p95 ≤30ms）。
+- 真实 SDL 探针：[check-rd8-formula-burst.lisp](../../dev/probes/check-rd8-formula-burst.lisp)（真实 key-down/text-input/key-up；display/inline 键入、删除、burst；alloc/GC 已记录在论文探针）。
+- 结构命令探针：[check-rd8-structure-refresh.lisp](../../dev/probes/check-rd8-structure-refresh.lisp)（插入、Tab 变体、根号、模板、焦点/退出；alloc/GC 记录）。
+- RD1.0 合并探针：[check-rd1-refresh.lisp](../../dev/probes/check-rd1-refresh.lisp)（2026-12-25 修正为 patch surface 导出符号，当前通过）。
+- 正确性回归：
+  [check-surface-accept.lisp](../../dev/probes/check-surface-accept.lisp)（现在先做一次真实 band 编辑再 CANCEL/ACCEPT）、
+  [check-formula-retained-translation.lisp](../../dev/probes/check-formula-retained-translation.lisp)、
+  [check-formula-surface-move.lisp](../../dev/probes/check-formula-surface-move.lisp)、
+  [check-formula-key-path.lisp](../../dev/probes/check-formula-key-path.lisp)、
+  [check-caret-display-formula-up.lisp](../../dev/probes/check-caret-display-formula-up.lisp)、
+  [check-display-formula-script-cells.lisp](../../dev/probes/check-display-formula-script-cells.lisp)、
+  [check-formula-focus-script.lisp](../../dev/probes/check-formula-focus-script.lisp)。
+  注意：`check-inline-formula-caret.lisp` / `check-heading-formula-caret.lisp` 在当前 HEAD
+  上独立为红（clean worktree 复现），不是 RD8 引入，未纳入本轮通过清单。
+- 完整论文基准：[check-rd8-paper.lisp](../../dev/probes/check-rd8-paper.lisp)。本地副本是
+  eikonal 仓库外的 `../main_v2.eikon`（528,477 bytes，SHA-256
+  `bfb4361be94dd14e93e934667d632042b88ab51d16308e226fcc21f47e73151b`）；基准时在
+  `local-projects/figs` 做了一个指向原始论文 `figs/` 的本地符号链接，论文/图片资产不入库。
+  计数口径为整棵树的 7398 节点 / 2552 公式（display 142、inline 2410），与论文一致。
+- 相关源码：[document-surface-object-input.lisp](../../code/gui/clim-esa/document-surface-object-input.lisp)、[document-surface-repaint.lisp](../../code/gui/clim-esa/document-surface-repaint.lisp)、[document-surface-paint.lisp](../../code/gui/clim-esa/document-surface-paint.lisp)、[document-surface-motion.lisp](../../code/gui/clim-esa/document-surface-motion.lisp)、[document-editor-commands.lisp](../../code/gui/clim-esa/document-editor-commands.lisp)、[document-surface-layout.lisp](../../code/gui/clim-esa/document-surface-layout.lisp)、[structure.lisp](../../code/math/structure.lisp)、[input-mode.lisp](../../code/math/input-mode.lisp)、[frame.lisp](../../code/api/editor/frame.lisp)、[editor-table.lisp](../../code/math/editor-table.lisp)；跨仓 [eikonal.clim keyboard.lisp](../../../eikonal.clim/backends/sdl3/keyboard.lisp)。
+- 指标口径：[debugging.md](../debugging.md)，以及 [roadmap.md](../roadmap.md) RD9 的规模基准。公式账本：[2026-12-21-formula-open-delay.md](bugs/2026-12-21-formula-open-delay.md)（视觉错位已修）。
 - 旧 RD1 已归档，历史查 git：RD1.3 曾记 done、200 段页 p95 14ms；当前源码不能复现。
 
 ## 8. 审查（2026-12-25）
