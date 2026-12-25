@@ -57,7 +57,8 @@
   (eikonal.math::seq (eikonal.math::upright "d") #\t))
 
 (defun d-only ()
-  (eikonal.math::seq (eikonal.math::upright "d")))
+  ;; ME1 §3.1.1：序列只剩一格时塌成该格；不再保留 (LIST (UPRT "d")) 壳。
+  (eikonal.math::upright "d"))
 
 (defun dt-delta-no-eq ()
   (eikonal.math::seq (eikonal.math::upright "d") #\t #\δ))
@@ -93,8 +94,8 @@
     (check "t 末尾退格：只摘掉 t，最前面的 d 还在"
            (equal value (form-of (d-only)))
            (format nil "~s" value))
-    (check "t 末尾退格：光标停在 d 的末尾"
-           (and (equal path '(0)) (eql offset 1))
+    (check "t 末尾退格：序列塌成 d，光标停在 d 的末尾"
+           (and (null path) (eql offset 1))
            (format nil "~s ~s" path offset)))
   ;; 4. 光标在 δ 开头：退格摘掉前面一格（等号），不留 (EMPTY) 空槽。
   (multiple-value-bind (value path offset) (backspace-n-at (dt-delta) '(3) 0 1)

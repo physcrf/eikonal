@@ -60,9 +60,13 @@
 (defvar *probe-document* nil)
 
 (defun inline-formula-document ()
-  "文字 + 行内公式 + 文字：公式和两侧文字在同一视觉行上。"
+  "文字 + 行内公式 + 文字：公式和两侧文字在同一视觉行上。
+
+探针用窄一些的分式（有高度、宽度小于旧 x=1），因为离屏文档窗的内容宽只有
+几十像素；x=1 会把后面的“ cd”挤到下一行，测的就不再是对象旁光标。
+"
   (let ((formula (eikonal.math:make-math-formula
-                  (eikonal.math:seq #\x #\= 1) :style :inline)))
+                  (eikonal.math:frac (eikonal.math:var "x") 1) :style :inline)))
     (values (eikonal.file-io:make-tree-document
              :nodes (list (eikonal.document:make-text-run "ab ")
                           (eikonal.document:make-inline-object formula)

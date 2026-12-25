@@ -7,9 +7,11 @@
 ;;; mnd.eikon 的 2.1 标题内容是行内公式 G，不是文字：
 ;;;   (block :heading (list (math ... :style :inline)) :attributes (:level 2))
 ;;; 公式是标题块的孩子（文档位置路径 #(block 0)）。光标停在它左/右边界时：
-;;;   * 必须认成行内对象旁的光标：宽度默认英文半角字符宽（用户 2026-12-15，不用 2px 细条）；
+;;;   * 必须认成行内对象旁的光标：对象旁是 2px 细竖条（2026-12-16 的覆盖规则；
+;;;     默认半角宽只用于空处，见 DOCUMENT-SURFACE-RESOLVE-CARET）；
 ;;;   * INLINE-OBJECT-AT-CARET / BEFORE-CARET 也要认出块内对象（Enter/方向键进公式）。
-;;; 旧代码只看顶层节点下标（拿到的是块节点），两条都失败。
+;;; 旧代码只看顶层节点下标（拿到的是块节点）。原来的半角宽断言是 2026-12-15
+;;; 的旧口径，已按当前唯一宽度入口更新。
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
@@ -161,9 +163,8 @@
                  (check "左边界：光标认成行内对象旁（adjacent/on-line）"
                         (and (getf left :adjacent) (getf left :on-line))
                         (brief left))
-                 (check "左边界：光标宽 = 默认半角字符宽（不是 2px 细竖条）"
-                        (and (eql (getf left :width) (getf left :blank))
-                             (> (getf left :width) 2))
+                 (check "左边界：对象旁光标宽 = 2px 细竖条"
+                        (eql (getf left :width) 2)
                         (brief left))
                  (check "左边界：INLINE-OBJECT-AT-CARET 认出块内公式"
                         (getf left :object)
@@ -171,9 +172,8 @@
                  (check "右边界：BEFORE-CARET 认出块内公式"
                         (getf right :before)
                         (brief right))
-                 (check "右边界：光标宽 = 默认半角字符宽（不是 2px 细竖条）"
-                        (and (eql (getf right :width) (getf right :blank))
-                             (> (getf right :width) 2))
+                 (check "右边界：对象旁光标宽 = 2px 细竖条"
+                        (eql (getf right :width) 2)
                         (brief right))))))
       (ignore-errors (eikonal.clim:frame-exit frame)))))
 

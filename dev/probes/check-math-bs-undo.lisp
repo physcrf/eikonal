@@ -55,19 +55,20 @@
         (eikonal.math:formula-editor-focus state formula '(1) 0)
         (eikonal.math:formula-editor-backspace state)
         (check "BS 在 d|τ 之间删掉前面的 d（不是后面的 τ）"
-               (equal (expression-string formula) "(LIST (EMPTY) TAU = D T)")
+               ;; ME1 §3.1.1：序列内容格删内容即摘格。
+               (equal (expression-string formula) "(LIST TAU = D T)")
                (expression-string formula))
         (eikonal.math:formula-editor-backspace state)
-        (check "再按一次 BS 收起空槽，τ 仍在序列首位"
-               (equal (expression-string formula) "(LIST TAU = D T)")
+        (check "再按一次 BS 删掉首位 τ"
+               (equal (expression-string formula) "(LIST = D T)")
                (expression-string formula)))
       (let* ((formula (eikonal.math:make-math-formula
                        (eikonal.math:seq #\d #\τ)))
              (state (fresh-state)))
         (eikonal.math:formula-editor-focus state formula '(0) 0)
         (eikonal.math:formula-editor-backspace state)
-        (check "最左单元格左缘 BS 仍清空该格（不越界）"
-               (equal (expression-string formula) "(LIST (EMPTY) TAU)")
+        (check "最左单元格左缘 BS 仍摘掉该格（不越界）"
+               (equal (expression-string formula) "TAU")
                (expression-string formula))))
   (error (e)
     (incf *failures*)
@@ -88,10 +89,10 @@
              (state (fresh-state)))
         (eikonal.math:formula-editor-focus state formula '(0 0) 1)
         (eikonal.math:formula-editor-backspace state)
-        (check "直立文字叶内部的 BS 清空该格（不报 (EMPTY) 不是 VECTOR）"
-               (equal (expression-string formula) "(LIST (EMPTY) TAU = D T)")
+        (check "直立文字叶内部的 BS 摘掉该格（不报 (EMPTY) 不是 VECTOR）"
+               (equal (expression-string formula) "(LIST TAU = D T)")
                (expression-string formula))
-        (check "清空后焦点落回格子路径 (0)"
+        (check "摘格后焦点落在顶上来的格子路径 (0)"
                (equal (eikonal.math::formula-edit-state-path state) '(0))
                (format nil "path=~s" (eikonal.math::formula-edit-state-path state)))))
   (error (e)
