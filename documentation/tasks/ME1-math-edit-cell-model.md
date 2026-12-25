@@ -1,7 +1,7 @@
 # ME1 数学编辑 cell 模型统一
 
-> 状态：`design`（未开工；2026-12-25 立案，2026-12-25 审查、作者确认契约）。
-> 基线：ME1 编辑原型 `5564bb8b`（2026-12-25 提交；审查时基线为 `4c6da5c6`）。审查时未提交工作树已清理；契约与删除意图见 §1.5、§3.1、§3.1.1。
+> 状态：`completed`（待效果确认；2026-12-25 立案、审查、作者确认契约并完成 ME1.0–1.6 实现与验证）。
+> 基线：ME1 编辑原型 `5564bb8b`（审查时基线 `4c6da5c6`）；主实现 `cda9c134`、探针校准 `4c3b8537`、单格塌缩/gap 探针收口 `f0ef714f`，收口记录见 §5。契约与删除意图见 §1.5、§3.1、§3.1.1。
 > 来源：作者 2026-12-25 反馈：最近一批数学环境 bug 暗示编辑设计有深层不统一（删除、空槽、光标、公式与文档的边界），要求仔细检查并把规划写进 tasks。
 > 范围：公式编辑的“可编辑格（cell）”模型：字符叶的路径与替换、空槽/必需槽语义、光标左右侧、删除/清空/剪切/选区入口；以及它与 document position（gap、块内路径）、缓存失效、source-box/cell 索引的边界。
 > 不做：不改 TeX 排版/公式语义；不重开 [RD8](RD8-formula-edit-refresh.md) 的性能优化；不重做整棵 document 模型；不并入聊天选择框/输入框等本轮无关的 UI 问题。
@@ -85,7 +85,7 @@ Backspace 的文本叶分支已经有一个 `empty-path = butlast path` 的局�
 
 ### 1.4 检查现场（工作树）
 
-检查期间和审查期间工作树里有一组未提交的 `code/math/input-engine.lisp`、`structure.lisp`、`typed-input.lisp` / probe 改动（新增 `FORMULA-TEXT-CELL-PATH`、`FORMULA-EDITOR-SPLICE-CELL`、`FORMULA-EDITOR-FOCUS-AFTER-CELL-REMOVAL` 等），已经超出简单止血，覆盖了 ME1.1/ME1.2 的一部分行为。作者 2026-12-25 决定保留这些原型并作为基线提交（`5564bb8b`）；本页仍不把它们算作 ME1 完成，也不要求回退。原型新增的 BIG 算符格回归已在该提交修复；此后红灯与验收以提交后的 diff 为准，不再用脏工作树口径。
+检查期间和审查期间工作树里有一组未提交的 `code/math/input-engine.lisp`、`structure.lisp`、`typed-input.lisp` / probe 改动（新增 `FORMULA-TEXT-CELL-PATH`、`FORMULA-EDITOR-SPLICE-CELL`、`FORMULA-EDITOR-FOCUS-AFTER-CELL-REMOVAL` 等），已经超出简单止血，覆盖了 ME1.1/ME1.2 的一部分行为。作者 2026-12-25 决定保留这些原型并作为基线提交（`5564bb8b`）。原型新增的 BIG 算符格回归已在该提交修复；这些原型后来在 ME1.1–1.6 里继续实现，最终结果见 §5。
 
 ### 1.5 审查发现（2026-12-25；作者已确认）
 
@@ -147,6 +147,7 @@ Backspace 的文本叶分支已经有一个 `empty-path = butlast path` 的局�
    - 先写契约与测试，再把 layout/paragraph/numbering/text-index/presentation 逐步接上，避免大爆炸式改缓存。
 6. **Cell box**
    - 只有 canonical cell 必须有 source box（或用现有 `FORMULA-CELL-INDEX` 给出合成盒）；字符叶内部坐标只要求 ink box。每个 cell path 恰好有一个真实/合成盒对应的入口，不另建第二个索引；typesetter 对每个 node 类型的 path tagging 与 cell 本体统一。
+   - HPHANTOM / VPHANTOM / SMASH 的后代是**显式 no-box synthetic cell**：TeX 语义本来就丢掉宽度、高度/深度或墨迹，不能要求正尺寸盒。除此以外的 canonical cell 仍须真实/合成盒；`check-formula-cell-invariant` 对这三类显式豁免并保留其余检查。
 
 ### 3.1.1 删除意图表（作者确认 2026-12-25）
 
@@ -178,39 +179,53 @@ Backspace 的文本叶分支已经有一个 `empty-path = butlast path` 的局�
 | ME1.5 source-box/cell 覆盖 | 以现有 cell path/index 为唯一索引；补 overbrace-in-matrix 等缺失 path tagging；只给 canonical cell 建真实/合成盒；不改变视觉输出。 | ME1.0（设计可并行，但与 ME1.1 合并验收） | `check-formula-cell-invariant` 全绿；每个 cell path 恰好有一个盒入口；点击/光标走 cell index，不落回几何兜底。 |
 | ME1.6 回归整理（不设门禁） | 不新增数学测试门禁、不建 `make test-math`；整理旧 probe、补真实窗口/离屏 frame 证据；保证每个检查仍能按文件头命令独立复跑；在任务页 §5 记录命令与数字。 | ME1.1–ME1.5 | 旧语义测试清理完成；§5 有完整命令/数字记录；不再声称默认流程会拦截数学回归。 |
 
-### 3.3 建议开工边界
+### 3.3 开工边界（已执行）
 
-- 基线和契约已冻结（§1.4/§1.5、§3.1/§3.1.1）；直接从 ME1.0 的清单与红灯分类开始。ME1.0 与 ME1.1 不要同时改 `%ENSURE-TEXT-RANGE`/缓存/box；后三块会互相干扰，按切片顺序。
+- 基线和契约已冻结（§1.4/§1.5、§3.1/§3.1.1）；ME1.0–1.6 已按该口径完成（§5）。后续如再开切片，ME1.0 与 ME1.1 不要同时改 `%ENSURE-TEXT-RANGE`/缓存/box；后三块会互相干扰，按切片顺序。
 - `code/math` 与 `code/gui/clim-esa` 的公开边界不动；cell 抽象先放在 math 内部，需 GUI 的只有“把 document position 解析成对象/位置”这一层，不放 math→GUI 私有调用。
 - 所有切片都要保留现有 undo 合并、模式能力门、对象重排和 presentation；不靠绕过这些路径换速度。
 - 改动前后分别跑 [字符叶/退格探针](../../dev/probes/check-inline-formula-backspace-splice.lisp)、[退格焦点探针](../../dev/probes/check-inline-formula-backspace-caret.lisp)、[数学输入测试](../../code/math/tests/check-formula-input.lisp)、[cell 不变量](../../code/math/tests/check-formula-cell-invariant.lisp)、`make test`、`make test-fast`；GUI 光标/点击改动加离屏 frame 探针。数学编辑测试不设新门禁，按文件头命令手动复跑。
 
 ## 4. 风险 / 未决问题
 
-- **旧语义测试的改写面**：作者选了 A 之后，literal delimiter、整格 TEXT/UPRIGHT 删除、序列归一相关的旧测试要按 §3.1.1 更新；不能在 ME1 里静默改绿，也不能拿旧测试的红灯反向推翻已确认语义。
-- **原型不等于实现**：基线 `5564bb8b` 只保存了未提交原型并修复了 BIG 回归；canonical cell、caret anchor、删除意图和 source-box 仍是 ME1.1–1.5 的工作，不能因为原型已提交就宣布完成。
 - **TEXT/UPRIGHT 是否最终扁平化**：如果让它们像 number/variable 一样以节点为叶，会改 typesetter source path、光标/命中与不少 probe/测试。ME1 以现有 cell 本体（包装节点是 cell、`(node 0)` 只是字符坐标）为准，不以 TEXT/UPRIGHT 专用 helper 过渡，BIG 算符头等 owner 规则一起由节点类协议给出；长期是否扁平化另作决定，不能阻塞本次 canonical cell 收敛。
-- **gap 兼容**：`DOCUMENT-POSITION` 现有写法允许两种 gap 表达；直接禁掉可能破坏注释/undo/范围/外部探针。先做 canonical helper 与测试，再考虑收紧构造器。
-- **缓存与性能**：统一 fingerprint 可能让缓存 key 变重或重新计算；必须按对象/节点粒度保留 RD8 的命中，并看 band/full 指标，不能把路径重做成每键全篇扫描。
-- **source-box**：typesetter 的 path tagging 改动不能改变视觉输出；需要在完整论文和 cell 不变量两侧回归。
-- **测试债**：当前有些红灯是旧语义（组格格位、旧段落 key、旧 caret 宽度），不能在 ME1 里静默改绿；ME1.0 要把每条红灯标记为真 bug/旧规范，再决定是更新测试还是修产品。
+- **跨容器范围**：同一容器（顶层或块内）的范围走 `DOCUMENT-FRAGMENT` 的节点序列；端点分属不同 parent/层级时仍保留历史兼容分支（owner/顶层块检查），不是完整的递归列举。`check-cross-block-edit-repaint.lisp` 仍因“另有一个 document 事务”失败——该探针在 86914d8f（ME1 代码前）也失败，不是本次引入；作为独立事务问题留在风险中。
+- **缓存与性能**：统一 fingerprint 让 layout/paint/paragraph/numbering/presentation 都经同一 helper 投影；RD1 公式键入/删除仍走行带（display/inline p95 16–18ms，band 全命中，full/fallback 0）。完整论文规模基准 `check-rd8-paper` 也跑了两遍，均 6/0、节点/公式计数与 RD8 基线一致、no full/fallback；顶部大公式 band p95 两次为 160/57ms、普通公式 36/63ms（RD8 记录 37/68ms），p95 受每键 GC 方差影响，不新增门禁。规模 p95 的根因仍是 RD8/RD9 已记录的版面重建/GC，不是本次缓存键投影。
+- **source-box / 视觉**：为让 overbrace 在 text style 下有可寻址的盒，修正了 `:stack` 在非 display 样式不产出盒的隐藏缺陷（原先宽 0）；accent+subscript 的 source 包装保留内层路径。typesetting 套件 678 项通过；HPHANTOM/VPHANTOM/SMASH 后代显式列为 no-box。
 - **无新门禁的回归风险**：作者明确不新增数学测试门禁；ME1.6 只能保证文件可独立复跑、§5 有记录，不能承诺默认流程会拦截同类回归。
 
 ## 5. 实现记录
 
-待开工（契约已确认）。2026-12-25 完成检查、审查与作者确认；没有开始 ME1.0–1.6 的生产实现。
+2026-12-25 ME1.0–1.6 完成，状态改为 completed（待效果确认）。无新增数学测试门禁。
 
-- **契约确认（2026-12-25）**：§3.1 技术口径、§3.1.1 删除意图表、§3.2 切片、§4 范围均按任务页执行；不新增数学测试门禁。
-- **基线原型 `5564bb8b`**：保存了未提交的 `code/math/input-engine.lisp`、`structure.lisp`、`typed-input.lisp` / 两个退格探针（TEXT/UPRIGHT owner cell、序列内容格摘除、删除后光标落点）。同次修复算符头回归：`collapse-empty-slot` 只对 `math-symbol` 生效，BIG/命名算符头清成 EMPTY 并保留 body；`check-formula-literal-delimiters.lisp` 的 `f(` 退格期望改按 §3.1.1 为 `f`。本页不把该原型算作 ME1 完成。
-- **本轮复跑**（基线 `5564bb8b`，数学测试不设新门禁，按文件头命令）：typing-engine 53/2、input 456/2、cell-invariant 1904/13、inline 9/1、literal-delimiters 19/0、char-range-edit 8/0、caret-selection 24/0、nodes 全过、undo 15/0、click 49/0、structure 78/0、input-state 53/0。剩余红灯仍是旧语义/待分类项（a; 与根焦点、组格格位、source-box、旧段落 key helper），归 ME1.0 分类。
-- **其它工作树**：审查时不在 ME1 范围内的聊天/选择卡改动另提交 `e62ff5e4`；ME1 基线仍是其中的数学提交 `5564bb8b`。`make test` 为 388 项/0 失败。
+- **ME1.0 清单/红灯分类**：复跑数学检查与相关探针，初始红灯逐条归因并关闭：
+  - typing-engine 2/53：`a;` 把新算符的 offset=0 当左缘、根焦点把最后叶当左缘 → 真 bug，已修；
+  - input 2/459：组格格位后 Right 先到父/根格 → 旧断言，已按新格位更新；
+  - inline 1/9：段落缓存 helper 仍读 `(third key)`，实际节点表在第四项 → 测试 helper 更新；
+  - cell-invariant 13（3 个 node-class 样例缺失、3 个 accent/subscript 点击、7 个 overbrace 源盒）→ 样例补全、source 层级保留、text-style stack 修复，详见 ME1.5；
+  - literal delimiter 旧期望（`f(` 退格后留 EMPTY）→ 按 §3.1.1 改。
+  入口清单覆盖 clear/cut/char-range/forward-delete/Backspace/整格选区、粘贴/模板/变体相关分支；cell 消费者覆盖 `formula-cell-paths`/index/sub-boxes/ink-box、命中、呈现、选区；gap 消费者覆盖 `%ensure-text-range`、flat-offset、`session-object-at`。
+- **ME1.1 canonical cell + caret**：新增 `FORMULA-CARET-AT-CELL-LEFT-EDGE-P` 作为删除/2b 的唯一左右缘判断，显式 focus 对单字形算符写入 `atom-caret-start-p`，根焦点把最后叶定在末尾；TEXT/UPRIGHT 仍经既有 `formula-text-cell-path`，算符头 owner 仍由 `formula-operator-head-cell`/`formula-replacement-focus-path` 给出，没有另立 Cell 结构。`check-formula-typing-engine` 现在 53/0。
+- **ME1.2 删除意图**：`formula-editor-splice-cell` 对可见 LIST 内容格删空即摘、只剩一格时塌成该格（纠正了 `cda9c134` 一度保留单格 SEQ 的改动），`formula-editor-splice-character-range`、forward-delete、Backspace 原子分支都走同一意图；`formula-selection-delete-plan` + marker cleanup 处理整格选区删除（BIG 算符头只清、不摘），`formula-rewrite-selection`/cut 的 owner 路径映射补齐；C-k/cut 保持 EMPTY。新增 `code/math/tests/check-formula-cell-delete.lisp`（12 项：Delete/C-k/cut/选区/定元数/跨 TEXT/多格 cut/BIG/undo）。
+- **ME1.3 document gap**：新增 `document-position-node` 与 `document-position-owner`（容器尾隙 owner=容器，根尾隙无 owner）；`tree-document-flat-offset` 改用这两个入口；GUI `%editor-document-flat-offset`/`%editor-document-position-at-flat` 统一委托 surface 位置适配器；`%ensure-text-range` 同容器走 `document-fragment` 节点序列并共用 `%ensure-editable-node`，`session-object-at` 用 owner 找块内对象。新增 `dev/probes/check-document-position-gap.lisp`（10 项）。
+- **ME1.4 缓存指纹**：新增 `document-change-fingerprint`（:edit/:object/:structure）和 `document-object-edit-fingerprint`；layout/paint/typeset/numbering/paragraph/presentation 的键统一经这两个 helper 投影。`documentation/tasks/bugs/2026-12-25-bug-2.md` 中“只推进 object-edit-epoch”的旧观察已加更正说明。
+- **ME1.5 cell box/source-box**：`code/math/typesetting/mlist.lisp` 让 :stack noad 在非 display 样式也产出盒（修复 text-style overbrace 宽 0、源盒缺失），`absorb-accent-scripts` 不再跨不同 source 层级吃脚本（accent/subscript 点击回到语义格）；HPHANTOM/VPHANTOM/SMASH 后代显式列为 no-box。`check-formula-cell-invariant` 为 1926/0，typesetting 套件 678/0。
+- **ME1.6 回归整理**：更新 `check-math-bs-undo`、`check-inline-formula-backspace-caret`、`check-inline-formula-caret`、`check-heading-formula-caret` 的旧语义/旧宽度断言；新增 document-gap 探针和 cell-delete 检查。不新增门禁、不建 `make test-math`。
 
-下一步从 ME1.0 开始：按 §3.1/§3.1.1 枚举入口/消费者、整理旧 probe，并在 `5564bb8b` 上逐条分类剩余红灯。
+### 5.1 验证（2026-12-25）
+
+- 数学检查：typing-engine 53/0、input 459/0、cell-invariant 1926/0、inline 9/0、cell-delete 12/0、source-boxes 85/0、char-range-edit 8/0、caret-selection 24/0、literal-delimiters 19/0、nodes 全过、undo 15/0、click 49/0、structure 78/0、input-state 53/0。
+- 探针：backspace-splice 5/0、backspace-caret 10/0、math-bs-undo 10/0、document-gap 10/0、inline-formula-caret 13/0、heading-formula-caret 7/0、math-env-delete 7/0、word-kill-block-end 3/0、cross-run-block-span 2/0、inline-formula-relayout 8/0。
+- `make test`：核心 388/0，文档/排版/API 纯套件全过；typesetting 套件 678/0。
+- `check-rd1-formula`：21/0；display 键入 repaint p95 18ms、删除 16ms；inline 键入 16ms、删除 17ms；band 30/15 全命中，full/fallback 0。
+- `check-rd8-paper`（完整论文，`../main_v2.eikon`）：两个独立离屏复跑均 6/0；打开约 3.7–3.8s（full 7、band 0、fallback 0），总节点 7398、公式 2552（display 142 / inline 2410），与 RD8 记录一致；顶部大 display 公式 band p50 25–28ms / p95 57–160ms、普通公式 p50 17–24ms / p95 36–63ms；两遍都没有新增 full/fallback。p95 的差异来自每键 GC 方差，保留为 RD8/RD9 规模风险，不是 ME1 门禁。
+- 已知独立红灯：`check-cross-block-edit-repaint.lisp` 在 86914d8f 和当前都因“另有一个 document 事务”失败，与 ME1 diff 无关，保留为后续事务问题。
+- 主要改动：`code/math/{input-engine,structure,typed-input}.lisp`、`code/math/typesetting/mlist.lisp`、相关 math tests/probes；`code/document/{protocol-document,objects,packages}.lisp`、`code/base/document-session-positions.lisp`、`code/file-io/tree-document-text.lisp`、`code/gui/clim-esa/{document-surface-layout,document-surface-paint,editor-edit-apply}.lisp`、`code/typesetting/{engine-document,numbering}.lisp`、`code/presentation/handle.lisp`、`documentation/{math-mode.md,tasks/ME1-math-edit-cell-model.md,tasks/bugs/2026-12-25-bug-2.md}`。
 
 ## 6. 证据 / 入口
 
-- 检查时跑过的数学测试：`code/math/tests/check-formula-{input,typing-engine,caret-selection,cell-invariant,char-range-edit,nodes,undo,click,inline,structure}.lisp`、`code/math/tests/check-input-state.lisp`。
-- 相关探针：`dev/probes/check-inline-formula-backspace-splice.lisp`、`check-inline-formula-backspace-caret.lisp`、`check-math-bs-undo.lisp`、`check-formula-cell-invariant` 对应测试、`check-cross-block-edit-repaint.lisp`、`check-math-env-delete.lisp`、`check-rd1-formula.lisp`。
+- 检查时跑过的数学测试：`code/math/tests/check-formula-{input,typing-engine,caret-selection,cell-invariant,cell-delete,source-boxes,char-range-edit,nodes,undo,click,inline,structure}.lisp`、`code/math/tests/check-input-state.lisp`。
+- 相关探针：`dev/probes/check-inline-formula-backspace-splice.lisp`、`check-inline-formula-backspace-caret.lisp`、`check-math-bs-undo.lisp`、`check-document-position-gap.lisp`、`check-cross-run-block-span.lisp`、`check-cross-block-edit-repaint.lisp`（已知独立事务红灯）、`check-math-env-delete.lisp`、`check-rd1-formula.lisp`、`check-inline-formula-caret.lisp`、`check-heading-formula-caret.lisp`。
 - 代码入口：`code/math/{structure-path,structure,nodes,formula,node-typeset,input-engine,input-mode,typed-input}.lisp`、`code/math/tests/`、`code/typesetting/{engine-document,content-lines}.lisp`、`code/gui/clim-esa/{document-surface-*,document-editor-commands,base/document-session-positions}.lisp`、`code/file-io/tree-document-text.lisp`。
 - 现有 cell 本体/源盒入口：`code/math/formula.lisp` 的 `formula-cell-paths`、`formula-cell-index`、`formula-cell-value-p`、`formula-sub-boxes`、`formula-ink-box`；算符头 owner 规则见 `code/math/structure-path.lisp` 的 `formula-operator-head-cell` 与 `code/math/structure.lisp` 的 `formula-replacement-focus-path`；canonical gap 规则见 `documentation/model-and-interaction.md` §2。
-- 当前红灯的完整输出可用各文件头部的 `sbcl --non-interactive --load ...` 命令单独复跑；ME1.0 应把它们整理进本页或对应 bug ledger。
+- 各检查文件头仍保留独立的 `sbcl --non-interactive --load ...` 复跑命令；上述红灯已分类关闭，未关闭的 `check-cross-block-edit-repaint` 作为独立事务红灯记录在 §5.1。

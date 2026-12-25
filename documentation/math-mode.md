@@ -1,6 +1,6 @@
 # 数学模式（Math mode）
 
-> 状态：current（交互/所有权）；最后核对：2026-12-21。本文是数学模式的可写真相：它和 document 节点、
+> 状态：current（交互/所有权）；最后核对：2026-12-25。本文是数学模式的可写真相：它和 document 节点、
 > 公式树、光标各自拥有什么。跨主题词汇见
 > [model-and-interaction.md](model-and-interaction.md)。
 
@@ -79,6 +79,28 @@
   （`tfrac`/`dfrac`/变体根）未实现，当前 Tab 只循环字母和乘号变体。
 - 探针：`check-formula-nodes`、`check-formula-input`、`check-formula-undo`、
   `check-formula-inline`、`check-rd1-formula`；改对象路径再跑相邻的 `check-caret-*`。
+
+## 5. 编辑 cell、caret 与删除意图（ME1，2026-12-25）
+
+- **cell 身份**：可停 cell 是 `formula-cell-paths` / `formula-cell-value-p` 的集合。
+  TEXT/UPRIGHT 的 cell 是包装节点，其字符串参数 `(node 0)` 只是 caret 的字符坐标，
+  不是 cell path。owner 可以不同于 cell，由既有节点协议给出：BIG/命名算符头格清整个
+  算符并保留 body；TEXT/UPRIGHT 的 owner 是包装节点。不要另立第二套 cell/owner 本体。
+- **caret**：math edit-state 的 caret 是 `path + offset + 边界 affinity`。多字符文本叶用
+  字符 offset；单字形算符没有格内 offset，左右两端由 `atom-caret-start-p` 区分。
+  document caret 的 `side` 是另一层协议，不能与 math affinity 混用。
+- **删除意图（作者 2026-12-25 确认 A：按命令意图）**：
+  - Backspace / Delete / 整格选区删除 = 删内容；C-k / cut = 留槽；FRAC/SUP/模板永远留
+    `(EMPTY)`。
+  - 变元序列（LIST）的内容格删空即摘格；literal delimiter、TEXT/UPRIGHT 整叶同理。
+    删到只剩一格时塌成该格，不生成空 LIST；本身只有一格时清空仍留一个 `(EMPTY)`。
+  - BIG/命名算符头格清成 `(EMPTY)`、保留 body，不按普通序列格摘掉。
+  - 空公式根 / 空自动配对 fence 上 Backspace 仍删整个对象/环境。结构删除、C-k、cut
+    各算一步 undo；连续键入/删除按现状合并。
+- **no-box cell**：HPHANTOM / VPHANTOM / SMASH 的后代是显式无可见盒的 cell（TeX 语义
+  本就是丢宽度、高度/深度或墨迹）；其余 canonical cell 必须有真实或合成的 source box。
+- 数学编辑测试不设新门禁，按各测试文件头命令手动复跑；完整检查与数字见 ME1
+  任务记录（任务页是工作记忆，效果确认后按规则移除；历史查 git 提交）。
 
 ## 附录 A：公式节点与页面方言
 
