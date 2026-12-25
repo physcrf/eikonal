@@ -99,11 +99,16 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
         (let ((node (doc:document-node-at-path
                      document (doc:document-position-path start))))
           (unless (member (doc:node-kind node) '(:text :line-break) :test #'eq)
-            (error 'document-operation-not-allowed
-                   :mode (session-mode session)
-                   :operation operation
-                   :node node
-                   :capability (document-node-capability node))))
+            ;; 与顶层分支同一规则：文本以外的节点（块内的行内对象等）只要模式对
+            ;; **那个节点**允许这个操作就放行。原来这里无条件拒绝块内非文本节点，
+            ;; 列表项/标题/引用里的数学环境于是永远删不掉（用户 2026-12-25）。
+            (unless (mode-allows-operation-p
+                     (session-mode session) operation :node node)
+              (error 'document-operation-not-allowed
+                     :mode (session-mode session)
+                     :operation operation
+                     :node node
+                     :capability (document-node-capability node)))))
         (loop for index from first to last-included
               when (and (>= index 0) (< index count))
                 do (let ((node (doc:document-node-at document index)))

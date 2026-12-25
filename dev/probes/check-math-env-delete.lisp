@@ -140,7 +140,32 @@
          (null (eikonal.editor.api:inline-object-delete formula :object))
          (format nil "nodes=~d" (eikonal.document:document-node-count doc))))
 
-;;; 6. 表面层入口存在（C-BS/M-BS 命令先问它）。
+;;; 6. 走真实编辑链（eikon-mode 会话 → SESSION-EDIT）：块内空公式的删除不能被
+;;;    能力检查（%ENSURE-TEXT-RANGE 的块内分支）拒绝。用户 2026-12-25 重启后
+;;;    在列表项里的空数学环境按退格报 DOCUMENT-OPERATION-NOT-ALLOWED。
+(let* ((formula (empty-formula))
+       (doc (make-list-doc formula))
+       (mode (eikonal.editor.api:find-mode "eikon-mode"))
+       (session (eikonal.editor.api:make-document-session doc :mode mode))
+       (eikonal.math::*formula-edit-document* doc)
+       (state (fresh-state formula))
+       (deleted nil)
+       (err nil))
+  (handler-case
+      (setf deleted (eikonal.math::formula-editor-delete-formula state :session session))
+    (error (e) (setf err e)))
+  (let ((block (list-block doc)))
+    (check "eikon-mode 会话里块内空公式退格能删掉（不被能力检查拒绝）"
+           (and deleted (null err)
+                (= 2 (length (eikonal.document:node-children block)))
+                (string= "Item  end"
+                         (eikonal.document:node-plain-text block)))
+           (format nil "deleted=~s err=~s kids=~d"
+                   deleted
+                   (and err (substitute #\Space #\Newline (princ-to-string err)))
+                   (length (eikonal.document:node-children block))))))
+
+;;; 7. 表面层入口存在（C-BS/M-BS 命令先问它）。
 (check "表面层有整删行内对象的入口"
        (fboundp 'eikonal.editor.surface::document-surface-try-inline-object-delete-object)
        "document-surface-try-inline-object-delete-object")
