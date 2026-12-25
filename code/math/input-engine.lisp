@@ -1957,9 +1957,10 @@ empty slot because the structure needs its argument.  Returns T."
         (let* ((keep (loop for position below (formula-child-count parent)
                            unless (= position index)
                              collect (formula-child parent position)))
-               ;; 序列只少了一格时仍然保持 SEQ：摘掉一格不改变公式的结构层，
-               ;; 光标坐标也留在序列里的那一格上（(0) 而不是根路径）。
-               (value (if (null keep) (empty) (node-path-rebuild parent keep)))
+               ;; ME1 §3.1.1：只剩一格时塌成该格，不生成单格 LIST。
+               (value (cond ((null keep) (empty))
+                            ((null (rest keep)) (first keep))
+                            (t (node-path-rebuild parent keep))))
                (*formula-preserve-typing-session* t))
           (formula-editor-focus state formula parent-path)
           (formula-editor-replace-content state value :record record)
@@ -2075,10 +2076,13 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                                                      unless (= position index)
                                                        collect (formula-child
                                                                 parent position)))
-                                         (value (if (null keep)
-                                                    (empty)
-                                                    (node-path-rebuild
-                                                     parent keep))))
+                                         (value (cond ((null keep)
+                                                       (empty))
+                                                      ((null (rest keep))
+                                                       (first keep))
+                                                      (t
+                                                       (node-path-rebuild
+                                                        parent keep)))))
                                     (list parent-path value index))))))
                  (new-value (if empty-p
                                 (formula-empty-slot formula empty-path)
