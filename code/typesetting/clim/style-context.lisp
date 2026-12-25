@@ -119,12 +119,23 @@ NODE/START/END 只为签名保留；规则在 TEXT-ATTRIBUTES-TEXT-STYLE / -INK�
          (line-height (and line-metrics
                            (plusp line-metrics)
                            (round (* line-metrics
-                                     +code-block-line-height-ratio+)))))
+                                     +code-block-line-height-ratio+))))
+         ;; 整行底色（清单的一行铺满可用宽）：底色属于这一行，不属于某个字。
+         ;; `:row-background-face` 在这里先按主题解析成墨，绘制层只认 ink。
+         (row-background-face (getf attributes :row-background-face))
+         (row-background-ink
+           (or (getf attributes :row-background-ink)
+               (and row-background-face
+                    (with-noted-errors ()
+                      (theme:face-background-ink row-background-face nil))))))
     (list* :text-style style
            :ink (text-attributes-ink attributes base-context)
            :background-ink background
            :background-radius (getf attributes :background-radius)
            :background-inset (getf attributes :background-inset)
+           :row-background-ink row-background-ink
+           :row-background-radius (getf attributes :row-background-radius)
+           :row-background-inset (getf attributes :row-background-inset)
            :line-height line-height
            :underline (text-attributes-underline-p attributes)
            :script-rise script-rise

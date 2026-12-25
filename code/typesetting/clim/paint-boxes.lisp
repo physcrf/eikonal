@@ -39,6 +39,50 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
 ;;; Leaf painting (backend-specific)
 ;;; ---------------------------------------------------------------------------
 
+(defvar *text-background-runs* nil
+  "当前行直接文字盒的底色分组表：段首盒 → (宽 ascent descent)，其余盒 → `:CONTINUE`。
+
+`PAINT-TYPESET-TEXT` 只在段首盒画一次整段底色；不分组时，一个字一个盒的圆角底色
+会在每个字边界各画一次圆角，chip 与选中行看起来像一串小方块。NIL 表示这一行没
+绑定分组表（嵌套结构里的文字仍按单盒画）。")
+
+(defvar *paint-row-width* nil
+  "当前行从 PAINTER 原点起可用的宽度（像素）；NIL 表示不画整行底色。
+
+清单的一行要铺满窗格，但缓冲区里的一行只是文字，字墙顶不满的地方没有盒子可画。
+绘制时由调用方（`PAINT-TYPESET-LAYOUT` 与 document surface 的段落录制）把可用宽
+绑进来，`PAINT-TYPESET-ROW-BACKGROUND` 才能把底色画到整行右沿。")
+
+(defun text-box-background-key (box)
+  "文字盒的底色分组键：墨、显式圆角/内缩、行内代码标志、抬升。
+
+只把会改变底色外观的显式属性放进键；行内代码的圆角/内缩由运行时的 ascent 算，
+不在键里，混排文字才不会被拆成多个 chip。"
+  (let* ((context (eikonal.typesetting:text-box-context box))
+         (ink (getf context :background-ink)))
+    (when ink
+      (list ink
+            (getf context :background-radius)
+            (getf context :background-inset)
+            (and (getf context :code)
+                 (not (getf context :code-block)))
+            (eikonal.typesetting:text-box-rise box)))))
+
+(defun text-box-background-parts (box &key (ascent
+                                            (eikonal.typesetting:text-box-ascent
+                                             box)))
+  "文字盒的底色 (values 墨 圆角 内缩)；ASCENT 可给整段底色的最大 ascent。"
+  (let* ((context (eikonal.typesetting:text-box-context box))
+         (ink (getf context :background-ink))
+         (inline-code (and (getf context :code)
+                           (not (getf context :code-block))))
+         (chip-height (and inline-code ascent))
+         (chip-radius (and chip-height (max 3 (round chip-height 6))))
+         (chip-inset (and chip-height (max 3 (round chip-height 14)))))
+    (values ink
+            (or (getf context :background-radius) chip-radius)
+            (or (getf context :background-inset) chip-inset))))
+
 (defgeneric paint-typeset-text (painter box x baseline)
   (:documentation
    "把 TEXT-BOX 画在 PAINTER 的 (X, BASELINE) 上；LASER/CLIM 后端有默认实现。")
@@ -49,26 +93,33 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
            (rise (eikonal.typesetting:text-box-rise box))
            (ink (or (eikonal.typesetting:text-box-ink box)
                     (getf context :ink)))
-           ;; 行内代码 chip：灰底比整行文字矮一点、四角圆一点；块级代码有自己的卡，
-           ;; 不再套 chip。
-           (inline-code (and (getf context :code)
-                             (not (getf context :code-block))))
-           (chip-height (and inline-code
-                             (eikonal.typesetting:text-box-ascent box)))
-           (chip-radius (and chip-height
-                             (max 3 (round chip-height 6))))
-           (chip-inset (and chip-height
-                            (max 3 (round chip-height 14)))))
+           (entry (and *text-background-runs*
+                       (gethash box *text-background-runs*))))
+      ;; 底色：分组表里的段首盒画整段，其余盒跳过；不在表里的（嵌套结构、没有
+      ;; 绑定分组表的路径）仍按单盒画。跳过的盒子由同一行里较早的段首盒盖住了。
+      (unless (eq entry :continue)
+        (if (consp entry)
+            (destructuring-bind (width ascent descent) entry
+              (multiple-value-bind (background radius inset)
+                  (text-box-background-parts box :ascent ascent)
+                (draw-text-background stream x
+                                      (- (- baseline rise) ascent)
+                                      (+ (- baseline rise) descent)
+                                      width background radius inset)))
+            (multiple-value-bind (background radius inset)
+                (text-box-background-parts box)
+              (draw-text-background stream x
+                                    (- baseline rise
+                                       (eikonal.typesetting:text-box-ascent box))
+                                    (+ (- baseline rise)
+                                       (eikonal.typesetting:text-box-descent box))
+                                    (eikonal.typesetting:box-width box)
+                                    background radius inset))))
       (render-text stream
                    (eikonal.typesetting:text-box-string box)
                    x (- baseline rise)
                    :text-style style
                    :ink ink
-                   :background-ink (getf context :background-ink)
-                   :background-radius (or (getf context :background-radius)
-                                          chip-radius)
-                   :background-inset (or (getf context :background-inset)
-                                         chip-inset)
                    :presentation (getf context :presentation)
                    :strikethrough (getf context :strikethrough)
                    :underline (getf context :underline)
@@ -182,6 +233,88 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
        :baseline (typeset-painter-baseline painter))
       painter))
 
+(defun %line-row-background (line)
+  "LINE 上第一个声明整行底色的文字盒，返回 (INK RADIUS INSET)；没有给 NIL。"
+  (dolist (box (eikonal.typesetting:line-box-boxes line))
+    (when (eikonal.typesetting:text-box-p box)
+      (let ((context (eikonal.typesetting:text-box-context box)))
+        (when (getf context :row-background-ink)
+          (return (list (getf context :row-background-ink)
+                        (getf context :row-background-radius)
+                        (or (getf context :row-background-inset) 0))))))))
+
+(defun text-background-runs-for-line (line)
+  "把 LINE 里相邻、底色相同的文字盒并成一段，返回分组表；没有底色给 NIL。
+
+表里段首盒 → (WIDTH ASCENT DESCENT)，同段其余盒 → `:CONTINUE`。字距/坐标仍按
+盒自己的 x；分组只影响底色矩形，不改文字位置。"
+  (let ((table (make-hash-table :test #'eq))
+        (run nil)
+        (any nil))
+    (labels ((flush ()
+               (when run
+                 (setf any t
+                       (gethash (getf run :first) table)
+                       (list (getf run :width)
+                             (getf run :ascent)
+                             (getf run :descent)))
+                 (dolist (box (getf run :rest))
+                   (setf (gethash box table) :continue))
+                 (setf run nil))))
+      (dolist (box (eikonal.typesetting:line-box-boxes line))
+        (let ((key (and (eikonal.typesetting:text-box-p box)
+                        (text-box-background-key box))))
+          (if key
+              (let ((x (eikonal.typesetting:box-x box))
+                    (width (eikonal.typesetting:box-width box)))
+                (if (and run
+                         (equal key (getf run :key))
+                         ;; 中间夹了别的盒（空隙/行内对象）就不能并：底色的连续性
+                         ;; 要跟着文字走，不能盖住没有底色的那一段。
+                         (<= (abs (- x (+ (getf run :left)
+                                          (getf run :width))))
+                             0.5))
+                    (setf (getf run :width) (+ (getf run :width) width)
+                          (getf run :ascent)
+                          (max (getf run :ascent)
+                               (eikonal.typesetting:text-box-ascent box))
+                          (getf run :descent)
+                          (max (getf run :descent)
+                               (eikonal.typesetting:text-box-descent box))
+                          (getf run :rest) (cons box (getf run :rest)))
+                    (progn
+                      (flush)
+                      (setf run
+                            (list :key key
+                                  :first box
+                                  :left x
+                                  :width width
+                                  :ascent (eikonal.typesetting:text-box-ascent box)
+                                  :descent (eikonal.typesetting:text-box-descent box)
+                                  :rest nil)))))
+              (flush))))
+    (flush)
+    (when any table))))
+
+(defun paint-typeset-row-background (painter line)
+  "把 LINE 的整行底色铺到 `*PAINT-ROW-WIDTH*`，画在本行所有文字之下。
+
+几何按行盒的 ascent/descent 定上下边（`ROW-BACKGROUND-INSET` 可在上下各收几像素，
+让相邻行之间留缝），X 从 PAINTER 原点铺到原点加可用宽。文字盒自己的
+`:BACKGROUND-INK` 仍走相邻盒分组（chip 走这条路），整行底色不走它。"
+  (let ((spec (%line-row-background line))
+        (stream (typeset-painter-stream painter)))
+    (when (and stream spec *paint-row-width* (plusp *paint-row-width*))
+      (destructuring-bind (ink radius inset) spec
+        (draw-text-background
+         stream
+         (typeset-painter-x painter)
+         (typeset-painter-y painter)
+         (+ (typeset-painter-y painter)
+            (eikonal.typesetting:line-box-ascent line)
+            (eikonal.typesetting:line-box-descent line))
+         *paint-row-width* ink radius inset)))))
+
 (defmethod eikonal.typesetting:paint-box
     ((painter typeset-painter) (box eikonal.typesetting:line-box))
   "块里的行：按行自己的 y/ascent 设基线，再画行内盒。
@@ -191,16 +324,18 @@ GUI 在这里绑一个共享 handle 缓存（同一节点的多个盒段共用�
   (let* ((line-y (eikonal.typesetting:line-box-y box))
          (baseline (+ (typeset-painter-y painter)
                       line-y
-                      (eikonal.typesetting:line-box-ascent box))))
+                      (eikonal.typesetting:line-box-ascent box)))
+         (line-painter
+           (typeset-painter-subpainter
+            painter
+            :x (typeset-painter-x painter)
+            :y (+ (typeset-painter-y painter) line-y)
+            :baseline baseline))
+         (*text-background-runs* (text-background-runs-for-line box)))
+    (paint-typeset-row-background line-painter box)
     (dolist (child (eikonal.typesetting:line-box-boxes box))
       (eikonal.typesetting:paint-box
-       (line-box-child-painter
-        (typeset-painter-subpainter
-         painter
-         :x (typeset-painter-x painter)
-         :y (+ (typeset-painter-y painter) line-y)
-         :baseline baseline)
-        child)
+       (line-box-child-painter line-painter child)
        child)))
   box)
 
@@ -355,7 +490,14 @@ WHOLE-LINES 为真时**跨过 CLIP-Y1 的行整行不画**：聊天转录的底�
                                                          :x x
                                                          :y (+ y line-y)
                                                          :baseline baseline)))
-                       (dolist (box (eikonal.typesetting:line-box-boxes line))
-                         (eikonal.typesetting:paint-box
-                          (line-box-child-painter line-painter box) box)))))))))
+                       (let ((*paint-row-width*
+                               (or (eikonal.typesetting:layout-available-width
+                                    layout)
+                                   (eikonal.typesetting:layout-width layout)))
+                             (*text-background-runs*
+                               (text-background-runs-for-line line)))
+                         (paint-typeset-row-background line-painter line)
+                         (dolist (box (eikonal.typesetting:line-box-boxes line))
+                           (eikonal.typesetting:paint-box
+                            (line-box-child-painter line-painter box) box))))))))))
   layout))

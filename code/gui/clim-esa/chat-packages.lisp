@@ -503,9 +503,6 @@
    #:chats-time-label
    #:chats-status-label
    #:chats-pad
-   #:+chats-workspace-width+
-   #:+chats-time-width+
-   #:+chats-count-width+
    #:chats-row-prefix
    #:chats-line
    #:chats-scope-label

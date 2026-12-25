@@ -798,6 +798,7 @@ must not walk the document again.")
                                  :flows (vector line-vector)
                                  :index index
                                  :width max-width
+                                 :available-width width
                                  :height y
                                  :numbering numbering
                                  :paragraph-cache new-cache)))

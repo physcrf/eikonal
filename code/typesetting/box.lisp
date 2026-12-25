@@ -205,6 +205,9 @@ are copied, not referenced, so a later layout may mutate the boxes safely."
   (flows #() :type vector)
   (index #() :type vector)
   (width 0 :type real)
+  ;; 排版时给的**可用宽**。WIDTH 是内容实际用到的最大宽（标题整行居中、整行底色
+  ;; 这类「铺满可用宽」的东西不能拿它当行宽）。
+  (available-width nil)
   (height 0 :type real)
   (version 0 :type integer)
   (paragraph-cache (make-hash-table :test #'equal)

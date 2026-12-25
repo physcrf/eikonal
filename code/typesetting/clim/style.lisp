@@ -137,6 +137,26 @@ GUI 的 scale 是 1，字形位置与大小同比例；离屏设备用 scale>1 �
     (declare (ignore stream presentation x1 y1 x2 y2))
     nil))
 
+(defun draw-text-background (stream x top bottom width ink radius inset)
+  "在 (X, TOP)-(X+WIDTH, BOTTOM) 填一块圆角底色；RADIUS 放不下时退回直角。
+
+TOP/BOTTOM 已含文字盒的 ascent/descent；INSET 是上下各收的像素。行内代码 chip
+与清单的 chip 都走这一处，圆角只在整段底色外侧出现一次。"
+  (let* ((top (+ top (or inset 0)))
+         (bottom (- bottom (or inset 0)))
+         (radius (and radius
+                      (plusp radius)
+                      (<= (* 2 radius) (- bottom top))
+                      (<= (* 2 radius) width)
+                      radius)))
+    (when (and ink (plusp width) (< top bottom))
+      (if radius
+          (eikonal.clim.extensions:draw-rounded-rectangle*
+           stream x top (+ x width) bottom
+           :radius radius :filled t :ink ink)
+          (clim:draw-rectangle* stream x top (+ x width) bottom
+                                :filled t :ink ink)))))
+
 (defun render-text (stream text x baseline
                     &key text-style ink background-ink presentation
                       width ascent descent strikethrough underline
@@ -156,21 +176,10 @@ BACKGROUND-RADIUS / BACKGROUND-INSET 只给行内代码 chip 用：chip 比整�
           (values width ascent descent)
           (text-render-metrics text stream text-style))
     (when background-ink
-      (let* ((top (+ (- baseline ascent) (or background-inset 0)))
-             (bottom (- (+ baseline descent) (or background-inset 0)))
-             (radius (and background-radius
-                          (plusp background-radius)
-                          background-radius
-                          (<= (* 2 background-radius) (- bottom top))
-                          (<= (* 2 background-radius) width)
-                          background-radius)))
-        (if radius
-            (eikonal.clim.extensions:draw-rounded-rectangle*
-             stream x top (+ x width) bottom
-             :radius radius :filled t :ink background-ink)
-            (clim:draw-rectangle* stream
-                                  x top (+ x width) bottom
-                                  :filled t :ink background-ink))))
+      (draw-text-background stream x (- baseline ascent)
+                            (+ baseline descent)
+                            width background-ink background-radius
+                            background-inset))
     (clim:with-drawing-options (stream :text-style (or text-style
                                                       (clim:medium-text-style stream)))
       (if ink

@@ -66,7 +66,8 @@
    #:layout #:layout-p #:make-layout #:layout-lines
    #:paginate #:page #:page-p #:page-index #:page-start-line #:page-end-line
    #:page-y0 #:page-y1 #:layout-page-at-line #:layout-page-at-y #:layout-flows #:layout-index
-   #:layout-width #:layout-height #:layout-version #:layout-paragraph-cache
+   #:layout-width #:layout-available-width #:layout-height #:layout-version
+   #:layout-paragraph-cache
    ;; 度量
    #:with-metrics-environment
    #:measure-run #:style-ascent #:style-descent #:style-height

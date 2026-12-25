@@ -1,6 +1,6 @@
 # 外观主题：face + setting + spec
 
-> 状态：current；最后核对：2026-12-21。实现：`code/theme/`（系统 `eikonal.theme`），内置主题在
+> 状态：current；最后核对：2026-12-25。实现：`code/theme/`（系统 `eikonal.theme`），内置主题在
 > `code/themes/`；界面接线在 `code/gui/clim-esa/theme.lisp` 与 `themes.lisp`。主题
 > 行为按本页场景手工验收。
 
@@ -190,7 +190,11 @@ M-x 浮层 `completion-overlay-border` / `-selected`；代码卡标题条/边框
 `:underline`（缺省字号/族/面由 base context 补），GUI 与 PNG/SVG 导出同源；显式
 写出的属性优先于 face 展开值（只补缺的键）；未知 face 当作没有装饰，回落 base。
 文本属性还可用 `:background-radius` / `:background-inset` 给整行或 chip 画圆角/
-内缩的内层底色，供清单行卡片与 chip 使用。
+内缩的内层底色，供清单行卡片与 chip 使用。相邻、底色相同的文字盒在绘制时并成
+一段，chip 的四角只画一次。铺满可用宽的整行底色单独用
+`:row-background-face`（或解析好的 `:row-background-ink`）配
+`:row-background-radius` / `:row-background-inset`；它由版式按行画一次，宽度取
+排版的可用宽，不用 Buffer 里那行文字自己的宽度。
 
 **聊天外观主题**：聊天转录的几何/开关由主题变量
 `EIKONAL.CHAT:*CHAT-PRESENTATION*` 提供（全部可选，形状见

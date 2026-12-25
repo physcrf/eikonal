@@ -991,6 +991,11 @@ content alone would reuse stale pixels."
          ;; 记录要平移的量是内容原点 X，不是首行盒子的 x：段首缩进段落的第一行
          ;; 在 x=22、续行在 x=0，只加首行会把整段再右移两格（见上方函数说明）。
          (record-x (+ x (%document-surface-paragraph-record-origin-x placement-key)))
+         ;; 段落记录以最左盒的 x 为原点；整行底色要从记录原点到版面右沿，所以
+         ;; 可用宽是「版面宽 - 记录原点相对版面原点的偏移」，不是版面宽本身。
+         (row-width (let ((width (slot-value pane 'layout-width)))
+                      (and (realp width)
+                           (- width (- record-x x)))))
          (key (list content-key placement-key))
          (reused (and *document-surface-reused-paragraphs*
                       (gethash key *document-surface-reused-paragraphs*)))
@@ -1021,8 +1026,15 @@ content alone would reuse stale pixels."
                        for baseline = (+ y (eikonal.typesetting:line-box-ascent line))
                        for painter = (eikonal.typesetting.clim:make-typeset-painter
                                       :stream pane :x 0 :y y :baseline baseline)
-                       do (dolist (box (eikonal.typesetting:line-box-boxes line))
-                            (paint-document-item pane painter box)))))
+                       do (let ((eikonal.typesetting.clim:*paint-row-width*
+                                   row-width)
+                                (eikonal.typesetting.clim:*text-background-runs*
+                                  (eikonal.typesetting.clim:text-background-runs-for-line
+                                   line)))
+                            (eikonal.typesetting.clim:paint-typeset-row-background
+                             painter line)
+                            (dolist (box (eikonal.typesetting:line-box-boxes line))
+                              (paint-document-item pane painter box))))))
          (when record
            (%document-surface-place-paragraph-record record record-x record-y)
            (incf *document-surface-recorded-paragraph-count*)

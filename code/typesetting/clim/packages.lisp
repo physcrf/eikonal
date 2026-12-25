@@ -113,6 +113,10 @@
    #:line-box-child-painter
    #:paint-typeset-layout
    #:paint-typeset-text
+   #:paint-typeset-row-background
+   #:text-background-runs-for-line
+   #:*paint-row-width*
+   #:*text-background-runs*
    #:paint-typeset-object
    #:paint-typeset-piece
    #:box-offset-y
