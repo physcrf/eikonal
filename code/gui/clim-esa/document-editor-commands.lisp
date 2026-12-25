@@ -91,8 +91,9 @@
                       (base:session-edit session :delete-text :range block-range)
                       (%document-editor-after-edit pane)
                       (display-message "已删除空标题块；下面的小节上提一级。"))
-                    (display-message
-                     "光标已在文档或块开头，没有可删的字符")))))))))
+                    ;; 没有可删字符也没有可删空标题块：退格等同左键（光标左移一格，不删除）。
+                    ;; 用户 2026-12-25：非空标题块最前 / 不可写对象上按退格应左移光标。
+                    (document-surface-move-caret-with-object pane :left)))))))))
 
 (define-internal-command (com-document-editor-delete
                           :name "Delete in document"
