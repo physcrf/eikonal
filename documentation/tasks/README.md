@@ -11,6 +11,7 @@
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | [RD8 公式编辑刷新性能（重开 RD1.3 未达标项）](RD8-formula-edit-refresh.md) | completed（待效果确认） | 2026-12-25 完成 RD8.0–8.4 核心：公式键入/删除接回局部行带；真实 SDL、虚拟 pending、结构命令/模板/焦点与 presentation 回归探针通过；完整论文基准记录在任务页 §5，规模布局的分配/GC 优化记 roadmap RD9。 |
+| [ME1 数学编辑 cell 模型统一](ME1-math-edit-cell-model.md) | design（未开工） | 2026-12-25 检查并审查：现有 `formula-cell-paths/index` 是 cell 本体，不能把字符叶导航路径当 cell path（owner 另由节点类协议给出）；caret side 归 anchor/affinity；缓存 fingerprint 要分粒度；删除意图表与未提交原型归属待作者确认。规划见任务页 §3。 |
 
 2026-12-21：此前全部已完成任务（DE1、DE2、DD1、SE1、SE2、MF1、MF2、RD2、RD3、RD4、LQ1）已按规则清理：
 任务页从本目录删除、从索引移除；历史见 git 提交历史。
@@ -32,6 +33,15 @@
 
 2026-12-25：RD8 实现与验证完成，标为 completed（待效果确认）；直接/真实 SDL/结构命令
 探针通过，完整论文基准见任务页 §5；论文规模布局的分配/GC 后续记 roadmap RD9。
+
+2026-12-25：新建 ME1（design）并登记；数学编辑检查发现 cell 路径/空槽/光标侧/
+document gap/缓存 key/source-box 多套口径，规划与切片见
+[ME1-math-edit-cell-model.md](ME1-math-edit-cell-model.md)。
+
+2026-12-25：审查 ME1；确认现有 cell 本体、canonical gap 已有规则且当前工作树已有
+ME1.1/1.2 原型；复跑 typing-engine 53/2、cell-invariant 1904/13、input 455/3、
+inline 9/1（input 新增一项来自未提交原型的 BIG 算符格红灯）；未改生产代码。开工前
+需作者确认删除意图表、cell/caret 口径并固定基线。
 
 ## 规则
 
