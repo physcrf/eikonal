@@ -146,8 +146,13 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
          ;; STREAM-CHARACTER-WIDTH（后者把字形盒/边距算进去：:CHAT 18 的 "0" 报 12，
          ;; 实际步进只有 10；聊天输入框空处的光标因此一直偏宽 —— 用户 2026-12-15
          ;;「输入框空白处宽度还是全角字符的」）。
-         (half (with-noted-errors ()
-                 (eikonal.clim:stream-string-width pane "0"))))
+         ;; 未 graft 的 sheet 量不出字宽：`STREAM-STRING-WIDTH` 抛「Sheet ... is not
+         ;; grafted」，被 `WITH-NOTED-ERRORS` 记进错误收件箱。启动时信息栏（状态栏）
+         ;; 在文档面板 graft 之前就问了一次光标行，收件箱因此多出一条，信息栏显示
+         ;; 「错误 1」（用户 2026-12-24）。未 graft 就直接退回 CAP 兜底。
+         (half (and pane (eikonal.clim:sheet-grafted-p pane)
+                    (with-noted-errors ()
+                      (eikonal.clim:stream-string-width pane "0")))))
     (max 2 (or (and half (plusp half) (min half cap)) cap))))
 
 (defun %document-surface-caret-cell-box (boxes position offset)
