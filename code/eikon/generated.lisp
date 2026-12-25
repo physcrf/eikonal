@@ -169,6 +169,10 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
       (when (eq (getf entry :kind) :heading)
         (let* ((path (coerce (getf entry :path) 'vector))
                (node (eikonal.document:document-node-at-path document path))
+               ;; 页标题（物化成首个 heading 块，带 `:title t'）是整篇的标题，不是一节：
+               ;; 目录不把它列成条目。
+               (title-p (not (null (getf (eikonal.document:node-attributes node)
+                                         :title))))
                (level (or (gethash node
                                    (eikonal.typesetting:document-numbering-heading-levels
                                     numbering))
@@ -176,6 +180,7 @@ TOC 不再自己数一遍标题：编号来自排版层同一份 DOCUMENT-NUMBER
                           1))
                (level-entry (assoc level (eikon-style-levels style))))
           (when (and level-entry
+                     (not title-p)
                      (<= 1 level 6)
                      (<= level depth)
                      (getf (rest level-entry) :toc))
