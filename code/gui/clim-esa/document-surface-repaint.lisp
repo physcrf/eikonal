@@ -933,7 +933,12 @@ POSITION is the document position to write when it differs from the caret
 
 逐行比 `LAYOUT-LINES'（几百行，微秒级）：段落缓存没动的段落行签名完全一样；被改的那
 一段、以及因为它变高/变矮而整体移动的后面每一行，签名都不同，带就是它们的最小外沿。
-两份版面行数不同（增删行）时把带延伸到新版面末尾，交给视口裁剪。比不了给 NIL。"
+两份版面行数不同（增删行）时把带延伸到**两份版面**的末尾，交给视口裁剪。
+
+旧版面必须一起算：删除一整行后，新版的下一行（常是带大段前距的显示公式）可能从
+更高的位置开始，只按新版算会漏掉旧版行顶部；行数变少时旧版尾部低于新版末尾，只按
+新版算则旧版尾部会留在屏上（2026-12-25 用户截图：M-backspace 跨过章节/公式后，旧
+公式与旧段落残在新公式下方）。比不了给 NIL。"
   ;; 先确保版面是新的（惰性重建时由 DOCUMENT-SURFACE-LAYOUT 把旧版面存进表），
   ;; 再读旧版面。
   (let* ((new (document-surface-layout pane))
@@ -946,25 +951,45 @@ POSITION is the document position to write when it differs from the caret
              (new-n (length new-lines))
              (n (min old-n new-n))
              (first nil)
-             (last nil)
-             (tail-p (/= old-n new-n)))
-        (flet ((note (i)
-                 (unless first (setf first i))
-                 (setf last i)))
-          (dotimes (i n)
-            (unless (equal (%document-surface-line-signature (aref old-lines i))
-                           (%document-surface-line-signature (aref new-lines i)))
-              (note i)))
-          (when (and tail-p new-n)
-            (if first
-                (setf last (1- new-n))
-                (when (< n new-n)
-                  (setf first n last (1- new-n))))))
-        (when (and first last (plusp new-n))
-          (let ((i1 (max 0 (min first (1- new-n))))
-                (i2 (max 0 (min last (1- new-n)))))
-            (values (- (%document-surface-line-top (aref new-lines i1)) 4)
-                    (+ (%document-surface-line-bottom (aref new-lines i2)) 4))))))))
+             (last nil))
+        (dotimes (i n)
+          (unless (equal (%document-surface-line-signature (aref old-lines i))
+                         (%document-surface-line-signature (aref new-lines i)))
+            (unless first (setf first i))
+            (setf last i)))
+        (when (or first (/= old-n new-n))
+          ;; 共同部分里有不同 → 从首个不同开始；只在尾部增删时 → 从较短版末尾开始。
+          ;; 首个不同行再往前带一行，覆盖光标在上一行/下一行的情况。
+          (let* ((first (or first n))
+                 (count-changed-p (/= old-n new-n))
+                 (top-index (max 0 (1- first)))
+                 (old-top-index (and (plusp old-n)
+                                     (min top-index (1- old-n))))
+                 (new-top-index (and (plusp new-n)
+                                     (min top-index (1- new-n))))
+                 ;; 行数变了：两版都要画到各自末尾（旧版尾部可能在新版末尾之下）。
+                 ;; 行数没变：到最后一个不同行再带一行，光标常停在这一行。
+                 (old-bottom-index (cond
+                                     ((not (plusp old-n)) nil)
+                                     (count-changed-p (1- old-n))
+                                     (t (min (1- old-n) (1+ last)))))
+                 (new-bottom-index (cond
+                                     ((not (plusp new-n)) nil)
+                                     (count-changed-p (1- new-n))
+                                     (t (min (1- new-n) (1+ last)))))
+                 (tops nil)
+                 (bottoms nil))
+            (when old-top-index
+              (push (%document-surface-line-top (aref old-lines old-top-index)) tops))
+            (when new-top-index
+              (push (%document-surface-line-top (aref new-lines new-top-index)) tops))
+            (when old-bottom-index
+              (push (%document-surface-line-bottom (aref old-lines old-bottom-index)) bottoms))
+            (when new-bottom-index
+              (push (%document-surface-line-bottom (aref new-lines new-bottom-index)) bottoms))
+            (when (and tops bottoms)
+              (values (- (reduce #'min tops) 4)
+                      (+ (reduce #'max bottoms) 4)))))))))
 
 (defun document-surface-repaint-edit (pane)
   "文本编辑后只重画变了的行带（从版面画、不重录）；返回 T=已画，NIL=该走整块刷新。"
