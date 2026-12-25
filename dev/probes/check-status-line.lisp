@@ -176,6 +176,16 @@
               (eikonal.clim.esa.frame:command-inhibits-frame-redisplay-p
                *frame* (list 'eikonal.editor.surface:com-document-surface-down)))
 
+       ;; 编辑命令也走 %DOCUMENT-EDITOR-AFTER-EDIT 的局域重画，并自己刷了底栏；
+       ;; 命令边界再整帧重放一次会拖慢连续退格/删行（后面的方向键排队等）。
+       (check "文档编辑命令抑制整帧重画"
+              (every (lambda (command)
+                       (eikonal.clim.esa.frame:command-inhibits-frame-redisplay-p
+                        *frame* (list command)))
+                     '(eikonal.editor.surface:com-document-editor-backspace
+                       eikonal.editor.surface:com-document-editor-insert
+                       eikonal.editor.surface:com-document-editor-kill-whole-line)))
+
        ;; 报告 2：移动本身要把 info 窗格刷成新的行号。
        (move-down-and-count)
        (check "下移后状态栏重画了" (>= *info-calls* 1)

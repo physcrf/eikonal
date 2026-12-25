@@ -34,16 +34,24 @@
   ;; （用户 2026-11-24：思考时普通输入卡顿）。
   (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
     (when (typep frame 'eikonal)
-      (setf (frame-chat-caret-activity-at frame) (get-internal-real-time))))
-  (setf (document-surface-mark pane) nil)
-  (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
-  ;; 2026-12-24：一次文本编辑只改了被编辑那一段——局域重画变了的行带（从版面画，不重录
-  ;; 整页，见 DOCUMENT-SURFACE-REPAINT-EDIT）。连打（队列里还有后续键盘事件）时不画，
-  ;; 交给 RD1.0 的 DOCUMENT-SURFACE-REQUEST-REFRESH 只改模型、落帧留给最后一帧。
-  (if (eikonal.editor.surface:document-surface-input-pending-p pane)
-      (eikonal.editor.surface:document-surface-request-refresh pane)
-      (unless (eikonal.editor.surface:document-surface-repaint-edit pane)
-        (eikonal.editor.surface:document-surface-request-refresh pane))))
+      (setf (frame-chat-caret-activity-at frame) (get-internal-real-time)))
+    (setf (document-surface-mark pane) nil)
+    (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
+    ;; 2026-12-24：一次文本编辑只改了被编辑那一段——局域重画变了的行带（从版面画，不重录
+    ;; 整页，见 DOCUMENT-SURFACE-REPAINT-EDIT）。连打（队列里还有后续键盘事件）时不画，
+    ;; 交给 RD1.0 的 DOCUMENT-SURFACE-REQUEST-REFRESH 只改模型、落帧留给最后一帧。
+    (prog1
+        (if (eikonal.editor.surface:document-surface-input-pending-p pane)
+            (eikonal.editor.surface:document-surface-request-refresh pane)
+            (unless (eikonal.editor.surface:document-surface-repaint-edit pane)
+              (eikonal.editor.surface:document-surface-request-refresh pane)))
+      ;; 编辑命令现在在命令边界抑制整帧重画（见 COMMAND-INHIBITS-FRAME-REDISPLAY-P）：
+      ;; 底栏的行号/修改标记要自己刷一次，走的是和方向键 DOCUMENT-SURFACE-CARET-MOVED
+      ;; 同一条直接绘制快路，别等下一次不被抑制的命令（否则连打时底栏停在旧行号）。
+      (when (and (typep frame 'eikonal)
+                 (eq pane (editor-window frame)))
+        (with-noted-errors ()
+          (refresh-editor-info-pane frame))))))
 
 
 (define-internal-command (com-document-editor-insert

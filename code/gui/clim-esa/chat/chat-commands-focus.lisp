@@ -167,6 +167,20 @@
                  eikonal.editor.surface:com-document-surface-clear-mark
                  eikonal.editor.surface:com-document-surface-copy
                  eikonal.editor.surface:com-document-surface-copy-selection-or-node
+                 ;; 文档编辑命令：%DOCUMENT-EDITOR-AFTER-EDIT 已经重画了变了的行带并刷了
+                 ;; 底栏（见那里）。命令边界再整帧 REDISPLAY-FRAME-PANES 一次是白付；
+                 ;; 连续退格/删行时它会把按键队列排长，后面的方向键排队等，看上去一起卡。
+                 eikonal.editor.surface:com-document-editor-insert
+                 eikonal.editor.surface:com-document-editor-backspace
+                 eikonal.editor.surface:com-document-editor-delete
+                 eikonal.editor.surface:com-document-editor-newline
+                 eikonal.editor.surface:com-document-editor-kill-word
+                 eikonal.editor.surface:com-document-editor-erase-word
+                 eikonal.editor.surface:com-document-editor-kill-whole-line
+                 eikonal.editor.surface:com-document-editor-kill-line
+                 eikonal.editor.surface:com-document-editor-kill-region
+                 eikonal.editor.surface:com-document-editor-yank
+                 eikonal.editor.surface::com-document-editor-yank-pop
                  ;; 聊天 surface 的折叠/跟底自己已经重画了那块窗格。
                  eikonal.editor.chat:com-chat-surface-toggle-fold
                  eikonal.editor.chat:com-chat-surface-follow
