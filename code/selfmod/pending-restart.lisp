@@ -56,6 +56,21 @@ remember which session asked for the restart.")
 (defun selfmod-restart-ready-p ()
   (probe-file (selfmod-restart-ready-file)))
 
+(defun selfmod-auto-restart-enabled-p ()
+  "True unless the user disabled supervisor auto restarts.
+
+`EIKONAL_SELFMOD_AUTO_RESTART` 取 0/false/no/off 时关闭：结构改动仍会记录
+pending-restart，但 agent 回合结束时不写 restart-ready，supervisor 不会自动
+重启；等用户在方便时手动重启。配置文件里可写
+(setf (uiop:getenv \"EIKONAL_SELFMOD_AUTO_RESTART\") \"0\")。
+"
+  (let ((value (uiop:getenv "EIKONAL_SELFMOD_AUTO_RESTART")))
+    (not (and value
+              (member (string-downcase
+                       (string-trim '(#\Space #\Tab #\Newline #\Return) value))
+                      '("0" "false" "no" "off")
+                      :test #'string=)))))
+
 (defun selfmod-clear-restart-ready ()
   "Remove the ready marker.  Best effort; a missing marker is normal."
   (ignore-errors
@@ -66,7 +81,20 @@ remember which session asked for the restart.")
 (defun selfmod-mark-restart-ready (&key session-id)
   "Write the restart-ready marker when this image has a pending restart.
 The harness calls this after the agent turn that requested the restart has
-finished, so the supervisor does not kill the worker mid-turn."
+finished, so the supervisor does not kill the worker mid-turn.  With
+EIKONAL_SELFMOD_AUTO_RESTART disabled, leave the request pending for the user
+instead of writing the marker."
+  (unless (selfmod-auto-restart-enabled-p)
+    (when (selfmod-pending-restart-p)
+      (selfmod-record-audit
+       (list :kind :restart-ready-suppressed
+             :initiator :user
+             :operation :restart
+             :target :image
+             :reason "EIKONAL_SELFMOD_AUTO_RESTART disabled"
+             :outcome :waiting-for-user
+             :session (or session-id *selfmod-agent-session-id*))))
+    (return-from selfmod-mark-restart-ready nil))
   (let ((state (selfmod-pending-restart-state)))
     (when state
       (let ((record (list :format 1 :ready t :at (get-universal-time)
@@ -349,4 +377,6 @@ sessions were affected, without pretending the request is still pending.
           (format out "reason: ~a~%" reason))
         (when (getf state :validated)
           (format out "already validated: ~s~%" (getf state :validated)))
+        (unless (selfmod-auto-restart-enabled-p)
+          (format out "auto-restart: disabled; wait for the user to restart manually.~%"))
         (format out "next: notify the user, restart, then resume verification in the new generation.~%")))))

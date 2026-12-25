@@ -68,6 +68,12 @@ agent 改不可自修改边界，结构化记下修改与回退点；结构变�
 - **ready 握手**：agent 回合结束时（`run-turn-streaming` 收口）若仍有 pending，会写
   `<state>/selfmod/restart-ready.sexp`；新的 pending 请求会清掉旧 ready。supervisor
   只在 pending+ready 同时存在后才 TERM，避免在结构拒绝的回合中途打断 agent。
+- **关闭自动重启**：`EIKONAL_SELFMOD_AUTO_RESTART` 取 `0` / `false` / `no` / `off`
+  时（可在 `~/.eikonal.d/config.lisp` 里用 `(setf (uiop:getenv ...) "0")` 持久化），
+  agent 回合结束时不会写 ready 标记，supervisor 因此不 TERM；pending-restart 仍照常
+  记录，`editor finish` 返回 `FINISH: PENDING-RESTART` 并显示
+  `auto-restart: disabled (pending request waits for the user)`，等用户在方便时手动
+  重启。默认仍启用自动重启；`--no-supervise` 则直接不套 supervisor。
 
 **重启 supervisor**（`dev/self-supervisor.sh`）：worker 只能请求；supervisor 看
 `pending-restart.sexp` 和 `restart-ready.sexp` 两个文件，ready 后宽限期，再 TERM

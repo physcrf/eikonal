@@ -99,7 +99,9 @@ sbcl --non-interactive --load dev/probes/check-api-counts.lisp  # API 数字生�
   它等 agent 回合写完 ready 后 TERM，worker 先 flush autosave 再退出，重启后
   `lisp-inspect {op:"self"}` 显示最近一次 `last-restart`。新镜像提示
   `M-x resume-restart-verification`；`EIKONAL_RESTART_AUTO_RESUME=1` 可自动发续验消息。
-  细节见 [self-modification.md](self-modification.md)。
+  `EIKONAL_SELFMOD_AUTO_RESTART=0`（或写进 `~/.eikonal.d/config.lisp`）会保留 pending
+  但不写 ready，supervisor 不自动重启，等用户手动重启；`--no-supervise` 直接不套
+  supervisor。细节见 [self-modification.md](self-modification.md)。
 - **卡住的回合**：`M-x stop-all` → 宽限期后仍活的留下说明并 dump 栈；
   `M-x repair-stale-turns` 复位「状态 running 但线程已不在」的会话；
   `M-x restart-last-turn` 重发最后一条用户消息。

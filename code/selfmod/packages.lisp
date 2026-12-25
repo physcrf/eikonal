@@ -64,6 +64,7 @@
    #:selfmod-restart-ready-p
    #:selfmod-mark-restart-ready
    #:selfmod-clear-restart-ready
+   #:selfmod-auto-restart-enabled-p
    #:selfmod-restart-continuation-file
    #:selfmod-write-restart-continuation
    #:selfmod-read-restart-continuation

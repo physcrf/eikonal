@@ -17,6 +17,7 @@
                  (uiop:temporary-directory)))
 (defvar *old-state* (uiop:getenv "EIKONAL_STATE_DIR"))
 (defvar *old-supervised* (uiop:getenv "EIKONAL_SUPERVISED"))
+(defvar *old-auto-restart* (uiop:getenv "EIKONAL_SELFMOD_AUTO_RESTART"))
 (ensure-directories-exist (merge-pathnames "dummy" *state*))
 (setf (uiop:getenv "EIKONAL_STATE_DIR") (namestring *state*))
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
@@ -43,6 +44,9 @@
   (if *old-supervised*
       (setf (uiop:getenv "EIKONAL_SUPERVISED") *old-supervised*)
       (sb-posix:unsetenv "EIKONAL_SUPERVISED"))
+  (if *old-auto-restart*
+      (setf (uiop:getenv "EIKONAL_SELFMOD_AUTO_RESTART") *old-auto-restart*)
+      (sb-posix:unsetenv "EIKONAL_SELFMOD_AUTO_RESTART"))
   (ignore-errors (uiop:delete-directory-tree *state* :validate t)))
 
 (unwind-protect
@@ -73,6 +77,19 @@
        (check "新 pending 清掉旧 ready"
               (null (eikonal.selfmod:selfmod-restart-ready-p)))
        (eikonal.selfmod:selfmod-mark-restart-ready)
+       ;; User preference: no supervisor restart until the user asks.  Pending
+       ;; stays visible, but the ready marker must not be written.
+       (setf (uiop:getenv "EIKONAL_SELFMOD_AUTO_RESTART") "0")
+       (eikonal.selfmod:selfmod-request-pending-restart
+        "manual restart preference" :operation :restart-required)
+       (eikonal.selfmod:selfmod-mark-restart-ready)
+       (check "关闭自动重启后 mark-ready 不写 ready"
+              (and (eikonal.selfmod:selfmod-pending-restart-p)
+                   (null (eikonal.selfmod:selfmod-restart-ready-p))))
+       (sb-posix:unsetenv "EIKONAL_SELFMOD_AUTO_RESTART")
+       (eikonal.selfmod:selfmod-mark-restart-ready)
+       (check "重新启用自动重启后 mark-ready 写 ready"
+              (eikonal.selfmod:selfmod-restart-ready-p))
        ;; Shutdown continuation record: write, read, take once.
        (eikonal.selfmod:selfmod-write-restart-continuation
         :autosave-count 2 :image-id "boot-probe")

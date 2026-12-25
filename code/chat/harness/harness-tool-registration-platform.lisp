@@ -2608,11 +2608,14 @@ in the verdict; a write failure turns the verdict into NOT ACCEPTED."
             (values :pending-restart
                     nil
                     nil
-                    (format nil "FINISH: PENDING-RESTART~%~aThis is a legal turn terminal, not an accepted fix.~%"
+                    (format nil "FINISH: PENDING-RESTART~%~aAuto-restart: ~a~%This is a legal turn terminal, not an accepted fix.~%"
                             ; swallow-debt: finish 的 pending-restart 状态/摘要与 scene 查询失败会影响证据 verdict，需报告
                             (or (ignore-errors
                                   (eikonal.selfmod:selfmod-pending-restart-summary))
-                                (format nil "pending state: ~s~%" pending)))))))
+                                (format nil "pending state: ~s~%" pending))
+                            (if (eikonal.selfmod:selfmod-auto-restart-enabled-p)
+                                "enabled (the supervisor restarts after this turn)"
+                                "disabled (pending request waits for the user)"))))))
       (when screenshot
         (let ((current-scene (and exec
                                   ; swallow-debt: finish 的 pending-restart 状态/摘要与 scene 查询失败会影响证据 verdict，需报告

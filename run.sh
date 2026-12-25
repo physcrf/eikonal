@@ -26,6 +26,7 @@
 #   ./run.sh --dev                    # 显式要求自开发回路（默认已开，幂等）
 #   ./run.sh --no-supervise           # 开窗不套重启 supervisor（结构改动需手动重启）
 #   EIKONAL_SUPERVISE=0 ./run.sh      # 同上，环境变量写法
+#   EIKONAL_SELFMOD_AUTO_RESTART=0 ./run.sh # 仍套 supervisor，但 pending-restart 不自动重启，等用户手动重启
 #   EIKONAL_CORE=0 ./run.sh --core    # 关掉 core，走源码
 #   EIKONAL_CORE=/path ./run.sh --core # 换一个 core 文件
 #   EIKONAL_USERINIT=1 ./run.sh       # 保留读 ~/.sbclrc（默认 --no-userinit，由 bootstrap 加载 quicklisp）
