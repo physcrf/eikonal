@@ -319,13 +319,15 @@ text / line-break 的扁平表。表格的跨格编辑仍走 `%TREE-TABLE-EDIT-S
     ;; quote / heading / list-item / code / code-cell 里的源码块子节点同样是扁平的
     ;; text / line-break；表格走 %TREE-TABLE-EDIT-SPAN。这里按实际块路径找父块，
     ;; 不能把嵌套块的局部下标误当成顶层块下标。
-    (unless (and
-                 (every (lambda (child)
-                          (member (doc:node-kind child)
-                                  '(:text :line-break)))
-                        children))
-      (error "跨 run 编辑只支持扁平的块（~s）。"
-             (doc:node-block-kind block)))
+    ;; 只有被替换的那一段（子节点 s..e）需要是扁平的 text / line-break；块里其余子节点
+    ;; （行内公式、图片）原样留在新块里，不能因为它们拒绝整块编辑（用户 2026-12-25：
+    ;; 列表项里两个相邻文字 run 之间退格被「只支持扁平的块」拒掉）。
+    (unless (every (lambda (child)
+                     (member (doc:node-kind child)
+                             '(:text :line-break)))
+                   (subseq children s (1+ e)))
+      (error "跨 run 编辑只支持文字节点（~s ~d..~d）。"
+             (doc:node-block-kind block) s e))
     (unless (<= s e)
       (error "范围方向反了：~s → ~s。" start-path end-path))
     (let* ((start-node (nth s children))
