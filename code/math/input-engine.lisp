@@ -1957,6 +1957,48 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                   (formula-edit-state-text-run state) nil)
             (formula-editor-note-delete-run state)
             (return-from formula-editor-backspace-body t)))))
+    ;; 2b. Caret at the left edge of a filled cell in a sequence: the character
+    ;; before it is the last character of the previous cell.  Cells of a
+    ;; sequence (`d τ = d t`) are separate leaves, not one text run, so jump to
+    ;; that sibling's end and let the same logic delete there; without a
+    ;; previous sibling the cell is cleared below.  (User 2026-12-25: Backspace
+    ;; between `d` and `τ` cleared `τ` instead of `d`.)
+    (when (and path
+               (let ((parent (formula-path-value (formula-node formula)
+                                                 (butlast path))))
+                 (and (or (consp parent) (formula-tree-p parent))
+                      (string-equal "LIST" (formula-form-head-name parent))))
+               (or (formula-atomic-value-p current)
+                   (formula-text-leaf-value current))
+               (not (formula-empty-value-p current))
+               (zerop (or (multiple-value-bind (text) (formula-text-leaf-value current)
+                            (and text (formula-text-offset state text)))
+                          0)))
+      (let ((previous (formula-previous-content-sibling-path formula path)))
+        (when previous
+          (let ((previous-value (formula-path-value (formula-node formula)
+                                                    previous)))
+            (multiple-value-bind (previous-text)
+                (formula-text-leaf-value previous-value)
+              (formula-editor-focus state
+                                    (formula-edit-state-formula-or-error state)
+                                    previous
+                                    (if previous-text (length previous-text) 0))
+              (cond
+                ((or previous-text
+                     (not (formula-atomic-value-p previous-value)))
+                 ;; Text/symbol/number leaf: continue at its end (step 2 deletes
+                 ;; its last character); a compound sibling acts on its own
+                 ;; last content leaf.
+                 (return-from formula-editor-backspace-body
+                   (formula-editor-backspace-body state)))
+                (t
+                 ;; A single-character atom: clear it in place -- the same
+                 ;; result as Backspace with the caret at its right edge.
+                 (formula-editor-clear-cell
+                  state :record (not (formula-edit-state-delete-run state)))
+                 (formula-editor-note-delete-run state)
+                 (return-from formula-editor-backspace-body t))))))))
     ;; 3. Empty slot / atom / compound.
     (cond
       ((formula-literal-delimiter-value-p current)

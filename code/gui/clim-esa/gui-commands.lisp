@@ -266,9 +266,21 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                            ;; 撤销条目）；出错不回滚，交给 document 的 undo（与旧行为一致）。
                            (labels ((run-command ()
                                       (setf command-value (call-next-method))))
-                             (let ((buffer (with-noted-errors () (current-buffer))))
+                             (let* ((buffer (with-noted-errors () (current-buffer)))
+                                    ;; 文档页（.eikon/.md）的 document 不是 BUFFER，
+                                    ;; CURRENT-BUFFER 返回 NIL。命令循环同样要给它开事务：
+                                    ;; 公式键入/结构编辑只走 NOTE-DOCUMENT-OBJECT-EDIT，
+                                    ;; 没有打开的事务就记不进撤销栈，Undo 毫无反应
+                                    ;; （用户 2026-12-25：数学公式的操作按 undo 没有响应）。
+                                    (document
+                                      (or buffer
+                                          (let ((session (with-noted-errors ()
+                                                           (eikonal.editor.surface:current-document-session))))
+                                            (and session
+                                                 (with-noted-errors ()
+                                                   (base:session-document session)))))))
                                (cond
-                                 ((null buffer) (run-command))
+                                 ((null document) (run-command))
                                  ;; 撤销/重做自己重放编辑，不能再包事务（否则反向编辑会被记进
                                  ;; 新事务）。COM-EDITOR-APPLY-EDIT 同理：它自己按**目标文档**
                                  ;; 开 `:commit-on-error nil` 的事务（非当前缓冲区也有撤销条目，
@@ -289,7 +301,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                                  (t
                                   (let ((base:*document-command-context-p* t))
                                     (doc:call-with-document-command-transaction
-                                     buffer #'run-command
+                                     document #'run-command
                                      ;; Owner 必须在这里就写上：公式键入只记
                                      ;; object-edit，不走 SESSION-EDIT，没人给事务盖章，
                                      ;; 结果 top transaction 的 owner 是 NIL，C-_ 的

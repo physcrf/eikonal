@@ -398,6 +398,23 @@ fence is not the last argument of its parent, instead of staying on the fence."
         (let ((next (nth (1+ position) indices)))
           (and next (append parent (list next))))))))
 
+(defun formula-previous-content-sibling-path (formula path)
+  "Path of the previous typed-content sibling of PATH, or NIL.
+
+Backspace at the left edge of a cell edits the character before the caret,
+which belongs to this sibling -- cells of a sequence (`d τ = d t`) are separate
+leaves, not one text run."
+  (when path
+    (let* ((parent (butlast path))
+           (index (first (last path)))
+           (parent-expression (formula-path-value (formula-node formula)
+                                                  parent))
+           (indices (formula-content-argument-indices parent-expression))
+           (position (position index indices)))
+      (when (and position (plusp position))
+        (let ((previous (nth (1- position) indices)))
+          (and previous (append parent (list previous))))))))
+
 ;;; ---------------------------------------------------------------------------
 ;;; 前向删除
 ;;; ---------------------------------------------------------------------------
