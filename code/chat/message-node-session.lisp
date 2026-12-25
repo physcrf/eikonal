@@ -308,9 +308,26 @@ OPEN 为真时这一串是**展开**的：这一行不消失，留在成员行�
            (push block nodes)
            (dolist (message item)
              (unless (chat-message-blank-p message)
-               (dolist (node (message-flat-nodes message index :group-member t
-                                                             :group-id group-key))
-                 (push node nodes)))
+               ;; 单条过程组（一条思考 / 一次工具调用）的抬头就是这条消息自己的折叠
+               ;; 行：成员行不再画第二遍「思考」（用户 2026-12-25 截图：两行标题嵌套）。
+               ;; 展开靠整组的 block-fold，所以成员正文始终按展开投；抬头已经占了
+               ;; 第一行，成员那个给标题收尾的前导换行也一并去掉。
+               (let* ((single (null (rest item)))
+                      (eikonal.chat:*message-expanded-p*
+                        (if single
+                            (lambda (message) (declare (ignore message)) t)
+                            eikonal.chat:*message-expanded-p*))
+                      (member-nodes (message-flat-nodes message index
+                                                        :group-member t
+                                                        :group-id group-key
+                                                        :header (not single))))
+                 (when single
+                   (loop while (and member-nodes
+                                    (eq (eikonal.document:node-kind (first member-nodes))
+                                        :line-break))
+                         do (pop member-nodes)))
+                 (dolist (node member-nodes)
+                   (push node nodes))))
              (incf index))
            (setf after-summary (not expanded))))
         (t
