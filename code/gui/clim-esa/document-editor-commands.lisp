@@ -89,19 +89,26 @@
               (progn
                 (base:session-edit session :delete-text :range range)
                 (%document-editor-after-edit pane))
-              ;; 没有字符可删：空标题块首的退格是结构命令——删掉这个空标题块，后面的
-              ;; 小节由树 codec 自动上提一级（用户 2026-12-24：「光标在 sec1 的 1
-              ;; 后面，按 backspace 的时候，应该删除 sec 块，后面的 1.1 升级成 sec」）。
-              (let ((block-range
-                      (document-surface-backspace-block-range document position)))
-                (if block-range
+              ;; 没有字符可删：列表项开头退格取消当前项（用户 2026-12-25），内容并入
+              ;; 上一项；上一顶层节点不是列表项时内容提成正文。
+              (let ((merge (document-surface-list-item-merge document position)))
+                (if merge
                     (progn
-                      (base:session-edit session :delete-text :range block-range)
-                      (%document-editor-after-edit pane)
-                      (display-message "已删除空标题块；下面的小节上提一级。"))
-                    ;; 没有可删字符也没有可删空标题块：退格等同左键（光标左移一格，不删除）。
-                    ;; 用户 2026-12-25：非空标题块最前 / 不可写对象上按退格应左移光标。
-                    (document-surface-move-caret-with-object pane :left)))))))))
+                      (%document-editor-apply-structural-edit session document merge)
+                      (%document-editor-after-edit pane))
+                    ;; 其余块首的结构命令：空标题块首的退格删掉这个空标题块，后面的
+                    ;; 小节由树 codec 自动上提一级（用户 2026-12-24）。
+                    (let ((block-range
+                            (document-surface-backspace-block-range document position)))
+                      (if block-range
+                          (progn
+                            (base:session-edit session :delete-text :range block-range)
+                            (%document-editor-after-edit pane)
+                            (display-message "已删除空标题块；下面的小节上提一级。"))
+                          ;; 没有可删字符也没有可删空标题块：退格等同左键（光标左移一格，
+                          ;; 不删除）。用户 2026-12-25：非空标题块最前 / 不可写对象上按退格
+                          ;; 应左移光标。
+                          (document-surface-move-caret-with-object pane :left)))))))))))
 
 (define-internal-command (com-document-editor-delete
                           :name "Delete in document"
@@ -900,6 +907,33 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
   (com-page-replace-word spec))
 
 
+(defun %document-editor-apply-structural-edit (session document edit)
+  "把 `(RANGE NODES CARET-AFTER)' 的整块替换落成一次文档事务、一条撤销记录。
+
+  列表项拆/并这类结构编辑不走 SESSION-EDIT 的文本操作（:DELETE-TEXT 只收文字
+  区间），与 PAGE-SET-NODE 的整节点删除同一条路：document 事务 + 会话撤销记录。"
+  (destructuring-bind (range nodes caret-after) edit
+    (dolist (node nodes)
+      (base:ensure-document-operation
+       session
+       (ecase (doc:node-kind node)
+         ((:text :line-break) :delete-text)
+         (:inline-object :insert-object)
+         (:block :insert-block))
+       :node node))
+    (flet ((apply-edit ()
+             (doc:with-document-transaction (document)
+               (base::%stamp-session-transaction session document)
+               (let ((new (base::%session-replace session range nodes)))
+                 (base::%session-note-edit session new))
+               (base::%session-note-caret session caret-after))))
+      (let ((outer (doc:current-document-transaction)))
+        (if (and outer
+                 (not (eq (doc:document-transaction-document outer) document)))
+            (doc:call-with-document-transaction-suspended #'apply-edit document)
+            (apply-edit)))))
+  (base::%session-note-caret session (third edit)))
+
 (define-internal-command (com-document-editor-newline
                           :name "New line in document"
                           :command-table document-editor)
@@ -921,12 +955,20 @@ SPEC 写成 [+]节点序号 页面形式，例如 24 (make-math-formula (seq (va
            ;; 光标在行内对象上时先让对象处理 Enter：公式会收尾并把光标交到自己后面，
            ;; 换行才落在公式之后（用户 2026-11-22）。
            (eikonal.editor.surface:document-surface-try-inline-object-newline pane)
-           (let ((caret (eikonal.editor.surface:document-surface-caret pane)))
-             (base:session-edit
-              session :insert-text
-              :range (doc:make-document-range caret caret)
-              :nodes (list (doc:make-line-break)))
-             (%document-editor-after-edit pane))))))))
+           (let* ((caret (eikonal.editor.surface:document-surface-caret pane))
+                  (split (and caret
+                              (document-surface-list-item-split document caret))))
+             (if split
+                 ;; 列表项内回车：光标后的内容成为新的 :list-item（用户 2026-12-25）。
+                 (progn
+                   (%document-editor-apply-structural-edit session document split)
+                   (%document-editor-after-edit pane))
+                 (progn
+                   (base:session-edit
+                    session :insert-text
+                    :range (doc:make-document-range caret caret)
+                    :nodes (list (doc:make-line-break)))
+                   (%document-editor-after-edit pane))))))))))
 
 (defun %document-editor-caret-after-delete (document position)
   "删除从 POSITION 开始时，光标该落在哪里（行首 line-break 落到上一行行尾）。"
