@@ -39,7 +39,8 @@
 #                                      # 0.8 = 21px / 1280x1040；1.0 = 原来的 26px / 1600x1300。
 #   EIKONAL_HIDPI=1 ./run.sh           # 在 2x 显示器上启用 SDL3 原生 HiDPI 帧
 #   EIKONAL_HIDPI_SCALE=2.0 ./run.sh   # 1x 显示器上强制 2x 图像（测试/调试覆盖）
-#   ./run.sh FILE                     # 启动后打开 FILE（安装成 eikonal 后就是 eikonal FILE）
+#   ./run.sh FILE                     # 启动后打开 FILE（安装成 eikonal 后就是 eikonal FILE）；
+#                                     #   编辑面板与聊天列默认都显示
 set -eu
 # 用户 shell 的当前目录：脚本后面会 cd 到 EIKONAL_DIRECTORY，相对文件参数要按
 # 调用者所在目录解析，而不是按工作区根。

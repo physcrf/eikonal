@@ -24,6 +24,12 @@
   "标题区高度：eyebrow（小字）+ title（粗体）同行，垂直居中。")
 (defconstant +chooser-card-footer-height+ 28
   "底部键盘提示区高度。")
+(defconstant +chooser-card-button-height+ 22
+  "页脚按钮高度；页脚 28 高，按钮上下各让 3 像素。")
+(defconstant +chooser-card-button-gap+ 8
+  "页脚按钮之间的间隔。")
+(defconstant +chooser-card-button-pad-x+ 12
+  "页脚按钮文字左右各留的像素。")
 (defconstant +chooser-card-breadcrumb-height+ 22
   "层级选择框在标题区下方的面包屑行高度；单层卡片不占这行。")
 (defconstant +chooser-card-radius+ 12
@@ -214,6 +220,42 @@
      :radius (max 0 (min radius (floor (min (- x2 x1) (- y2 y1)) 2)))
      :filled nil :line-thickness 1 :ink ink)))
 
+(defun chooser-card-footer-button-rects (stream rect buttons)
+  "页脚按钮的几何（右对齐）。返回 plist 列表，每项带
+:ID :LABEL :PRIMARY-P :X1 :Y1 :X2 :Y2；坐标系与 RECT 相同。
+
+BUTTONS 是 plist 列表，按从左到右排列；:ID 标识动作，:LABEL 是按钮文字，
+:PRIMARY-P 为真用强调色填充。绘制（DRAW-CHOOSER-CARD）与点击命中共用这一份，
+所以按钮永远画在哪、就能点在哪。"
+  (let* ((x (eikonal.clim:bounding-rectangle-min-x rect))
+         (y (eikonal.clim:bounding-rectangle-min-y rect))
+         (width (eikonal.clim:bounding-rectangle-width rect))
+         (height (eikonal.clim:bounding-rectangle-height rect))
+         (right (+ x width))
+         (bottom (+ y height))
+         (style (chooser-card-style 0.80 :bold))
+         (footer-top (- bottom +chooser-card-padding+
+                        +chooser-card-footer-height+))
+         (y1 (+ footer-top
+                 (floor (- +chooser-card-footer-height+
+                           +chooser-card-button-height+)
+                        2)))
+         (y2 (+ y1 +chooser-card-button-height+))
+         (cursor (- right +chooser-card-padding+))
+         (rects '()))
+    (dolist (button (reverse buttons))
+      (let* ((label (or (getf button :label) ""))
+             (text-width (chooser-card-string-width stream label style))
+             (button-width (+ text-width (* 2 +chooser-card-button-pad-x+)))
+             (x1 (- cursor button-width)))
+        (push (list :id (getf button :id)
+                    :label label
+                    :primary-p (not (null (getf button :primary-p)))
+                    :x1 x1 :y1 y1 :x2 cursor :y2 y2)
+              rects)
+        (setf cursor (- x1 +chooser-card-button-gap+))))
+    (nreverse rects)))
+
 (defun chooser-item-chips (item)
   "条目右侧的 chip 文案，顺序：自定义 chip、当前、推荐。"
   (let ((chips '()))
@@ -354,13 +396,16 @@ X/Y 是卡片本体左上角；滚动量是行区的像素偏移。"
 (defun draw-chooser-card (stream rect items
                           &key selection marks (scroll 0) viewport-height
                             eyebrow title multi-select hint filter empty-message
-                            (number-badges-p t) breadcrumb branch-p can-return-p)
+                            (number-badges-p t) breadcrumb branch-p can-return-p
+                            footer-buttons)
   "把共用选择卡画到 STREAM 的 RECT（卡片本体，不含阴影）。
 
 ITEMS 是条目 plist 列表；SELECTION 是当前高亮行下标；MARKS 是多选勾选下标；
 SCROLL 是行区像素偏移。BREADCRUMB 是路径标签列表，只应给层级选择框；
 BRANCH-P/CAN-RETURN-P 只影响底部提示。绘制不读焦点管理器、不改状态（选中项
-由宿主决定）；但 OS 窗口失焦时选中底色切成灰色。"
+由宿主决定）；但 OS 窗口失焦时选中底色切成灰色。FOOTER-BUTTONS 非空时在页脚
+右侧画可点按钮（见 CHOOSER-CARD-FOOTER-BUTTON-RECTS），底部的键盘提示会为它们
+让出宽度。返回 (values X Y WIDTH HEIGHT BUTTON-RECTS)。"
   (let* ((content-height (chooser-card-content-height
                           items :viewport-height viewport-height))
          (breadcrumb-height (if breadcrumb
@@ -609,7 +654,7 @@ BRANCH-P/CAN-RETURN-P 只影响底部提示。绘制不读焦点管理器、不�
                                                 stream chip-style chip-y chip-height)
                                                :text-style chip-style :ink chip-fg))
                                             (incf chip-x (+ chip-width 8)))))))))))))
-    ;; 底部提示。
+    ;; 底部提示与可选按钮。按钮占据页脚右侧，提示文字让出它们的位置。
     (let* ((hint (or hint (chooser-card-default-hint
                            multi-select :filter filter
                            :branch-p branch-p :can-return-p can-return-p)))
@@ -617,12 +662,46 @@ BRANCH-P/CAN-RETURN-P 只影响底部提示。绘制不读焦点管理器、不�
            (hint-x (+ x +chooser-card-padding+))
            (hint-top (- bottom +chooser-card-padding+
                         +chooser-card-footer-height+))
+           (buttons (and footer-buttons
+                         (chooser-card-footer-button-rects
+                          stream rect footer-buttons)))
+           (buttons-left (and buttons
+                              (reduce #'min buttons
+                                      :key (lambda (button)
+                                             (getf button :x1)))))
+           (hint-width (max 0 (if buttons-left
+                                  (- buttons-left hint-x 8)
+                                  (- right +chooser-card-padding+ hint-x))))
            (baseline (chooser-card-baseline
                       stream hint-style hint-top
                       +chooser-card-footer-height+)))
       (eikonal.clim:draw-text*
        stream (chooser-card-fit-text
-               stream hint hint-style
-               (- right +chooser-card-padding+ hint-x))
-       hint-x baseline :text-style hint-style :ink muted-ink))
-    (values x y width height)))
+               stream hint hint-style hint-width)
+       hint-x baseline :text-style hint-style :ink muted-ink)
+      (let ((button-style (chooser-card-style 0.80 :bold)))
+        (dolist (button buttons)
+          (let* ((x1 (getf button :x1))
+                 (y1 (getf button :y1))
+                 (x2 (getf button :x2))
+                 (y2 (getf button :y2))
+                 (label (getf button :label))
+                 (primary (getf button :primary-p))
+                 (label-width (chooser-card-string-width
+                               stream label button-style))
+                 (baseline (chooser-card-baseline
+                            stream button-style y1 (- y2 y1))))
+            (chooser-card-fill-rounded
+             stream x1 y1 x2 y2 6
+             (if primary accent card-bg))
+            (chooser-card-stroke-rounded
+             stream x1 y1 x2 y2 6
+             (if primary accent selected-border))
+            (eikonal.clim:draw-text*
+             stream (chooser-card-fit-text
+                     stream label button-style (max 0 (- (- x2 x1) 8)))
+             (+ x1 (max 4 (round (- (- x2 x1) label-width) 2)))
+             baseline
+             :text-style button-style
+             :ink (if primary card-bg title-ink)))))
+      (values x y width height buttons))))

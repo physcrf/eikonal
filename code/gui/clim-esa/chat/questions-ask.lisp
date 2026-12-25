@@ -290,7 +290,14 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
      :filled nil :line-thickness 1 :ink ink)))
 
 (defstruct (question-overlay-state (:constructor %make-question-overlay-state))
-  frame pending question rows cursor picker pane multi-select-p)
+  frame pending question rows cursor picker pane multi-select-p
+  footer-buttons)
+
+(defun %question-overlay-footer-buttons ()
+  "提问卡页脚的按钮（从左到右）：取消、提交。点「提交」等同回车，
+点「取消」等同 Esc；选项行本身点击仍只选中，不直接作答。"
+  '((:id :cancel :label "取消")
+    (:id :submit :label "提交" :primary-p t)))
 
 (defun question-overlay-title (state)
   (let ((question (question-overlay-state-question state)))
@@ -361,15 +368,20 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
                           (eikonal.focus:cursor-location cursor))))
          (marks (and cursor (eikonal.focus:cursor-marks cursor)))
          (question (question-overlay-state-question state)))
-    (eikonal.editor.base::draw-chooser-card
-     pane rect rows
-     :selection selection
-     :marks marks
-     :scroll (eikonal.focus:picker-model-scroll picker)
-     :viewport-height (eikonal.focus:picker-total-height picker)
-     :eyebrow (getf question :header)
-     :title (getf question :question)
-     :multi-select (question-overlay-state-multi-select-p state))))
+    (multiple-value-bind (x y width height buttons)
+        (eikonal.editor.base::draw-chooser-card
+         pane rect rows
+         :selection selection
+         :marks marks
+         :scroll (eikonal.focus:picker-model-scroll picker)
+         :viewport-height (eikonal.focus:picker-total-height picker)
+         :eyebrow (getf question :header)
+         :title (getf question :question)
+         :multi-select (question-overlay-state-multi-select-p state)
+         :footer-buttons (%question-overlay-footer-buttons))
+      (declare (ignore x y width height))
+      ;; 命中几何来自同一次绘制：窗口缩放/重排后按钮位置跟着更新。
+      (setf (question-overlay-state-footer-buttons state) buttons))))
 
 (defun %question-overlay-card-rect (pane state)
   "卡片在 PANE 坐标里占的那块，夹到可视区内；看不见就 NIL。
@@ -606,71 +618,77 @@ the form through :CANCEL-PREDICATE.  AUTO-SUBMIT is the offscreen-test seam.
 (defun %question-overlay-click (state x y)
   "点卡片：只移动当前项（多选的选项行顺带切换勾选），不提交；Enter 才确认。
 
+页脚的「提交」「取消」按钮例外：点它们分别作答 / 取消（用户 2026-12-25，
+与 dsh 一致）。列表里不再放确认、取消行。
+
 点卡片外吞掉（模态不把点击漏给正文）。
 
 返回 T 表示消费；卡片几何与 %QUESTION-OVERLAY-DRAW-CARD 同一份。
 "
   (if (not (%question-overlay-note-pointer-cursor state x y))
         t
-        (let* ((pane (question-overlay-state-pane state))
-               (card-y (%question-overlay-card-y
-                        state (eikonal.clim:bounding-rectangle-height pane)))
-               (picker (question-overlay-state-picker state))
-               (local-y (- y card-y
-                           +question-overlay-padding+
-                           +question-overlay-header-height+))
-               (index (and (>= local-y 0)
-                           (eikonal.focus:picker-row-at-y picker local-y)))
-               (cursor (question-overlay-state-cursor state))
-               (old (%question-overlay-current-index state)))
-          (when index
-            (eikonal.focus:cursor-jump
-             cursor
-             (eikonal.focus:make-location
-              :navigable (eikonal.focus:picker-model-navigable picker)
-              :position index
-              :revision 0))
-            (unless (eql index old)
-              (%question-overlay-repaint-row state old)
-              (%question-overlay-repaint-row state index))
-            ;; 多选的选项行点击仍然切换勾选（这是「选取」）；确认/取消行和
-            ;; 单选的任何行都只高亮，等 Enter/方向键再说。
-            (when (and (question-overlay-state-multi-select-p state)
-                       (eq :option
-                           (getf (nth index
-                                      (question-overlay-state-rows state))
-                                 :kind)))
-              (%question-overlay-toggle-mark state)))
-          t)))
+        (let* ((button (loop for candidate in
+                                 (question-overlay-state-footer-buttons state)
+                             when (and (<= (getf candidate :x1) x)
+                                       (< x (getf candidate :x2))
+                                       (<= (getf candidate :y1) y)
+                                       (< y (getf candidate :y2)))
+                               return candidate)))
+          (cond
+            (button
+             (case (getf button :id)
+               (:cancel (%question-overlay-cancel state))
+               (:submit
+                (if (question-overlay-state-multi-select-p state)
+                    (%question-overlay-confirm state)
+                    (%question-overlay-choose state))))
+             t)
+            (t
+             (let* ((pane (question-overlay-state-pane state))
+                    (card-y (%question-overlay-card-y
+                             state (eikonal.clim:bounding-rectangle-height pane)))
+                    (picker (question-overlay-state-picker state))
+                    (local-y (- y card-y
+                                +question-overlay-padding+
+                                +question-overlay-header-height+))
+                    (index (and (>= local-y 0)
+                                (eikonal.focus:picker-row-at-y picker local-y)))
+                    (cursor (question-overlay-state-cursor state))
+                    (old (%question-overlay-current-index state)))
+               (when index
+                 (eikonal.focus:cursor-jump
+                  cursor
+                  (eikonal.focus:make-location
+                   :navigable (eikonal.focus:picker-model-navigable picker)
+                   :position index
+                   :revision 0))
+                 (unless (eql index old)
+                   (%question-overlay-repaint-row state old)
+                   (%question-overlay-repaint-row state index))
+                 ;; 多选的选项行点击仍然切换勾选（这是「选取」）；单选的任何行
+                 ;; 都只高亮，等 Enter 或页脚「提交」再说。
+                 (when (and (question-overlay-state-multi-select-p state)
+                            (eq :option
+                                (getf (nth index
+                                           (question-overlay-state-rows state))
+                                      :kind)))
+                   (%question-overlay-toggle-mark state))))
+             t)))))
 
 (defun %question-overlay-hover (state x y)
-  "指针移到卡片上时，把高亮行跟到指针所在的行；只重画旧/新两行。"
+  "指针移到卡片上时只换手指指针，**不改变高亮行**。
+
+提问卡是「选定后再确认」：高亮只由键盘 ↑/↓ 与鼠标左键点击改变（用户
+2026-12-25）。指针滑过时选项跟着跳会让人选错；悬停只作可点的反馈。"
   (when (%question-overlay-note-pointer-cursor state x y)
-    (let* ((pane (question-overlay-state-pane state))
-           (card-y (%question-overlay-card-y
-                    state (eikonal.clim:bounding-rectangle-height pane))))
-      (let* ((picker (question-overlay-state-picker state))
-             (local-y (- y card-y
-                         +question-overlay-padding+
-                         +question-overlay-header-height+))
-             (index (and (>= local-y 0)
-                         (eikonal.focus:picker-row-at-y picker local-y)))
-             (cursor (question-overlay-state-cursor state))
-             (old (%question-overlay-current-index state)))
-        (when (and index (not (eql index old)))
-          (eikonal.focus:cursor-jump
-           cursor
-           (eikonal.focus:make-location
-            :navigable (eikonal.focus:picker-model-navigable picker)
-            :position index
-            :revision 0))
-          (%question-overlay-repaint-row state old)
-          (%question-overlay-repaint-row state index)
-          t)))))
+    t))
 
 (defmethod eikonal.clim:handle-event ((pane chat-transcript-surface-pane)
                                       (event eikonal.clim:pointer-motion-event))
-  "问答开着时，指针移动也把高亮行跟到指针所在行（卡片仍是模态）。"
+  "问答开着时，指针移动只更新手指指针，不改变高亮行（卡片仍是模态）。
+
+高亮只由左键点击或 ↑/↓ 改变（用户 2026-12-25）；身份 / 模式选择卡则相反，
+悬停就跟随指针（见 CHOOSER-PANE-HOVER）。"
   ; swallow-ok: 问答浮层事件处理中的 frame 查询回落；回落到普通事件分发
   (let* ((frame (ignore-errors (eikonal.clim:pane-frame pane)))
          (pending (and (typep frame 'eikonal) (frame-user-question frame)))
@@ -724,39 +742,26 @@ FM1.2：行/选择状态是 EIKONAL.FOCUS 的 list cursor + picker；键盘归�
          (multi (getf question :multi-select))
          (recommended (recommended-option-indices question))
          (descriptions (option-descriptions question))
-         (rows (if multi
-                   (append (loop for label in labels
-                                 for option-index from 0
-                                 collect (multiple-value-bind
-                                             (display-label recommended-p)
-                                             (parse-recommended-label label)
-                                           (declare (ignore recommended-p))
-                                           (list :label label
-                                                 :display-label display-label
-                                                 :description
-                                                 (nth option-index descriptions)
-                                                 :kind :option
-                                                 :recommended
-                                                 (not (null (member option-index
-                                                                    recommended))))))
-                           (list (list :label "确认" :kind :confirm)
-                                 (list :label "取消" :kind :cancel)))
-                   (append (loop for label in labels
-                                 for option-index from 0
-                                 collect (multiple-value-bind
-                                             (display-label recommended-p)
-                                             (parse-recommended-label label)
-                                           (declare (ignore recommended-p))
-                                           (list :label label
-                                                 :display-label display-label
-                                                 :description
-                                                 (nth option-index descriptions)
-                                                 :kind :option
-                                                 :recommended
-                                                 (not (null (member option-index
-                                                                    recommended))))))
-                           (list (list :label +question-custom-label+ :kind :custom)
-                                 (list :label "取消" :kind :cancel)))))
+         ;; 提交/取消从列表行挪到卡片页脚的两颗按钮（用户 2026-12-25，对齐 dsh）：
+         ;; 点选项只选中，回车或点「提交」才作答；「取消」直接取消。列表里不再重复
+         ;; 放「确认」「取消」两行。
+         (rows (append
+                (loop for label in labels
+                      for option-index from 0
+                      collect (multiple-value-bind
+                                  (display-label recommended-p)
+                                  (parse-recommended-label label)
+                                (declare (ignore recommended-p))
+                                (list :label label
+                                      :display-label display-label
+                                      :description
+                                      (nth option-index descriptions)
+                                      :kind :option
+                                      :recommended
+                                      (not (null (member option-index
+                                                         recommended))))))
+                (unless multi
+                  (list (list :label +question-custom-label+ :kind :custom)))))
          (list-rows (coerce (loop for row in rows
                                   for index from 0
                                   collect (eikonal.focus:make-list-row

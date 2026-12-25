@@ -147,6 +147,39 @@
            (check "鼠标选中后回车才提交"
                   (equal :math *result*)
                   (format nil "result=~s" *result*))))
+       ;; 身份 / 模式卡片用 :CLICK-CONFIRMS T：点条目立即确认（用户 2026-12-25）。
+       (let* ((state (call-on-frame
+                      (lambda ()
+                        (setf *result* :unset
+                              *state* (eikonal.editor.base::choose-from-list
+                                       *items*
+                                       :eyebrow "身份" :title "选择对话身份"
+                                       :default-index 0
+                                       :click-confirms t
+                                       :callback
+                                       (lambda (value cancelled)
+                                         (declare (ignore cancelled))
+                                         (setf *result* value)))))))
+              (rect (eikonal.editor.base::chooser-pane-state-card-rect state))
+              (items (eikonal.editor.base::chooser-pane-state-items state)))
+         (labels ((row-center-y (index)
+                    (let ((row (eikonal.editor.base::chooser-card-row-rect
+                                (eikonal.clim:bounding-rectangle-min-x rect)
+                                (eikonal.clim:bounding-rectangle-min-y rect)
+                                (eikonal.clim:bounding-rectangle-width rect)
+                                items index)))
+                      (/ (+ (eikonal.clim:bounding-rectangle-min-y row)
+                            (eikonal.clim:bounding-rectangle-max-y row))
+                         2))))
+           (call-on-frame
+            (lambda ()
+              (eikonal.editor.base::chooser-pane-click
+               state 0 (row-center-y 3))))
+           (check "点击即确认的卡片点条目直接提交"
+                  (equal :math *result*)
+                  (format nil "result=~s" *result*))
+           (check "点击确认后选择卡关闭"
+                  (eikonal.editor.base::chooser-pane-done-p state))))
        ;; 身份选择卡从顶栏展开：贴在 AI 状态栏下面、左侧对齐；鼠标移动经
        ;; DISPATCH-EVENT 排队时只保留最新一件，不会拖着旧位置跑。
        (let* ((bar (eikonal.editor.base::frame-ai-status-bar *frame*))

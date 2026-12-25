@@ -23,7 +23,7 @@
 
 (defstruct (chooser-pane-state (:constructor %make-chooser-pane-state))
   frame pane items session cursor picker done result cancelled callback marks
-  focus eyebrow title multi-select filter-p viewport-height
+  focus eyebrow title multi-select filter-p click-confirms viewport-height
   card-rect timeout request-key anchor displayed-p
   levels current
   anchor-rect anchor-align anchor-gap parent-width parent-height gap
@@ -153,6 +153,12 @@
 ;;; 绘制
 ;;; ---------------------------------------------------------------------------
 
+(defun chooser-pane-click-confirm-hint (state)
+  "点击即确认的选择卡改用对应提示；其他选择卡仍用 DRAW-CHOOSER-CARD 的默认提示。"
+  (when (and (chooser-pane-state-click-confirms state)
+             (not (chooser-pane-state-multi-select state)))
+    "↑/↓ 选择   点击或 Enter 确认   Esc 取消"))
+
 (defun chooser-pane-draw (state pane)
   (let* ((picker (chooser-pane-state-picker state))
          (items (chooser-pane-filtered-items state))
@@ -194,6 +200,7 @@
        :title (chooser-pane-state-title state)
        :multi-select (chooser-pane-state-multi-select state)
        :filter (and query (plusp (length query)) query)
+       :hint (chooser-pane-click-confirm-hint state)
        :empty-message "没有匹配项"
        :breadcrumb breadcrumb
        :branch-p branch-p
@@ -660,6 +667,11 @@
          (eikonal.focus:picker-row-at-y picker local-y))))
 
 (defun chooser-pane-hover (state x y)
+  "选择卡的当前项随指针移动：身份 / 模式及所有 CHOOSER-PANE 卡片都遵循这一点
+（用户 2026-12-25）。
+
+提问选择框不走这里：它悬停不改高亮，必须左键点击才换（见 QUESTIONS-ASK.LISP
+的 %QUESTION-OVERLAY-HOVER）。"
   (declare (ignore x))
   (let ((row (chooser-pane-row-at-pane-y state y))
         (old (chooser-pane-current-position state)))
@@ -675,11 +687,18 @@
       ((null row) nil)
       (t
        (chooser-pane-jump state row)
-       (if (chooser-pane-state-multi-select state)
-           (chooser-pane-toggle-mark state))
-       ;; 鼠标点击只移动当前项；确认走 Enter/右方向。否则点在分支行会直接
-       ;; 钻进下一层，点在叶子上会直接提交，用户来不及看清选了什么。
-       (chooser-pane-refresh state)
+       (cond
+         ;; 点击即确认（用户 2026-12-25）：身份、模式这类从闭集里选一项的卡片
+         ;; 点条目就落定，不必再按 Enter。QUESTION 选择框不走这里，仍是先选后确认。
+         ((and (chooser-pane-state-click-confirms state)
+               (not (chooser-pane-state-multi-select state)))
+          (chooser-pane-choose state))
+         (t
+          (when (chooser-pane-state-multi-select state)
+            (chooser-pane-toggle-mark state))
+          ;; 默认：鼠标点击只移动当前项；确认走 Enter/右方向。否则点在分支行会
+          ;; 直接钻进下一层，点在叶子上会直接提交，用户来不及看清选了什么。
+          (chooser-pane-refresh state)))
        t))))
 
 (defun chooser-pane-handle-event (state event)
@@ -801,7 +820,8 @@ CHOOSER 每次打开都会新建一个 pane；如果上一张卡还在（例如�
 
 (defun choose-from-list (items
                          &key eyebrow title (default-index 0)
-                           multi-select selected filter-p callback prompt-session timeout
+                           multi-select selected filter-p click-confirms callback
+                           prompt-session timeout
                            (focus-kind :chooser)
                            anchor (anchor-gap 8) (anchor-align :left))
   "打开非阻塞的 chooser card，返回状态；CALLBACK 收到 (value cancelled)。
@@ -812,11 +832,14 @@ ITEMS 是 CHOOSER-CARD 的条目 plist 列表；:VALUE 是回给调用方的值�
 打开输入筛选（键入字符缩小列表）。没有 overlay rack/frame 时返回 NIL，让
 调用方回退到 minibuffer/菜单。
 
+CLICK-CONFIRMS 为真时，点条目就等于确认（仅单选）；身份 / 模式这类直接切换的
+选择卡用它。缺省 NIL 保持「点击只移动高亮、Enter 确认」，提问选择框不使用它。
+
 ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时，
 卡片出现在它的下方、按 ANCHOR-ALIGN 对齐（:left / :center / :right），
 而不是默认的窗口底部居中。
 
-内容、标题、默认项和多选/筛选模式都相同的卡已经在打开时，直接返回那张卡，
+内容、标题、默认项、多选/筛选模式与 CLICK-CONFIRMS 都相同的卡已经在打开时，直接返回那张卡，
 不关闭重开；连点同一个入口不会闪烁（新调用方的 CALLBACK 不会替换旧回调）。
 "
   (let* ((frame (or eikonal.clim:*application-frame* nil))
@@ -835,7 +858,8 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
              parent
              :request-key (list (coerce items 'list) eyebrow title default-index
                                 (not (null multi-select))
-                                (not (null filter-p))))))
+                                (not (null filter-p))
+                                (not (null click-confirms))))))
       (when existing
         (return-from choose-from-list existing)))
     (let* ((source-items (coerce items 'list))
@@ -851,7 +875,8 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
            (suggestions (prompt-session-suggestions session))
            (request-key (list source-items eyebrow title default-index
                               (not (null multi-select))
-                              (not (null filter-p))))
+                              (not (null filter-p))
+                              (not (null click-confirms))))
            (count (length items))
            (port (eikonal.clim:port frame))
            ; swallow-ok: 选择器 UI 事件/绘制的降级路径；正文不受影响
@@ -955,6 +980,7 @@ ANCHOR 给了 sheet（或 PARENT 坐标里的 (:x :y :width :height) plist）时
                    :title title
                    :multi-select multi-select
                    :filter-p filter-p
+                   :click-confirms click-confirms
                    :viewport-height viewport-height
                    :card-rect nil
                    :request-key request-key

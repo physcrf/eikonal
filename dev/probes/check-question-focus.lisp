@@ -238,14 +238,13 @@
           (eikonal.editor.chat::%question-overlay-toggle-mark state)
           (setf (getf cl-user::*result* :multi-after-toggle)
                 (sort (copy-list (eikonal.focus:cursor-marks cursor)) #'<))
-          ;; 移到「确认」行（3）并确认。
-          (eikonal.focus:cursor-jump
-           cursor
-           (eikonal.focus:make-location
-            :navigable (eikonal.focus:location-navigable
-                        (eikonal.focus:cursor-location cursor))
-            :position 3 :revision 0))
-          (eikonal.editor.chat::%question-overlay-choose state)
+          ;; 提交/取消已挪到页脚按钮；列表里只有选项。回车确认（多选从任意行）。
+          (eikonal.editor.chat::%question-overlay-key
+           state
+           (make-instance 'eikonal.clim:key-press-event
+                          :sheet (eikonal.clim:frame-top-level-sheet frame)
+                          :x 0 :y 0 :modifier-state 0
+                          :key-name :return :key-character #\Return))
           (let ((answers (getf (eikonal.editor.chat::pending-question-answer pending)
                                :answers)))
             (setf (getf cl-user::*result* :multi-answer)
@@ -266,6 +265,12 @@
           (multiple-value-bind (x1 y1 x2 y2)
               (eikonal.clim:bounding-rectangle* rect)
             (declare (ignore x2 y2))
+            (setf (getf cl-user::*result* :hover-index-before)
+                  (eikonal.editor.chat::%question-overlay-current-index state))
+            (eikonal.editor.chat::%question-overlay-hover
+             state (+ x1 20) (+ y1 5))
+            (setf (getf cl-user::*result* :hover-index-after)
+                  (eikonal.editor.chat::%question-overlay-current-index state))
             (setf (getf cl-user::*result* :click-consumed)
                   (eikonal.editor.chat::%question-overlay-click state (+ x1 20) (+ y1 5))))
           (setf (getf cl-user::*result* :click-index)
@@ -293,6 +298,51 @@
                   (and answers (plusp (length answers))
                        (getf (aref answers 0) :selected))))
           (setf (getf cl-user::*result* :click-closed)
+                (null (eikonal.editor.base::frame-question-focus frame))))
+        ;; 页脚按钮：点「提交」= 回车，点「取消」= Esc（鼠标不用键盘也能作答/取消）。
+        (let* ((request '(:questions #((:question "Submit button?"
+                                        :options #((:label "A") (:label "B"))))))
+               (pending (eikonal.editor.chat::%make-pending-question request nil))
+               (question (aref (getf request :questions) 0))
+               (state (eikonal.editor.chat::%open-question-overlay
+                       frame pending question '("A" "B")))
+               (buttons (eikonal.editor.chat::question-overlay-state-footer-buttons
+                         state))
+               (submit (find :submit buttons :key (lambda (b) (getf b :id)))))
+          (setf (getf cl-user::*result* :submit-button-p) (and submit t))
+          (setf (getf cl-user::*result* :submit-button-consumed)
+                (and submit
+                     (eikonal.editor.chat::%question-overlay-click
+                      state
+                      (round (/ (+ (getf submit :x1) (getf submit :x2)) 2))
+                      (round (/ (+ (getf submit :y1) (getf submit :y2)) 2)))))
+          (let ((answers (getf (eikonal.editor.chat::pending-question-answer
+                               pending)
+                              :answers)))
+            (setf (getf cl-user::*result* :submit-button-answer)
+                  (and answers (plusp (length answers))
+                       (getf (aref answers 0) :selected))))
+          (setf (getf cl-user::*result* :submit-button-closed)
+                (null (eikonal.editor.base::frame-question-focus frame))))
+        (let* ((request '(:questions #((:question "Cancel button?"
+                                        :options #((:label "A") (:label "B"))))))
+               (pending (eikonal.editor.chat::%make-pending-question request nil))
+               (question (aref (getf request :questions) 0))
+               (state (eikonal.editor.chat::%open-question-overlay
+                       frame pending question '("A" "B")))
+               (buttons (eikonal.editor.chat::question-overlay-state-footer-buttons
+                         state))
+               (cancel (find :cancel buttons :key (lambda (b) (getf b :id)))))
+          (setf (getf cl-user::*result* :cancel-button-p) (and cancel t))
+          (setf (getf cl-user::*result* :cancel-button-consumed)
+                (and cancel
+                     (eikonal.editor.chat::%question-overlay-click
+                      state
+                      (round (/ (+ (getf cancel :x1) (getf cancel :x2)) 2))
+                      (round (/ (+ (getf cancel :y1) (getf cancel :y2)) 2)))))
+          (setf (getf cl-user::*result* :cancel-button-cancelled)
+                (eikonal.editor.chat::pending-question-cancelled-p pending))
+          (setf (getf cl-user::*result* :cancel-button-closed)
                 (null (eikonal.editor.base::frame-question-focus frame))))
         ;; 自由文本：没有选项时走 ASK-PANE，但仍是 :question binding。
         (let* ((request '(:questions #((:question "Free?"))))
@@ -410,8 +460,8 @@
                     (getf result :multi-open))
              (check "多选 overlay 标记 multi-select"
                     (getf result :multi-select-p))
-             (check "多选行数 = 3 选项 + 确认 + 取消"
-                    (= 5 (getf result :multi-rows)))
+             (check "多选行数 = 3 选项（提交/取消在页脚按钮）"
+                    (= 3 (getf result :multi-rows)))
              (check "多选推荐项 B 预勾"
                     (equal '(1) (getf result :multi-initial-marks)))
              (check "多选勾上 A 后 marks = (0 1)"
@@ -424,6 +474,12 @@
                     (getf result :multi-closed))
              (check "点卡片行被消费"
                     (getf result :click-consumed))
+             (check "鼠标滑过第二行不改变高亮（悬停只换指针）"
+                    (and (= 0 (getf result :hover-index-before))
+                         (= 0 (getf result :hover-index-after)))
+                    (format nil "before=~s after=~s"
+                            (getf result :hover-index-before)
+                            (getf result :hover-index-after)))
              (check "点第二行只移动高亮"
                     (= 1 (getf result :click-index)))
              (check "指针在卡片上时是手指"
@@ -438,6 +494,22 @@
                     (format nil "answer=~s" (getf result :click-answer)))
              (check "点击选中后回车确认，binding 关闭"
                     (getf result :click-closed))
+             (check "提问卡页脚有「提交」按钮"
+                    (getf result :submit-button-p))
+             (check "鼠标点「提交」即可作答"
+                    (and (getf result :submit-button-consumed)
+                         (equalp (coerce '("A") 'vector)
+                                 (getf result :submit-button-answer)))
+                    (format nil "answer=~s" (getf result :submit-button-answer)))
+             (check "点「提交」作答后 binding 关闭"
+                    (getf result :submit-button-closed))
+             (check "提问卡页脚有「取消」按钮"
+                    (getf result :cancel-button-p))
+             (check "鼠标点「取消」即取消这一问"
+                    (and (getf result :cancel-button-consumed)
+                         (getf result :cancel-button-cancelled)))
+             (check "点「取消」后 binding 关闭"
+                    (getf result :cancel-button-closed))
              (check "自由文本走 ASK-PANE"
                     (getf result :free-ask-pane-p))
              (check "自由文本 ASK-PANE 的 binding 是 :question"

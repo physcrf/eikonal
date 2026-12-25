@@ -40,7 +40,7 @@ SDL_VIDEODRIVER=wayland ./run.sh  # 原生 Wayland 窗口
 ./run.sh --no-dev        # 关自开发回路
 EIKONAL_CHAT=0 ./run.sh  # 不加载聊天后端
 EIKONAL_PACKAGES=0 ./run.sh   # 跳过包启动（不自动加载包）
-./run.sh FILE            # 像 emacs FILE：先只显示编辑面板，Esc 才挂聊天
+./run.sh FILE            # 像 emacs FILE：打开文件，编辑面板与聊天列默认都显示
 ./run.sh --no-supervise  # 开窗但不套重启 supervisor（结构改动需手动重启）
 EIKONAL_RUN=0 ./run.sh   # headless 构建/验证（不套 supervisor）
 ```

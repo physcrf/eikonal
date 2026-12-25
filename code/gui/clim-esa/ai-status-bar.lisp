@@ -723,6 +723,8 @@ AI-STATUS-SEGMENT-VALUE），其余档位照画英文短标签。"
           :eyebrow "身份"
           :title "选择对话身份"
           :default-index index
+          ;; 用户 2026-12-25：身份卡点条目就直接确认，不用再按 Enter。
+          :click-confirms t
           ;; 从顶栏点身份打开：贴在顶栏下面、从左侧对齐，不要默认的窗口底部居中。
           :anchor (frame-ai-status-bar frame)
           :anchor-align :left
@@ -845,6 +847,8 @@ AI-STATUS-SEGMENT-VALUE），其余档位照画英文短标签。"
               :eyebrow "模式"
               :title "选择工作模式"
               :default-index default-index
+              ;; 用户 2026-12-25：模式卡点条目就直接确认，不用再按 Enter。
+              :click-confirms t
               :anchor (frame-ai-status-bar frame)
               :anchor-align :left
               :anchor-gap 6

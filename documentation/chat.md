@@ -182,8 +182,11 @@
   确认、`Esc` 取消；`1..n` 直接挪高亮。`C-c C-c` 在框里自己认
   （`QUESTION-INTERRUPT-GESTURE-P`）：请后端打断回合并取消这一问。用法提示在框最后
   一行（`QUESTION-CHOICE-HINT`）。
-- 鼠标：指针在选项卡上显示手指；点击只移动高亮（多选的选项行顺带切换勾选），
-  不直接作答；确认仍用回车。
+- 鼠标：指针在选项卡上显示手指，滑过行时**不改变高亮**（悬停只给可点反馈）；
+  左键点击选项行才移动高亮（多选的选项行顺带切换勾选），不直接作答。卡片页脚有
+  「提交」「取消」两颗按钮，鼠标点「提交」等同
+  回车（多选按勾选、单选按当前高亮项作答），点「取消」等同 `Esc`；列表里不再
+  放确认、取消行。
 - **工具调用审批走同一块面板**：harness 的 approval 服务在工具被判 `:ask` 时派发
   `approval/request`；eikonal 把请求折成同一份问答（「允许执行 X 吗？」+「允许一次 /
   拒绝」）。默认 `trusted` 下 `lisp-eval` / `lisp-load` / `lisp-source` 的 live 写
@@ -338,9 +341,10 @@
   `lisp-eval`/`lisp-load` 用 `runtime-dev`。顶栏在自开发档（`runtime-dev` /
   `runtime-dev-lite`）显示「自开发模式」，非自开发档显示「标准模式 / 极简模式」+
   动作空间短标签 `read` / `act` / `rread`（旧 `rdev`/`rdev-l` 与 `live` 不再显示）。
-  模式段可鼠标点击切换「标准模式 / 自开发模式 / 自开发模式（精简）」，
-  `CHAT-BACKEND-SET-ACTION-SPACE` 改后端默认档、已装树的监听与现有 agent 的工具
-  限制/模式 prompt，下一回合生效；顶栏缓存立即清掉并重画。
+  模式段可鼠标点击切换「标准模式 / 自开发模式 / 自开发模式（精简）」；弹出的
+  模式选择卡的当前项随鼠标悬停移动，点条目即确认。
+  `CHAT-BACKEND-SET-ACTION-SPACE` 改后端默认档、已装树的监听与现有 agent 的
+  工具限制/模式 prompt，下一回合生效；顶栏缓存立即清掉并重画。
 - `EIKONAL_CHAT_MODE` 档位：`editor-read`（2 个工具：合并的 `editor` op 面 +
   `editor-present`）、`editor-act`（3 个，加 `editor-act`）、`runtime-read`（13 个；
   `lisp-inspect` 覆盖 22 个镜像查询，无 `editor-act` / `lisp-load`）、`standard`
@@ -367,7 +371,8 @@
   eikon-document-expert 以当前 `.eikon` 文档为对象（页面模型、节点、页面方言、
   引用与导出）；general 是编辑器内的通用助手。共同要求简洁输出：先给结果/改动，
   再给必要步骤与验证；不贴源码/整页 form/diff/长命令输出，除非用户要求。状态栏显示
-  短标签（点顶栏身份标签弹出菜单，与 `M-x chat-persona` 同一条落盘路径）。
+  短标签（点顶栏身份标签弹出选择卡，当前项随鼠标悬停移动，点条目即确认，与
+  `M-x chat-persona` 同一条落盘路径）。
   writing / math / mathematician / theoretical-physicist / gtempo-expert /
   research-plot / research 这些个人身份不再随核心分发，留给
   `~/.eikonal.d/config.lisp` 用
