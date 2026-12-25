@@ -196,15 +196,23 @@ Object edits keep the node object EQ, so the node list alone cannot tell the
 paragraph cache that an object's box changed.  The document-wide object epoch
 covers callers that cannot name the node; per-node revisions let an edit that
 names its node invalidate only that object's paragraph."
-  (let ((inline (loop for node in nodes
-                      when (eq (doc:node-kind node) :inline-object)
-                        collect node)))
-    (when inline
-      (list (doc:document-object-edit-epoch document)
-            (loop for node in inline
-                  collect (cons node
-                                (doc:document-object-node-revision
-                                 document node)))))))
+  (labels ((inline-objects (item)
+             "ITEM 及其（块）子节点里的行内对象。
+块节点整段只有它自己一个节点进段，公式和文字都缩在块里面，只看顶层会把
+列表项里的行内公式漏掉 —— 于是原地改公式后段落缓存键不变、宽度留在旧值。"
+             (case (doc:node-kind item)
+               (:inline-object (list item))
+               (:block (loop for child in (doc:node-children item)
+                             append (inline-objects child)))
+               (t nil))))
+    (let ((inline (loop for node in nodes
+                        append (inline-objects node))))
+      (when inline
+        (list (doc:document-object-edit-epoch document)
+              (loop for node in inline
+                    collect (cons node
+                                  (doc:document-object-node-revision
+                                   document node))))))))
 
 (declaim (inline %paragraph-annotation-key)
          (ftype (function (hash-table fixnum fixnum) list)

@@ -548,8 +548,13 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
           (if (and old-layout
                  (eq document (slot-value pane 'layout-document))
                  (eql revision (slot-value pane 'layout-revision))
-                 (eql (doc:document-edit-epoch document)
-                      (slot-value pane 'layout-epoch))
+                 ;; 行内对象的原地编辑（公式打字）只推进 DOCUMENT-OBJECT-EDIT-EPOCH，
+                 ;; revision 与 edit-epoch 都不动；只比 edit-epoch 会命中旧版面，
+                 ;; 后继文字 run 停在旧 x 上，公式的新字形就压到正文上
+                 ;; （2026-12-25 用户报「数学模式和正文重叠了」）。
+                 (equal (list (doc:document-edit-epoch document)
+                              (doc:document-object-edit-epoch document))
+                        (slot-value pane 'layout-epoch))
                  (equal width (slot-value pane 'layout-width))
                  (equal annotation-key
                         (slot-value pane 'layout-annotation-count))
@@ -684,7 +689,8 @@ document 身份也必须进缓存键：流式刷新会换一个 revision 仍为 
                     (slot-value pane 'layout-node-count)
                     (doc:document-node-count document)
                     (slot-value pane 'layout-epoch)
-                    (doc:document-edit-epoch document)
+                    (list (doc:document-edit-epoch document)
+                          (doc:document-object-edit-epoch document))
                     (slot-value pane 'layout-width) width
                     (slot-value pane 'layout-typeset-p) t
                     (slot-value pane 'layout-annotation-count) annotation-key
