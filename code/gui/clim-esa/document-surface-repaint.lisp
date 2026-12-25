@@ -760,6 +760,78 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
          (first (document-surface-prefix-stops
                  (eikonal.typesetting:content-line-prefix line))))))
 
+(defun document-surface-prefix-stop-x (prefix index)
+  "生成前缀 PREFIX 第 INDEX 个字符的版面 x（前缀盒左缘 + 字符偏移）。"
+  (let* ((offsets (eikonal.typesetting:text-box-offsets prefix))
+         (relative (min (max index 0) (max 0 (1- (length offsets))))))
+    (+ (eikonal.typesetting:box-x prefix) (aref offsets relative))))
+
+(defun document-surface-prefix-edge-x (prefix)
+  "生成前缀 PREFIX 的右缘版面 x：前缀之后正文开始的列。"
+  (let ((offsets (eikonal.typesetting:text-box-offsets prefix)))
+    (+ (eikonal.typesetting:box-x prefix)
+       (if (plusp (length offsets))
+           (aref offsets (1- (length offsets)))
+           0))))
+
+(defun document-surface-caret-layout-x (pane)
+  "光标当前格的版面 x；停在前缀停靠位时是那个前缀字符的 x。"
+  (let* ((layout (document-surface-layout pane))
+         (caret (eikonal.editor.surface:document-surface-caret pane))
+         (prefix-index (eikonal.editor.surface:document-surface-caret-prefix pane)))
+    (when (and layout caret)
+      (let* ((affinity (document-surface-caret-affinity pane))
+             (cell (eikonal.typesetting:caret-cell layout caret affinity)))
+        (if prefix-index
+            (let* ((position (eikonal.typesetting:caret-cell-position cell))
+                   (line (eikonal.typesetting:layout-line-index
+                          layout position
+                          (eikonal.typesetting:caret-cell-side cell)))
+                   (prefix (and line (eikonal.typesetting:content-line-prefix line))))
+              (and prefix (document-surface-prefix-stop-x prefix prefix-index)))
+            (nth-value 0 (eikonal.typesetting:caret-cell-geometry layout cell)))))))
+
+(defun document-surface-move-vertically (pane direction)
+  "上下走显示行；目标列落在目标行生成前缀（节号、图表题注编号、列表圆点）区间时，
+   停在该前缀的字符停靠位上（和左右/C-a 一样，前缀里的字符都能停）。
+
+   返回新位置；走不动（到头）给 NIL，由调用方决定是否还有别的路径。"
+  (let* ((layout (document-surface-layout pane))
+         (caret (eikonal.editor.surface:document-surface-caret pane))
+         (goal (and layout caret
+                    (or (document-surface-goal-x pane caret)
+                        (document-surface-caret-layout-x pane)))))
+    (when goal
+      (multiple-value-bind (position side goal-x)
+          (funcall (document-surface-motion-unit :display-line)
+                   pane direction :goal-x goal)
+        (when position
+          (let* ((line (eikonal.typesetting:layout-line-index layout position side))
+                 (prefix (and line (eikonal.typesetting:content-line-prefix line)))
+                 (stops (document-surface-prefix-stops prefix))
+                 (line-start (and line
+                                  (eikonal.typesetting:line-box-start-position
+                                   (eikonal.typesetting:content-line-line line))))
+                 (in-prefix-p (and stops line-start
+                                   (eikonal.document:position= position line-start)
+                                   (< goal (document-surface-prefix-edge-x prefix))))
+                 (stop (and in-prefix-p
+                            (or (car (last (remove-if
+                                            (lambda (index)
+                                              (> (document-surface-prefix-stop-x
+                                                  prefix index)
+                                                 goal))
+                                            stops)))
+                                (first stops)))))
+            (eikonal.editor.surface:document-surface-apply-caret
+             pane position
+             :direction direction
+             :side (and (not in-prefix-p) side)
+             :prefix stop
+             :goal-x (or goal-x goal)
+             :goal-p t)
+            position))))))
+
 (defun document-surface-prefix-target (pane direction)
   "光标在行首**生成前缀**（节号、列表圆点）里的左右移动目标。
 
@@ -906,12 +978,12 @@ POSITION is the document position to write when it differs from the caret
                  (eikonal.editor.surface:document-surface-caret pane))
         :direction direction
         :prefix stop))
+      ((member direction '(:up :down))
+       ;; 上下：目标列落在生成前缀里就停在前缀停靠位（`DOCUMENT-SURFACE-MOVE-
+       ;; VERTICALLY` 一次写入）；走不动（到头）才什么都不做。
+       (document-surface-move-vertically pane direction))
       (t
-       (document-surface-move pane
-                              (if (member direction '(:up :down))
-                                  :display-line
-                                  :character)
-                              direction)))))
+       (document-surface-move pane :character direction)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 编辑后的局域重画（2026-12-24）

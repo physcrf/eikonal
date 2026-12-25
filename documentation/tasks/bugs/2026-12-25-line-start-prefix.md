@@ -27,8 +27,16 @@
 - `repair-verify`：VERIFY PASS（HEAD 绿 / HEAD^ 红 / 回归 `check-heading-number-caret.lisp` 仍绿）
 - `make test-fast`：507 / 6446 / 539 检查，0 失败
 - L3 活窗口：待重启加载后在 derivations.eikon 某章节标题行按 C-a，截图 `/tmp/eikonal/line-start-prefix-live.png`
-- 同一原则的其它入口（2026-12-25 复查）：
-  - 鼠标点在编号上：走 `layout-gap-at-pixel` 返回 `(values position prefix)`，`document-surface-click` 已把 `:prefix` 传给 `document-surface-apply-caret` —— 代码路径已通，但**尚无探针实测**。
-  - 上下方向键：前缀没有文档位置，仅有左右/行首行尾停靠位；竖直移动按 x 归到文字开头，落不进编号列。
-  - 显示公式编号（右侧 "(1)"）：是空路径的 DECORATION-BOX，不在 `content-line-prefix` 里，光标任何命令都停不上去。
-- commits：fdce428d（fix + probe）
+- 同一原则的其它入口（2026-12-25 复查，第二批已做）：
+  - 鼠标点在编号上：走 `layout-gap-at-pixel` 返回 `(values position prefix)`，`document-surface-click` 已把 `:prefix` 传给 `document-surface-apply-caret`；探针实测已通（章节 1 首字符 → 停靠位 0；`1.1 ` 的 `.` → 停靠位 1）。
+  - 上下方向键：新增 `DOCUMENT-SURFACE-MOVE-VERTICALLY`（`code/gui/clim-esa/document-surface-repaint.lisp`）：按当前光标格（停在前缀停靠位时取该前缀字符）的版面 x 作目标列走显示行；目标位置是行首、该行有生成前缀、目标列在前缀右缘左侧时，写到该行前缀的停靠位（x ≤ 目标列的最右停靠位，否则最左）。`document-surface-move-caret` 的 `:up`/`:down` 改走它。
+  - Shift+左（扩展选区）进前缀：`com-document-surface-extend-selection` 设 mark 后走同一条 `document-surface-move-caret`；探针实测 mark 保留、光标进停靠位 0。
+  - 图表题注编号（`表 1` 等）走同一条 `content-line-prefix` 通道：C-a → 停靠位 0，x 比题注文字左，`document-surface-edit-at-caret-p` 为 NIL。
+  - 行号、页码、页眉、显示公式编号 `(1)`：都是空路径的 DECORATION-BOX，不在 `content-line-prefix` 里，光标任何命令都停不上去（保持空装饰盒）。
+- 第二批（上下 / 鼠标 / Shift+左 / 题注）：
+  - 探针 `dev/probes/check-prefix-cursor-parity.lisp`（14 检查 0 失败，`PREFIX-CURSOR-PARITY-OK`）
+  - 父提交 `a057ad66` 红（上下三项失败：光标落在文字开头而不是编号停靠位）；HEAD 绿
+  - 回归 `check-heading-number-caret.lisp`、`check-line-start-prefix.lisp` 绿
+  - `make test-fast`：539 检查，0 失败
+  - L3 活窗口：待重启加载后验证
+- commits：fdce428d（第一批 fix + probe）
