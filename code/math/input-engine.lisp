@@ -1959,19 +1959,73 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                                  (butlast path)
                                  path))
                  (record (not (formula-edit-state-delete-run state)))
+                 ;; A cell of a sequence (LIST) is variadic: when its last
+                 ;; character goes, splice the cell out instead of leaving an
+                 ;; `(EMPTY)` slot that only takes width (`-i dτ` -> `-i τ`).
+                 ;; A fixed-arity slot (FRAC, SUP, ...) keeps the empty slot
+                 ;; because the structure needs that argument.
+                 (splice (and empty-p
+                              (consp empty-path)
+                              (let* ((index (first (last empty-path)))
+                                     (parent-path (butlast empty-path))
+                                     (parent (formula-path-value
+                                              (formula-node formula)
+                                              parent-path)))
+                                (when (and (integerp index)
+                                           parent
+                                           (or (consp parent)
+                                               (formula-tree-p parent))
+                                           (string-equal
+                                            "LIST"
+                                            (formula-form-head-name parent))
+                                           (> (formula-child-count parent) 1))
+                                  (let* ((keep (loop for position
+                                                       below (formula-child-count parent)
+                                                     unless (= position index)
+                                                       collect (formula-child
+                                                                parent position)))
+                                         (value (cond ((null keep) (empty))
+                                                      ((null (rest keep))
+                                                       (first keep))
+                                                      (t (node-path-rebuild
+                                                          parent keep)))))
+                                    (list parent-path value index))))))
                  (new-value (if empty-p
                                 (formula-empty-slot formula empty-path)
                                 (formula-rebuild-text-leaf current new-text))))
-            (when (not (equal empty-path path))
-              ;; Move the caret onto the cell itself so REPLACE-CONTENT installs
-              ;; the empty slot there; same delete run for undo grouping.
-              (let ((*formula-preserve-typing-session* t))
-                (formula-editor-focus state formula empty-path)))
-            (formula-editor-replace-content state new-value :record record)
-            (formula-editor-focus state
-                                  (formula-edit-state-formula-or-error state)
-                                  (if empty-p empty-path path)
-                                  (if empty-p 0 (1- offset)))
+            (cond
+              (splice
+               ;; Install the shortened sequence at the parent and keep the
+               ;; caret where the deleted cell was: on the next sibling, or on
+               ;; the sequence when that was the last cell.
+               (let* ((parent-path (first splice))
+                      (value (second splice))
+                      (index (third splice))
+                      (*formula-preserve-typing-session* t))
+                 (formula-editor-focus state formula parent-path)
+                 (formula-editor-replace-content state value :record record)
+                 (let* ((formula (formula-edit-state-formula-or-error state))
+                        (rebuilt (formula-path-value (formula-node formula)
+                                                     parent-path)))
+                   (if (and (or (consp rebuilt) (formula-tree-p rebuilt))
+                            (string-equal "LIST"
+                                          (formula-form-head-name rebuilt))
+                            (< index (formula-child-count rebuilt)))
+                       (formula-editor-focus state formula
+                                             (append parent-path (list index))
+                                             0)
+                       (formula-editor-focus state formula parent-path)))))
+              (t
+               (when (not (equal empty-path path))
+                 ;; Move the caret onto the cell itself so REPLACE-CONTENT
+                 ;; installs the empty slot there; same delete run for undo.
+                 (let ((*formula-preserve-typing-session* t))
+                   (formula-editor-focus state formula empty-path)))
+               (formula-editor-replace-content state new-value :record record)
+               (formula-editor-focus state
+                                     (formula-edit-state-formula-or-error state)
+                                     (if empty-p empty-path path)
+                                     (if empty-p 0 (1- offset)))))
             (setf (formula-edit-state-typing state) ""
                   (formula-edit-state-typing-path state) nil
                   (formula-edit-state-text-run state) nil)
