@@ -53,33 +53,39 @@
                   (return))
                  ((eq (node-kind current) :line-break)
                   nil)
-                 ((and (list-item-auto-numbered-p current)
-                       (eql (getf (node-attributes current) :indent) indent))
-                  (incf count))
+                 ((list-item-auto-numbered-p current)
+                  (let ((current-indent (getf (node-attributes current) :indent)))
+                    (cond
+                      ;; 缩进更深的项是前一项的子列表，不打断外层编号段。
+                      ((> (or current-indent 0) (or indent 0)) nil)
+                      ((eql current-indent indent) (incf count))
+                      (t (setf count 0)))))
                  (t (setf count 0))))
       ordinal)))
 
 (defun list-run (nodes)
   "从 NODES 头部取一个自动编号列表段：返回 (values ITEMS REST)。
 
-ITEMS 是 NODES 头部连续的同缩进自动编号 :list-item（项之间的 :line-break
-跳过，末尾的 :line-break 留给 REST）；头部不是自动编号项时 ITEMS 为 NIL、
-REST 是 NODES 本身。
+ITEMS 是 NODES 头部连续的自动编号 :list-item（项之间的 :line-break 跳过，
+末尾的 :line-break 留给 REST），包括缩进更深的子项：子项紧跟在所属项后面，
+缩进保留在节点属性里，导出据此嵌套成子列表。缩进比段首更浅的项或别的节点
+结束该段；头部不是自动编号项时 ITEMS 为 NIL、REST 是 NODES 本身。
 "
   (let ((rest (coerce nodes 'list))
         (items '())
-        (indent nil))
+        (base 0))
     (when (and rest (list-item-auto-numbered-p (first rest)))
-      (setf indent (getf (node-attributes (first rest)) :indent))
+      (setf base (or (getf (node-attributes (first rest)) :indent) 0))
       (loop while (and rest
                        (list-item-auto-numbered-p (first rest))
-                       (eql (getf (node-attributes (first rest)) :indent) indent))
+                       (>= (or (getf (node-attributes (first rest)) :indent) 0)
+                           base))
             do (push (pop rest) items)
                (loop while (and rest
                                 (eq (node-kind (first rest)) :line-break)
                                 (second rest)
                                 (list-item-auto-numbered-p (second rest))
-                                (eql (getf (node-attributes (second rest)) :indent)
-                                     indent))
+                                (>= (or (getf (node-attributes (second rest)) :indent) 0)
+                                    base))
                      do (pop rest))))
     (values (nreverse items) rest)))

@@ -489,6 +489,32 @@ to the target's anchor."
                            (eikonal.document:caption-block-p child))
                  collect (eikonal.document:node-rendered-text child))))
 
+(defun eikon-latex-list-depth (node)
+  "列表项 NODE 的缩进深度：`:indent` 为正数时取它，否则 0。"
+  (let ((indent (getf (eikonal.document:node-attributes node) :indent)))
+    (if (and (integerp indent) (plusp indent)) indent 0)))
+
+(defun eikon-latex-enumerate (out items book-p)
+  "把自动编号列表段 ITEMS 渲染成（可嵌套的）enumerate。
+
+ITEMS 里缩进更深的项是前一项的子列表（EIKONAL.DOCUMENT:LIST-RUN 已把它们
+接在所属项后面），这里按缩进递归成嵌套的 \\begin{enumerate}。"
+  (let ((base (eikon-latex-list-depth (first items))))
+    (format out "\\begin{enumerate}~%")
+    (loop while items
+          do (let ((item (pop items))
+                   (children '()))
+               (loop while (and items
+                                (> (eikon-latex-list-depth (first items)) base))
+                     do (push (pop items) children))
+               (format out "\\item ~a~%"
+                       (eikon-latex-blocks
+                        (coerce (eikonal.document:node-children item) 'list)
+                        book-p))
+               (when children
+                 (eikon-latex-enumerate out (nreverse children) book-p))))
+    (format out "\\end{enumerate}~%~%")))
+
 (defun eikon-latex-blocks (nodes book-p &key (skip-first-heading nil))
   "渲染节点列表；SKIP-FIRST-HEADING 用于外置章（章标题已写 \\chapter）。
 
@@ -505,13 +531,7 @@ to the target's anchor."
                  (if items
                      (progn
                        (setf rest remaining)
-                       (format out "\\begin{enumerate}~%")
-                       (dolist (item items)
-                         (format out "\\item ~a~%"
-                                 (eikon-latex-blocks
-                                  (coerce (eikonal.document:node-children item) 'list)
-                                  book-p)))
-                       (format out "\\end{enumerate}~%~%"))
+                       (eikon-latex-enumerate out items book-p))
                      (let ((node (pop rest)))
                        (case (eikonal.document:node-kind node)
                          (:text
