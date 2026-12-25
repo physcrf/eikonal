@@ -547,6 +547,39 @@ document exists (headless callers keep the local undo stack)."
   "An empty text slot in FORMULA's root package."
   (list (intern "EMPTY" (formula-expression-package formula path))))
 
+(defun formula-text-wrapper-p (value)
+  "True when VALUE is a TEXT/UPRIGHT cell, in node or legacy-list form.
+
+Those two node types expose their editable string as argument 0 to the cell
+model (caret/navigation paths point at that string), but the node itself is the
+replaceable cell: an EMPTY node written into the string slot builds an invalid
+node.  Keeping the distinction here lets delete/clear code use one cell path."
+  (if (formula-tree-p value)
+      (or (typep value 'math-text) (typep value 'math-upright))
+      (and (consp value)
+           (let ((head (first value)))
+             (and (symbolp head)
+                  (member (string-upcase (symbol-name head))
+                          '("TEXT" "UPRIGHT") :test #'string=))))))
+
+(defun formula-text-cell-path (formula path)
+  "Return the replaceable cell path for PATH.
+
+PATH may point at the editable string argument of a TEXT/UPRIGHT wrapper
+(PATH ends in 0, e.g. `(0 0)` inside `(upright \"d\")`).  The replaceable cell
+is the wrapper node itself; clearing or rebuilding the raw string slot used to
+put an EMPTY node or a plain string where the wrapper expected its string.
+Every other path is returned unchanged."
+  (let* ((node (formula-node formula))
+         (value (formula-path-value node path))
+         (parent-path (and (consp path) (butlast path)))
+         (parent (and parent-path (formula-path-value node parent-path))))
+    (if (and (stringp value)
+             parent
+             (formula-text-wrapper-p parent))
+        parent-path
+        path)))
+
 (defun formula-expression-package (formula path)
   "The package to intern new form heads in: the root form's head package."
   (declare (ignore path))
@@ -925,22 +958,29 @@ Returns (values NEW-OFFSET T) after the edit, or NIL without a character range.
     (when start
       (let* ((formula (formula-edit-state-formula-or-error state))
              (path (formula-edit-state-path state))
-             (current (formula-path-value (formula-node formula) path))
+             (cell-path (formula-text-cell-path formula path))
+             (current (formula-path-value (formula-node formula) cell-path))
              (text (nth-value 0 (formula-text-leaf-value current)))
              (prefix (subseq text 0 start))
              (new-text (concatenate 'string prefix replacement
                                     (subseq text end)))
              (new-value (if (zerop (length new-text))
-                            (formula-empty-slot formula path)
+                            (formula-empty-slot formula cell-path)
                             (formula-rebuild-text-leaf current new-text)))
+             (empty-p (zerop (length new-text)))
              (offset (if (zerop (length new-text))
                          0
                          (+ (length prefix) (length replacement)))))
+        ;; TEXT/UPRIGHT: replace the wrapper node, not its string argument.
+        (let ((*formula-preserve-typing-session* t))
+          (unless (equal cell-path path)
+            (formula-editor-focus state formula cell-path 0)))
         (formula-editor-replace-content state new-value :record record)
         (formula-editor-clear-mark state)
         (formula-editor-focus state
                               (formula-edit-state-formula-or-error state)
-                              path offset)
+                              (if empty-p cell-path path)
+                              (if empty-p 0 offset))
         (setf (formula-edit-state-atom-caret-start-p state) nil)
         (values offset t)))))
 
@@ -1013,22 +1053,28 @@ copied as one (LIST ...) sequence."
     (when character-start
       (let* ((formula (formula-edit-state-formula-or-error state))
              (path (formula-edit-state-path state))
-             (current (formula-editor-current-node state))
+             (cell-path (formula-text-cell-path formula path))
+             (current (formula-path-value (formula-node formula) cell-path))
              (text (nth-value 0 (formula-text-leaf-value current)))
              (copied (subseq text character-start character-end))
              (new-text (concatenate 'string
                                     (subseq text 0 character-start)
                                     (subseq text character-end)))
+             (empty-p (zerop (length new-text)))
              (new-value (if (zerop (length new-text))
-                            (formula-empty-slot formula path)
+                            (formula-empty-slot formula cell-path)
                             (formula-rebuild-text-leaf current new-text)))
              (clip (make-formula-text-clipboard :text copied)))
         (setf (formula-edit-state-clipboard state) clip)
         (api:clipboard-push-text copied)
+        (let ((*formula-preserve-typing-session* t))
+          (unless (equal cell-path path)
+            (formula-editor-focus state formula cell-path 0)))
         (formula-editor-replace-content state new-value)
         (formula-editor-focus state
                               (formula-edit-state-formula-or-error state)
-                              path character-start)
+                              (if empty-p cell-path path)
+                              (if empty-p 0 character-start))
         (formula-editor-clear-mark state)
         (return-from formula-editor-cut copied)))
     (let ((values (formula-selection-values state)))
@@ -1308,17 +1354,22 @@ removes the math object itself and leaves the document caret where it was.
 (defun formula-editor-clear-cell (state &key (record t))
   "Replace the focused cell with a visible empty slot, keeping the structure.
 
-Backspace does not splice the argument out: a fixed-arity form (FRAC, SUP, ...)
-would become invalid.  The explicit structure-delete command is still there for
-removing an argument.  RECORD follows the typing/delete run when Backspace calls
-this."
+This primitive keeps the slot (fixed-arity forms such as FRAC/SUP require it).
+Delete commands that remove a content cell from a variadic sequence splice it
+separately (see FORMULA-EDITOR-SPLICE-CELL in INPUT-ENGINE).  RECORD follows the
+typing/delete run when Backspace calls this."
   (formula-editor-flush-typing state)
   (let* ((formula (formula-edit-state-formula-or-error state))
-         (path (formula-edit-state-path state)))
-    (unless (formula-empty-value-p (formula-path-value (formula-node formula) path))
-      (let* ((focus-path (formula-replacement-focus-path (formula-node formula) path))
+         (path (formula-edit-state-path state))
+         ;; TEXT/UPRIGHT leaves expose their string argument for the caret, but
+         ;; the wrapper node is the cell to replace (see FORMULA-TEXT-CELL-PATH).
+         (cell-path (formula-text-cell-path formula path)))
+    (unless (formula-empty-value-p (formula-path-value (formula-node formula)
+                                                       cell-path))
+      (let* ((focus-path (formula-replacement-focus-path (formula-node formula)
+                                                         cell-path))
              (new (formula-path-replace (formula-node formula)
-                                        path
+                                        cell-path
                                         (empty))))
         (with-formula-edit (state :record record)
           (formula-edit-set-expression state new))

@@ -465,8 +465,11 @@ MI1 M3：Delete 是前向删除，不再走 Backspace。 文本叶里删 offset 
           (formula-edit-state-typing-path state) nil)
     (return-from formula-editor-forward-delete t))
   (setf (formula-edit-state-anchor state) nil)
-  (let* ((path (formula-edit-state-path state))
-         (current (formula-editor-current-node state)))
+  (let* ((formula (formula-edit-state-formula-or-error state))
+         (path (formula-edit-state-path state))
+         (cell-path (formula-text-cell-path formula path))
+         (current (formula-editor-current-node state))
+         (cell-node (formula-path-value (formula-node formula) cell-path)))
     (multiple-value-bind (text kind) (formula-text-leaf-value current)
       (declare (ignore kind))
       (let ((offset (and text (formula-text-offset state text))))
@@ -474,22 +477,32 @@ MI1 M3：Delete 是前向删除，不再走 Backspace。 文本叶里删 offset 
           (let* ((new-text (concatenate 'string
                                         (subseq text 0 offset)
                                         (subseq text (1+ offset))))
-                 (new-value (if (zerop (length new-text))
-                                (empty)
-                                (formula-rebuild-text-leaf current new-text))))
+                 (empty-p (zerop (length new-text)))
+                 (new-value (if empty-p
+                                (formula-empty-slot formula cell-path)
+                                (formula-rebuild-text-leaf cell-node new-text))))
+            ;; TEXT/UPRIGHT: replace the wrapper node, not its string argument.
+            (let ((*formula-preserve-typing-session* t))
+              (unless (equal cell-path path)
+                (formula-editor-focus state formula cell-path 0)))
             (formula-editor-replace-content state new-value)
             (formula-editor-focus state
                                   (formula-edit-state-formula-or-error state)
-                                  path offset)
+                                  (if empty-p cell-path path)
+                                  (if empty-p 0 offset))
             (setf (formula-edit-state-typing state) ""
                   (formula-edit-state-typing-path state) nil)
             (return-from formula-editor-forward-delete t)))))
     (cond
-      ((formula-empty-value-p current) nil)
-      ((formula-literal-delimiter-value-p current)
+      ;; Use the owning cell when the focus path addresses a TEXT/UPRIGHT
+      ;; wrapper's string argument: that value is a string, while the cell
+      ;; (the node) is what must be tested/cleared here.
+      ((formula-empty-value-p cell-node) nil)
+      ((formula-literal-delimiter-value-p cell-node)
        (formula-editor-clear-cell state)
        t)
-      ((formula-atomic-value-p current)
+      ((or (formula-atomic-value-p cell-node)
+           (formula-text-wrapper-p cell-node))
        (formula-editor-clear-cell state)
        t)
       (t nil))))

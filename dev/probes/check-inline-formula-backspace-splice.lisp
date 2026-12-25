@@ -72,10 +72,12 @@
                                        #\=
                                        (eikonal.math::upright "t"))
                     '(2 0) 1)
-    (check "序列末尾的格子退格后摘掉，等号保留"
+    ;; 摘掉末尾格子后光标停在新的最后一格（等号），不是跳回公式开头
+    ;; （user 2026-12-25：跳回开头会让下一次退格删掉最前面的 d）。
+    (check "序列末尾的格子退格后摘掉，等号保留，光标停在等号上"
            (and (equal value
                        (form-of (eikonal.math::seq (eikonal.math::upright "d") #\=)))
-                (null path))
+                (equal path '(1)))
            (format nil "~s ~s" value path)))
   ;; 3. 只有一个格子的序列：删空后退回空槽而不是坏结构。
   (multiple-value-bind (value)

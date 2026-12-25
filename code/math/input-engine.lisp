@@ -1866,16 +1866,85 @@ MC1c：在节点树上做；参数序列按旧 form 编号归一（SQRT 根指�
                         (formula-node formula) parent-path value)))
              (with-input-edit (state)
                (formula-edit-set-expression state new))
-             (let ((focus (if (and (or (consp value) (formula-tree-p value))
-                                   (string= "LIST"
-                                            (formula-form-head-name value)))
-                              parent-path
-                              (butlast parent-path))))
-               (formula-editor-focus
-                state (formula-edit-state-formula-or-error state) focus))
+             (if (and (or (consp value) (formula-tree-p value))
+                      (string= "LIST" (formula-form-head-name value)))
+                 ;; The caret stays at the cut: the next sibling takes the
+                 ;; cell's place, or the end of the new last cell.
+                 (formula-editor-focus-after-cell-removal state parent-path index)
+                 (formula-editor-focus
+                  state (formula-edit-state-formula-or-error state)
+                  (butlast parent-path)))
              (formula-editor-clear-factor-context state)
              t))
           (t nil))))))
+
+(defun formula-editor-cell-end-offset (value)
+  "Offset just past VALUE's last character, for the caret at a cell's end."
+  (multiple-value-bind (text) (formula-text-leaf-value value)
+    (cond (text (length text))
+          ((formula-atomic-value-p value) 1)
+          (t 0))))
+
+(defun formula-editor-focus-after-cell-removal (state parent-path index)
+  "Put the caret where the removed cell was, inside the LIST at PARENT-PATH.
+
+INDEX is the cell that went away.  The next sibling takes its place at offset 0;
+when the last cell went, the caret sits at the end of the new last cell -- never
+on the parent at offset 0, which put it at the start of the formula so that the
+next Backspace hit the leading `d` instead of `t` (user 2026-12-25)."
+  (let* ((formula (formula-edit-state-formula-or-error state))
+         (rebuilt (formula-path-value (formula-node formula) parent-path)))
+    (if (and (or (consp rebuilt) (formula-tree-p rebuilt))
+             (string-equal "LIST" (formula-form-head-name rebuilt)))
+        (cond
+          ((< index (formula-child-count rebuilt))
+           (formula-editor-focus state formula
+                                 (append parent-path (list index)) 0))
+          ((plusp (formula-child-count rebuilt))
+           (let ((target (append parent-path
+                                 (list (1- (formula-child-count rebuilt))))))
+             (formula-editor-focus
+              state formula target
+              (formula-editor-cell-end-offset
+               (formula-path-value (formula-node formula) target)))))
+          (t (formula-editor-focus state formula parent-path)))
+        ;; The list collapsed to its remaining child, so the parent now holds
+        ;; that child directly: the caret sits at its end, not at the start of
+        ;; the formula.
+        (formula-editor-focus state formula parent-path
+                              (formula-editor-cell-end-offset rebuilt)))))
+
+(defun formula-editor-splice-cell (state path record)
+  "Remove the cell at PATH from its variadic LIST parent, or clear it in place.
+
+A spent cell of a sequence goes away entirely instead of leaving an `(EMPTY)`
+slot that only takes width; a fixed-arity slot (FRAC, SUP, ...) still gets the
+empty slot because the structure needs its argument.  Returns T."
+  (let* ((formula (formula-edit-state-formula-or-error state))
+         (parent-path (and path (butlast path)))
+         (index (and path (first (last path))))
+         (parent (and path (formula-path-value (formula-node formula)
+                                               parent-path))))
+    (if (and (integerp index)
+             parent
+             (or (consp parent) (formula-tree-p parent))
+             (string-equal "LIST" (formula-form-head-name parent))
+             (> (formula-child-count parent) 1)
+             (not (formula-spacing-form-p
+                   (formula-path-value (formula-node formula) path))))
+        (let* ((keep (loop for position below (formula-child-count parent)
+                           unless (= position index)
+                             collect (formula-child parent position)))
+               (value (cond ((null keep) (empty))
+                            ((null (rest keep)) (first keep))
+                            (t (node-path-rebuild parent keep))))
+               (*formula-preserve-typing-session* t))
+          (formula-editor-focus state formula parent-path)
+          (formula-editor-replace-content state value :record record)
+          (formula-editor-focus-after-cell-removal state parent-path index)
+          (formula-editor-note-delete-run state)
+          t)
+        (progn (formula-editor-clear-cell state :record record) t))))
 
 (defun formula-editor-backspace-body (state)
   "Backspace one token/character, or collapse the structure around an empty slot.
@@ -2004,17 +2073,7 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                       (*formula-preserve-typing-session* t))
                  (formula-editor-focus state formula parent-path)
                  (formula-editor-replace-content state value :record record)
-                 (let* ((formula (formula-edit-state-formula-or-error state))
-                        (rebuilt (formula-path-value (formula-node formula)
-                                                     parent-path)))
-                   (if (and (or (consp rebuilt) (formula-tree-p rebuilt))
-                            (string-equal "LIST"
-                                          (formula-form-head-name rebuilt))
-                            (< index (formula-child-count rebuilt)))
-                       (formula-editor-focus state formula
-                                             (append parent-path (list index))
-                                             0)
-                       (formula-editor-focus state formula parent-path)))))
+                 (formula-editor-focus-after-cell-removal state parent-path index)))
               (t
                (when (not (equal empty-path path))
                  ;; Move the caret onto the cell itself so REPLACE-CONTENT
@@ -2045,8 +2104,13 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                (or (formula-atomic-value-p current)
                    (formula-text-leaf-value current))
                (not (formula-empty-value-p current))
+               ;; The offset of an atom cell (`#\=`) is not carried by a text
+               ;; leaf, so fall back to the edit state's own offset: the caret
+               ;; sitting after the atom is not at its left edge (user
+               ;; 2026-12-25: Backspace after `=` deleted `t`).
                (zerop (or (multiple-value-bind (text) (formula-text-leaf-value current)
                             (and text (formula-text-offset state text)))
+                          (formula-edit-state-offset state)
                           0)))
       (let ((previous (formula-previous-content-sibling-path formula path)))
         (when previous
@@ -2067,20 +2131,22 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                  (return-from formula-editor-backspace-body
                    (formula-editor-backspace-body state)))
                 (t
-                 ;; A single-character atom: clear it in place -- the same
-                 ;; result as Backspace with the caret at its right edge.
-                 (formula-editor-clear-cell
-                  state :record (not (formula-edit-state-delete-run state)))
-                 (formula-editor-note-delete-run state)
+                 ;; A single-character atom: remove it in place -- the same
+                 ;; result as Backspace with the caret at its right edge, and in
+                 ;; a sequence the cell itself goes away instead of leaving an
+                 ;; `(EMPTY)` slot behind.
+                 (formula-editor-splice-cell
+                  state previous
+                  (not (formula-edit-state-delete-run state)))
                  (return-from formula-editor-backspace-body t))))))))
     ;; 3. Empty slot / atom / compound.
     (cond
       ((formula-literal-delimiter-value-p current)
-       ;; A literal delimiter is one atom; Backspace clears it the same way it
-       ;; clears a symbol, leaving a visible empty slot.
-       (formula-editor-clear-cell
-        state :record (not (formula-edit-state-delete-run state)))
-       (formula-editor-note-delete-run state)
+       ;; A literal delimiter is one atom: Backspace removes it, and in a
+       ;; sequence the cell itself goes away (no `(EMPTY)` slot left behind).
+       (formula-editor-splice-cell
+        state (formula-edit-state-path state)
+        (not (formula-edit-state-delete-run state)))
        t)
       ((formula-empty-value-p current)
        (formula-editor-collapse-empty-slot state))
@@ -2099,6 +2165,10 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                                  (formula-path-value (formula-node formula)
                                                      parent-path))))
          (when (and (formula-tree-p current)
+                    ;; Only a character operator collapses to its neighbour;
+                    ;; an operator-head cell (BIG/OPERATOR) owns its whole
+                    ;; operator node and must keep an empty slot, not splice
+                    ;; the sequence (2026-12-25 ME1 review).
                     (typep current 'math-symbol)
                     path
                     (formula-empty-value-p

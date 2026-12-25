@@ -119,10 +119,12 @@
 (multiple-value-bind (expression state) (typed "f(")
   (declare (ignore expression))
   (eikonal.math:formula-editor-backspace state)
-  (check "LDELIM 上退格清成空槽"
+  ;; 2026-12-25 ME1 作者确认：literal delimiter 属于“删内容”，序列里删空
+  ;; 即摘格，不再留下只占宽的 (EMPTY)；只剩一格时塌成该格。
+  (check "LDELIM 上退格摘格并塌成 f"
          (equal (eikonal.math:formula-expression
                  (eikonal.math:formula-edit-state-formula state))
-                '(list f (empty)))
+                'f)
          (format nil "~s"
                  (eikonal.math:formula-expression
                   (eikonal.math:formula-edit-state-formula state)))))
