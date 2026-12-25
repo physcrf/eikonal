@@ -1,7 +1,7 @@
 # ME1 数学编辑 cell 模型统一
 
-> 状态：`design`（未开工；2026-12-25 立案，2026-12-25 审查后修订；审查结论见 §1.5）。
-> 基线：`HEAD 4c6da5c6`；审查时工作树另有 16 个未提交文件，math 的局部止血仍在继续（见 §1.4、§5）。
+> 状态：`design`（未开工；2026-12-25 立案，2026-12-25 审查、作者确认契约）。
+> 基线：ME1 编辑原型 `5564bb8b`（2026-12-25 提交；审查时基线为 `4c6da5c6`）。审查时未提交工作树已清理；契约与删除意图见 §1.5、§3.1、§3.1.1。
 > 来源：作者 2026-12-25 反馈：最近一批数学环境 bug 暗示编辑设计有深层不统一（删除、空槽、光标、公式与文档的边界），要求仔细检查并把规划写进 tasks。
 > 范围：公式编辑的“可编辑格（cell）”模型：字符叶的路径与替换、空槽/必需槽语义、光标左右侧、删除/清空/剪切/选区入口；以及它与 document position（gap、块内路径）、缓存失效、source-box/cell 索引的边界。
 > 不做：不改 TeX 排版/公式语义；不重开 [RD8](RD8-formula-edit-refresh.md) 的性能优化；不重做整棵 document 模型；不并入聊天选择框/输入框等本轮无关的 UI 问题。
@@ -85,30 +85,32 @@ Backspace 的文本叶分支已经有一个 `empty-path = butlast path` 的局�
 
 ### 1.4 检查现场（工作树）
 
-检查期间和审查期间工作树里有一组未提交的 `code/math/input-engine.lisp`、`structure.lisp`、`typed-input.lisp` / probe 改动（新增 `FORMULA-TEXT-CELL-PATH`、`FORMULA-EDITOR-SPLICE-CELL`、`FORMULA-EDITOR-FOCUS-AFTER-CELL-REMOVAL` 等），已经超出简单止血，覆盖了 ME1.1/ME1.2 的一部分行为；本页不把它们算作本任务完成，也不要求回退。但开工前必须由作者决定把这些原型单独提交还是正式归入 ME1.1，并固定审查基线；ME1 的契约、红灯与验收都应针对提交后的 diff，不能用脏工作树口径。
+检查期间和审查期间工作树里有一组未提交的 `code/math/input-engine.lisp`、`structure.lisp`、`typed-input.lisp` / probe 改动（新增 `FORMULA-TEXT-CELL-PATH`、`FORMULA-EDITOR-SPLICE-CELL`、`FORMULA-EDITOR-FOCUS-AFTER-CELL-REMOVAL` 等），已经超出简单止血，覆盖了 ME1.1/ME1.2 的一部分行为。作者 2026-12-25 决定保留这些原型并作为基线提交（`5564bb8b`）；本页仍不把它们算作 ME1 完成，也不要求回退。原型新增的 BIG 算符格回归已在该提交修复；此后红灯与验收以提交后的 diff 为准，不再用脏工作树口径。
 
-### 1.5 审查发现（2026-12-25）
+### 1.5 审查发现（2026-12-25；作者已确认）
 
-审查结论：方向成立，但当前条款不能直接开工；ME1.0 的契约必须先消掉下面几项。本次只读代码/文档并复跑测试，未改生产代码。
+审查结论：方向成立，但审查时条款不能直接开工；下面几项是必须消掉的差异。本次只读代码/文档并复跑测试，未改生产代码。
 
 - **已有 cell 本体，ME1 不得再立一套。** `code/math/formula.lisp` 的 `FORMULA-CELL-PATHS` / `FORMULA-CELL-INDEX` / `FORMULA-CELL-VALUE-P` 已定义“可停 cell”、复合格、合成源盒；TEXT/UPRIGHT 的 cell 是包装节点，其字符串参数 `(node 0)` 只是 caret 的字符坐标，不是 cell path。若 §3.1 的 `Cell` 把“导航 path”当 cell path，再另立 owner path，就会和这份本体并列成两套。必须选定现有 cell 本体，把字符叶导航路径在入口折成 canonical cell path；owner 可以不同于 cell：BIG/命名算符头格 `(node 0)` 的清除替换的是包含它的算符节点，TEXT/UPRIGHT 的 owner 是包装节点。owner 规则必须由节点类协议给出，不能只覆盖 TEXT/UPRIGHT，也不能假定 owner 等于 cell；现有 `FORMULA-OPERATOR-HEAD-CELL` / `FORMULA-REPLACEMENT-FOCUS-PATH` 已编码算符头规则，新模型必须继承，不能像工作树原型那样绕过。
 - **`:side` 是 caret 状态，不是 cell 状态。** 同一个 cell 的左右两端都可能停光标，side 不能挂在一个 cell 上；`a;` / `f ( x` 的问题是把“哪个字符叶、什么 offset、边界属于左格还是右格”混在 offset=0 里。当前 edit-state 已经有 `path`、`offset`、`atom-caret-start-p`、`text-entry`/`text-run`/typing path 等字段，§3.1 再加一个 `:side` 会变成新的第五套判定。应先定义唯一的 caret anchor（字符叶/格 + 字符 offset + 边界 affinity），所有键入、移动、绘制、退格、删除只读写它，并列出旧字段的替换/删除；多字符 number/text 的中间 offset 必须保留。此 affinity 属于 math edit-state，不要与 document caret 的 `side` 混名。
 - **canonical gap 已有规则，缺唯一实现。** `documentation/model-and-interaction.md` §2 已把 canonical gap 定义为 `(run, len)` 折到下一个缝隙后的唯一拼法，并写明“GUI 只存这种”。ME1 不应另起概念，而应把该规则落成一个 document 层转换/解析入口，再让消费者改调；ME1.3 必须写死具体表示（容器尾缝还是下一节点 offset 0）、正反转换、比较/排序、范围端点和块内/顶层递归行为。
 - **fingerprint 要按粒度定义，不能都读一个全局 key。** 当前 layout 键是全局 `(edit-epoch object-edit-epoch)`，段落键是全局 `object-edit-epoch` 加每个对象的 node revision；`NOTE-DOCUMENT-OBJECT-EDIT` 还会无条件推进 `edit-epoch`，与 `DOCUMENT-SURFACE-LAYOUT` 注释“edit-epoch 不动”矛盾。若“所有缓存只读这一处”被实现成一个全局标量，会把 RD8 的按节点失效重新放大成整篇失效。契约应是“一个真相源 + 按消费者投影”：文档级 epoch 只做兜底，命名节点的对象编辑只推进该节点 revision，逐项写出哪些缓存必须降级到全局。
 - **工作树已有 ME1.1/ME1.2 原型，基线仍未固定。** 未提交的 `formula-text-cell-path`、`formula-editor-splice-cell`、`formula-editor-focus-after-cell-removal` 与已提交的 `062819f6`“序列格删空即摘”已经构成行为原型；继续把它们当“仅局部止血”会让设计、审查和验收都落在脏工作树上。上面 `check-formula-input` 新增的 `∏` 算符格失败也来自这套原型：BIG 算符头格 `(node 0)` 的 owner 是 BIG 节点，不是序列里的可变元格，不能直接套“序列格删空即摘”。开工前需定归属、提交并记录 SHA。
-- **缺一张作者可拍板的删除意图表。** §4 已指出空槽语义是产品决定，但修订前的 §3.1 只有选项，没有逐命令的候选结果；ME1.0 的出口却是“契约评审通过”。开工前必须确认：变元序列内容格在 Backspace/Delete/C-k/cut/选区删除后摘除还是留槽；定元数槽/模板占位保留；唯一子格/整条序列删空、空公式根删除的归一形状；字符范围删空后的 caret 去向；各命令的 undo 步长。
+- **审查时缺一张作者可拍板的删除意图表。** 当时 §3.1 只有选项，没有逐命令的候选结果；ME1.0 的出口却是“契约评审通过”。当时必须确认：变元序列内容格在 Backspace/Delete/C-k/cut/选区删除后摘除还是留槽；定元数槽/模板占位保留；唯一子格/整条序列删空、空公式根删除的归一形状；字符范围删空后的 caret 去向；各命令的 undo 步长。现已落到 §3.1.1。
 - **ME1.0 的清单漏了 cell 的既有消费者。** 除删除/空槽入口外，还要枚举 `FORMULA-CELL-PATHS` / `FORMULA-CELL-INDEX` / `FORMULA-SUB-BOXES` / `FORMULA-INK-BOX` / 命中 / 呈现 / 选区 / 源盒的消费者，以及粘贴、模板、变体和 presentation 命令；否则 ME1.5 的 source-box 修复会和 cell path 迁移互相打脸。
+
+**作者确认（2026-12-25）**：删除语义选 A，边界按 §3.1.1 的建议；不新增数学测试门禁（与以前一样，不建 `make test-math`）；§3.1 的技术口径全部确认。未提交原型保留并修复 BIG 回归后提交为基线 `5564bb8b`。因此上面“必须确认 / 阻塞”的条目已关闭，保留作落地与验收依据。
 
 ## 2. 目标与非目标
 
 ### 2.1 目标
 
 - 写出一份 math cell 契约：以现有 cell 本体为准，定义 cell 身份/canonical path、caret 字符坐标、owner 规则、必需槽与内容格；不再另立第二套 cell 本体；所有编辑命令只使用这一份模型。
-- 删除/清空/剪切/选区/粘贴/模板命令的意图显式化；Backspace、Delete、C-k、cut、选区删除对同一格不再产生不同形状。
+- 删除/清空/剪切/选区/粘贴/模板命令的意图显式化；按作者 2026-12-25 确认的 A 口径，Backspace/Delete/整格选区删除是“删内容”，C-k/cut 是“留槽”；同一意图下只有一个结果，不同意图可以不同。
 - 光标的字符 offset 和边界 affinity（左右侧）成为显式 caret anchor；`a;` 和 `f ( x` 这类根焦点/新键入原子不再删错格。
 - document position 的 gap 与块内路径有统一解析入口；块内/顶层不再各写一条能力检查、flat offset、对象查找。
 - 缓存失效使用一处可验证、按消费者分粒度的 change fingerprint；`cell` 的 source-box 覆盖有统一保证。
-- 核心数学编辑测试进入默认门禁（或独立的 `make test-math` 并作为日常入口），旧 probe/新语义对齐。
+- 数学编辑测试维持现状：不新增门禁，也不建 `make test-math`；旧 probe/新语义对齐，测试仍按文件头命令独立复跑。
 
 ### 2.2 非目标 / 不做
 
@@ -116,11 +118,12 @@ Backspace 的文本叶分支已经有一个 `empty-path = butlast path` 的局�
 - 不重开 RD8 的性能工作；改动不得让公式键入/删除的 band/full 指标退化。
 - 不把整个 document 位置协议推倒重来；即使要规范 gap，也保留现有 API 的兼容路径，先做 gap-aware helper。
 - 不把聊天选择框、输入框、AI 状态栏等本轮无关 UI 并入本任务。
+- 不新增数学编辑测试门禁；测试仍按文件头命令手动复跑。
 - 不通过降低校验/忽略错误来让探针变绿。
 
 ## 3. 设计与实现口径
 
-### 3.1 建议的契约（开工前先确认）
+### 3.1 已确认的契约（2026-12-25）
 
 1. **Cell**
    - 可停 cell 就是现有 `FORMULA-CELL-VALUE-P` / `FORMULA-CELL-PATHS` 定义的集合（text/character leaf、EMPTY、literal delimiter、有内容的形式）；TEXT/UPRIGHT 的 cell 是包装节点，其字符串参数 `(node 0)` 是 cell 内字符坐标，不是 cell path。
@@ -128,10 +131,10 @@ Backspace 的文本叶分支已经有一个 `empty-path = butlast path` 的局�
    - `:kind` / `:required-p` / `:slot-p` 由节点类型和父节点/arity 计算，必须覆盖所有 `math-node` 类、裸字符串、literal delimiter、BIG/算符头格和复合格，并列出根 `NIL` 的独立处理；`FORMULA-CELL-PATHS`、`FORMULA-CELL-INDEX`、source box、命中、呈现、选区、编辑共用这份分类。owner 解析走节点类声明/协议，不能只硬编码 TEXT/UPRIGHT，并继承现有 `FORMULA-OPERATOR-HEAD-CELL` / `FORMULA-REPLACEMENT-FOCUS-PATH` 的算符头规则。
    - 三类地址分开命名：formula cell path、公式内字符叶/offset（不是 cell）、document node/gap path。
 2. **空槽**
-   - ME1.0 必须选一种表示并写进删除意图表。建议把“残渣”限定为事务内的中间态：命令结束后树里只保留结构必需槽和模板占位，变元序列的内容格删空即摘；若作者要保留序列空槽，必须逐命令说明。
+   - 作者 2026-12-25 选 A（按命令意图）：把“残渣”限定为事务内的中间态；命令结束后树里只保留结构必需槽、模板占位和显式留槽，变元序列的内容格在“删内容”时摘除、在 C-k/cut 时清成 EMPTY。逐项结果见 §3.1.1。
    - 删除命令统一入口：`formula-editor-delete-cell` / `-clear-cell` / `-cut` 各自显式表达意图；序列 `LIST` 内内容格删空后的去留、唯一子格和整条序列删空后的归一形状由同一处决定。
    - C-k/cut 的“保留槽”与 Backspace/Delete 的“删除内容”不共用隐式判断。
-   - 算符头格（BIG/命名算符的 `(node 0)`）要单独写 owner/删除规则；现行原型已因此把 `∏` 连同 body 摘掉。
+   - 算符头格（BIG/命名算符的 `(node 0)`）单独写 owner/删除规则：清成 EMPTY、保留 body，不从序列摘格；原型曾因此把 `∏` 连同 body 摘掉，回归已在基线 `5564bb8b` 修复。
 3. **Caret anchor / affinity**
    - caret 是 edit-state 的状态，不是 cell 的属性：唯一的 anchor 由字符叶/格 path、字符 offset 和边界 affinity 组成；affinity 只在格边界有意义，多字符 number/text 的中间位置由 offset 表达。
    - `offset = 0` 时“左缘还是右端”只能由 affinity 回答；2b、移动、光标绘制、命中、Backspace/Delete 都读写这一个 anchor。
@@ -145,40 +148,64 @@ Backspace 的文本叶分支已经有一个 `empty-path = butlast path` 的局�
 6. **Cell box**
    - 只有 canonical cell 必须有 source box（或用现有 `FORMULA-CELL-INDEX` 给出合成盒）；字符叶内部坐标只要求 ink box。每个 cell path 恰好有一个真实/合成盒对应的入口，不另建第二个索引；typesetter 对每个 node 类型的 path tagging 与 cell 本体统一。
 
+### 3.1.1 删除意图表（作者确认 2026-12-25）
+
+总原则 A：**按命令意图**。Backspace/Delete/整格选区删除 = 删内容；C-k/cut = 留槽；FRAC/SUP/模板 = 永远留 EMPTY。
+
+| 场景 | 已确认结果 |
+| :--- | :--- |
+| 变元序列内容格，Backspace/Delete/整格选区删除 | 摘格（含 literal delimiter、TEXT/UPRIGHT 整叶） |
+| 变元序列内容格，C-k/cut | 清成 EMPTY，保留结构 |
+| 定元数槽 / 模板 | 保留 EMPTY；空槽上 Backspace 仍按现有规则折叠父结构 |
+| literal delimiter `(LDELIM "(")` | `f(` + Backspace → `f`；不再留 `(LIST F (EMPTY))` |
+| BIG/命名算符头格 `(node 0)` | 清掉算符为 EMPTY，保留 body；不从序列摘格 |
+| TEXT/UPRIGHT 整格被字符范围/Delete 删空 | 按删除意图处理：变元序列摘格，定元数槽留 EMPTY；绝不往字符串槽写 EMPTY |
+| 序列归一 | 删掉一格后只剩一格时塌成该格；不生成空 LIST；本身只有一格且清空时保留一个 EMPTY |
+| 删除后 caret | 中间格 → 下一格左缘；末尾 → 新末尾；塌缩 → 结果格末尾；不回公式头 |
+| 空公式根 / 空自动配对 fence 上 Backspace | 维持现有：删整个公式对象 / 整个环境 |
+| undo | 一次结构删除/C-k/cut = 一步；连续键入/删除按现有合并 |
+| 空槽表示 | 不新增 `math-slot` 等节点；EMPTY 只表示结构必需槽或显式留槽；删除残渣不进入持久树 |
+
 ### 3.2 切片
 
 | 切片 | 内容 | 依赖 | 出口 |
 | :--- | :--- | :--- | :--- |
-| ME1.0 契约/清单 | 写死上述契约与作者确认的删除意图表；枚举所有 `formula-empty-slot` / `clear-cell` / `splice` / `cut` / 字符范围/粘贴/模板/变体入口、现有 cell path/index/source-box/命中/呈现消费者、edit-state 光标字段和所有 gap/block 消费点；在固定 SHA 上复跑并分类当前红灯。 | — | 作者确认删除意图表和 cell/caret 口径；契约评审通过；红灯逐条分类（真 bug / 旧语义）；记录基线 SHA、命令、总数/失败数和旧字段去留；不改生产语义。 |
+| ME1.0 契约/清单 | 按 §3.1 契约与 §3.1.1 删除意图表做清单；枚举所有 `formula-empty-slot` / `clear-cell` / `splice` / `cut` / 字符范围/粘贴/模板/变体入口、现有 cell path/index/source-box/命中/呈现消费者、edit-state 光标字段和所有 gap/block 消费点；在固定基线 `5564bb8b` 上复跑并分类当前红灯。 | — | 契约与删除意图表已确认；红灯逐条分类（真 bug / 旧语义）；记录基线 SHA、命令、总数/失败数和旧字段去留；不改生产语义。 |
 | ME1.1 canonical cell + caret anchor | 以现有 cell 本体为准，把字符叶导航折成 canonical cell path，owner 由节点类协议给出；引入 caret anchor/affinity；改 clear/cut/字符范围/forward-delete/Backspace 2b；删除/替换旧 state 字段；测试 `(upright "d")`、多字符 number/text、`a;`、`f ( x`、序列边界、BIG 算符头。 | ME1.0 | 上述入口只操作 canonical cell/其 owner，不再构造非法节点或让 owner 规则散落；`check-formula-typing-engine`、字符范围/退格探针按新契约绿；旧字段清单执行完毕。 |
-| ME1.2 删除/清空意图统一 | 按作者意图表落 slot vs 残渣；实现统一 delete/clear/cut 入口；覆盖 Backspace/Delete/C-k/选区删除/模板/粘贴/变体；明确序列归一和 undo 步长；更新旧测试与 probe。 | ME1.1 | 同一格对不同删除键有明确、写下的结果；序列/定元数/模板/BIG 算符四类测试和 undo 全绿。 |
+| ME1.2 删除/清空意图统一 | 按 §3.1.1 落 slot vs 残渣；实现统一 delete/clear/cut 入口；覆盖 Backspace/Delete/C-k/选区删除/模板/粘贴/变体；明确序列归一和 undo 步长；更新旧测试与 probe。 | ME1.1 | 同一格在不同删除意图下有明确、写下的结果；序列/定元数/模板/BIG 算符四类测试和 undo 全绿。 |
 | ME1.3 Document gap/块内路径统一 | 按 `model-and-interaction.md` 的 canonical gap 规则落唯一实现；递归 node/path 遍历；修 `%ENSURE-TEXT-RANGE`、flat-offset、公式/对象检测、块内公式节点查找；补块尾/M-backspace/公式边界探针。 | ME1.0 | 具体 gap 表示、正反转换和范围端点写死；块内/顶层同一规则；相关探针绿；不改变既有合法位置语义。 |
 | ME1.4 缓存 fingerprint 统一 | 写出一处真相源到各消费者的粒度矩阵；明确 object-edit vs edit-epoch vs structure-epoch；统一 layout/paragraph/block/numbering/text-index/presentation 的失效键与递归 key；修正注释和误导账本。 | ME1.3 | 每类变更只失效契约规定的范围；对象编辑、块内对象、结构增删的缓存测试全绿；RD8 的 band/full 指标不退化（以任务页 §5 记录为基线）。 |
 | ME1.5 source-box/cell 覆盖 | 以现有 cell path/index 为唯一索引；补 overbrace-in-matrix 等缺失 path tagging；只给 canonical cell 建真实/合成盒；不改变视觉输出。 | ME1.0（设计可并行，但与 ME1.1 合并验收） | `check-formula-cell-invariant` 全绿；每个 cell path 恰好有一个盒入口；点击/光标走 cell index，不落回几何兜底。 |
-| ME1.6 门禁/回归 | 把数学编辑核心测试加入 `make test` 或单独、明确的 `make test-math`（纯层/离屏 frame 分开）；整理旧 probe、补真实窗口/离屏 frame 证据；在任务页 §5 记录命令与数字。 | ME1.1–ME1.5 | 默认流程能拦住同类回归；旧语义测试清理完成；§5 有完整记录。 |
+| ME1.6 回归整理（不设门禁） | 不新增数学测试门禁、不建 `make test-math`；整理旧 probe、补真实窗口/离屏 frame 证据；保证每个检查仍能按文件头命令独立复跑；在任务页 §5 记录命令与数字。 | ME1.1–ME1.5 | 旧语义测试清理完成；§5 有完整命令/数字记录；不再声称默认流程会拦截数学回归。 |
 
 ### 3.3 建议开工边界
 
-- 先处理基线和工作树原型（§1.4/§1.5）：定归属、提交、记录 SHA；再冻结 canonical cell / caret anchor / 删除意图表。ME1.0 与 ME1.1 不要同时改 `%ENSURE-TEXT-RANGE`/缓存/box；后三块会互相干扰，按切片顺序。
+- 基线和契约已冻结（§1.4/§1.5、§3.1/§3.1.1）；直接从 ME1.0 的清单与红灯分类开始。ME1.0 与 ME1.1 不要同时改 `%ENSURE-TEXT-RANGE`/缓存/box；后三块会互相干扰，按切片顺序。
 - `code/math` 与 `code/gui/clim-esa` 的公开边界不动；cell 抽象先放在 math 内部，需 GUI 的只有“把 document position 解析成对象/位置”这一层，不放 math→GUI 私有调用。
 - 所有切片都要保留现有 undo 合并、模式能力门、对象重排和 presentation；不靠绕过这些路径换速度。
-- 改动前后分别跑 [字符叶/退格探针](../../dev/probes/check-inline-formula-backspace-splice.lisp)、[退格焦点探针](../../dev/probes/check-inline-formula-backspace-caret.lisp)、[数学输入测试](../../code/math/tests/check-formula-input.lisp)、[cell 不变量](../../code/math/tests/check-formula-cell-invariant.lisp)、`make test`、`make test-fast`；GUI 光标/点击改动加离屏 frame 探针。
+- 改动前后分别跑 [字符叶/退格探针](../../dev/probes/check-inline-formula-backspace-splice.lisp)、[退格焦点探针](../../dev/probes/check-inline-formula-backspace-caret.lisp)、[数学输入测试](../../code/math/tests/check-formula-input.lisp)、[cell 不变量](../../code/math/tests/check-formula-cell-invariant.lisp)、`make test`、`make test-fast`；GUI 光标/点击改动加离屏 frame 探针。数学编辑测试不设新门禁，按文件头命令手动复跑。
 
 ## 4. 风险 / 未决问题
 
-- **空槽语义的产品决定（阻塞）**：当前工作树里新 probe 倾向“序列内容格删空就摘格”，旧测试仍期待保留 `(EMPTY)`（例如 `f(` 后清空定界符、`a+` 之外的模板）。ME1.0 必须先确认：哪些空槽是模板/输入占位、哪些是删除残渣；否则 ME1.2 只能继续猜。
-- **工作树与基线（阻塞）**：未提交原型已经改变序列删除行为，并使 `check-formula-input` 比原记录多一项 `∏` 算符格失败；若不在开工前定归属并提交，红灯数、审查结论和验收都会随工作树漂移。
+- **旧语义测试的改写面**：作者选了 A 之后，literal delimiter、整格 TEXT/UPRIGHT 删除、序列归一相关的旧测试要按 §3.1.1 更新；不能在 ME1 里静默改绿，也不能拿旧测试的红灯反向推翻已确认语义。
+- **原型不等于实现**：基线 `5564bb8b` 只保存了未提交原型并修复了 BIG 回归；canonical cell、caret anchor、删除意图和 source-box 仍是 ME1.1–1.5 的工作，不能因为原型已提交就宣布完成。
 - **TEXT/UPRIGHT 是否最终扁平化**：如果让它们像 number/variable 一样以节点为叶，会改 typesetter source path、光标/命中与不少 probe/测试。ME1 以现有 cell 本体（包装节点是 cell、`(node 0)` 只是字符坐标）为准，不以 TEXT/UPRIGHT 专用 helper 过渡，BIG 算符头等 owner 规则一起由节点类协议给出；长期是否扁平化另作决定，不能阻塞本次 canonical cell 收敛。
 - **gap 兼容**：`DOCUMENT-POSITION` 现有写法允许两种 gap 表达；直接禁掉可能破坏注释/undo/范围/外部探针。先做 canonical helper 与测试，再考虑收紧构造器。
 - **缓存与性能**：统一 fingerprint 可能让缓存 key 变重或重新计算；必须按对象/节点粒度保留 RD8 的命中，并看 band/full 指标，不能把路径重做成每键全篇扫描。
 - **source-box**：typesetter 的 path tagging 改动不能改变视觉输出；需要在完整论文和 cell 不变量两侧回归。
 - **测试债**：当前有些红灯是旧语义（组格格位、旧段落 key、旧 caret 宽度），不能在 ME1 里静默改绿；ME1.0 要把每条红灯标记为真 bug/旧规范，再决定是更新测试还是修产品。
+- **无新门禁的回归风险**：作者明确不新增数学测试门禁；ME1.6 只能保证文件可独立复跑、§5 有记录，不能承诺默认流程会拦截同类回归。
 
 ## 5. 实现记录
 
-待开工。2026-12-25 只完成检查与规划；同日审查（只读代码/文档，未改生产代码）复跑：typing-engine 53/2、cell-invariant 1904/13、input 455/3（比原记录多一项未提交原型导致的 BIG 算符格失败）、inline 9/1，结论见 §1.5。本页不把当前工作树里的局部止血/原型（TEXT/UPRIGHT clear/cut/字符范围路径、序列 splice、光标重定位）算作 ME1 的完成。
+待开工（契约已确认）。2026-12-25 完成检查、审查与作者确认；没有开始 ME1.0–1.6 的生产实现。
 
-开工前先由作者处理三件事：把当前工作树原型的归属定下来并提交/记录 SHA；确认 canonical cell、caret anchor 和删除意图表；把数学测试基线按真 bug / 旧语义分类。之后按 §3.2 的切片顺序推进，所有结果以提交后的 diff 和该基线复跑为准。
+- **契约确认（2026-12-25）**：§3.1 技术口径、§3.1.1 删除意图表、§3.2 切片、§4 范围均按任务页执行；不新增数学测试门禁。
+- **基线原型 `5564bb8b`**：保存了未提交的 `code/math/input-engine.lisp`、`structure.lisp`、`typed-input.lisp` / 两个退格探针（TEXT/UPRIGHT owner cell、序列内容格摘除、删除后光标落点）。同次修复算符头回归：`collapse-empty-slot` 只对 `math-symbol` 生效，BIG/命名算符头清成 EMPTY 并保留 body；`check-formula-literal-delimiters.lisp` 的 `f(` 退格期望改按 §3.1.1 为 `f`。本页不把该原型算作 ME1 完成。
+- **本轮复跑**（基线 `5564bb8b`，数学测试不设新门禁，按文件头命令）：typing-engine 53/2、input 456/2、cell-invariant 1904/13、inline 9/1、literal-delimiters 19/0、char-range-edit 8/0、caret-selection 24/0、nodes 全过、undo 15/0、click 49/0、structure 78/0、input-state 53/0。剩余红灯仍是旧语义/待分类项（a; 与根焦点、组格格位、source-box、旧段落 key helper），归 ME1.0 分类。
+- **其它工作树**：审查时不在 ME1 范围内的聊天/选择卡改动另提交 `e62ff5e4`；ME1 基线仍是其中的数学提交 `5564bb8b`。`make test` 为 388 项/0 失败。
+
+下一步从 ME1.0 开始：按 §3.1/§3.1.1 枚举入口/消费者、整理旧 probe，并在 `5564bb8b` 上逐条分类剩余红灯。
 
 ## 6. 证据 / 入口
 

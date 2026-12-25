@@ -11,7 +11,7 @@
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | [RD8 公式编辑刷新性能（重开 RD1.3 未达标项）](RD8-formula-edit-refresh.md) | completed（待效果确认） | 2026-12-25 完成 RD8.0–8.4 核心：公式键入/删除接回局部行带；真实 SDL、虚拟 pending、结构命令/模板/焦点与 presentation 回归探针通过；完整论文基准记录在任务页 §5，规模布局的分配/GC 优化记 roadmap RD9。 |
-| [ME1 数学编辑 cell 模型统一](ME1-math-edit-cell-model.md) | design（未开工） | 2026-12-25 检查并审查：现有 `formula-cell-paths/index` 是 cell 本体，不能把字符叶导航路径当 cell path（owner 另由节点类协议给出）；caret side 归 anchor/affinity；缓存 fingerprint 要分粒度；删除意图表与未提交原型归属待作者确认。规划见任务页 §3。 |
+| [ME1 数学编辑 cell 模型统一](ME1-math-edit-cell-model.md) | design（未开工；契约已确认） | 2026-12-25 作者确认：删除语义选 A、边界见 §3.1.1，技术口径全接受，不新增数学测试门禁；现有 `formula-cell-paths/index` 是 cell 本体，caret side 归 anchor/affinity，缓存 fingerprint 分粒度；原型修 BIG 回归后提交 `5564bb8b`。下一步 ME1.0 清单/红灯分类。 |
 
 2026-12-21：此前全部已完成任务（DE1、DE2、DD1、SE1、SE2、MF1、MF2、RD2、RD3、RD4、LQ1）已按规则清理：
 任务页从本目录删除、从索引移除；历史见 git 提交历史。
@@ -42,6 +42,11 @@ document gap/缓存 key/source-box 多套口径，规划与切片见
 ME1.1/1.2 原型；复跑 typing-engine 53/2、cell-invariant 1904/13、input 455/3、
 inline 9/1（input 新增一项来自未提交原型的 BIG 算符格红灯）；未改生产代码。开工前
 需作者确认删除意图表、cell/caret 口径并固定基线。
+
+2026-12-25：作者确认 ME1：删除语义选 A、边界按建议，技术口径全部接受，不新增数学
+测试门禁；保留工作树原型、修掉 BIG 算符格回归后提交 `5564bb8b`，literal delimiter
+测试按新口径更新。复跑 typing-engine 53/2、input 456/2、cell-invariant 1904/13、
+inline 9/1；`make test` 388/0。
 
 ## 规则
 
