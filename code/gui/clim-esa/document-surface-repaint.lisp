@@ -736,6 +736,30 @@ UNIT handler 只算目标位置，不写 caret；写入统一走
 (register-document-surface-motion-unit
  :display-line #'%document-surface-display-line-target)
 
+(defun document-surface-prefix-stops (prefix)
+  "生成前缀 PREFIX（节号、列表圆点）里的可见字符停靠位（字符下标列表）。
+
+前缀是排版画出来的只读对象，不是文档文字；空白格不单独停一格——盖住它只有几像素
+宽，看着像没动（用户 2026-12-15）。"
+  (and prefix
+       (let ((string (eikonal.typesetting:text-box-string prefix)))
+         (loop for index below (length string)
+               unless (member (char string index)
+                              '(#\Space #\Tab #\Newline #\Return))
+                 collect index))))
+
+(defun document-surface-line-prefix-stop (pane position &optional affinity)
+  "POSITION 所在行的生成前缀（节号、列表圆点）最左那个可见字符的停靠位；没有前缀给 NIL。
+
+用户 2026-12-25：「在章节名那一行按 C-A，光标应该移动到章节编号前面；所有只读不可写
+对象在光标移动上应该和其他对象没有分别」。所以行首不是文字开头，而是编号最左的字符。"
+  (let* ((layout (document-surface-layout pane))
+         (line (and layout position
+                    (eikonal.typesetting:layout-line-index layout position affinity))))
+    (and line
+         (first (document-surface-prefix-stops
+                 (eikonal.typesetting:content-line-prefix line))))))
+
 (defun document-surface-prefix-target (pane direction)
   "光标在行首**生成前缀**（节号、列表圆点）里的左右移动目标。
 
@@ -750,13 +774,7 @@ POSITION is the document position to write when it differs from the caret
 像没动（用户 2026-12-15）。从文字开头按左先盖最后一个编号字符，再按左逐个走过前
 面的编号字符，走完才回到上一行末尾（上一节末尾）；从上一行末尾按右先盖最左的编号
 字符（经过），再按右逐个走过，走完回到文字开头。"
-  (flet ((stops-of (prefix)
-           (and prefix
-                (let ((string (eikonal.typesetting:text-box-string prefix)))
-                  (loop for index below (length string)
-                        unless (member (char string index)
-                                       '(#\Space #\Tab #\Newline #\Return))
-                          collect index)))))
+  (flet ((stops-of (prefix) (document-surface-prefix-stops prefix)))
     (let ((stop (eikonal.editor.surface:document-surface-caret-prefix pane))
           (layout (document-surface-layout pane))
           (caret (eikonal.editor.surface:document-surface-caret pane)))
@@ -841,14 +859,10 @@ POSITION is the document position to write when it differs from the caret
                                (eikonal.typesetting:content-line-line line)))))
         (when (and prefix line-start
                    (eikonal.document:position= position line-start))
-          (let* ((string (eikonal.typesetting:text-box-string prefix))
-                 (first (loop for index below (length string)
-                              unless (member (char string index)
-                                             '(#\Space #\Tab #\Newline #\Return))
-                                return index)))
-            (when first
-              (setf (eikonal.editor.surface:document-surface-caret-prefix pane) first)
-              first)))))))
+          (let ((leftmost (first (document-surface-prefix-stops prefix))))
+            (when leftmost
+              (setf (eikonal.editor.surface:document-surface-caret-prefix pane) leftmost)
+              leftmost)))))))
 
 (defun document-surface-request-starting-prefix (pane)
   "安排把光标停到第一行生成编号的最左可见字符（打开页面时调用）。

@@ -233,9 +233,18 @@ boundary error，也不会把整块当成一个范围。
 先把键交给光标处的行内对象（公式落到整条公式的首/末内容格）；对象没吃才走
 统一的 `:LINE-EDGE` 单位。这与方向键的 `INLINE-OBJECT-MOVE` 是同一个「对象先吃键」
 规则，命令层不再为公式单独分支。
+
+行首有生成前缀（节号、圆点）时，C-a 停在编号最左那个字符上：前缀只读、不能改，
+但光标移动上跟普通字符没有分别（用户 2026-12-25）。
 "
   (unless (document-surface-try-inline-object-line-edge pane edge)
-    (eikonal.editor.surface:document-surface-move pane :line-edge edge)))
+    (multiple-value-bind (position side)
+        (document-surface-line-edge-target pane edge)
+      (when position
+        (let ((prefix (and (eq edge :start)
+                           (document-surface-line-prefix-stop pane position side))))
+          (eikonal.editor.surface:document-surface-apply-caret
+           pane position :direction edge :side side :prefix prefix))))))
 
 (defun %document-surface-unit-target (pane unit direction)
   "UNIT/DIRECTION 的目标位置：走 DC1 的 `DOCUMENT-MOTION`（FM1.7.1）。
