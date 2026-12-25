@@ -27,5 +27,8 @@
 - `repair-verify`：VERIFY PASS（HEAD 绿 / HEAD^ 红 / 回归 `check-heading-number-caret.lisp` 仍绿）
 - `make test-fast`：507 / 6446 / 539 检查，0 失败
 - L3 活窗口：待重启加载后在 derivations.eikon 某章节标题行按 C-a，截图 `/tmp/eikonal/line-start-prefix-live.png`
-- 未覆盖（同一原则的其它入口）：鼠标点在编号上仍落在文字开头（指针命中不产生前缀停靠位）。
+- 同一原则的其它入口（2026-12-25 复查）：
+  - 鼠标点在编号上：走 `layout-gap-at-pixel` 返回 `(values position prefix)`，`document-surface-click` 已把 `:prefix` 传给 `document-surface-apply-caret` —— 代码路径已通，但**尚无探针实测**。
+  - 上下方向键：前缀没有文档位置，仅有左右/行首行尾停靠位；竖直移动按 x 归到文字开头，落不进编号列。
+  - 显示公式编号（右侧 "(1)"）：是空路径的 DECORATION-BOX，不在 `content-line-prefix` 里，光标任何命令都停不上去。
 - commits：fdce428d（fix + probe）
