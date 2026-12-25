@@ -154,33 +154,15 @@ split (validation already rejects them)."
                         (type-of document))))
 
 (defun %editor-document-flat-offset (document position)
-  "Character offset of POSITION in DOCUMENT's plain-text projection."
-  (let ((index (doc:document-position-index position))
-        (offset (doc:document-position-offset position))
-        (count (doc:document-node-count document)))
-    (loop for i from 0 below (min index count)
-          sum (length (doc:node-plain-text (doc:document-node-at document i)))
-            into flat
-          finally (return (+ flat offset)))))
+  "Character offset of POSITION in DOCUMENT's plain-text projection.
+
+Delegates to the single surface position adapter so block-internal paths use
+the same tree index/recursive walk as caret motion and word ranges (ME1.3)."
+  (eikonal.editor.surface:document-surface-flat-position document position))
 
 (defun %editor-document-position-at-flat (document flat)
-  (let ((count (doc:document-node-count document))
-        (remaining flat))
-    (cond
-      ((<= flat 0) (doc:make-document-position 0 0))
-      (t
-       (loop for index from 0 below count
-             for text = (doc:node-plain-text (doc:document-node-at document index))
-             for length = (length text)
-             do (cond
-                  ((< remaining length)
-                   (return (doc:make-document-position index remaining)))
-                  ((= remaining length)
-                   (return (if (< (1+ index) count)
-                               (doc:make-document-position (1+ index) 0)
-                               (doc:make-document-position count 0))))
-                  (t (decf remaining length)))
-             finally (return (doc:make-document-position count 0)))))))
+  "Position for plain-text FLAT offset, via the surface position adapter."
+  (eikonal.editor.surface:document-surface-position-from-flat document flat))
 
 (defun %editor-map-edit-position (document position old-flat start end delta)
   "Map POSITION through replacing [START, END] with DELTA more characters.
@@ -385,4 +367,3 @@ current editor page.  The chat input buffer is never a target.
                                (string= designator (file-namestring path))))))
                   (%frame-page-documents frame))))
     (t nil)))
-

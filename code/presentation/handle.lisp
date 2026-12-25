@@ -27,7 +27,7 @@ This is DOCUMENT-EDIT-EPOCH, not DOCUMENT-REVISION: the epoch advances the
 moment an edit is recorded (before the command's transaction commits), so a
 stale handle cannot survive the rest of the command that changed the document.
 Undo and redo go through the same recorder and advance it again."
-  (eikonal.document:document-edit-epoch document))
+  (getf (eikonal.document:document-change-fingerprint document) :edit))
 
 (defun make-presentation-handle (document path revision kind &key parameters)
   "Build a handle from the four identity parts.  PATH is copied.

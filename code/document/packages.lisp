@@ -140,6 +140,8 @@
    #:document-structure-epoch
    #:document-object-edit-epoch
    #:document-object-node-revision
+   #:document-change-fingerprint
+   #:document-object-edit-fingerprint
    #:document-insert
    #:document-delete
    #:document-replace
@@ -171,6 +173,8 @@
    #:make-document-position
    #:make-document-position-path
    #:document-node-at-path
+   #:document-position-node
+   #:document-position-owner
    #:document-position-from-path
    ;; CM3 T1: gap algebra -- one validator, one canonical spelling, prev/next.
    #:document-position-valid-p

@@ -298,7 +298,12 @@ offset is kept when PATH does not change and reset to 0 when it does."
          (formula-path-value (formula-node formula) path))
       (declare (ignore text))
       (cond
-        ((and offset-p (member kind '(:symbol :number)))
+        ;; 单字形算符格（`=`）没有字符偏移：显式 OFFSET 0 就是它的左缘，
+        ;; 光标落在左缘时退格删的是前一格（用户 2026-12-25）。
+        ((and offset-p
+              (or (member kind '(:symbol :number))
+                  (formula-operator-symbol-cell-p
+                   (formula-path-value (formula-node formula) path))))
          (setf (formula-edit-state-atom-caret-start-p state)
                (zerop offset)))
         ((or (not same-formula) (not (equal previous path)))
@@ -975,14 +980,25 @@ Returns (values NEW-OFFSET T) after the edit, or NIL without a character range.
         (let ((*formula-preserve-typing-session* t))
           (unless (equal cell-path path)
             (formula-editor-focus state formula cell-path 0)))
-        (formula-editor-replace-content state new-value :record record)
-        (formula-editor-clear-mark state)
-        (formula-editor-focus state
-                              (formula-edit-state-formula-or-error state)
-                              (if empty-p cell-path path)
-                              (if empty-p 0 offset))
-        (setf (formula-edit-state-atom-caret-start-p state) nil)
-        (values offset t)))))
+        ;; Deleting the whole text of a cell is a cell deletion, not a clear:
+        ;; in a variadic sequence the cell goes away (ME1 §3.1.1); a fixed
+        ;; arity/cell outside a sequence still gets EMPTY.  Cut has its own
+        ;; implementation above and keeps the slot.
+        (if empty-p
+            (progn
+              (formula-editor-splice-cell state cell-path record)
+              (formula-editor-clear-mark state)
+              (setf (formula-edit-state-atom-caret-start-p state) nil)
+              (values 0 t))
+            (progn
+              (formula-editor-replace-content state new-value :record record)
+              (formula-editor-clear-mark state)
+              (formula-editor-focus state
+                                    (formula-edit-state-formula-or-error state)
+                                    path
+                                    offset)
+              (setf (formula-edit-state-atom-caret-start-p state) nil)
+              (values offset t)))))))
 
 (defun formula-selection-clipboard-value (values)
   "The clipboard node for a selection of VALUES."
@@ -1081,9 +1097,16 @@ copied as one (LIST ...) sequence."
     (if values
         (let* ((formula (formula-edit-state-formula-or-error state))
                (paths (formula-selection-paths state))
-               (focus (formula-edit-state-path state))
+               (cell-paths
+                 (remove-duplicates
+                  (mapcar (lambda (path)
+                            (formula-text-cell-path formula path))
+                          paths)
+                  :test #'equal))
+               (focus (formula-text-cell-path
+                       formula (formula-edit-state-path state)))
                (new (formula-node formula)))
-          (dolist (path paths)
+          (dolist (path cell-paths)
             (setf new (formula-path-replace new path (empty))))
           (setf (formula-edit-state-clipboard state)
                 (formula-selection-clipboard-value values))
@@ -1098,40 +1121,203 @@ copied as one (LIST ...) sequence."
           (first values))
         (let* ((formula (formula-edit-state-formula-or-error state))
                (path (formula-edit-state-path state))
+               (cell-path (formula-text-cell-path formula path))
                (value (formula-editor-current-node state))
-               (slot (formula-empty-slot formula path)))
+               (slot (formula-empty-slot formula cell-path)))
           (setf (formula-edit-state-clipboard state) value)
           (formula-push-clipboard-object formula value)
+          (let ((*formula-preserve-typing-session* t))
+            (unless (equal cell-path path)
+              (formula-editor-focus state formula cell-path 0)))
           (formula-editor-replace-content state slot)
           (formula-editor-clear-mark state)
           value)))))
 
+(defun %formula-path-prefix-p (prefix path)
+  "True when PREFIX is a proper prefix of PATH (both formula paths)."
+  (and (< (length prefix) (length path))
+       (equal (subseq path 0 (length prefix)) prefix)))
+
+(defun %formula-delete-action-set (table path kind)
+  "Merge (PATH . KIND) into TABLE; clear wins over remove on the same path."
+  (let ((old (gethash path table)))
+    (setf (gethash path table)
+          (if (or (eq old :clear) (eq kind :clear)) :clear kind))))
+
+(defun formula-selection-delete-plan (formula paths)
+  "How to delete the marked cell PATHS while keeping the ME1 §3.1.1 contract.
+
+Each action is `(path . :clear|:remove)`.  A text leaf's string path is folded
+to its wrapper cell; an operator head is cleared as a whole operator (never
+spliced from the enclosing sequence).  :REMOVE is only used for a direct child
+of a variadic LIST; all other cells keep a slot.  Descendants of an action are
+dropped, so the replacement pass never writes through a removed parent."
+  (let ((table (make-hash-table :test #'equal)))
+    (dolist (path paths)
+      (let* ((node (formula-node formula))
+             (cell-path (formula-text-cell-path formula path)))
+        (multiple-value-bind (operator parent parent-path big-seq-p)
+            (formula-operator-head-cell node cell-path)
+          (cond
+            ((and operator (not big-seq-p))
+             (%formula-delete-action-set table parent-path :clear))
+            ((and operator big-seq-p)
+             (%formula-delete-action-set table cell-path :clear))
+            (t
+             (let* ((pp (and cell-path (butlast cell-path)))
+                    (parent (and cell-path
+                                 (formula-path-value node pp))))
+               (if (and cell-path
+                        (integerp (first (last cell-path)))
+                        parent
+                        (or (consp parent) (formula-tree-p parent))
+                        (string-equal "LIST"
+                                      (formula-form-head-name parent)))
+                   (%formula-delete-action-set table cell-path :remove)
+                   (%formula-delete-action-set table cell-path :clear))))))))
+    (let ((sorted (sort (loop for path being the hash-keys of table
+                              using (hash-value kind)
+                              collect (cons path kind))
+                        #'< :key (lambda (action) (length (car action)))))
+          (kept '()))
+      (dolist (action sorted)
+        (unless (some (lambda (kept-action)
+                        (%formula-path-prefix-p (car kept-action)
+                                                (car action)))
+                      kept)
+          (push action kept)))
+      (sort (nreverse kept) #'formula-path-less-p :key #'car))))
+
+(defun %formula-delete-marker-cleanup (node marker empty)
+  "Remove MARKER cells from variadic LISTs and collapse the result.
+
+MARKER is only used for :REMOVE actions; :CLEAR actions already hold a normal
+EMPTY.  A one-cell LIST keeps its EMPTY slot; a LIST that loses cells does not
+become an empty LIST (it collapses to one remaining child, or EMPTY)."
+  (cond
+    ((eq node marker) empty)
+    ((formula-tree-p node)
+     (let* ((arguments (node-arguments node))
+            (list-p (string-equal "LIST" (or (formula-form-head-name node) "")))
+            (cleaned (mapcar (lambda (argument)
+                               (cond
+                                 ;; Leave a marker visible to this parent; the
+                                 ;; parent removes it from its own argument
+                                 ;; list.  Recursing first turned it into EMPTY
+                                 ;; and lost the "remove this cell" signal.
+                                 ((eq argument marker) marker)
+                                 ((formula-tree-p argument)
+                                  (%formula-delete-marker-cleanup
+                                   argument marker empty))
+                                 (t argument)))
+                             arguments))
+            (changed-p (not (every #'eq arguments cleaned)))
+            (removed-p (some (lambda (argument) (eq argument marker))
+                             arguments)))
+       (cond
+         (list-p
+          (cond
+            ((and removed-p (= (length arguments) 1))
+             ;; The sequence was a single editable cell; keep the slot.
+             (node-from-arguments node (list empty)))
+            (removed-p
+             (let ((remaining (remove marker cleaned :test #'eq)))
+               (cond ((null remaining) empty)
+                     ((null (rest remaining)) (first remaining))
+                     (t (node-from-arguments node remaining)))))
+            (changed-p (node-from-arguments node cleaned))
+            (t node)))
+         (t
+          (let ((fixed (mapcar (lambda (argument)
+                                 (if (eq argument marker) empty argument))
+                               cleaned)))
+            (if (or changed-p (not (every #'eq arguments fixed)))
+                (node-from-arguments node fixed)
+                node))))))
+    (t node)))
+
+(defun %formula-focus-valid-path (formula path)
+  "PATH or its nearest valid ancestor in FORMULA."
+  (let ((node (formula-node formula)))
+    (loop for candidate = path then (and candidate (butlast candidate))
+          when (or (null candidate)
+                   (formula-path-valid-p node candidate))
+            return candidate)))
+
+(defun %formula-focus-after-delete-plan (state formula plan)
+  "Move the caret after applying PLAN to FORMULA."
+  (let* ((first-action (first plan))
+         (path (car first-action))
+         (kind (cdr first-action))
+         (node (formula-node formula)))
+    (cond
+      ((null first-action)
+       (formula-editor-focus state formula nil))
+      ((eq kind :clear)
+       (let ((target (%formula-focus-valid-path formula path)))
+         (formula-editor-focus state formula target
+                               (if (equal target path) 0
+                                   (formula-editor-cell-end-offset
+                                    (formula-path-value node target))))))
+      (t
+       (let* ((parent (butlast path))
+              (index (first (last path))))
+         (if (formula-path-valid-p node parent)
+             (formula-editor-focus-after-cell-removal state parent index)
+             (let ((target (%formula-focus-valid-path formula path)))
+               (formula-editor-focus
+                state formula target
+                (formula-editor-cell-end-offset
+                 (formula-path-value node target))))))))))
+
 (defun formula-rewrite-selection (state value)
   "Replace the marked selection with VALUE in its first leaf; empty the rest.
 
-VALUE NIL means “empty everything”.  The edit is one value substitution; the
-selection anchor is dropped."
+VALUE NIL means delete the selected cells per §3.1.1: variadic sequence cells
+are removed, fixed-arity slots keep EMPTY, and operator heads clear their
+operator.  The edit is still one application/one undo step; the anchor drops."
   (let* ((formula (formula-edit-state-formula-or-error state))
          (paths (formula-selection-paths state)))
     (when paths
-      (let* ((first-path (first paths))
-             (first-value (if value
-                              (formula-editing-node value)
-                              (empty)))
-             (new (formula-node formula)))
-        (loop for path in paths
-              for firstp = t then nil
-              do (setf new (formula-path-replace
-                            new path
-                            (if firstp first-value (empty)))))
-        (with-formula-edit (state)
-          (formula-edit-set-expression state new))
-        (formula-editor-focus state
-                              (formula-edit-state-formula-or-error state)
-                              first-path)
-        (formula-editor-clear-mark state)
-        (setf (formula-edit-state-text-run state) nil)
-        t))))
+      (if value
+          (let* ((cell-paths
+                   (remove-duplicates
+                    (mapcar (lambda (path)
+                              (formula-text-cell-path formula path))
+                            paths)
+                    :test #'equal))
+                 (first-path (first cell-paths))
+                 (first-value (formula-editing-node value))
+                 (new (formula-node formula)))
+            (loop for path in cell-paths
+                  for firstp = t then nil
+                  do (setf new (formula-path-replace
+                                new path
+                                (if firstp first-value (empty)))))
+            (with-formula-edit (state)
+              (formula-edit-set-expression state new))
+            (formula-editor-focus state
+                                  (formula-edit-state-formula-or-error state)
+                                  first-path)
+            (formula-editor-clear-mark state)
+            (setf (formula-edit-state-text-run state) nil)
+            t)
+          (let* ((plan (formula-selection-delete-plan formula paths))
+                 (marker (empty))
+                 (blank (empty))
+                 (new (formula-node formula)))
+            (dolist (action plan)
+              (setf new (formula-path-replace
+                         new (car action)
+                         (if (eq (cdr action) :remove) marker blank))))
+            (setf new (%formula-delete-marker-cleanup new marker blank))
+            (with-formula-edit (state)
+              (formula-edit-set-expression state new))
+            (%formula-focus-after-delete-plan
+             state (formula-edit-state-formula-or-error state) plan)
+            (formula-editor-clear-mark state)
+            (setf (formula-edit-state-text-run state) nil)
+            t)))))
 
 (defun formula-editor-paste (state)
   "Replace the focused subexpression with STATE's clipboard.

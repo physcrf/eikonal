@@ -706,7 +706,8 @@ compares it to decide :select vs :update.
   (let* ((session (document-surface-session pane))
          (document (and session (base:session-document session))))
     (list (and document (doc:document-revision document))
-          (and document (doc:document-edit-epoch document))
+          (and document
+               (getf (doc:document-change-fingerprint document) :edit))
           (slot-value pane 'layout-width)
           (slot-value pane 'layout-hidden-key)
           (slot-value pane 'layout-epoch)

@@ -235,8 +235,10 @@
   (eikonal.math:formula-editor-focus state formula nil)
   (eikonal.math:formula-editor-backspace state)
   (check "根上退格删掉最后的 x"
+         ;; 2026-12-25 ME1 作者确认：序列内容格删内容是摘格，不是留 EMPTY；
+         ;; LIST 还有两格，所以这里不应再留下一个空槽。
          (equal (expression-of state)
-                '(list f (ldelim "(") (empty)))
+                '(list f (ldelim "(")))
          (format nil "~s" (expression-of state))))
 
 (let* ((formula (eikonal.math:make-math-formula (eikonal.math:frac (eikonal.math:var "a") (eikonal.math:var "b"))))

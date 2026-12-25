@@ -116,6 +116,28 @@ callers usually ask whether a path still exists, e.g. after deletions.")
                            (nth index children)))))
           (unless node (return nil)))))))
 
+(defun document-position-node (document position)
+  "The node addressed by POSITION, or NIL for a container-tail gap.
+
+A position is a gap, not a node: DOCUMENT-POSITION-NODE is the node the path
+names when the last component addresses a child.  A tail gap (last component
+equals the child count) has no such node; DOCUMENT-POSITION-OWNER names its
+container instead."
+  (document-node-at-path document (document-position-path position)))
+
+(defun document-position-owner (document position)
+  "Deepest node whose content contains POSITION, or NIL at document end.
+
+Unlike DOCUMENT-POSITION-NODE, a container-tail gap is owned by that container:
+the gap after its last child is still inside the container's content.  A
+top-level end position has no owner.  Callers that need \"which node am I in\"
+use this one helper instead of repeating butlast/last-child checks."
+  (let ((path (document-position-path position)))
+    (loop for depth downfrom (length path) above 0
+          for node = (document-node-at-path document (subseq path 0 depth))
+          when node return node
+          finally (return nil))))
+
 (defun document-position-from-path (document path &optional (offset 0))
   "The path position at PATH relative to DOCUMENT.
 

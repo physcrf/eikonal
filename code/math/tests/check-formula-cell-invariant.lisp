@@ -32,6 +32,22 @@
 (defparameter *operator-cell-allowlist* nil
   "MC2 P2 之后没有例外：BIG / 命名算符 / limits 算符的字形都是 cell。")
 
+(defun invisible-cell-p (node path)
+  "True when PATH is inside HPHANTOM / VPHANTOM / SMASH.
+
+These wrappers deliberately drop one dimension (or all ink) in TeX: hphantom
+keeps width but has no height/depth, vphantom keeps vertical size but has zero
+width, smash has zero height/depth.  They are explicit no-box synthetic cells
+in the ME1 contract, not missing typesetter source boxes."
+  (loop for depth from 0 to (length path)
+        for ancestor = (eikonal.math::formula-path-value
+                        node (subseq path 0 depth))
+        when (and (eikonal.math:formula-tree-p ancestor)
+                  (or (typep ancestor 'eikonal.math::math-hphantom)
+                      (typep ancestor 'eikonal.math::math-vphantom)
+                      (typep ancestor 'eikonal.math::math-smash)))
+          return t))
+
 (defparameter *samples*
   ;; 每个 math-node 直接子类一条样例公式。BIG 用 SEQ 包住 body（节点的根形态）。
   `(("number" . ,(eikonal.math:num 12))
@@ -83,6 +99,9 @@
     ("neg" . ,(eikonal.math:neg (eikonal.math:var "a")))
     ("not" . ,(eikonal.math:negate (eikonal.math:var "a")))
     ("boxed" . ,(eikonal.math:boxed (eikonal.math:var "a")))
+    ("hphantom" . ,(eikonal.math:hphantom (eikonal.math:var "a")))
+    ("vphantom" . ,(eikonal.math:vphantom (eikonal.math:var "a")))
+    ("smash" . ,(eikonal.math:smash (eikonal.math:var "a")))
     ("cancel" . ,(eikonal.math:cancel (eikonal.math:var "a")))
     ("overline" . ,(eikonal.math:overline (eikonal.math:var "a")))
     ("underline" . ,(eikonal.math:underline (eikonal.math:var "a")))
@@ -292,39 +311,41 @@ BIG-first 的 SEQ 把算符折进自己的 path 0；其它算符节点在节点 
            (format nil "~s" leaves))
     ;; 2. 每个 cell 有盒；点击中心落在该 cell 或子 cell。
     (dolist (path leaves)
-      (let ((present (box-present-p formula path)))
-        (check (format nil "~a：cell ~s 有盒" label path)
-               present
-               (format nil "~a" present))
-        (check (format nil "~a：cell ~s 的 caret 由 cell index 给出（不落几何回退）"
-                       label path)
-               (not (null (eikonal.math::formula-caret-local-box formula path 0)))
-               "FORMULA-CARET-POSITION fallback")
-        (when present
-          (let ((hit (click-center-path formula path)))
-            (check (format nil "~a：cell ~s 中心点击返回合法 cell" label path)
-                   (and hit
-                        (eikonal.math:formula-path-valid-p node hit)
-                        (path-descendant-or-equal-p hit path))
-                   (format nil "hit=~s" hit))))))
+      (unless (invisible-cell-p node path)
+        (let ((present (box-present-p formula path)))
+          (check (format nil "~a：cell ~s 有盒" label path)
+                 present
+                 (format nil "~a" present))
+          (check (format nil "~a：cell ~s 的 caret 由 cell index 给出（不落几何回退）"
+                         label path)
+                 (not (null (eikonal.math::formula-caret-local-box formula path 0)))
+                 "FORMULA-CARET-POSITION fallback")
+          (when present
+            (let ((hit (click-center-path formula path)))
+              (check (format nil "~a：cell ~s 中心点击返回合法 cell" label path)
+                     (and hit
+                          (eikonal.math:formula-path-valid-p node hit)
+                          (path-descendant-or-equal-p hit path))
+                     (format nil "hit=~s" hit)))))))
     ;; 2b. 统一 cell 索引：每个 cell（含复合格）都有盒，且都在 sub-boxes 里。
     (let* ((cells (eikonal.math:formula-cell-paths formula))
            (index (eikonal.math:formula-cell-index formula))
            (sub-paths (mapcar #'car (eikonal.math:formula-sub-boxes formula))))
       (dolist (path cells)
-        (check (format nil "~a：cell index 覆盖 ~s" label path)
-               (gethash path index)
-               (format nil "~a" (not (null (gethash path index)))))
-        (check (format nil "~a：sub-boxes 覆盖 cell ~s" label path)
-               (member path sub-paths :test #'equal)
-               (format nil "~a" (not (null (member path sub-paths :test #'equal)))))
-        (when (gethash path index)
-          (let ((hit (click-center-path formula path)))
-            (check (format nil "~a：复合格/cell ~s 中心点击合法" label path)
-                   (and hit
-                        (eikonal.math:formula-path-valid-p node hit)
-                        (path-descendant-or-equal-p hit path))
-                   (format nil "hit=~s" hit))))))
+        (unless (invisible-cell-p node path)
+          (check (format nil "~a：cell index 覆盖 ~s" label path)
+                 (gethash path index)
+                 (format nil "~a" (not (null (gethash path index)))))
+          (check (format nil "~a：sub-boxes 覆盖 cell ~s" label path)
+                 (member path sub-paths :test #'equal)
+                 (format nil "~a" (not (null (member path sub-paths :test #'equal)))))
+          (when (gethash path index)
+            (let ((hit (click-center-path formula path)))
+              (check (format nil "~a：复合格/cell ~s 中心点击合法" label path)
+                     (and hit
+                          (eikonal.math:formula-path-valid-p node hit)
+                          (path-descendant-or-equal-p hit path))
+                     (format nil "hit=~s" hit)))))))
     ;; 3. FORMULA-SUB-BOXES 的 path 都是合法 cell path。
     (dolist (entry (eikonal.math:formula-sub-boxes formula))
       (let ((path (car entry)))
@@ -338,7 +359,8 @@ BIG-first 的 SEQ 把算符折进自己的 path 0；其它算符节点在节点 
              (format nil "~s" path)))
     ;; 5. 字符范围只用 ink 盒：最深盒不宽于 cell 盒。
     (dolist (path leaves)
-      (when (eikonal.math::formula-content-leaf-path-p formula path)
+      (when (and (eikonal.math::formula-content-leaf-path-p formula path)
+                 (not (invisible-cell-p node path)))
         (multiple-value-bind (text kind)
             (eikonal.math::formula-text-leaf-value
              (eikonal.math:formula-path-value node path))

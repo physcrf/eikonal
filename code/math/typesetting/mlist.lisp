@@ -535,6 +535,15 @@ the accent is skewed to the right of the accentee.
     (when (and (eq (n-subtype q) :limits)
                (math-style-display-p *cur-style*))
       (make-op-with-limits q delta))
+    ;; A :stack noad (overbrace/underbrace, above/below, overset/underset) has
+    ;; no math-char nucleus to rebuild in the generic nucleus conversion, and
+    ;; MAKE-OP only auto-builds limits in display style.  In text/script style
+    ;; it therefore left N-NEW-HLIST nil and the whole cell vanished (a matrix
+    ;; cell's overbrace had zero width and no source box; ME1.5, 2026-12-25).
+    ;; Build the stack explicitly so the nucleus and its source path survive.
+    (when (and (eq (n-type q) :stack)
+               (null (n-new-hlist q)))
+      (make-op-with-limits q delta))
     delta))
 
 (defun make-op-with-limits (q delta)
@@ -1100,7 +1109,15 @@ fields onto the inner atom before typesetting."
 (defun absorb-accent-scripts (q)
   "Move Q's script fields onto the accent noad under it, if any."
   (let ((target (accent-script-target q)))
-    (when (and target (not (eq target q)))
+    ;; When the source wrapper and the inner atom are different editor cells,
+    ;; moving the script inward makes the inner cell's box cover the script
+    ;; too (FORMULA-SOURCE-BOX then returns the base+script box for the atom,
+    ;; and click/caret hit the script).  Keep the source hierarchy intact;
+    ;; the wrapper still attaches the scripts through MAKE-SCRIPTS.
+    (when (and target (not (eq target q))
+               (or (null (n-source q))
+                   (null (n-source target))
+                   (equal (n-source q) (n-source target))))
       (when (and (not (field-empty-p (n-supscr q)))
                  (field-empty-p (n-supscr target)))
         (setf (n-supscr target) (n-supscr q)

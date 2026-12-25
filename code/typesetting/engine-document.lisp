@@ -208,11 +208,7 @@ names its node invalidate only that object's paragraph."
     (let ((inline (loop for node in nodes
                         append (inline-objects node))))
       (when inline
-        (list (doc:document-object-edit-epoch document)
-              (loop for node in inline
-                    collect (cons node
-                                  (doc:document-object-node-revision
-                                   document node))))))))
+        (doc:document-object-edit-fingerprint document inline)))))
 
 (declaim (inline %paragraph-annotation-key)
          (ftype (function (hash-table fixnum fixnum) list)
@@ -850,7 +846,7 @@ EQUATION-NUMBERS 为真时，每条顶层 display 公式按文档顺序得到 `(
   (let* ((width (if *soft-wrap-p* width most-positive-fixnum))
          (annotation-key (%annotation-key document))
          (key (list (doc:document-revision document)
-                    (doc:document-edit-epoch document) width metrics
+                    (doc:document-change-fingerprint document) width metrics
                     style-context annotation-key line-break justify cjk-spacing
                     paragraph-style *typeset-hidden-key*
                     *typeset-section-numbers-p* equation-numbers

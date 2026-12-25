@@ -485,11 +485,20 @@ MI1 M3：Delete 是前向删除，不再走 Backspace。 文本叶里删 offset 
             (let ((*formula-preserve-typing-session* t))
               (unless (equal cell-path path)
                 (formula-editor-focus state formula cell-path 0)))
+            ;; Delete is "delete content": removing the last character of a
+            ;; cell removes the cell from a variadic sequence, while fixed
+            ;; arity slots keep EMPTY (ME1 §3.1.1).
+            (when empty-p
+              (formula-editor-splice-cell
+               state cell-path (not (formula-edit-state-delete-run state)))
+              (setf (formula-edit-state-typing state) ""
+                    (formula-edit-state-typing-path state) nil)
+              (return-from formula-editor-forward-delete t))
             (formula-editor-replace-content state new-value)
             (formula-editor-focus state
                                   (formula-edit-state-formula-or-error state)
-                                  (if empty-p cell-path path)
-                                  (if empty-p 0 offset))
+                                  path
+                                  offset)
             (setf (formula-edit-state-typing state) ""
                   (formula-edit-state-typing-path state) nil)
             (return-from formula-editor-forward-delete t)))))
@@ -499,11 +508,19 @@ MI1 M3：Delete 是前向删除，不再走 Backspace。 文本叶里删 offset 
       ;; (the node) is what must be tested/cleared here.
       ((formula-empty-value-p cell-node) nil)
       ((formula-literal-delimiter-value-p cell-node)
-       (formula-editor-clear-cell state)
+       (let ((*formula-preserve-typing-session* t))
+         (unless (equal cell-path path)
+           (formula-editor-focus state formula cell-path 0))
+         (formula-editor-splice-cell
+          state cell-path (not (formula-edit-state-delete-run state))))
        t)
       ((or (formula-atomic-value-p cell-node)
            (formula-text-wrapper-p cell-node))
-       (formula-editor-clear-cell state)
+       (let ((*formula-preserve-typing-session* t))
+         (unless (equal cell-path path)
+           (formula-editor-focus state formula cell-path 0))
+         (formula-editor-splice-cell
+          state cell-path (not (formula-edit-state-delete-run state))))
        t)
       (t nil))))
 

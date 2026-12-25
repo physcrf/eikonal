@@ -324,3 +324,30 @@ cannot name the node.")
 
 (defmethod note-document-object-node-edit ((document document) node)
   (incf (gethash node (slot-value document '%object-edit-revisions) 0)))
+
+(defun document-change-fingerprint (document)
+  "Document-level change counters as one contract (ME1.4).
+
+The single source of truth for caches that invalidate per document:
+
+* :edit      - every recorded edit and every in-place object edit;
+* :object    - object edits whose caller could not name a node (fallback);
+* :structure - a top-level BLOCK/INLINE-OBJECT node was inserted/deleted/replaced.
+
+Consumers project the fields they need instead of reading slots in different
+orders: layout/paint keys use the whole plist, numbering uses :structure, and a
+paragraph with inline objects uses DOCUMENT-OBJECT-EDIT-FINGERPRINT."
+  (list :edit (document-edit-epoch document)
+        :object (document-object-edit-epoch document)
+        :structure (document-structure-epoch document)))
+
+(defun document-object-edit-fingerprint (document nodes)
+  "Object-edit key for NODES: global fallback epoch plus each node's revision.
+
+This is the paragraph-cache projection of DOCUMENT-CHANGE-FINGERPRINT.  A
+caller that named its inline node advances only that node's revision, so a
+paragraph containing another, untouched object keeps a hit; unkeyed edits
+advance :object and fall back to invalidating all object paragraphs."
+  (list (getf (document-change-fingerprint document) :object)
+        (loop for node in nodes
+              collect (cons node (document-object-node-revision document node)))))

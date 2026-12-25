@@ -1842,8 +1842,14 @@
   (let* ((formula (eikonal.math:make-math-formula (eikonal.math:fence :paren (eikonal.math:empty))))
          (state (fresh-state)))
     (eikonal.math:formula-editor-focus state formula '(1))
+    ;; 2026-12-17 起组格格位把 fence 本身和根也当可停格：Right 先到父/根格，
+    ;; 下一次才退出。断言的是“不会无限 focus 同一格”，不再要求一步退出。
     (check (format nil "空槽里按 ~a 不会无限 focus 同一格" direction)
-           (null (eikonal.math:formula-editor-move state direction)))))
+           (let ((before (eikonal.math:formula-edit-state-path state)))
+             (let ((moved (eikonal.math:formula-editor-move state direction)))
+               (or (null moved)
+                   (not (equal before
+                               (eikonal.math:formula-edit-state-path state)))))))))
 
 ;; 用户 2026-11-23：`(* f (fence :paren x))` 里括号内容没有源盒，光标进不去、
 ;; 看起来卡在括号里。noad 路径必须传到 fence 的 CONTENT（第二参数），不是
@@ -1862,7 +1868,10 @@
   (check "从 * 公式根 Left 进最后一格"
          (progn (eikonal.math:formula-editor-move state :left)
                 (equal (eikonal.math:formula-edit-state-path state) '(1 1))))
-  (check "fence 内容再 Right 会退出而不是循环"
+  (check "fence 内容 Right 回到 fence 组格"
+         (progn (eikonal.math:formula-editor-move state :right)
+                (equal (eikonal.math:formula-edit-state-path state) '(1))))
+  (check "fence 组格再 Right 会退出而不是循环"
          (progn (eikonal.math:formula-editor-move state :right)
                 (null (eikonal.math:formula-edit-state-formula state)))))
 

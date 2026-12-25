@@ -109,11 +109,13 @@
   "LAYOUT 的段落缓存里覆盖 NODE 的条目（key . value），没有给 NIL。
 
 盒对象自身在克隆时会被复制（2026-12-11 起禁止共享几何），所以「段缓存复用」
-用缓存值对象身份验证，而不是拿版面里克隆出来的盒比较。"
+用缓存值对象身份验证，而不是拿版面里克隆出来的盒比较。
+%PARAGRAPH-KEY 现为 (width first-indent style-context nodes base ...)，节点表在
+第四项（2026-12-25 ME1 修旧 helper）。"
   (loop for key being the hash-keys of
           (eikonal.typesetting:layout-paragraph-cache layout)
         using (hash-value value)
-        when (and (consp key) (member node (third key)))
+        when (and (consp key) (member node (fourth key)))
           return (cons key value)))
 
 (eikonal.clim.raster-image:with-output-to-rgba-pattern

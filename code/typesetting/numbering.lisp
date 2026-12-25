@@ -156,7 +156,7 @@ documents recompute.  Callers must treat the returned object as read-only.
 Return a DOCUMENT-NUMBERING; DOCUMENT-NUMBERING-HEADINGS maps a heading node to
 \"2.1\", while the layout decorates it as \"2.1 \".  Equation numbers are \"3\";
 the layout decorates them as \"(3)\"."
-  (let* ((epoch (doc:document-structure-epoch document))
+  (let* ((epoch (getf (doc:document-change-fingerprint document) :structure))
          (cache (or (gethash document *document-numbering-cache*)
                     (setf (gethash document *document-numbering-cache*)
                           (make-hash-table :test #'equal :synchronized t))))

@@ -87,30 +87,21 @@ ENDS 是对应 end 偏移（升序），STARTS 是 node -> 起始偏移。"
   (tree-text-index-total (tree-document-text-index document)))
 
 (defun tree-document-flat-offset (document position)
-  "POSITION 在整篇纯文本里的字符偏移；按索引查节点起点，不拼整篇串。"
-  (let* ((path (doc:document-position-path position))
-         (index (tree-document-text-index document))
+  "POSITION 在整篇纯文本里的字符偏移；按索引查节点起点，不拼整篇串。
+
+节点位置 = 节点起点 + 节点内 offset；容器尾隙用 DOCUMENT-POSITION-OWNER
+（最深容器）的末尾；文档根尾隙才用全篇总长。gap 的判定只走 document 层。"
+  (let* ((index (tree-document-text-index document))
          (starts (tree-text-index-starts index))
-         (count (doc:document-node-count document)))
-    (let ((node (cond
-                  ((and (= (length path) 1) (= (aref path 0) count))
-                   nil)
-                  (t (doc:document-node-at-path document path)))))
-      (cond
-        (node
-         (+ (or (gethash node starts) 0)
-            (doc:document-position-offset position)))
-        ((and (= (length path) 1) (= (aref path 0) count))
-         (tree-text-index-total index))
-        (t
-         ;; 块尾 gap 的写法（路径末段 = 子节点数）不是节点：取最深祖先的末尾。
-         (loop for depth from (1- (length path)) downto 1
-               for ancestor = (doc:document-node-at-path
-                               document (subseq path 0 depth))
-               when ancestor
-                 do (return (+ (or (gethash ancestor starts) 0)
-                               (length (doc:node-plain-text ancestor))))
-               finally (return (tree-text-index-total index))))))))
+         (node (doc:document-position-node document position)))
+    (if node
+        (+ (or (gethash node starts) 0)
+           (doc:document-position-offset position))
+        (let ((owner (doc:document-position-owner document position)))
+          (if owner
+              (+ (or (gethash owner starts) 0)
+                 (length (doc:node-plain-text owner)))
+              (tree-text-index-total index))))))
 
 (defun tree-document-position-from-flat (document offset)
   "字符偏移 OFFSET → document 位置（越界给末尾）；叶子 end 偏移二分。

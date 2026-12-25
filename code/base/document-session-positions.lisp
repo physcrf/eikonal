@@ -15,12 +15,11 @@ surface 的点击先经过这里，再决定交给 `INLINE-OBJECT-CLICK` 还是�
 
 (defmethod session-object-at ((session document-session) position)
   (let* ((document (session-document session))
-         (index (doc:document-position-index position))
-         (count (doc:document-node-count document)))
-    (when (< -1 index count)
-      (let ((node (doc:document-node-at document index)))
-        (when (typep node 'doc:inline-object)
-          (doc:node-object node))))))
+         ;; 位置可能在块内（列表项/标题/引用里的公式/图片）。按顶层下标取节点会
+         ;; 拿到外层块；用统一的 owner 解析，块内对象和顶层走同一规则。
+         (node (doc:document-position-owner document position)))
+    (when (typep node 'doc:inline-object)
+      (doc:node-object node))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 位置与节点
@@ -79,6 +78,18 @@ surface 的点击先经过这里，再决定交给 `INLINE-OBJECT-CLICK` 还是�
              :node node
              :capability (document-node-capability node)))))
 
+(defun %ensure-editable-node (session operation node)
+  "NODE 参与 OPERATION 时必须由模式允许（文本/换行不需额外能力）。"
+  (when (and node
+             (not (member (doc:node-kind node) '(:text :line-break) :test #'eq))
+             (not (mode-allows-operation-p
+                   (session-mode session) operation :node node)))
+    (error 'document-operation-not-allowed
+           :mode (session-mode session)
+           :operation operation
+           :node node
+           :capability (document-node-capability node))))
+
 (defun %ensure-text-range (session operation range)
   "RANGE 覆盖的节点只能含文本 run / line-break；否则报操作不允许。
 
@@ -93,33 +104,27 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
          (last-included (if (plusp (doc:document-position-offset end))
                             last
                             (1- last))))
-    (if (> (length (doc:document-position-path start)) 1)
-        ;; 块内位置：按路径取到的是 run 本身，别拿顶层下标去取到块（那会误判成
-        ;; “不允许编辑块”）。
-        (let ((node (doc:document-node-at-path
-                     document (doc:document-position-path start))))
-          (unless (member (doc:node-kind node) '(:text :line-break) :test #'eq)
-            ;; 与顶层分支同一规则：文本以外的节点（块内的行内对象等）只要模式对
-            ;; **那个节点**允许这个操作就放行。原来这里无条件拒绝块内非文本节点，
-            ;; 列表项/标题/引用里的数学环境于是永远删不掉（用户 2026-12-25）。
-            (unless (mode-allows-operation-p
-                     (session-mode session) operation :node node)
-              (error 'document-operation-not-allowed
-                     :mode (session-mode session)
-                     :operation operation
-                     :node node
-                     :capability (document-node-capability node)))))
-        (loop for index from first to last-included
-              when (and (>= index 0) (< index count))
-                do (let ((node (doc:document-node-at document index)))
-                     ;; 整块删除（选区跨过代码块/表格）是允许的，只要模式对**那个节点**
-                     ;; 允许这个操作；文本以外的节点才需要额外能力检查。
-                     (unless (member (doc:node-kind node) '(:text :line-break)
-                                     :test #'eq)
-                       (unless (mode-allows-operation-p
-                                (session-mode session) operation :node node)
-                         (error 'document-operation-not-allowed
-                                :mode (session-mode session)
-                                :operation operation
-                                :node node
-                                :capability (document-node-capability node)))))))))
+    (cond
+      ;; 同一容器内的范围（顶层或某个块内）统一用 document fragment 的节点序列；
+      ;; 它已经处理了尾隙、end offset=0 不属于范围、以及首尾文本的截断。
+      ((doc:document-position-same-container-p start end)
+       (dolist (node (doc:document-fragment-nodes
+                      (doc:document-fragment document range)))
+         (%ensure-editable-node session operation node)))
+      ;; 跨容器的历史兼容路径：端点分属不同块/层级时，顶层范围按块节点检查，
+      ;; 块内起点/终点用 owner 检查。保留这条路径是因为 word-range/跨块删除的
+      ;; 端点本就可落在不同 parent；新增的同容器快路径不会改变它们的语义。
+      ((> (length (doc:document-position-path start)) 1)
+       (let* ((start-node (doc:document-position-owner document start))
+              (end-node (and (plusp (doc:document-position-offset end))
+                             (doc:document-position-owner document end))))
+         (%ensure-editable-node session operation start-node)
+         (unless (eq start-node end-node)
+           (%ensure-editable-node session operation end-node))))
+      (t
+       (loop for index from first to last-included
+             when (and (>= index 0) (< index count))
+               do (let ((node (doc:document-node-at document index)))
+                    ;; 整块删除（选区跨过代码块/表格）是允许的，只要模式对**那个节点**
+                    ;; 允许这个操作；文本以外的节点才需要额外能力检查。
+                    (%ensure-editable-node session operation node)))))))

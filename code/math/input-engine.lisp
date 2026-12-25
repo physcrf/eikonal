@@ -1914,6 +1914,22 @@ next Backspace hit the leading `d` instead of `t` (user 2026-12-25)."
         (formula-editor-focus state formula parent-path
                               (formula-editor-cell-end-offset rebuilt)))))
 
+(defun formula-caret-at-cell-left-edge-p (state value)
+  "True when STATE's caret is at VALUE's left edge.
+
+The source of truth depends on the cell kind: a one-glyph operator has no
+character offset, so its explicit ATOM-CARET-START-P bit is the side; a text
+leaf keeps the side in its character offset.  Keeping the choice here stops
+delete/typing code from re-deriving it from offset=0 alone (the `a;` bug).
+This is the math caret's own affinity, separate from document-line `side`."
+  (if (formula-operator-symbol-cell-p value)
+      (formula-edit-state-atom-caret-start-p state)
+      (zerop (or (multiple-value-bind (text)
+                     (formula-text-leaf-value value)
+                   (and text (formula-text-offset state text)))
+                 (formula-edit-state-offset state)
+                 0))))
+
 (defun formula-editor-splice-cell (state path record)
   "Remove the cell at PATH from its variadic LIST parent, or clear it in place.
 
@@ -1930,14 +1946,20 @@ empty slot because the structure needs its argument.  Returns T."
              (or (consp parent) (formula-tree-p parent))
              (string-equal "LIST" (formula-form-head-name parent))
              (> (formula-child-count parent) 1)
+             ;; An operator-head cell is addressed inside its operator node
+             ;; (or at path 0 of a BIG-first sequence); deleting it clears
+             ;; the operator and keeps the body, it never splices the LIST
+             ;; that happens to hold the operator node.
+             (null (nth-value 0 (formula-operator-head-cell
+                                 (formula-node formula) path)))
              (not (formula-spacing-form-p
                    (formula-path-value (formula-node formula) path))))
         (let* ((keep (loop for position below (formula-child-count parent)
                            unless (= position index)
                              collect (formula-child parent position)))
-               (value (cond ((null keep) (empty))
-                            ((null (rest keep)) (first keep))
-                            (t (node-path-rebuild parent keep))))
+               ;; 序列只少了一格时仍然保持 SEQ：摘掉一格不改变公式的结构层，
+               ;; 光标坐标也留在序列里的那一格上（(0) 而不是根路径）。
+               (value (if (null keep) (empty) (node-path-rebuild parent keep)))
                (*formula-preserve-typing-session* t))
           (formula-editor-focus state formula parent-path)
           (formula-editor-replace-content state value :record record)
@@ -2053,11 +2075,10 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                                                      unless (= position index)
                                                        collect (formula-child
                                                                 parent position)))
-                                         (value (cond ((null keep) (empty))
-                                                      ((null (rest keep))
-                                                       (first keep))
-                                                      (t (node-path-rebuild
-                                                          parent keep)))))
+                                         (value (if (null keep)
+                                                    (empty)
+                                                    (node-path-rebuild
+                                                     parent keep))))
                                     (list parent-path value index))))))
                  (new-value (if empty-p
                                 (formula-empty-slot formula empty-path)
@@ -2104,14 +2125,9 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                (or (formula-atomic-value-p current)
                    (formula-text-leaf-value current))
                (not (formula-empty-value-p current))
-               ;; The offset of an atom cell (`#\=`) is not carried by a text
-               ;; leaf, so fall back to the edit state's own offset: the caret
-               ;; sitting after the atom is not at its left edge (user
-               ;; 2026-12-25: Backspace after `=` deleted `t`).
-               (zerop (or (multiple-value-bind (text) (formula-text-leaf-value current)
-                            (and text (formula-text-offset state text)))
-                          (formula-edit-state-offset state)
-                          0)))
+               ;; Operator glyphs use the explicit side bit; text leaves use
+               ;; their character offset (see FORMULA-CARET-AT-CELL-LEFT-EDGE-P).
+               (formula-caret-at-cell-left-edge-p state current))
       (let ((previous (formula-previous-content-sibling-path formula path)))
         (when previous
           (let ((previous-value (formula-path-value (formula-node formula)
@@ -2151,31 +2167,13 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
       ((formula-empty-value-p current)
        (formula-editor-collapse-empty-slot state))
       ((formula-atomic-value-p current)
-       (formula-editor-clear-cell state)
+       ;; "Delete content" in a variadic sequence: splice the cell.  The
+       ;; helper falls back to clear-cell for a fixed-arity slot or an
+       ;; operator-head cell (BIG/OPERATOR keeps its body).
+       (formula-editor-splice-cell
+        state (formula-edit-state-path state)
+        (not (formula-edit-state-delete-run state)))
        (formula-editor-reset-input-substate state)
-       ;; A D10 punctuation atom (`a;`) is one character of content, not a
-       ;; structure: Backspace removes it and the empty adjacent factor in the
-       ;; same press, leaving `A` instead of `(LIST A (EMPTY))`.
-       (let* ((formula (formula-edit-state-formula-or-error state))
-              (path (formula-edit-state-path state))
-              ;; A top-level factor's parent path is NIL, which is still the
-              ;; root we want to inspect — don't make it look like "no parent".
-              (parent-path (and path (butlast path)))
-              (parent-value (and path
-                                 (formula-path-value (formula-node formula)
-                                                     parent-path))))
-         (when (and (formula-tree-p current)
-                    ;; Only a character operator collapses to its neighbour;
-                    ;; an operator-head cell (BIG/OPERATOR) owns its whole
-                    ;; operator node and must keep an empty slot, not splice
-                    ;; the sequence (2026-12-25 ME1 review).
-                    (typep current 'math-symbol)
-                    path
-                    (formula-empty-value-p
-                     (formula-path-value (formula-node formula) path))
-                    (or (consp parent-value) (formula-tree-p parent-value))
-                    (string= "LIST" (formula-form-head-name parent-value)))
-           (formula-editor-collapse-empty-slot state)))
        (formula-editor-note-delete-run state)
        t)
       (t
@@ -2185,7 +2183,13 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
        (let* ((leaf-paths (formula-content-leaf-paths current))
               (last (first (last leaf-paths))))
          (when last
-           (formula-editor-focus state
-                                 (formula-edit-state-formula-or-error state)
-                                 (append path last))
+           (let* ((target (append path last))
+                  (value (formula-path-value (formula-node formula) target)))
+             ;; Root/compound Backspace acts at the *end* of the last content
+             ;; leaf, not at offset 0; otherwise a sequence leaf reads as its
+             ;; left edge and deletes the previous cell (a; / f(x).
+             (formula-editor-focus state
+                                   (formula-edit-state-formula-or-error state)
+                                   target
+                                   (formula-editor-cell-end-offset value)))
            (formula-editor-backspace-body state)))))))
