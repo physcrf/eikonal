@@ -1575,7 +1575,7 @@ formula untouched."
   '(("a" "alpha")
     ("b" "beta" "flat")
     ("c" "varsigma" "sigma")
-    ("d" "delta" "mathd" "partial")
+    ("d" "delta" "partial" (:upright "d"))
     ("e" "varepsilon" "mathe" "epsilon" "backepsilon")
     ("f" "varphi" "phi")
     ("g" "gamma" "matheuler")
@@ -1641,23 +1641,39 @@ not have and the first Tab installs the first one.")
                    (assoc name *symbols-unicode* :test #'string-equal))))
     (second entry)))
 
+(defun formula-variant-upright-entry-p (name)
+  "True when NAME is a Tab variant that installs an upright atom, e.g. `(:upright \"d\")'."
+  (and (consp name) (eq (first name) :upright) (stringp (second name))))
+
+(defun formula-variant-upright-node (name)
+  "The upright math atom the variant NAME installs: the differential `d' is `(uprt \"d\")'."
+  (upright (second name)))
+
 (defun formula-variant-candidate-names (key package)
   "The names one Tab on KEY can install, in cycle order, filtered for PACKAGE.
 
 Names absent from the symbol tables, and alternate names for the same glyph
 (`pi' and `mathpi'), are dropped so that every Tab changes what the reader
 sees.  The test is the table's Unicode codepoint: comparing Lisp symbols would
-keep both spellings because they intern to different symbols."
+keep both spellings because they intern to different symbols.  An upright
+variant (`(:upright \"d\")') counts as its own glyph: the page stores it as
+`(uprt \"d\")', not as the italic symbol of the same codepoint."
   (let ((seen (make-hash-table :test #'equal))
         (result '()))
     (dolist (name (cdr (assoc key +formula-variant-cycles+ :test #'string=))
                   (nreverse result))
-      (when (member name +formula-completion-names+ :test #'string=)
-        (let* ((symbol (formula-symbol-from-canonical name package))
-               (glyph (or (formula-variant-name-unicode name) name)))
-          (when (and symbol (not (gethash glyph seen)))
-            (setf (gethash glyph seen) t)
-            (push name result)))))))
+      (cond
+        ((formula-variant-upright-entry-p name)
+         (let ((glyph (list :upright (second name))))
+           (unless (gethash glyph seen)
+             (setf (gethash glyph seen) t)
+             (push name result))))
+        ((member name +formula-completion-names+ :test #'string=)
+         (let* ((symbol (formula-symbol-from-canonical name package))
+                (glyph (or (formula-variant-name-unicode name) name)))
+           (when (and symbol (not (gethash glyph seen)))
+             (setf (gethash glyph seen) t)
+             (push name result))))))))
 
 (defun formula-variant-key-for-value (value)
   "The Latin-letter variant key VALUE stands for, or NIL.
@@ -1672,9 +1688,21 @@ is the upper-case letter; a one-character TEXT/UPRIGHT leaf keeps its own case."
          (string (if (keywordp value)
                      (char-upcase (char name 0))
                      (char-downcase (char name 0)))))))
-    ((consp value)
+    ((formula-tree-p value)
+     ;; An upright atom (`(uprt "d")') keeps cycling from its own letter.
      (multiple-value-bind (text kind) (formula-text-leaf-value value)
-       (declare (ignore kind))
+       (when (and text (member kind '(:text :symbol))
+                  (= (length text) 1)
+                  (alpha-char-p (char text 0)))
+         text)))
+    ((consp value)
+     ;; An upright atom is the internal `(UPRIGHT "d")' form: Tab on it keeps
+     ;; walking the same letter's variants (d -> delta ...).
+     (let ((text (if (and (symbolp (first value))
+                          (string= "UPRIGHT" (symbol-name (first value)))
+                          (stringp (second value)))
+                     (second value)
+                     (nth-value 0 (formula-text-leaf-value value)))))
        (when (and text
                   (= (length text) 1)
                   (alpha-char-p (char text 0)))
@@ -1731,7 +1759,9 @@ of a run records undo; repeated Tabs replace the symbol it installed."
                           (previous (mod (1- last) count))
                           (t (mod (1+ last) count))))
              (name (nth index candidates))
-             (symbol (formula-symbol-from-canonical name package))
+             (symbol (if (formula-variant-upright-entry-p name)
+                         (formula-variant-upright-node name)
+                         (formula-symbol-from-canonical name package)))
              ; swallow-ok: 公式补全变体探测回落
              (current (ignore-errors (formula-editor-current state))))
         (when symbol
