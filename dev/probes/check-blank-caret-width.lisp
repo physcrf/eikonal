@@ -1,12 +1,13 @@
-;;; check-blank-caret-width.lisp --- 空处光标宽必须是半角字符的步进宽。
+;;; check-blank-caret-width.lisp --- 空处（行尾/块尾/空行）光标宽 = 正文平均字宽。
 ;;;
 ;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-blank-caret-width.lisp
 ;;;
-;;; 用户 2026-12-15：「光标在输入框空白处宽度还是全角字符的」。
-;;; 聊天输入框（:CHAT 18）实测：STREAM-STRING-WIDTH "0" = 10（步进宽），
-;;; STREAM-CHARACTER-WIDTH #\0 = 12（字形盒宽，含边距），行高 ascent+descent = 21.1
-;;; （cap = 11）。旧代码取字符盒宽再被 cap 压成 11，空处光标一直比半角宽 10%；
-;;; 新代码取步进宽 → 10。这里用一个假 stream 复现实测字宽，不依赖离屏字体。
+;;; 用户 2026-12-26：「为什么在句尾（光标现在的位置）光标的宽度似乎是个全角宽度」。
+;;; 实测 :PROSE :ROMAN 18：小写字母平均步进 9px，「0」步进 10px，句号 4px，全角汉字 18px。
+;;; 空处光标原来是量「0」的步进宽 = 10px，比周围小写字母宽一截，看着像全角块；
+;;; 现在量小写字母的平均步进（ABC…Z 共 26 字的 STREAM-STRING-WIDTH / 26），贴着正文平均字宽。
+;;;
+;;; 这里用一个假 stream 复现实测字宽，不依赖离屏字体。
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
@@ -25,12 +26,27 @@
 
 (defclass probe-blank-caret-stream () ())
 
+(defparameter *probe-advance*
+  (let ((table (make-hash-table)))
+    (loop for ch across "abcdefghijklmnopqrstuvwxyz" do (setf (gethash ch table) 9))
+    (setf (gethash #\0 table) 10
+          (gethash #\中 table) 18
+          (gethash #\Space table) 5)
+    table))
+
+(defun probe-advance (character)
+  (or (gethash character *probe-advance*) 10))
+
+;; 2026-12-24 起 DOCUMENT-SURFACE-BLANK-CARET-WIDTH 先问 SHEET-GRAFTED-P（未 graft 的
+;; sheet 量不出字宽，退回 CAP 兜底）；假 stream 要自己回答「已 graft」。
+(defmethod eikonal.clim:sheet-grafted-p ((stream probe-blank-caret-stream))
+  (declare (ignore stream))
+  t)
+
 (defmethod eikonal.clim:stream-string-width ((stream probe-blank-caret-stream)
-                                             character &key start end text-style)
+                                             string &key start end text-style)
   (declare (ignore stream start end text-style))
-  (cond ((string= character "0") 10)
-        ((string= character "中") 18)
-        (t 10)))
+  (loop for i from 0 below (length string) sum (probe-advance (char string i))))
 
 (defmethod eikonal.clim:stream-character-width ((stream probe-blank-caret-stream)
                                                 character &key text-style)
@@ -40,32 +56,41 @@
         (t 12)))
 
 (when (uiop:getenv "OLD_BLANK_CARET")
-  ;; 旧公式：STREAM-CHARACTER-WIDTH #\0 = 12（字形盒宽）再被行高一半 11 封顶。
+  ;; 旧公式：量 "0" 的步进宽（10）再被行高一半封顶。
   (setf (fdefinition 'eikonal.editor.surface:document-surface-blank-caret-width)
         (lambda (pane ascent descent)
           (let* ((height (+ (or ascent 0) (or descent 0)))
                  (cap (round (* height 0.5)))
-                 (half (handler-case (eikonal.clim:stream-character-width pane #\0)
+                 (half (handler-case (eikonal.clim:stream-string-width pane "0")
                          (error () nil))))
             (max 2 (or (and half (plusp half) (min half cap)) cap))))))
 
 (handler-case
     (let* ((pane (make-instance 'probe-blank-caret-stream))
-           (advance (eikonal.clim:stream-string-width pane "0"))
+           (lower (eikonal.clim:stream-string-width pane "abcdefghijklmnopqrstuvwxyz"))
+           (mean (round (/ lower 26)))
+           (zero (eikonal.clim:stream-string-width pane "0"))
            (box (eikonal.clim:stream-character-width pane #\0))
            (blank (eikonal.editor.surface:document-surface-blank-caret-width
-                   pane 16.704 4.392)))
-      (format t "~&@@@ 参考：advance=~a box=~a blank=~a~%" advance box blank)
-      (check "半角字符步进宽是 10，字形盒宽是 12（前提）"
-             (and (eql advance 10) (eql box 12))
-             (format nil "advance=~s box=~s" advance box))
-      (check "空处光标宽 = 半角字符步进宽 10（不是盒宽/行高一半 11）"
-             (and (eql blank 10) (eql blank advance))
+                   pane 16.704 4.392))
+           (capped (eikonal.editor.surface:document-surface-blank-caret-width
+                    pane 6 4)))
+      (format t "~&@@@ 参考：lower/26=~d zero=~a box=~a blank=~a capped=~a~%"
+              mean zero box blank capped)
+      (check "小写字母平均步进 9，「0」步进 10，字形盒宽 12（前提）"
+             (and (eql mean 9) (eql zero 10) (eql box 12))
+             (format nil "mean=~s zero=~s box=~s" mean zero box))
+      (check "空处光标宽 = 正文平均字宽 9（不再是「0」的 10）"
+             (eql blank 9)
              (format nil "blank=~s" blank))
-      (check "空处光标宽明显小于全角字符宽 18"
-             (< blank 18)
-             (format nil "blank=~s" blank)))
+      (check "空处光标宽窄于「0」的步进宽，也明显窄于全角 18"
+             (and (< blank zero) (< blank 18))
+             (format nil "blank=~s zero=~s" blank zero))
+      (check "行高一半的封顶仍然生效（ascent 6 / descent 4 → 5）"
+             (eql capped 5)
+             (format nil "capped=~s" capped)))
   (error (e)
+    (incf *failures*)
     (format t "~&@@@ 探针异常：~a~%" e)))
 
 (format t "~&@@@ 探针：检查数 = ~d，失败数 = ~d~%" *checks* *failures*)

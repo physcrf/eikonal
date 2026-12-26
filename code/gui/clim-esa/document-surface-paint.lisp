@@ -138,7 +138,7 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
 改成「行高的一半」，可大字号行（标题行高 50）那就有 25px —— 正好是一个汉字宽，光标突然
 变成全角方块（用户 2026-12-09「默认光标宽度过宽，是全角字符宽度，改成英文半角字符宽度」）。
 
-现在量的是半角英文参考字（`#\\0`，任何字体里都是半角）的宽度，行高比例只当封顶，
+现在量的是半角英文参考字（`#\\0`，任何字体里都是半角）的宽度——2026-12-26 起改量小写字母平均步进（贴近正文平均字宽），行高比例只当封顶，
 2px 兜底。"
   (let* ((height (+ (or ascent 0) (or descent 0)))
          (cap (round (* height *document-surface-blank-caret-width-ratio*)))
@@ -150,10 +150,17 @@ Y-MIN/Y-MAX 是版面坐标的纵向范围：给了就只算这个带里的选�
          ;; grafted」，被 `WITH-NOTED-ERRORS` 记进错误收件箱。启动时信息栏（状态栏）
          ;; 在文档面板 graft 之前就问了一次光标行，收件箱因此多出一条，信息栏显示
          ;; 「错误 1」（用户 2026-12-24）。未 graft 就直接退回 CAP 兜底。
-         (half (and pane (eikonal.clim:sheet-grafted-p pane)
-                    (with-noted-errors ()
-                      (eikonal.clim:stream-string-width pane "0")))))
-    (max 2 (or (and half (plusp half) (min half cap)) cap))))
+         ;; 2026-12-26：空处光标改用「正文平均字宽」。原先量数字 "0" 的步进宽：18px 衬线正文里
+         ;; "0" 是 10px，小写字母平均只有 9px，行尾方块比周围字母宽一截，看着像全角块
+         ;; （用户 2026-12-26「句尾光标宽度似乎是个全角宽度」）。这里量小写字母的平均步进。
+         (sample "abcdefghijklmnopqrstuvwxyz")
+         (total (and pane (eikonal.clim:sheet-grafted-p pane)
+                     (with-noted-errors ()
+                       (eikonal.clim:stream-string-width pane sample)))))
+    (max 2 (or (and total (plusp total)
+                    (let ((mean (round (/ total (length sample)))))
+                      (and (plusp mean) (min mean cap))))
+               cap))))
 
 (defun %document-surface-caret-cell-box (boxes position offset)
   "光标格的候选盒：覆盖 POSITION 的盒里，优先**正好从这一格开始**的那个。
