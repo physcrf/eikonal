@@ -6,10 +6,11 @@
 ;;; 用户 2026-12-25：「list-chats 的一行按无限宽度的行来，整体观感搞现代化一点」；
 ;;; 随后要求去掉行首箭头/状态点、行间不留缝、用蓝底显示光标选择，再要求
 ;;; 「每一行的内容栏宽度对齐，如果太长就用省略号」。
-;;; 这里盯五件会回退的事：
+;;; 这里盯六件会回退的事：
 ;;;   * 行底色铺到工作区的右沿（不是按这行文字宽度截出来的卡片）；
 ;;;   * 标题/工作区超长时用 `…` 收进固定列宽，各列的起点对齐（跨工作区名）；
 ;;;   * 时间列完整显示（不被省略号误截）；
+;;;   * 对话名称用常规字重（不加粗）；
 ;;;   * 光标选择的行是 choice-selected 整行蓝底，未选中的行是 surface-1；
 ;;;   * 所有相邻对话之间没有页面底色的缝。
 ;;;
@@ -190,6 +191,21 @@
                      (not (eql page-pixel surface-pixel))
                      (format nil "page=~8,'0x" page-pixel))
               (incf checked))))
+        (when long-line
+          (let* ((title-box (find-if
+                             (lambda (box)
+                               (and (eikonal.typesetting:text-box-p box)
+                                    (search "这" (eikonal.typesetting:text-box-string
+                                                 box))))
+                             (eikonal.typesetting:line-box-boxes long-line)))
+                 (title-face (and title-box
+                                  (eikonal.clim:text-style-face
+                                   (eikonal.typesetting:text-box-style
+                                    title-box)))))
+            (check "对话名称不加粗"
+                   (and title-box
+                        (not (member title-face '(:bold :bold-italic))))
+                   (format nil "face=~s" title-face))))
         (when (and long-line short-line)
           (let* ((last-line (or long-workspace-line short-line))
                  (right-x (+ draw-x available-width -8))

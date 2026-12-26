@@ -93,7 +93,7 @@ BUFFER 是清单缓冲区本身（不是临时窗口）；行表在 CHATS-RENDER
                               :link eikonal.clim:+blue+))
           (chats-detail-draw-text
            pane title title-x y (- inner-width (- title-x inner-x))
-           (chats-detail-main-ink) :text-style (chats-strong-style))
+           (chats-detail-main-ink) :text-style (chats-mono-style))
           (when (>= rows 2)
             (chats-detail-draw-text
              pane (format nil "~a · ~d 条 · ~a · ~a · 最后活动 ~a"

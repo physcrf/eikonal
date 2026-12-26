@@ -171,9 +171,6 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
     (declare (ignore second))
     (format nil "~2,'0d-~2,'0d ~2,'0d:~2,'0d" month day hour minute)))
 
-(defun chats-strong-style ()
-  (eikonal.rich-text:content-face-text-style :strong))
-
 (defun chats-heading-style ()
   (eikonal.rich-text:content-face-text-style :heading))
 
@@ -181,7 +178,7 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
   (eikonal.rich-text:content-face-ink :mode-line-inactive eikonal.clim:+gray40+))
 
 (defun chats-mono-style ()
-  "清单的列用等宽字形。
+  "清单里的标题和列用等宽字形。
 
 列宽按显示列算（CJK/`…` 两列、其它一列），只有等宽字体的 ASCII/CJK 步进
 真能对上；用比例字体时 `eikonal` 和 `eikonal.harness` 两行会差出十几像素。"
@@ -323,7 +320,7 @@ U+2026（…）在中文字体里占一个全角字宽，不能当 1 列；否�
          (muted (list :ink (chats-muted-ink)))
          (meta (list :ink (chats-muted-ink)
                      :text-style (chats-mono-style)))
-         (title-style (list :text-style (chats-strong-style))))
+         (title-style (list :text-style (chats-mono-style))))
     (append
      (list
       (chats-segment "  " muted)
