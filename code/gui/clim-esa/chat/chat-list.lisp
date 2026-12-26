@@ -9,9 +9,10 @@
 ;;;;   harness 的 goal 投影       eikonal · 11-14 22:03 · 8 条
 ;;;;
 ;;;; 行首不画折叠箭头/状态点；当前**光标选择**的行用 `choice-selected` 整行蓝底，
-;;;; 面板正在显示的那条只靠「当前」chip。标题只补到最小列宽、不截断；工作区/时间/
-;;;; 条数是弱化的元数据，状态 chip 只在有话说时出现。每行底色是**整行底色**
-;;;; （铺满可用宽、相邻行之间不留缝），不是按文字宽度截出来的卡片。
+;;;; 面板正在显示的那条只靠「当前」chip。标题/工作区/时间/条数各占固定显示列宽，
+;;;; 超长用 `…` 截断；列用等宽字形，所以显示列宽真的能对齐。状态 chip 只在有话说
+;;;; 时出现。每行底色是**整行底色**（铺满可用宽、相邻行之间不留缝），不是按文字
+;;;; 宽度截出来的卡片。
 ;;;; 命令与键位在 CHAT-LIST-COMMANDS.LISP；数据是 `EIKONAL.CHAT` 的
 ;;;; CHAT-SESSION-LIST / CHAT-SESSION-SET-FOLDER。
 ;;;;
@@ -42,7 +43,16 @@ TAB 展开/收起一条 · S-TAB 全收/全开 · s 换范围（本工作区 / �
   nil)
 
 (defparameter +chats-title-width+ 34
-  "清单里标题的最小显示列宽（汉字按 2 列算）；比它长的标题不截断。")
+  "清单里标题列的显示列宽（汉字按 2 列算）；超出用 `…` 截断。")
+
+(defparameter +chats-workspace-width+ 16
+  "清单里工作区列的显示列宽（汉字按 2 列算）；超出用 `…` 截断。")
+
+(defparameter +chats-time-width+ 11
+  "清单里最后活动列的显示列宽：`MM-DD HH:MM` 正好 11 列。")
+
+(defparameter +chats-count-width+ 7
+  "清单里条数列的显示列宽；超出用 `…` 截断。")
 
 (defun chats-buffer-p (buffer)
   "BUFFER 是不是对话清单；NIL 直接答否。
@@ -170,6 +180,13 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
 (defun chats-muted-ink ()
   (eikonal.rich-text:content-face-ink :mode-line-inactive eikonal.clim:+gray40+))
 
+(defun chats-mono-style ()
+  "清单的列用等宽字形。
+
+列宽按显示列算（CJK/`…` 两列、其它一列），只有等宽字体的 ASCII/CJK 步进
+真能对上；用比例字体时 `eikonal` 和 `eikonal.harness` 两行会差出十几像素。"
+  (eikonal.clim:make-text-style :fix :roman :normal))
+
 (defun chats-chip-attrs (face)
   "清单 chip 的属性：底色走 FACE，圆角/上下内缩让 pill 四角只出现一次。"
   (list :face face
@@ -206,10 +223,18 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
           ((or (eq folder :archived) (eq folder :trash)) :list-chip-muted)
           (t nil))))
 
+(defun chats-wide-char-p (char)
+  "CHAR 在本清单字体下按 2 个显示列算吗。
+
+U+2026（…）在中文字体里占一个全角字宽，不能当 1 列；否则截断出来的列会比
+同列里没有省略号的行短一格，后面的列就对不齐。"
+  (let ((code (char-code char)))
+    (or (> code #x2E80) (= code #x2026))))
+
 (defun chats-display-width (text)
-  "TEXT 的显示列宽（CJK 算 2 列）。"
+  "TEXT 的显示列宽（CJK 和 `…` 算 2 列）。"
   (loop for char across text
-        sum (if (> (char-code char) #x2E80) 2 1)))
+        sum (if (chats-wide-char-p char) 2 1)))
 
 (defun chats-segment (text &optional attrs)
   "清单行的一段：TEXT + 可选属性表 ATTRS。"
@@ -240,53 +265,75 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
           :session session
           :heading-p heading-p)))
 
-(defun chats-pad (text width)
-  "按显示列宽（汉字 2 列）把 TEXT 截到 WIDTH 列，不够补空格。"
+(defun chats-truncate (text width)
+  "按显示列宽（CJK/`…` 算 2 列）把 TEXT 截到不超过 WIDTH 列；不补空格。"
   (let ((out (make-string-output-stream))
         (used 0))
     (loop for char across text
-          for wide = (> (char-code char) #x2E80)
+          for wide = (chats-wide-char-p char)
           for cost = (if wide 2 1)
           while (<= (+ used cost) width)
           do (write-char char out)
              (incf used cost))
-    (let ((text (get-output-stream-string out)))
-      (concatenate 'string text (make-string (max 0 (- width used)) :initial-element #\Space)))))
+    (get-output-stream-string out)))
 
-(defun chats-pad-min (text width)
-  "按显示列宽补到 WIDTH；比 WIDTH 宽就原样返回 —— 清单的行宽是无限的，不截标题。"
-  (let ((used (chats-display-width text)))
-    (if (>= used width)
-        text
+(defun chats-pad (text width)
+  "按显示列宽（CJK/`…` 算 2 列）把 TEXT 截到 WIDTH 列，不够补空格。"
+  (let* ((text (chats-truncate text width))
+         (used (chats-display-width text)))
+    (concatenate 'string text
+                 (make-string (max 0 (- width used)) :initial-element #\Space))))
+
+(defun chats-align (text width)
+  "把 TEXT 排进 WIDTH 个显示列：超长用 `…` 截断，不够补空格。"
+  (let ((used (chats-display-width text))
+        (ellipsis "…"))
+    (if (<= used width)
         (concatenate 'string text
-                     (make-string (- width used) :initial-element #\Space)))))
+                     (make-string (- width used) :initial-element #\Space))
+        (let* ((ellipsis-width (chats-display-width ellipsis))
+               (prefix (chats-truncate
+                        text (max 0 (- width ellipsis-width))))
+               (used (chats-display-width prefix)))
+          (concatenate 'string prefix ellipsis
+                       (make-string
+                        (max 0 (- width used ellipsis-width))
+                        :initial-element #\Space))))))
 
 (defun chats-row-segments (session current-p)
   "一行对话的现代布局：标题、工作区 · 时间 · 条数、按需的状态 chip。
 
-行首不再画折叠箭头/状态点；标题只补到最小列宽、不截断（行宽无限），元数据弱化
-并用中点分隔；状态 chip 只在当前/运行中/归档/废纸篓时出现。"
-  (let* ((title (chats-pad-min (eikonal.chat:chat-session-display-title session)
-                               +chats-title-width+))
-         (workspace (chats-workspace-name session))
-         (when-label (chats-time-label
-                      (eikonal.chat:chat-session-last-active session)))
-         (count-label (format nil "~d 条"
-                              (eikonal.chat:chat-session-message-count session)))
+行首不再画折叠箭头/状态点；标题/工作区/时间/条数各占固定显示列宽，超长用 `…`
+截断并补齐；列用等宽字形，列与列对齐；状态 chip 只在当前/运行中/归档/废纸篓时
+出现。"
+  (let* ((title (chats-align (eikonal.chat:chat-session-display-title session)
+                             +chats-title-width+))
+         (workspace (chats-align (chats-workspace-name session)
+                                 +chats-workspace-width+))
+         (when-label (chats-align
+                      (chats-time-label
+                       (eikonal.chat:chat-session-last-active session))
+                      +chats-time-width+))
+         (count-label (chats-align
+                       (format nil "~d 条"
+                               (eikonal.chat:chat-session-message-count session))
+                       +chats-count-width+))
          (status-label (chats-status-text session current-p))
          (status-face (and status-label (chats-status-chip-face session current-p)))
          (muted (list :ink (chats-muted-ink)))
+         (meta (list :ink (chats-muted-ink)
+                     :text-style (chats-mono-style)))
          (title-style (list :text-style (chats-strong-style))))
     (append
      (list
       (chats-segment "  " muted)
       (chats-segment title title-style)
       (chats-segment "  " muted)
-      (chats-segment workspace muted)
+      (chats-segment workspace meta)
       (chats-segment "  ·  " muted)
-      (chats-segment when-label muted)
+      (chats-segment when-label meta)
       (chats-segment "  ·  " muted)
-      (chats-segment count-label muted))
+      (chats-segment count-label meta))
      (when status-label
        (list
         (chats-segment "  " muted)
