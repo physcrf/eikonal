@@ -9,7 +9,7 @@
 ;;;     by a persona;
 ;;;   - routing / evidence / self-hosting sections are present once each and in
 ;;;     that order before the tool guidance;
-;;;   - the Lisp-master persona no longer repeats the routing list.
+;;;   - the default persona no longer repeats the routing list.
 ;;;
 ;;; No model and no network: the adapter replays one text answer.
 (cl:in-package #:cl-user)
@@ -92,6 +92,10 @@
   (unwind-protect
        (progn
          (eikonal.chat:chat-backend-open backend session)
+         (check "首回合前状态栏默认身份是 eikonal工程师"
+                (equal "eikonal工程师"
+                       (getf (eikonal.chat:chat-backend-status backend session)
+                             :identity)))
          (let* ((deployment
                   (eikonal.chat.harness::ensure-harness-deployment backend session :hold nil))
                 (ctx (getf deployment :ctx))
@@ -105,8 +109,10 @@
                     (null (search "You are an AI agent powered by DeepSeek Harness" prompt)))
              (check "身份是 Eikonal 的 agent"
                     (and (search "You are Eikonal's agent" prompt) t))
-             (check "Lisp master persona 还在"
-                    (and (search "You are a Lisp master working on Eikonal development" prompt) t))
+             (check "Eikonal 工程师 persona 还在"
+                    (and (search "You are an Eikonal engineer developing the Eikonal editor itself"
+                                 prompt)
+                         t))
              (check "routing 段只出现一次"
                     (= 1 (count-occurrences "Route by question type" prompt)))
              (check "evidence 段只出现一次"

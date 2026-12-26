@@ -28,7 +28,7 @@
 only change what the request asks for; the document is the source of truth. Output style:
 concise; do not paste source code, full page forms, diffs or long command output unless
 the user asks."
-  "EM2 文档档的默认 persona；部署的 Lisp-master 前缀只属于开发档。所有身份都要求简洁。")
+  "EM2 文档档的默认 persona；部署的 Eikonal 工程师前缀只属于开发档。所有身份都要求简洁。")
 
 (defun deployment-persona-prefix (backend)
   "这棵树的部署默认 persona 前缀：调用方显式给过就用它，否则 eikonal 的缺省。"
@@ -38,7 +38,7 @@ the user asks."
 (defun agent-persona-prefix (agent fallback)
   "AGENT 当前身份的前缀；没选过就用 FALLBACK（部署默认）。
 
-`:document` 档的部署默认是文档 persona，不是 Lisp master：身份是 mode 管的，persona
+`:document` 档的部署默认是文档 persona，不是 Eikonal 工程师：身份是 mode 管的，persona
 只提供语气；显式选过 persona 时仍以用户选择为准。"
   (bt:with-lock-held (*agent-persona-lock*)
     (let ((key (gethash agent *agent-personas*)))

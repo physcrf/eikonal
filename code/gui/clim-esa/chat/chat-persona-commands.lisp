@@ -10,7 +10,7 @@
                                               :command-table global-table) ()
   "选择当前对话的身份（persona）。
 
-默认注册 `lisp-master` / `eikonal-engineer` / `eikon-document-expert` / `general`，另有 `auto`
+默认注册 `eikonal-engineer` / `lisp-master` / `eikon-document-expert` / `general`，另有 `auto`
 （按当前页面推；推不出用部署默认）；其他身份由个人配置调用
 `eikonal.chat:register-chat-persona` 注册。也接受
 「eikonal工程师」「Eikon文档专家」等中文别名。这是**已注册项的闭集**：只换一段预定义的人设前缀，不接受自由文本

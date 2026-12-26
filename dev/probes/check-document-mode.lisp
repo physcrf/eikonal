@@ -87,8 +87,10 @@
              (format t "~&@@@ prompt length: ~d~%" (length prompt))
              (check "document 身份在 prompt 里"
                     (and (search "You are Eikonal's document assistant" prompt) t))
-             (check "document 档的 persona 不是 Lisp master"
+             (check "document 档的 persona 不是开发档默认"
                     (and (search "careful writing and document assistant" prompt)
+                         (null (search "Eikonal engineer developing the Eikonal editor itself"
+                                       prompt))
                          (null (search "Lisp master working on Eikonal development"
                                        prompt))
                          t))

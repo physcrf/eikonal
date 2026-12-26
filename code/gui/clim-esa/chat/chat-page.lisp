@@ -117,10 +117,10 @@ PAGE 可以是缓冲区，也可以是 `.md` / `.eikon` 的 tree document。
                           (doc:document-revision document)))))))
 
 (defun current-page-persona (frame)
-  "The automatic persona: always Lisp master (2026-12-11 user request).
+  "The automatic persona: always Eikonal engineer (2026-12-26 user request).
 
 The per-page writing/math inference is gone from the default; `M-x chat-persona` still
-selects any persona explicitly.  CHAT-PERSONA-FOR-PATH now answers :LISP-MASTER for
+selects any persona explicitly.  CHAT-PERSONA-FOR-PATH now answers :EIKONAL-ENGINEER for
 every page, so this stays a thin wrapper around the current page description."
   (let ((description (editor-page-description frame)))
     (eikonal.chat:chat-persona-for-path (getf description :path)
@@ -193,4 +193,3 @@ line view 用一个只读 wrapper session 显示同一份 document（`MAKE-READ-
                                                   text))))
              (values text (current-page-label document))))))
       (t nil))))
-

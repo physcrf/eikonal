@@ -139,7 +139,7 @@ SESSION 是 harness 的 agent 会话，MARK 是回合开始前的事件条数：
 ;;; 窗口顶上那条状态栏要显示身份、模式、模型、子代理、后台任务（见 GUI 的
 ;;; AI-STATUS-BAR.LISP）。身份来自 system prompt 里的 persona 前缀 —— 用户说的
 ;;; 「prompt 里面给 AI 的身份提示词」就是它；eikonal 的缺省值是
-;;; +EIKONAL-PERSONA-PREFIX+（与 :LISP-MASTER 同一份文本，第一行说明 Eikonal 开发）。
+;;; +EIKONAL-PERSONA-PREFIX+（与 :EIKONAL-ENGINEER 同一份文本，第一行说明 Eikonal 开发）。
 
 (defvar *status-identity-lock* (bt:make-lock "eikonal chat identity")
   "护 *STATUS-IDENTITY-CACHE*：frame 线程读/写，回合线程换身份时失效。")
@@ -163,7 +163,8 @@ harness 的旧标准档说「You are a coding agent powered by the {{model}} mod
 (defun status-identity-label (text)
   "把 persona 文本压成一行短标签：取第一行，去掉「你是 / 你是一名 / You are」这类前缀。
 
-eikonal 的缺省人设「You are a Lisp master working on Eikonal development.」因此显示成「Lisp master」。
+eikonal 的缺省人设「You are an Eikonal engineer developing the Eikonal editor itself.」
+因此显示成「eikonal工程师」。
 **通用人设折回「助手」**：harness 自带的 `coding agent` 一类原来的处理是只去前缀、
 再截到 16 个字，状态栏就在回合开始、agent 建出来那一秒从「助手」跳成一句英文残句
 「coding agent pow…」。模型名另有地方显示（窗口底下那条 info 行），身份这里只留人设；
@@ -224,19 +225,19 @@ eikonal 的缺省人设「You are a Lisp master working on Eikonal development.�
 (defun status-default-identity (session)
   "The identity to show before the first turn creates an agent.
 
-An explicit session persona wins; otherwise the automatic default is Lisp
-master.  Without this the identity card said 助手 until the first message built
+An explicit session persona wins; otherwise the automatic default is Eikonal
+engineer.  Without this the identity card said 助手 until the first message built
 the agent and the persona section could be assembled (2026-12-11)."
   ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
   (let ((persona (and session (ignore-errors (eikonal.chat:chat-session-persona session)))))
     ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
     (or (and persona (ignore-errors (eikonal.chat:chat-persona-label persona)))
         ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
-        (ignore-errors (eikonal.chat:chat-persona-label :lisp-master))
-        "Lisp master")))
+        (ignore-errors (eikonal.chat:chat-persona-label :eikonal-engineer))
+        "eikonal工程师")))
 
 (defun status-identity (backend session)
-  "这一条会话的身份：persona 第一行 > 会话显式身份 > 默认 Lisp master > preset > 助手。"
+  "这一条会话的身份：persona 第一行 > 会话显式身份 > 默认 eikonal工程师 > preset > 助手。"
   (bt:with-lock-held (*status-identity-lock*)
   (or (gethash session *status-identity-cache*)
       (let* ((agent (backend-agent backend session))

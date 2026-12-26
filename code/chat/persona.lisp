@@ -1,8 +1,8 @@
 ;;; 对话身份（persona）：一个已注册项的闭集 + 按当前页面推默认。
 ;;;
-;;; 给 AI 的 system prompt 里，persona 前缀决定它「把自己当谁」。2026-12-11 起
-;;; eikonal 的自动默认统一为 Lisp master（见 EIKONAL.CHAT.HARNESS 的
-;;; +EIKONAL-PERSONA-PREFIX+）。默认注册 lisp-master / eikonal-engineer /
+;;; 给 AI 的 system prompt 里，persona 前缀决定它「把自己当谁」。2026-12-26 起
+;;; eikonal 的自动默认统一为 Eikonal 工程师（见 EIKONAL.CHAT.HARNESS 的
+;;; +EIKONAL-PERSONA-PREFIX+）。默认注册 eikonal-engineer / lisp-master /
 ;;; eikon-document-expert / general（assistant）；writing、math、mathematician、
 ;;; theoretical-physicist、gtempo-expert、research-plot、research 这些个人身份
 ;;; 由个人配置通过 REGISTER-CHAT-PERSONA 注册，不随核心分发。
@@ -115,7 +115,10 @@
   "Eikonal 工程师身份前缀：开发 Eikonal 本体（核心、GUI、版式、探针）。")
 
 (defparameter +chat-personas+
-  `((:lisp-master "lisp-master"
+  `((:eikonal-engineer "eikonal-engineer"
+                       ,+eikonal-engineer-prefix+
+                       "eikonal工程师")
+    (:lisp-master "lisp-master"
                   ,(format nil
                            (concatenate
                             'string
@@ -134,9 +137,6 @@
                             "asked. Do not paste source code, diffs or long command output unless the "
                             "user asks. Answer in the user's language."))
                   "Lisp master")
-    (:eikonal-engineer "eikonal-engineer"
-                       ,+eikonal-engineer-prefix+
-                       "eikonal工程师")
     (:eikon-document-expert "eikon-document-expert"
                             ,+eikon-document-expert-prefix+
                             "Eikon 文档专家")
@@ -156,7 +156,7 @@
               "assistant"))
   "默认身份表：`(关键字 命令行名字 persona 前缀 状态栏短标签)`。
 
-默认注册 Lisp master、eikonal工程师、Eikon 文档专家、assistant（:general）；其余身份由个人配置
+默认注册 eikonal工程师、Lisp master、Eikon 文档专家、assistant（:general）；其余身份由个人配置
 调用 `REGISTER-CHAT-PERSONA` 注册。前缀是英文，和 harness 的 persona 同一语言；
 状态栏显示短标签（`Lisp master` 保持原样，其他标签尽量短以免被截断；个人身份可用
 更长的标签，状态栏按实际宽度画）。
@@ -172,7 +172,7 @@ diff 或长命令输出，除非用户要求（2026-12-16；所有身份统一�
 短句。2026-12-16：eikon-document-expert 加标准模式工作流；所有身份统一要求简洁。
 2026-12-22：默认身份缩为 lisp-master / eikon-document-expert / general，其余身份改由
 个人配置调用 `REGISTER-CHAT-PERSONA` 注册。2026-12-26：默认身份加回
-eikonal-engineer（eikonal工程师，开发 Eikonal 本体）。")
+eikonal-engineer（eikonal工程师，开发 Eikonal 本体）并设为自动默认（原为 lisp-master）。")
 (defparameter +chat-persona-aliases+
   '(("eikon文档专家" . :eikon-document-expert)
     ("eikon 文档专家" . :eikon-document-expert)
@@ -219,8 +219,8 @@ eikonal-engineer（eikonal工程师，开发 Eikonal 本体）。")
   (fourth (chat-persona-entry key)))
 
 (defparameter +chat-persona-summaries+
-  '((:lisp-master . "Eikonal 开发：先读约定，再直接查/改/跑")
-    (:eikonal-engineer . "Eikonal 工程师：开发 Eikonal 本体（核心/GUI/版式/探针）")
+  '((:eikonal-engineer . "Eikonal 工程师：开发 Eikonal 本体（核心/GUI/版式/探针）")
+    (:lisp-master . "Eikonal 开发：先读约定，再直接查/改/跑")
     (:eikon-document-expert . "Eikon 文档专家：.eikon 页面模型、节点与页面方言")
     (:general . "通用助手：直接回答并给出下一步"))
   "选择框里的一行身份摘要。
@@ -273,13 +273,14 @@ eikonal-engineer（eikonal工程师，开发 Eikonal 本体）。")
              :unknown)))))
 
 (defun chat-persona-for-path (path &key format)
-  "The automatic default persona for PATH: always :LISP-MASTER.
+  "The automatic default persona for PATH: always :EIKONAL-ENGINEER.
 
-2026-12-11 用户要求：所有页面的默认身份统一为 Lisp master（eikonal 开发）。显式
-`M-x chat-persona` 仍可切到其他已注册身份；这里只决定不选时用什么。PATH/FORMAT
-保留在签名里，调用方（CHAT-PAGE 的 CURRENT-PAGE-PERSONA）不用改。"
+2026-12-26 用户要求：所有页面的默认身份从 Lisp master 改为 Eikonal 工程师
+（eikonal 本体开发）。显式 `M-x chat-persona` 仍可切到其他已注册身份；这里只决定
+不选时用什么。PATH/FORMAT 保留在签名里，调用方（CHAT-PAGE 的
+CURRENT-PAGE-PERSONA）不用改。"
   (declare (ignore path format))
-  :lisp-master)
+  :eikonal-engineer)
 
 (defun register-chat-persona (key name prefix
                               &key label summary standard-addendum aliases)
@@ -290,7 +291,7 @@ LABEL（状态栏/卡片短标签，默认 NAME）、SUMMARY（卡片摘要）�
 （:standard 模式的附加段）、ALIASES（命令行的别名列表）。重复注册同一个 KEY
 会替换旧条目；未传的 SUMMARY/STANDARD-ADDENDUM/ALIASES 会清掉。
 
-默认注册 lisp-master / eikonal-engineer / eikon-document-expert / general；个人身份在
+默认注册 eikonal-engineer / lisp-master / eikon-document-expert / general；个人身份在
 ~/.eikonal.d/config.lisp 里调用这个函数即可，例如：
 
   (eikonal.chat:register-chat-persona

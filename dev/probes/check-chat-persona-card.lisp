@@ -5,7 +5,7 @@
 ;;; 身份卡片（choose-from-list，:eyebrow "身份"）原来第一项是 auto（:value nil）。
 ;;; 用户 2026-12-15：「身份卡片里面把 auto 去掉」——卡片只列登记身份本身；
 ;;; 当前会话身份为 NIL（旧会话）时默认停在第一个身份，不另造 auto 项。
-;;; 2026-12-26：默认身份增加 eikonal-engineer（eikonal工程师）；卡片仍以 Lisp master 开头。
+;;; 2026-12-26：默认身份改为 eikonal-engineer（eikonal工程师）；卡片第一项也换成它。
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
@@ -48,9 +48,9 @@
          (= (eikonal.editor.base::chat-persona-choice-default-index items) 0)
          (format nil "default=~s"
                  (eikonal.editor.base::chat-persona-choice-default-index items)))
-  (check "第一个身份仍是 Lisp master（自动默认没换）"
-         (and (eq :lisp-master (getf (first items) :value))
-              (eq :lisp-master (eikonal.chat:chat-persona-for-path nil)))
+  (check "第一个身份是 eikonal工程师（自动默认一致）"
+         (and (eq :eikonal-engineer (getf (first items) :value))
+              (eq :eikonal-engineer (eikonal.chat:chat-persona-for-path nil)))
          (format nil "first=~s auto=~s"
                  (getf (first items) :value)
                  (eikonal.chat:chat-persona-for-path nil)))
