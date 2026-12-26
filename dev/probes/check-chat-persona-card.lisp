@@ -5,6 +5,7 @@
 ;;; 身份卡片（choose-from-list，:eyebrow "身份"）原来第一项是 auto（:value nil）。
 ;;; 用户 2026-12-15：「身份卡片里面把 auto 去掉」——卡片只列登记身份本身；
 ;;; 当前会话身份为 NIL（旧会话）时默认停在第一个身份，不另造 auto 项。
+;;; 2026-12-26：默认身份增加 eikonal-engineer（eikonal工程师）；卡片仍以 Lisp master 开头。
 
 (setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
 (setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
@@ -47,6 +48,32 @@
          (= (eikonal.editor.base::chat-persona-choice-default-index items) 0)
          (format nil "default=~s"
                  (eikonal.editor.base::chat-persona-choice-default-index items)))
+  (check "第一个身份仍是 Lisp master（自动默认没换）"
+         (and (eq :lisp-master (getf (first items) :value))
+              (eq :lisp-master (eikonal.chat:chat-persona-for-path nil)))
+         (format nil "first=~s auto=~s"
+                 (getf (first items) :value)
+                 (eikonal.chat:chat-persona-for-path nil)))
+  (check "默认卡片里有 eikonal工程师"
+         (and (eikonal.chat:chat-persona-p :eikonal-engineer)
+              (member "eikonal工程师" labels :test #'string=)
+              (search "Eikonal 工程师"
+                      (or (eikonal.chat:chat-persona-summary :eikonal-engineer) "")))
+         (format nil "labels=~s summary=~s"
+                 labels
+                 (eikonal.chat:chat-persona-summary :eikonal-engineer)))
+  (check "eikonal工程师 中文别名可解析"
+         (eq :eikonal-engineer
+             (eikonal.chat:chat-persona-from-name "eikonal工程师"))
+         (format nil "parsed=~s"
+                 (eikonal.chat:chat-persona-from-name "eikonal工程师")))
+  (check "eikonal工程师 前缀能反查到状态栏标签"
+         (equal "eikonal工程师"
+                (eikonal.chat:chat-persona-label-for-prefix
+                 (eikonal.chat:chat-persona-prefix :eikonal-engineer)))
+         (format nil "label=~s"
+                 (eikonal.chat:chat-persona-label-for-prefix
+                  (eikonal.chat:chat-persona-prefix :eikonal-engineer))))
   (setf (eikonal.chat:chat-session-persona session) :eikon-document-expert)
   (let* ((items (eikonal.editor.base::chat-persona-choice-items session))
          (current (position-if (lambda (item) (getf item :current-p)) items)))

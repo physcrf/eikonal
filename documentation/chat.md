@@ -366,12 +366,14 @@
   `EIKONAL_REPAIR_MAX_TOKENS`（默认 0 = 关闭；token cap 记累计 prompt+completion
   含 cache read）；到顶以 `:budget` 收尾，续跑由 harness `RUN-TURN` 管理，eikonal 读
   `EIKONAL_BUDGET_CONTINUE`（默认最多 2 次，0 = 关）。
-- **身份（persona）**：默认注册 `lisp-master` / `eikon-document-expert` /
-  `general`（状态栏标签 assistant）；`M-x chat-persona` 还可选 `auto`，显式选择
+- **身份（persona）**：默认注册 `lisp-master` / `eikonal-engineer` /
+  `eikon-document-expert` / `general`（状态栏标签 assistant）；`M-x chat-persona` 还可选 `auto`，显式选择
   落盘并优先于 `auto`，`auto` 当前统一用 `lisp-master`。身份是**已注册项的闭集**，
   只换 `deployment:persona-prefix` 一段（agent 作用域遮蔽，不改工具面/动作空间）；
   用户输入不直接改写 persona（防提示注入）。lisp-master 是 Eikonal 开发（先读
   AGENTS / architecture / STYLE，守 document 事务与包边界），行动优先；
+  eikonal-engineer 是 Eikonal 本体工程身份（核心 / GUI / 版式 / 探针，要求 UI
+  改动用真实或离屏 frame 验证并补探针）；
   eikon-document-expert 以当前 `.eikon` 文档为对象（页面模型、节点、页面方言、
   引用与导出）；general 是编辑器内的通用助手。共同要求简洁输出：先给结果/改动，
   再给必要步骤与验证；不贴源码/整页 form/diff/长命令输出，除非用户要求。状态栏显示
