@@ -204,7 +204,7 @@ RELATIVE-PATH 的最后一段是目标节点在父 children 里的下标；祖�
           (%replace-top-node document block-index new-block
                              :remap-annotations remap)
           (doc:make-document-position-path
-           path (+ (doc:document-position-offset start) 0)))
+           path (+ (doc:document-position-offset start) (length (%nodes-text nodes)))))
         ;; 插入/替换：prefix run + 插入节点 + suffix run，保留插入节点的 attrs/对象。
         (let* ((prefix-node (when (plusp (length prefix))
                               (%text-run-with-attributes
