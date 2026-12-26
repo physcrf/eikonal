@@ -566,6 +566,14 @@ CM-FONTS-UNSCALED-DIGITS."
          (mlist (link-noads (math-noads node nil t)))
          (box (tex:mlist-to-box mlist (tex:env-math-style env)
                                 (tex:env-math-fonts env))))
+    ;; 序列末尾的 (EMPTY) 只是公式编辑器的光标槽（INPUT-ENGINE 的类型化占位），
+    ;; 不是内容；它按 0.5em 的占位盒排版会在公式右端撑出一块看着像空格的空白
+    ;; （用户 2026-12-27 报公式 `dt =` 右侧）。它排在最后，扣掉宽度不会移动前面
+    ;; 的字形；首端和结构内部的空槽（分式分子、矩阵格子）保持占位宽度。
+    (when (and (typep node 'math-sequence)
+               (rest (node-arguments node))
+               (typep (car (last (node-arguments node))) 'math-empty))
+      (decf (tex:n-width box) (tex:n-width (tex:placeholder-node))))
     ;; 根上就是空公式：撑到「小区域」该有的大小（见 +EMPTY-FORMULA-WIDTH+）。
     (when (math-empty-p node)
       (setf (tex:n-width box) (max (tex:n-width box) +empty-formula-width+)

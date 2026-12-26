@@ -496,10 +496,9 @@ AFFINITY picked one).
                                                                (1- (length (text-box-offsets
                                                                             box)))))))
                                  when (and (%object-box-document-path box)
-                                           (eikonal.document:position=
-                                            position
-                                            (eikonal.document:make-document-position-path
-                                             (%object-box-document-path box) 0)))
+                                           (and (zerop (eikonal.document:document-position-offset position))
+                                                (equalp (eikonal.document:document-position-path position)
+                                                        (%object-box-document-path box))))
                                    ;; 对象缝隙的两个停靠位：左缘（affinity 不是 :AFTER）
                                    ;; 和右缘（:AFTER，多一个盒宽）；调用方再加对象后面的
                                    ;; 细缝宽度。
@@ -530,10 +529,9 @@ AFFINITY picked one).
                     (object-box
                       (find-if (lambda (box)
                                  (and (%object-box-document-path box)
-                                      (eikonal.document:position=
-                                       position
-                                       (eikonal.document:make-document-position-path
-                                        (%object-box-document-path box) 0))))
+                                      (zerop (eikonal.document:document-position-offset position))
+                                      (equalp (eikonal.document:document-position-path position)
+                                              (%object-box-document-path box))))
                                boxes)))
                ;; 对象位置用对象自己的盒高/深（旧 LAYOUT-PATH-CARET 的行为：光标块
                ;; 与对象同高）；文字/行尾用该行文字盒的度量，并按共用基线对齐。
