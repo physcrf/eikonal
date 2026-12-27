@@ -903,6 +903,18 @@ Vertical motion does not enter: a formula is one item on its line."
             ;; on the side the arrow came from, so the next arrow walks through
             ;; the cell instead of stepping back over it (see that function).
             (formula-editor-focus-leaf state object path direction)
+            ;; 边界位（对象左缘/右缘）已经被方向键停过了。从边界进公式时若只落到内容的
+            ;; 第一个/最后一个位置，屏幕上和边界是同一处，这一下按键看着像没动
+            ;; （用户 2026-12-27：在公式前按右，「没有到 d 后面，只在 d 前面稍微动了
+            ;; 一下」）。所以进入后再往同方向走一格；只有那一步会离开公式时才退回
+            ;; 进入位（单格公式没有别的落点）。
+            (let ((entry-path (formula-edit-state-path state))
+                  (entry-offset (formula-edit-state-offset state))
+                  (entry-start (formula-edit-state-atom-caret-start-p state)))
+              (unless (formula-editor-spatial-move state direction)
+                (formula-editor-focus state object entry-path entry-offset)
+                (setf (formula-edit-state-atom-caret-start-p state) entry-start)
+                (formula-edit-state-sync-view-caret state :force t)))
             t))))))
 
 ;;; ---------------------------------------------------------------------------
