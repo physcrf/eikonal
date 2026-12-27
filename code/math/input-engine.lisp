@@ -1311,6 +1311,52 @@ caller interns it in the formula's package."
             (formula-edit-state-space-pending state) nil)
       t)))
 
+(defun formula-editor-insert-before-cell-p (state current character)
+  "True when typing CHARACTER starts a NEW cell in front of the focused cell.
+
+The caret sits on the left edge of a letter cell that a Backspace just exposed
+(`ATOM-CARET-START-P`): the typed letter belongs in the removed cell's slot, so
+typing `d' in `t = δt' must not replace the `t' to its right (user 2026-12-27)."
+  (let ((path (formula-edit-state-path state)))
+    (and (formula-edit-state-atom-caret-start-p state)
+         (zerop (or (formula-edit-state-offset state) 0))
+         (alpha-char-p character)
+         (nth-value 0 (formula-text-leaf-value current))
+         (integerp (first (last path)))
+         (let ((parent (formula-path-value
+                        (formula-node (formula-edit-state-formula-or-error state))
+                        (butlast path))))
+           (and parent
+                (or (consp parent) (formula-tree-p parent))
+                (string-equal "LIST" (formula-form-head-name parent)))))))
+
+(defun formula-editor-insert-atom-in-front (state text)
+  "Insert a fresh cell in front of the focused cell and type TEXT into it."
+  (let* ((formula (formula-edit-state-formula-or-error state))
+         (path (formula-edit-state-path state))
+         (parent-path (butlast path))
+         (index (first (last path)))
+         (parent (formula-path-value (formula-node formula) parent-path))
+         (children (loop for position below (formula-child-count parent)
+                         collect (formula-child parent position)))
+         (rebuilt (node-path-rebuild
+                   parent
+                   (append (subseq children 0 index)
+                           (list (empty))
+                           (subseq children index))))
+         (new-path (append parent-path (list index))))
+    (with-input-edit (state)
+      (formula-edit-set-expression
+       state
+       (node-path-replace (formula-node formula) parent-path rebuilt)))
+    (formula-editor-focus state (formula-edit-state-formula-or-error state) new-path)
+    (setf (formula-edit-state-atom-caret-start-p state) nil
+          (formula-edit-state-typing state) ""
+          (formula-edit-state-typing-path state) new-path
+          (formula-edit-state-pending-text state) "")
+    (formula-editor-write-run state text :record nil)
+    t))
+
 (defun formula-editor-insert-atom-character (state character)
   "Insert an ordinary atom character, extending or starting the local run."
   (let* ((formula (formula-edit-state-formula-or-error state))
@@ -1355,6 +1401,10 @@ caller interns it in the formula's package."
          (formula-editor-start-factor
           state (concatenate 'string remainder text)))
        t)
+      ;; A letter typed on the left edge of a letter cell a Backspace exposed
+      ;; starts a NEW cell in front of it (`dt' minus `d', typing `d').
+      ((formula-editor-insert-before-cell-p state current character)
+       (formula-editor-insert-atom-in-front state text))
       ;; A number followed by a letter is adjacency (`2x`), not a new number.
       ((and (if (formula-tree-p current)
                 (typep current 'math-number)
@@ -1899,7 +1949,11 @@ next Backspace hit the leading `d` instead of `t` (user 2026-12-25)."
         (cond
           ((< index (formula-child-count rebuilt))
            (formula-editor-focus state formula
-                                 (append parent-path (list index)) 0))
+                                 (append parent-path (list index)) 0)
+           ;; The caret took the removed cell's slot: it sits on the LEFT edge
+           ;; of the next cell, so a typed letter starts a new cell in front of
+           ;; it instead of replacing it (user 2026-12-27).
+           (setf (formula-edit-state-atom-caret-start-p state) t))
           ((plusp (formula-child-count rebuilt))
            (let ((target (append parent-path
                                  (list (1- (formula-child-count rebuilt))))))
