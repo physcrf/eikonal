@@ -124,6 +124,29 @@
                                  (equal (second entry) (list (string #\δ)))))
                           seen))
                (prin1-to-string seen)))
+      ;; 7. 非字母字形同样只存字符：`infty' → ∞ 是 MATH-SYMBOL，跟页面写 #\\∞ 同一个节点；
+      ;;    不在表里的标识符（`eff'）仍是多字符变量，可逐字符编辑。
+      (check "非字母字形名落成单个字符符号节点"
+             (and (eq (type-of (var "infty")) 'math-symbol)
+                  (equal (node-arguments (var "infty"))
+                         (list (string (symbol-char "infty"))))
+                  (equal (node->form (var "infty"))
+                         (node->form (ensure-formula-node (symbol-char "infty"))))
+                  (eq (type-of (var "times")) 'math-symbol))
+             (prin1-to-string (list (node->form (var "infty"))
+                                    (node->form (var "times")))))
+      (check "不在符号表里的名字仍是多字符变量"
+             (let ((legacy (make-instance 'math-variable :arguments (list "infty"))))
+               (and (eq (type-of (var "eff")) 'math-variable)
+                    (equal (node-arguments (var "eff")) '("eff"))
+                    (not (formula-named-symbol-leaf-p nil (var "eff")))
+                    ;; 旧页面里写成名字的字形仍整颗删
+                    (formula-named-symbol-leaf-p nil legacy)
+                    (not (formula-named-symbol-leaf-p nil (var "infty")))))
+             (prin1-to-string (list (node->form (var "eff"))
+                                    (formula-named-symbol-leaf-p
+                                     nil (make-instance 'math-variable
+                                                        :arguments (list "infty"))))))
       (check "mathD 与 mathcatalan 同样直立"
              (and (typep (var "mathD") 'math-upright)
                   (equal (slot-arg (var "mathD")) "D")

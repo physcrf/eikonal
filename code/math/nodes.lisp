@@ -288,8 +288,8 @@ SYMBOL-NAME-OF-CODE），不进节点 —— 同一个字形只有一种写法�
 不是字母字形，先按名字保留。"
   (let* ((string (%ensure-name-string name))
          (char (and (> (length string) 1)
-                    (letter-symbol-char string))))
-    (if (and char (> (char-code char) 127))
+                    (symbol-char string))))
+    (if (and char (not (and (alpha-char-p char) (< (char-code char) 128))))
         (string char)
         string)))
 
@@ -313,13 +313,19 @@ SYMBOL-NAME-OF-CODE），不进节点 —— 同一个字形只有一种写法�
     (and char (alpha-char-p char) (< (char-code char) 128) char)))
 
 (defun %glyph-node (name &optional origin)
-  "符号表里的字形名 NAME 收成节点：直立字体名给 UPRT，其余字母给字符变量。"
-  (let ((upright (and (null origin) (%upright-glyph-char name))))
-    (if upright
-        (make-instance 'math-upright :arguments (list (string upright)))
-        (make-instance 'math-variable
-                       :arguments (list (%variable-name name))
-                       :origin origin))))
+  "符号表里的字形名 NAME 收成节点：直立字体名给 UPRT，其余字形给它的字符原子。
+
+非字母字形（`infty' → ∞、`times' → ×）落成 MATH-SYMBOL，跟直接写 `#\\∞' 同一个节点；
+不在表里的名字（`eff'、`sgn'）仍是多字符变量。"
+  (let ((upright (and (null origin) (%upright-glyph-char name)))
+        (char (and (> (length (%ensure-name-string name)) 1)
+                   (symbol-char (%ensure-name-string name)))))
+    (cond
+      (upright (make-instance 'math-upright :arguments (list (string upright))))
+      ((and char (not (alpha-char-p char))) (%character-atom char))
+      (t (make-instance 'math-variable
+                        :arguments (list (%variable-name name))
+                        :origin origin)))))
 
 (defun ensure-formula-node (value)
   "VALUE 作为节点返回：节点原样；字符/字符串/数字/符号包成对应 atom；quoted list 报错。

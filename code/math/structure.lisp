@@ -2199,11 +2199,9 @@ like `ABC' is not a symbol-table name, so it stays character-editable."
     (and (eq kind :symbol)
          (stringp text)
          (> (length text) 1)
-         ;; 符号表字形名的判定要和安装侧同源：Tab 变体与符号补全装的名字来自
-         ;; +FORMULA-COMPLETION-NAMES+（全部符号表的并集），而
-         ;; FORMULA-SYMBOL-FOR-NAME 只查 *SYMBOLS*。beth/mathd/mathcatalan 这类
-         ;; Tab 装进去的整颗字形，删除时被逐字符截名（user 2026-12-26）。
-         (member text +formula-completion-names+ :test #'string-equal))))
+         ;; 字形判定只看码点登记表：名字只是查表键。新装的字形本身就是一个字符
+         ;; （单字符叶子本来就整颗删），这里只兜住旧页面里写成名字的字形（`infty'）。
+         (symbol-char text))))
 
 (defun formula-rebuild-text-leaf (original string)
   "A leaf of ORIGINAL's shape and type holding STRING.
