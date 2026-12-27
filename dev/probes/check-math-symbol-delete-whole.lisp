@@ -103,7 +103,30 @@
         (let ((text (probe-text state)))
           (check "文本叶仍逐字符删（\"xy\" → \"x\"）"
                  (and (search "\"x\"" text) (not (search "\"xy\"" text)))
-                 (probe-short state)))))
+                 (probe-short state))))
+      ;; 4. Tab 变体装出的其它符号表字形（beth、mathd、mathcatalan 等，来自
+      ;;    *EXTRA-SYMBOLS* / *COMPOSITE-SYMBOLS* / *SYMBOLS-UNICODE*）同样按整颗删：
+      ;;    删除判定必须和安装侧用同一张名字表（user 2026-12-26：「还会出现按 BS，
+      ;;    删除前一个字符的情况」）。
+      (let ((trimmed '()))
+        (loop for code from (char-code #\a) to (char-code #\z) do
+          (loop for times from 1 to 5 do
+            (let* ((state (probe-state))
+                   (key (code-char code)))
+              (formula-editor-type-character state key)
+              (loop repeat times do (formula-editor-complete-variant state))
+              (let* ((formula (formula-edit-state-formula state))
+                     (value (formula-path-value (formula-node formula) (list 3)))
+                     (name (nth-value 0 (formula-text-leaf-value value))))
+                (when (and (stringp name) (> (length name) 1))
+                  (formula-editor-focus state formula (list 3) (length name))
+                  (formula-editor-backspace state)
+                  ;; 删掉整格后是 `(LIST (UPRIGHT "d") T =)`，cdr 长 3；截名会多留一格。
+                  (when (> (length (cdr (probe-expression state))) 3)
+                    (push (format nil "~a~d:~a" key times name) trimmed)))))))
+        (check "Tab 装出的多字符符号字形按一次 Backspace 整颗删掉"
+               (null trimmed)
+               (format nil "~{~a~^ ~}" (nreverse trimmed)))))
   (error (e)
     (incf *failures*)
     (push :error *failed*)

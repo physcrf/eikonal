@@ -2184,15 +2184,15 @@ Backspace/Delete must remove the whole symbol instead of trimming its name into
 a nonsense symbol such as `varepsilo' (user 2026-12-26).  A typed identifier
 like `ABC' is not a symbol-table name, so it stays character-editable."
   (multiple-value-bind (text kind) (formula-text-leaf-value value)
+    (declare (ignore state))
     (and (eq kind :symbol)
          (stringp text)
          (> (length text) 1)
-         (let ((formula (formula-edit-state-formula state)))
-           (and formula
-                (formula-symbol-for-name
-                 text
-                 (formula-expression-package
-                  formula (formula-edit-state-path state))))))))
+         ;; 符号表字形名的判定要和安装侧同源：Tab 变体与符号补全装的名字来自
+         ;; +FORMULA-COMPLETION-NAMES+（全部符号表的并集），而
+         ;; FORMULA-SYMBOL-FOR-NAME 只查 *SYMBOLS*。beth/mathd/mathcatalan 这类
+         ;; Tab 装进去的整颗字形，删除时被逐字符截名（user 2026-12-26）。
+         (member text +formula-completion-names+ :test #'string-equal))))
 
 (defun formula-rebuild-text-leaf (original string)
   "A leaf of ORIGINAL's shape and type holding STRING.
