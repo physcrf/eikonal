@@ -135,6 +135,25 @@
                   (eq (type-of (var "times")) 'math-symbol))
              (prin1-to-string (list (node->form (var "infty"))
                                     (node->form (var "times")))))
+      ;; 8. LaTeX 导出也只看节点里的字符：ASCII 风格按码点反查命令，不看名字。
+      (check "LaTeX ASCII 按码点反查命令"
+             (flet ((ascii (node)
+                      (let ((eikonal.math::*latex-symbol-style* :ascii))
+                        (node->latex node))))
+               (let ((ok (every (lambda (pair)
+                                  (string= (funcall #'ascii (car pair)) (cdr pair)))
+                                (list (cons (var "alpha") "\\alpha")
+                                      (cons (var "partial") "\\partial")
+                                      (cons (var "times") "\\times")
+                                      (cons (var "infty") "\\infty")
+                                      (cons (ensure-formula-node #\β) "\\beta")))))
+                 ok))
+             (prin1-to-string
+              (mapcar (lambda (node)
+                        (let ((eikonal.math::*latex-symbol-style* :ascii))
+                          (node->latex node)))
+                      (list (var "alpha") (var "partial") (var "times")
+                            (var "infty") (ensure-formula-node #\β)))))
       (check "不在符号表里的名字仍是多字符变量"
              (let ((legacy (make-instance 'math-variable :arguments (list "infty"))))
                (and (eq (type-of (var "eff")) 'math-variable)
