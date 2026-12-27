@@ -1,0 +1,106 @@
+;;; check-math-glyph-unicode-node.lisp --- 字形节点只存 Unicode 字符，命令名只是查表键。
+;;;
+;;; 设计（2026-12-27）：节点存 Unicode 字符 + 字体/字母表属性，符号名（alpha、varepsilon…）
+;;; 不作为节点数据存在，只在补全、Tab 变体、LaTeX 导出时当查表键反查。这样「按一次
+;;; Backspace 删成 varepsilo」这类名字层双轨问题从根上消失。
+;;;
+;;;   SDL_VIDEODRIVER=offscreen sbcl --non-interactive --load dev/probes/check-math-glyph-unicode-node.lisp
+
+(setf (uiop:getenv "SDL_VIDEODRIVER") "offscreen")
+(setf (uiop:getenv "EIKONAL_AUTOSAVE") "0")
+(load (merge-pathnames "../bootstrap.lisp" *load-truename*))
+(handler-case
+    (handler-bind ((warning #'muffle-warning))
+      (ql:quickload "eikonal.editor" :silent t)
+      (ql:quickload "eikonal.math" :silent t))
+  (error (e)
+    (format t "~&@@@ ERROR-LOAD: ~a~%"
+            (substitute #\Space #\Newline (princ-to-string e)))
+    (uiop:quit 1)))
+
+(in-package :eikonal.math)
+
+(defvar *checks* 0)
+(defvar *failures* 0)
+(defvar *failed* nil)
+
+(defun check (name ok &optional detail)
+  (incf *checks*)
+  (unless ok
+    (incf *failures*)
+    (push name *failed*))
+  (format t "~&@@@ ~:[FAIL~;通过~] ~a~@[  ~a~]~%" ok name (and (not ok) detail))
+  (finish-output)
+  ok)
+
+(defun slot-arg (value)
+  (first (node-arguments value)))
+
+(handler-case
+    (progn
+      ;; 1. 字母符号名收成字符：同一个字形只有一种节点。
+      (check "var \"alpha\" 的节点参数是单字符 α"
+             (equal (slot-arg (var "alpha")) (string #\α))
+             (prin1-to-string (slot-arg (var "alpha"))))
+      (check "var \"alpha\" 与 var #\\α 是同一个节点"
+             (node-equal (var "alpha") (var #\α))
+             (prin1-to-string (node-arguments (var "alpha"))))
+      (check "大写 Gamma 也收成字符"
+             (equal (slot-arg (var "Gamma")) (string (code-char #x0393)))
+             (prin1-to-string (slot-arg (var "Gamma"))))
+      (let ((expected (symbol-char "varepsilon")))
+        (check "varepsilon 节点参数就是符号表那个码点的字符"
+               (and expected
+                    (equal (slot-arg (var "varepsilon")) (string expected)))
+               (prin1-to-string (slot-arg (var "varepsilon"))))
+        ;; 2. 页面形式就是那个字符，读回是同一种形状。
+        (check "页面形式写那个字符，读回节点相等"
+               (let ((node (var "varepsilon")))
+                 (and (eql (node->form node) expected)
+                      (node-equal node (var (node->form node)))))
+               (prin1-to-string (node->form (var "varepsilon"))))
+        ;; 3. LaTeX 导出照样有命令：默认 XeLaTeX 写字符，:ASCII 走命令表。
+        (check "LaTeX 导出：默认写字符、:ASCII 写命令"
+               (and (equal (node->latex (var "varepsilon")) (string expected))
+                    (let ((command
+                            (let ((*latex-symbol-style* :ascii))
+                              (node->latex (var "varepsilon")))))
+                      (and (stringp command) (> (length command) 1)
+                           (char= (char command 0) #\\))))
+               (prin1-to-string
+                (list (node->latex (var "varepsilon"))
+                      (let ((*latex-symbol-style* :ascii))
+                        (node->latex (var "varepsilon")))))))
+      ;; 4. Tab 装出的变体也是字符节点（安装侧与节点同一张表），名字视图仍给 VAREPSILON。
+      (let* ((state (ensure-formula-edit-state (eikonal.editor.api:make-view-state)))
+             (formula (make-math-formula
+                       (seq (upright "d") #\t #\= (empty)))))
+        (formula-editor-focus state formula (list 3))
+        (formula-editor-type-character state #\e)
+        (formula-editor-complete-variant state)
+        (let ((value (formula-path-value (formula-node (formula-edit-state-formula state))
+                                         (list 3))))
+          (check "e + Tab 装出的变体是 Unicode 字符节点"
+                 (and (typep value 'math-variable)
+                      (let ((arg (slot-arg value)))
+                        (and (stringp arg) (= 1 (length arg))
+                             (> (char-code (char arg 0)) 127))))
+                 (prin1-to-string (node-arguments value)))
+          (check "旧符号视图仍按名字反查（VAREPSILON）"
+                 (let ((symbol (variable-view-symbol value)))
+                   (and symbol (string-equal (symbol-name symbol) "VAREPSILON")))
+                 (prin1-to-string (variable-view-symbol value)))))
+      ;; 5. ASCII 同形的直立字体名不是字母字形，仍按名字保留（不是这次迁移的字母符号）。
+      (check "mathd 仍按名字保留，不折叠成 d"
+             (equal (slot-arg (var "mathd")) "mathd")
+             (prin1-to-string (node-arguments (var "mathd")))))
+  (error (e)
+    (incf *failures*)
+    (push :error *failed*)
+    (format t "~&@@@ ERROR: ~a~%"
+            (substitute #\Space #\Newline (princ-to-string e)))))
+
+(format t "~&@@@ MATH-GLYPH-UNICODE-NODE-~a checks=~d failures=~d~@[ failed=~s~]~%"
+        (if (zerop *failures*) "OK" "FAILED") *checks* *failures* *failed*)
+(finish-output)
+(uiop:quit (if (zerop *failures*) 0 1))

@@ -280,12 +280,18 @@ MC1c 起它同时服务 list 与节点形态，head 大小写不敏感。这里�
     (t (error "~s 不是公式变量名。" name))))
 
 (defun %variable-name (name)
-  "变量名归一成字符串；不把 `alpha` 化成 `α`。
+  "变量名归一成字符串：字母符号名（`alpha`、`varepsilon`、`Gamma`）收成它那个 Unicode 字符。
 
-节点保留调用者写的名字，LaTeX 导出才能把 `(var "alpha")` 写成 `\alpha`；
-页面写端（NODE->FORM）再把字母符号名收成字符原子，读回后仍是一种形状。
-"
-  (%ensure-name-string name))
+节点只存字符；命令名是查表用的键（补全、Tab 变体、LaTeX 导出都按码点反查
+SYMBOL-NAME-OF-CODE），不进节点 —— 同一个字形只有一种写法。
+例外：ASCII 字母同形的字体名（`mathd`、`mathD`、`mathcatalan`）是直立字体变体、
+不是字母字形，先按名字保留。"
+  (let* ((string (%ensure-name-string name))
+         (char (and (> (length string) 1)
+                    (letter-symbol-char string))))
+    (if (and char (> (char-code char) 127))
+        (string char)
+        string)))
 
 (defun %character-atom (char)
   "页面里的字符原子：字母是变量，数字是数字，其余是带 spacing class 的符号原子。
