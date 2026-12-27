@@ -162,6 +162,8 @@
    #:set-chat-font-family
    ;; 聊天里代码块/行内代码的字体族；底栏与迷你缓冲也跟着它（2026-12-08）。
    #:set-chat-code-font-family
+   ;; 对话清单列专用的等宽网格族（不跟正文族走）：列按显示列对齐时用。
+   #:chats-grid-font-family
    ;; 聊天转录 surface 选哪个 profile（:chat；没设聊天族时回 :prose）。
    #:chat-transcript-font-profile
    ;; 字体 profile（R-font-scopes）：注册一套命名字体，或给当前视图选一套。

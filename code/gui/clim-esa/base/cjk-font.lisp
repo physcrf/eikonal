@@ -531,6 +531,36 @@ CG4.5 起三层都来自列表；旧单值变量只是第一项的别名。"
                     (emoji-fallback-font-pathnames))))
    :test #'equal))
 
+(defun install-chats-grid-font (fallback)
+  "给对话清单列注册专门的等宽网格族 :CHATS-GRID。
+
+清单按显示列补空格、截断，要求 ASCII 半宽、CJK 全宽、`…` 全宽（正好 2:1）。
+正文族 `:FIX' 会被用户的 `SET-BODY-FONT-FAMILY' 换成比例族（例如 HarmonyOS
+Sans SC），那样显示列就不再是像素网格；这里固定用默认的 Noto Sans Mono CJK SC
+（与默认正文同一套 .ttc 脸），不受正文族设置影响。找不到默认 Noto 文件时
+不注册，`CHATS-GRID-FONT-FAMILY' 会退回 `:FIX'。"
+  (let ((regular (probe-file (car *body-font-source*)))
+        (bold (probe-file (car *body-bold-font-source*))))
+    (when regular
+      (%register-body-face '(:chats-grid :roman)
+                           (car *body-font-source*)
+                           (cdr *body-font-source*)))
+    (when bold
+      (%register-body-face '(:chats-grid :bold)
+                           (car *body-bold-font-source*)
+                           (cdr *body-bold-font-source*)))
+    (when regular
+      (eikonal.clim.truetype:register-font-fallback :chats-grid fallback))
+    (and regular t)))
+
+(defun chats-grid-font-family ()
+  "对话清单列可用的等宽网格族；默认 Noto 文件没装上时退回 :FIX。"
+  (if (assoc '(:chats-grid :roman)
+             eikonal.clim.truetype:*freetype-families/faces*
+             :test #'equal)
+      :chats-grid
+      :fix))
+
 (defun install-font-profiles ()
   "把当前装好的 face 记成 :FIX / :CHAT 的 profile（:UI 由 UI-FONT.LISP 注册）。
 
@@ -593,6 +623,8 @@ Noto Serif 这类比例族时要 :PROPORTIONAL，行距才走 0.45 那一档。c
            :metrics :proportional
            :code-family (if chat-code-installed :chat-code :fix)
            :manual nil)))))
+    ;; 清单列网格：独立于正文族，始终用默认的 Noto Sans Mono CJK SC。
+    (install-chats-grid-font fallback)
     (eikonal.clim.truetype:register-font-fallback :fix fallback)
     (eikonal.clim.truetype:register-font-fallback :chat fallback)
     (eikonal.clim.truetype:register-font-fallback :chat-code fallback)

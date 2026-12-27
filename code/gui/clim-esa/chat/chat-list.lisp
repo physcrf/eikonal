@@ -10,7 +10,8 @@
 ;;;;
 ;;;; 行首不画折叠箭头/状态点；当前**光标选择**的行用 `choice-selected` 整行蓝底，
 ;;;; 面板正在显示的那条只靠「当前」chip。标题/工作区/时间/条数各占固定显示列宽，
-;;;; 超长用 `…` 截断；列用等宽字形，所以显示列宽真的能对齐。状态 chip 只在有话说
+;;;; 超长用 `…` 截断；列用独立的等宽网格字形（不跟正文族走），所以显示列宽真的能
+;;;; 对齐。清单还关掉阅读面的 60em 版心，整页窗口里铺满窗格。状态 chip 只在有话说
 ;;;; 时出现。每行底色是**整行底色**（铺满可用宽、相邻行之间不留缝），不是按文字
 ;;;; 宽度截出来的卡片。
 ;;;; 命令与键位在 CHAT-LIST-COMMANDS.LISP；数据是 `EIKONAL.CHAT` 的
@@ -64,6 +65,18 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
   (and buffer
        (typep buffer 'base:buffer)
        (eq (with-noted-errors () (base:buffer-mode buffer)) chats-mode)))
+
+(defmethod eikonal.editor.surface:document-surface-measure-cap-p
+    ((pane eikonal.editor.surface:document-surface-pane))
+  "清单是整页网格：不走阅读面的 60em 版心（封顶 + 居中）。
+
+用户把正文族设成比例字体（例如 HarmonyOS Sans SC）后，清单缓冲区会被当成
+阅读面套上 60em 版心；不关掉版心，列表就只剩页面中间一列。"
+  (let* ((session (eikonal.editor.surface:document-surface-session pane))
+         (document (and session (base:session-document session))))
+    (if (chats-buffer-p document)
+        nil
+        (call-next-method))))
 
 (defun find-chats-buffer (&optional (frame eikonal.clim:*application-frame*))
   (and frame
@@ -178,11 +191,15 @@ NIL 不是「模式未知的缓冲区」：`.eikon` / `.md` 这类 tree 页面�
   (eikonal.rich-text:content-face-ink :mode-line-inactive eikonal.clim:+gray40+))
 
 (defun chats-mono-style ()
-  "清单里的标题和列用等宽字形。
+  "清单的标题和列用独立的等宽网格字形。
 
 列宽按显示列算（CJK/`…` 两列、其它一列），只有等宽字体的 ASCII/CJK 步进
-真能对上；用比例字体时 `eikonal` 和 `eikonal.harness` 两行会差出十几像素。"
-  (eikonal.clim:make-text-style :fix :roman :normal))
+真能对上；`eikonal` 和 `eikonal.harness` 两行才有同一个像素列。`:FIX` 会被
+`SET-BODY-FONT-FAMILY` 换成用户的比例正文族（如 HarmonyOS Sans SC），所以这里
+用 BASE 里单独装的 `:CHATS-GRID`（Noto Sans Mono CJK SC）。"
+  (eikonal.clim:make-text-style
+   (eikonal.editor.base:chats-grid-font-family)
+   :roman :normal))
 
 (defun chats-chip-attrs (face)
   "清单 chip 的属性：底色走 FACE，圆角/上下内缩让 pill 四角只出现一次。"
