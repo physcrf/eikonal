@@ -26,33 +26,38 @@
             (eikonal.clim:make-gray-color 0.91)
             +document-surface-selection-ink+))))
 
+(defun %document-position-after-inline-object (position)
+  "POSITION 带行内对象内部坐标：该对象之后的那个位置（路径最后一段 +1，偏移 0）。"
+  (let* ((next (copy-seq (doc:document-position-path position)))
+         (last (1- (length next))))
+    (setf (aref next last) (1+ (aref next last)))
+    (doc:make-document-position-path next 0)))
+
+(defun %document-position-before-inline-object (position)
+  "POSITION 带行内对象内部坐标：该对象之前（丢掉内部坐标）那个位置。"
+  (doc:make-document-position-path (doc:document-position-path position) 0))
+
 (defun document-selection-text-range (document range)
   "RANGE clipped to its ordinary text portion, or NIL when none is left.
 
 Inline-object endpoints are drawn by the object itself; the document surface
 must not paint the whole node under it.  This drops the object endpoints and
-keeps the text before/after (and between) them."
+keeps the text before/after (and between) them.
+
+端点比较必须用文档自己的顺序（`POSITION<`）：选区跨节点或块内子节点时，
+`document-position-index` 只给根层下标，按「下标 + 偏移」手算会把非空选区
+误判成空（2026-12 报：shift+right 后 C-e/下移到下一行，选区没有蓝底）。"
   (declare (ignore document))
   (let* ((start (doc:document-range-start range))
          (end (doc:document-range-end range)))
     (when (and start end)
-      (let* ((start-internal (doc:document-position-internal start))
-             (end-internal (doc:document-position-internal end))
-             (start-index (doc:document-position-index start))
-             (end-index (doc:document-position-index end))
-             (text-start (if start-internal
-                             (doc:make-document-position
-                              (1+ start-index) 0)
+      (let* ((text-start (if (doc:document-position-internal start)
+                             (%document-position-after-inline-object start)
                              start))
-             (text-end (if end-internal
-                           (doc:make-document-position end-index 0)
+             (text-end (if (doc:document-position-internal end)
+                           (%document-position-before-inline-object end)
                            end)))
-        (when (or (< (doc:document-position-index text-start)
-                     (doc:document-position-index text-end))
-                  (and (= (doc:document-position-index text-start)
-                          (doc:document-position-index text-end))
-                       (< (doc:document-position-offset text-start)
-                          (doc:document-position-offset text-end))))
+        (when (doc:position< text-start text-end)
           (doc:make-document-range text-start text-end))))))
 
 (defun document-surface-selection-decorations
