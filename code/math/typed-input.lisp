@@ -471,9 +471,12 @@ MI1 M3：Delete 是前向删除，不再走 Backspace。 文本叶里删 offset 
          (current (formula-editor-current-node state))
          (cell-node (formula-path-value (formula-node formula) cell-path)))
     (multiple-value-bind (text kind) (formula-text-leaf-value current)
-      (declare (ignore kind))
+      ;; A named math symbol (varepsilon from Tab) is one glyph: Delete removes
+      ;; the whole cell instead of trimming its name (user 2026-12-26).
       (let ((offset (and text (formula-text-offset state text))))
-        (when (and text (< offset (length text)))
+        (when (and text (< offset (length text))
+                   (not (and (eq kind :symbol)
+                             (formula-named-symbol-leaf-p state current))))
           (let* ((new-text (concatenate 'string
                                         (subseq text 0 offset)
                                         (subseq text (1+ offset))))

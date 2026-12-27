@@ -2176,6 +2176,24 @@ and type there; the rebuild below turns the result back into the right atom."
     ((numberp value) (values (princ-to-string value) :number))
     (t (values nil nil))))
 
+(defun formula-named-symbol-leaf-p (state value)
+  "True when VALUE is a symbol leaf standing for one named math glyph.
+
+`varepsilon' installed by Tab completion is one glyph, not ten characters:
+Backspace/Delete must remove the whole symbol instead of trimming its name into
+a nonsense symbol such as `varepsilo' (user 2026-12-26).  A typed identifier
+like `ABC' is not a symbol-table name, so it stays character-editable."
+  (multiple-value-bind (text kind) (formula-text-leaf-value value)
+    (and (eq kind :symbol)
+         (stringp text)
+         (> (length text) 1)
+         (let ((formula (formula-edit-state-formula state)))
+           (and formula
+                (formula-symbol-for-name
+                 text
+                 (formula-expression-package
+                  formula (formula-edit-state-path state))))))))
+
 (defun formula-rebuild-text-leaf (original string)
   "A leaf of ORIGINAL's shape and type holding STRING.
 

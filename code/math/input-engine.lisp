@@ -2028,10 +2028,23 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                    (formula-edit-state-space-pending state) nil)
              (formula-editor-note-delete-run state))))
         (return-from formula-editor-backspace-body t)))
-    ;; 2. A character inside a text/symbol/number leaf.
+    ;; 2. A character inside a text/symbol/number leaf.  A named math symbol
+    ;; (varepsilon installed by Tab) is one glyph, not a text run: Backspace
+    ;; removes the whole cell instead of trimming its name down to `varepsilo'
+    ;; (user 2026-12-26).
     (multiple-value-bind (text kind) (formula-text-leaf-value current)
-      (declare (ignore kind))
       (let ((offset (and text (formula-text-offset state text))))
+        (when (and text (plusp offset)
+                   (eq kind :symbol)
+                   (formula-named-symbol-leaf-p state current))
+          ;; One glyph: focus the cell itself and remove it from its sequence.
+          (let ((*formula-preserve-typing-session* t))
+            (formula-editor-focus state formula path 0))
+          (formula-editor-splice-cell
+           state path (not (formula-edit-state-delete-run state)))
+          (formula-editor-reset-input-substate state)
+          (formula-editor-note-delete-run state)
+          (return-from formula-editor-backspace-body t))
         (when (and text (plusp offset))
           (let* ((new-text (concatenate 'string
                                         (subseq text 0 (1- offset))
