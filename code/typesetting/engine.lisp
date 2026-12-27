@@ -872,12 +872,21 @@ decoration boxes with no document position."
           (let ((first-line (first ordered)))
             (when first-line
               ;; 圆点从第一行行首起（行已经右移 INDENT），后面的字再整体让出它的宽。
-              (%prefix-block-line-label
-               first-line marker
-               (typeset-context-metrics context)
-               0 *typeset-path*
-               :context context)
-              (setf (box-x (first (line-box-boxes first-line))) indent)
+              (let ((label-width
+                      (%prefix-block-line-label
+                       first-line marker
+                       (typeset-context-metrics context)
+                       0 *typeset-path*
+                       :context context)))
+                (setf (box-x (first (line-box-boxes first-line))) indent)
+                ;; 悬挂缩进：续行同样让出圆点的宽，跟第一行的**文字**行首对齐，而不是
+                ;; 跟圆点对齐（用户 2026-12-27：「换行应该和上一行的行首，即字母 T，
+                ;; 对齐，而不是和 3 对齐」）。
+                (when (and label-width (plusp label-width))
+                  (dolist (line (rest ordered))
+                    (%shift-line-boxes-x line label-width)
+                    (incf (line-box-width line) label-width)
+                    (setf width (max width (line-box-width line))))))
               (setf width (max width (line-box-width first-line))))))
         (when (eq kind :rule)
           ;; 水平线没有子节点：块宽取可用宽，高度由 before/after 撑出来。
