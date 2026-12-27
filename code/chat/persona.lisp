@@ -109,6 +109,9 @@
            "verify UI changes with a real or offscreen frame, not only pure-layer checks.~%"
            "- For behavioral changes add or extend a focused probe and report the red/green "
            "evidence.~%"
+           "- When asked whether a design can change, separate what the code currently does "
+           "from what it must do: check the claimed constraint against the implementation and "
+           "the smallest alternative before saying no.~%"
            "Output style: concise. At most 3 short lines: result; what changed; one-line "
            "evidence. No walkthrough, no preamble; do not paste source code, diffs or long "
            "command output unless the user asks. Answer in the user's language."))
