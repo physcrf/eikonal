@@ -1909,9 +1909,9 @@ variant (`(:upright \"d\")') counts as its own glyph: the page stores it as
              (setf (gethash glyph seen) t)
              (push name result))))
         ((member name +formula-completion-names+ :test #'string=)
-         (let* ((symbol (formula-symbol-from-canonical name package))
-                (glyph (or (formula-variant-name-unicode name) name)))
-           (when (and symbol (not (gethash glyph seen)))
+         ;; 变体按码点去重并安装（节点就是那个字符）：不往包 intern 名字符号。
+         (let ((glyph (symbol-char name)))
+           (when (and glyph (not (gethash glyph seen)))
              (setf (gethash glyph seen) t)
              (push name result))))))))
 
@@ -1964,6 +1964,19 @@ cell already holds the provisional symbol A."
        typing)
       (t (formula-variant-key-for-value (formula-editor-current state))))))
 
+(defun formula-variant-glyph-node (name)
+  "变体名 NAME 装出的字形节点：直立变体给 `(uprt \"d\")'，符号表名给它的码点原子。
+
+安装侧不再往包里 intern 名字符号：字形就是字符（或直立节点）。
+"
+  (cond
+    ((formula-variant-upright-entry-p name) (formula-variant-upright-node name))
+    (t (let ((char (symbol-char name))) (and char (%character-atom char))))))
+
+(defun formula-variant-same-node-p (node current)
+  "CURRENT（当前格子的值）已经是 NODE 表示的那个字形。"
+  (and (formula-tree-p current) (node-equal node current)))
+
 (defun formula-editor-complete-variant (state &key previous)
   "Expand or cycle STATE's single Latin letter through its Tab variants.
 
@@ -1999,13 +2012,11 @@ of a run records undo; repeated Tabs replace the symbol it installed."
                           (previous (mod (1- last) count))
                           (t (mod (1+ last) count))))
              (name (nth index candidates))
-             (symbol (if (formula-variant-upright-entry-p name)
-                         (formula-variant-upright-node name)
-                         (formula-symbol-from-canonical name package)))
+             (symbol (formula-variant-glyph-node name))
              ; swallow-ok: 公式补全变体探测回落
              (current (ignore-errors (formula-editor-current state))))
         (when symbol
-          (unless (and reuse (eq symbol current))
+          (unless (and reuse (formula-variant-same-node-p symbol current))
             (formula-editor-replace-content
              state symbol :record (null last)))
           (setf (formula-edit-state-typing state) ""

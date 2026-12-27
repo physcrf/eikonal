@@ -101,6 +101,29 @@
              (prin1-to-string
               (list (type-of (var "mathd"))
                     (node->latex (var "mathd")))))
+      ;; 6. Tab 环本身按字形走：d 的变体是 δ、∂、(uprt "d")，装进去的都是节点而不是名字。
+      (let* ((state (ensure-formula-edit-state (eikonal.editor.api:make-view-state)))
+             (formula (make-math-formula (seq (empty))))
+             (seen '()))
+        (formula-editor-focus state formula (list 0))
+        (formula-editor-type-character state #\d)
+        (loop repeat 6 do
+          (formula-editor-complete-variant state)
+          (let ((value (formula-path-value
+                        (formula-node (formula-edit-state-formula state))
+                        (list 0))))
+            (push (list (type-of value) (node-arguments value)) seen)))
+        (setf seen (nreverse seen))
+        (check "d 的 Tab 环按字形安装（δ、∂、(uprt \"d\")）"
+               (and (some (lambda (entry)
+                            (and (eq (first entry) 'math-upright)
+                                 (equal (second entry) '("d"))))
+                          seen)
+                    (some (lambda (entry)
+                            (and (eq (first entry) 'math-variable)
+                                 (equal (second entry) (list (string #\δ)))))
+                          seen))
+               (prin1-to-string seen)))
       (check "mathD 与 mathcatalan 同样直立"
              (and (typep (var "mathD") 'math-upright)
                   (equal (slot-arg (var "mathD")) "D")
