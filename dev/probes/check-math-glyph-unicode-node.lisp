@@ -90,10 +90,25 @@
                  (let ((symbol (variable-view-symbol value)))
                    (and symbol (string-equal (symbol-name symbol) "VAREPSILON")))
                  (prin1-to-string (variable-view-symbol value)))))
-      ;; 5. ASCII 同形的直立字体名不是字母字形，仍按名字保留（不是这次迁移的字母符号）。
-      (check "mathd 仍按名字保留，不折叠成 d"
-             (equal (slot-arg (var "mathd")) "mathd")
-             (prin1-to-string (node-arguments (var "mathd")))))
+      ;; 5. ASCII 同形的直立字体名（mathd、mathD、mathcatalan）不是斜体变量：节点是 (uprt "d")。
+      ;;    留在变量里页面会写成 #\d（丢直立）、LaTeX 会写成 \mathit{mathd}。
+      (check "mathd 是 (uprt \"d\")，不折叠成斜体 #\\d"
+             (let ((node (var "mathd")))
+               (and (typep node 'math-upright)
+                    (equal (slot-arg node) "d")
+                    (equal (node->latex node) "\\mathrm{d}")
+                    (equal (node->form node) '(eikonal.math::uprt "d"))))
+             (prin1-to-string
+              (list (type-of (var "mathd"))
+                    (node->latex (var "mathd")))))
+      (check "mathD 与 mathcatalan 同样直立"
+             (and (typep (var "mathD") 'math-upright)
+                  (equal (slot-arg (var "mathD")) "D")
+                  (typep (var "mathcatalan") 'math-upright)
+                  (equal (slot-arg (var "mathcatalan")) "C"))
+             (prin1-to-string
+              (list (node-arguments (var "mathD"))
+                    (node-arguments (var "mathcatalan"))))))
   (error (e)
     (incf *failures*)
     (push :error *failed*)

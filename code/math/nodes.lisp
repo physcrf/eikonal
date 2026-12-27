@@ -304,6 +304,23 @@ SYMBOL-NAME-OF-CODE），不进节点 —— 同一个字形只有一种写法�
      (make-instance 'math-number :arguments (list (digit-char-p char))))
     (t (make-instance 'math-symbol :arguments (list (string char))))))
 
+(defun %upright-glyph-char (name)
+  "NAME 是直立字体字形名（mathd、mathD、mathcatalan）时给它的字符，否则 NIL。
+
+这几行的字母同形于 ASCII（d/D/C），字体是直立而不是斜体：节点应当是 `(uprt \"d\")`，
+不是变量。留在变量里 NODE->FORM 会把它写成 `#\\d`、LaTeX 会写成 `\\mathit{mathd}`，"
+  (let ((char (and (stringp name) (> (length name) 1) (symbol-char name))))
+    (and char (alpha-char-p char) (< (char-code char) 128) char)))
+
+(defun %glyph-node (name &optional origin)
+  "符号表里的字形名 NAME 收成节点：直立字体名给 UPRT，其余字母给字符变量。"
+  (let ((upright (and (null origin) (%upright-glyph-char name))))
+    (if upright
+        (make-instance 'math-upright :arguments (list (string upright)))
+        (make-instance 'math-variable
+                       :arguments (list (%variable-name name))
+                       :origin origin))))
+
 (defun ensure-formula-node (value)
   "VALUE 作为节点返回：节点原样；字符/字符串/数字/符号包成对应 atom；quoted list 报错。
 
@@ -315,11 +332,9 @@ SYMBOL-NAME-OF-CODE），不进节点 —— 同一个字形只有一种写法�
     ((numberp value) (make-instance 'math-number :arguments (list value)))
     ((characterp value) (%character-atom value))
     ((stringp value)
-     (make-instance 'math-variable :arguments (list (%variable-name value))))
+     (%glyph-node value))
     ((symbolp value)
-     (make-instance 'math-variable
-                    :arguments (list (%variable-name value))
-                    :origin value))
+     (%glyph-node value value))
     ((consp value)
      (error "公式不再接受 quoted list：~s。请用构造器（seq/frac/fence/...）。"
             value))
@@ -337,7 +352,7 @@ SYMBOL-NAME-OF-CODE），不进节点 —— 同一个字形只有一种写法�
   "变量原子：(var \"a\")。也接受符号/关键字/字符。
 
 页面方言里不再写 `(var …)`（`#\\a`、`\"sgn\"` 就是变量），这是 Lisp 侧的构造器。"
-  (make-instance 'math-variable :arguments (list (%variable-name name))))
+  (%glyph-node name))
 
 (defun num (value)
   "数字原子。"
