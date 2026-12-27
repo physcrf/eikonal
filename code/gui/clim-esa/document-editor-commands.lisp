@@ -37,7 +37,11 @@
   ;; 普通字符插入也要记「人在动」：以前只记方向键/聊天输入，编辑区连续打字时
   ;; 流式思考仍在 60ms 一次整段重排（长会话 300ms/次），字符输入排在重排后面
   ;; （用户 2026-11-24：思考时普通输入卡顿）。
-  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane))))
+  (let ((frame (with-noted-errors () (eikonal.clim:pane-frame pane)))
+        ;; 上次装装饰时画过选区底色：编辑清掉选区后，选区其余行的底色只有整块刷新才擦得掉
+        ;; （用户 2026-12-27：删掉字符后选区底色留在屏上，取消不了）。
+        (painted-selection
+          (and (gethash pane eikonal.editor.surface::*document-surface-painted-selection*) t)))
     (when (typep frame 'eikonal)
       (setf (frame-chat-caret-activity-at frame) (get-internal-real-time)))
     (setf (document-surface-mark pane) nil)
@@ -46,7 +50,8 @@
     ;; 整页，见 DOCUMENT-SURFACE-REPAINT-EDIT）。连打（队列里还有后续键盘事件）时不画，
     ;; 交给 RD1.0 的 DOCUMENT-SURFACE-REQUEST-REFRESH 只改模型、落帧留给最后一帧。
     (prog1
-        (if (eikonal.editor.surface:document-surface-input-pending-p pane)
+        (if (or painted-selection
+                (eikonal.editor.surface:document-surface-input-pending-p pane))
             (eikonal.editor.surface:document-surface-request-refresh pane)
             (unless (eikonal.editor.surface:document-surface-repaint-edit pane)
               (when eikonal.editor.surface:*document-surface-refresh-instrumentation*
@@ -81,6 +86,17 @@
            :nodes (string character))
           (%document-editor-after-edit pane))))))
 
+(defun %document-editor-delete-selection (pane session)
+  "有活动选区时删掉整段选区（用户 2026-12-27：以前有选区按退格只删一个字）。
+
+  SESSION-EDIT 自己会把选区清掉并收拢光标；这里再清一次 mark，保证底色立刻消失。"
+  (let ((range (eikonal.editor.surface:document-surface-selection pane)))
+    (when (and range (not (doc:range-empty-p range)))
+      (base:session-edit session :delete-text :range range)
+      (setf (document-surface-mark pane) nil)
+      (%document-editor-after-edit pane)
+      t)))
+
 (define-internal-command (com-document-editor-backspace
                           :name "Backspace in document"
                           :command-table document-editor)
@@ -89,7 +105,8 @@
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-edit-at-caret-p pane))
-      (unless (eikonal.editor.surface:document-surface-try-inline-object-delete pane :backward)
+      (unless (or (%document-editor-delete-selection pane session)
+                  (eikonal.editor.surface:document-surface-try-inline-object-delete pane :backward))
         (let* ((position (eikonal.editor.surface:document-surface-caret pane))
                (document (base:session-document session))
                ;; CM1.2：扁平与块内只有一条规则（见
@@ -129,7 +146,8 @@
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (document-surface-edit-at-caret-p pane))
-      (unless (eikonal.editor.surface:document-surface-try-inline-object-delete pane :forward)
+      (unless (or (%document-editor-delete-selection pane session)
+                  (eikonal.editor.surface:document-surface-try-inline-object-delete pane :forward))
         (let* ((position (eikonal.editor.surface:document-surface-caret pane))
                (document (base:session-document session))
                ;; CM1.5：与退格对称，Delete 也只从移动层拿一个 range；不再有

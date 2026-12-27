@@ -17,8 +17,11 @@
          (eq (eikonal.focus:frame-focus-state frame) :inactive))))
 
 (defun document-surface-selection-ink (&optional pane)
-  "选区底色；PANE 所属窗口失焦时用灰色。"
-  (let ((inactive-p (and pane (document-surface-window-inactive-p pane))))
+  "选区底色；PANE 所属窗口失焦、或焦点不在该窗格（例如回到聊天输入框）时用灰色。"
+  (let ((inactive-p (and pane
+                         (or (document-surface-window-inactive-p pane)
+                             ;; 用户 2026-12-27：焦点回到输入框时选区底色该变灰。
+                             (document-surface-caret-inactive-p pane)))))
     (or (with-noted-errors ()
           (eikonal.theme:face-ink
            (if inactive-p :selection-inactive :region) :background nil))
@@ -574,6 +577,12 @@ exactly one caret."
                             stream x top ascent descent width character style rise role
                             composition composition-caret)))))))))))
 
+(defvar *document-surface-painted-selection* (make-hash-table :test #'eq)
+  "每块 PANE 上次装装饰时是否画过选区底色（PANE -> T/NIL）。
+
+编辑后只重画变了的行带；编辑把选区清掉时，选区其余行的底色只有整块刷新才擦得掉
+（用户 2026-12-27：删掉一个字符后选区底色留在屏上擦不掉）。")
+
 (defun document-surface-install-decorations
     (pane &key layout draw-y y-min y-max (damage nil))
   "Replace PANE's transient decoration layer from the current model.
@@ -596,10 +605,12 @@ the old/new rectangles themselves."
         (setf y-min (or y-min visible-min)
               y-max (or y-max visible-max)))
       (let* ((caret (document-surface-caret-decoration pane layout draw-y))
-             (decorations
-               (append (document-surface-selection-decorations
-                        pane layout draw-y :y-min y-min :y-max y-max)
-                       (and caret (list caret)))))
+             (selection-decorations
+               (document-surface-selection-decorations
+                pane layout draw-y :y-min y-min :y-max y-max))
+             (decorations (append selection-decorations (and caret (list caret)))))
+        (setf (gethash pane *document-surface-painted-selection*)
+              (and selection-decorations t))
         (eikonal.clim:set-pane-decorations pane decorations :damage damage)
         ;; eikonal 的 frame-ime-anchor 记录（CLIM 只负责 port 的 text-input
         ;; position）；两边必须用同一个矩形，否则输入法候选窗会在两个位置间抖。
