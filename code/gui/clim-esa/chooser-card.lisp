@@ -463,53 +463,9 @@ BRANCH-P/CAN-RETURN-P 只影响底部提示。绘制不读焦点管理器、不�
                                +chooser-card-radius+ card-bg)
     (chooser-card-stroke-rounded stream x y right bottom
                                  +chooser-card-radius+ card-border)
-    ;; 标题区：eyebrow（小字、次要墨色）+ title（粗体）同行；筛选串贴右。
-    (let* ((eyebrow (and eyebrow (plusp (length eyebrow)) eyebrow))
-           (title (or title ""))
-           (filter-text (and filter (plusp (length filter))
-                             (format nil "筛选：~a" filter)))
-           (header-x (+ x +chooser-card-padding+))
-           (header-top (+ y +chooser-card-padding+))
-           (baseline (chooser-card-baseline
-                      stream title-style header-top
-                      +chooser-card-header-height+))
-           (right-limit (- right +chooser-card-padding+))
-           (filter-width (and filter-text
-                              (+ (chooser-card-string-width
-                                  stream filter-text small-style)
-                                 8))))
-      (when filter-text
-        (let ((filter-x (max header-x
-                             (- right-limit
-                                (chooser-card-string-width
-                                 stream filter-text small-style)))))
-          (eikonal.clim:draw-text* stream filter-text filter-x baseline
-                                   :text-style small-style :ink muted-ink)
-          (setf right-limit (- filter-x 8))))
-      (when eyebrow
-        (eikonal.clim:draw-text* stream eyebrow header-x baseline
-                                 :text-style small-style :ink muted-ink)
-        (setf header-x (+ header-x
-                          (chooser-card-string-width stream eyebrow small-style)
-                          8)))
-      (let ((title (chooser-card-fit-text
-                    stream title title-style
-                    (max 0 (- right-limit header-x)))))
-        (eikonal.clim:draw-text* stream title header-x baseline
-                                 :text-style title-style :ink title-ink)))
-    ;; 层级路径：只读面包屑，不参与命中；过宽时保留当前尾段。
-    (when (and breadcrumb (plusp breadcrumb-height))
-      (let* ((style (chooser-card-style 0.78))
-             (bc-x (+ x +chooser-card-padding+))
-             (bc-top (+ y +chooser-card-padding+ +chooser-card-header-height+))
-             (bc-baseline (chooser-card-baseline stream style bc-top
-                                                 breadcrumb-height)))
-        (eikonal.clim:draw-text*
-         stream (chooser-card-fit-breadcrumb
-                 stream breadcrumb style
-                 (max 0 (- right +chooser-card-padding+ bc-x)))
-         bc-x bc-baseline :text-style style :ink muted-ink)))
     ;; 行区：只画可见行；选中 pill、徽标/复选框、标签、说明和 chip。
+    ;; 标题/面包屑故意放在行区之后（见下方），滚动时首行高出 content-top
+    ;; 也不会盖住标题带。
     (let ((viewport (+ content-height 0)))
       (eikonal.clim:with-drawing-clip
           (stream (eikonal.clim:make-bounding-rectangle
@@ -654,6 +610,70 @@ BRANCH-P/CAN-RETURN-P 只影响底部提示。绘制不读焦点管理器、不�
                                                 stream chip-style chip-y chip-height)
                                                :text-style chip-style :ink chip-fg))
                                             (incf chip-x (+ chip-width 8)))))))))))))
+    ;; 行区滚动时首行顶边高于 content-top：先用卡片底色重铺标题带（含顶部圆角），
+    ;; 再画标题/面包屑，这样行区不会压到标题（不依赖绘制裁剪是否生效）。
+    (when (and items (plusp scroll))
+      (chooser-card-fill-rounded
+       stream x y right (+ content-top +chooser-card-radius+)
+       +chooser-card-radius+ card-bg)
+      (chooser-card-stroke-rounded stream x y right bottom
+                                   +chooser-card-radius+ card-border))
+    ;; 标题区：eyebrow（小字、次要墨色）+ title（粗体）同行；筛选串贴右。
+    (let* ((eyebrow (and eyebrow (plusp (length eyebrow)) eyebrow))
+           (title (or title ""))
+           (filter-text (and filter (plusp (length filter))
+                             (format nil "筛选：~a" filter)))
+           (header-x (+ x +chooser-card-padding+))
+           (header-top (+ y +chooser-card-padding+))
+           (baseline (chooser-card-baseline
+                      stream title-style header-top
+                      +chooser-card-header-height+))
+           (right-limit (- right +chooser-card-padding+))
+           (filter-width (and filter-text
+                              (+ (chooser-card-string-width
+                                  stream filter-text small-style)
+                                 8))))
+      (when filter-text
+        (let ((filter-x (max header-x
+                             (- right-limit
+                                (chooser-card-string-width
+                                 stream filter-text small-style)))))
+          (eikonal.clim:draw-text* stream filter-text filter-x baseline
+                                   :text-style small-style :ink muted-ink)
+          (setf right-limit (- filter-x 8))))
+      (when eyebrow
+        (eikonal.clim:draw-text* stream eyebrow header-x baseline
+                                 :text-style small-style :ink muted-ink)
+        (setf header-x (+ header-x
+                          (chooser-card-string-width stream eyebrow small-style)
+                          8)))
+      (let ((title (chooser-card-fit-text
+                    stream title title-style
+                    (max 0 (- right-limit header-x)))))
+        (eikonal.clim:draw-text* stream title header-x baseline
+                                 :text-style title-style :ink title-ink)))
+    ;; 层级路径：只读面包屑，不参与命中；过宽时保留当前尾段。
+    (when (and breadcrumb (plusp breadcrumb-height))
+      (let* ((style (chooser-card-style 0.78))
+             (bc-x (+ x +chooser-card-padding+))
+             (bc-top (+ y +chooser-card-padding+ +chooser-card-header-height+))
+             (bc-baseline (chooser-card-baseline stream style bc-top
+                                                 breadcrumb-height)))
+        (eikonal.clim:draw-text*
+         stream (chooser-card-fit-breadcrumb
+                 stream breadcrumb style
+                 (max 0 (- right +chooser-card-padding+ bc-x)))
+         bc-x bc-baseline :text-style style :ink muted-ink)))
+    ;; 行区往下溢出到页脚带时同样用卡片底色盖住（同标题带，不依赖绘制裁剪）。
+    (when (and items
+               (> (- (chooser-items-height items) scroll)
+                  content-height))
+      (let ((row-bottom (+ content-top content-height)))
+        (when (> bottom row-bottom)
+          (chooser-card-fill-rounded
+           stream x row-bottom right bottom +chooser-card-radius+ card-bg)
+          (chooser-card-stroke-rounded stream x y right bottom
+                                       +chooser-card-radius+ card-border))))
     ;; 底部提示与可选按钮。按钮占据页脚右侧，提示文字让出它们的位置。
     (let* ((hint (or hint (chooser-card-default-hint
                            multi-select :filter filter
