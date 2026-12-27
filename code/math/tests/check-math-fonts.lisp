@@ -3,7 +3,7 @@
 ;;;   sbcl --non-interactive --load check-math-fonts.lisp
 ;;;
 ;;; 钉住：
-;;;   * 命令展开成变体变量名（基本节点），不是新节点类；
+;;;   * 命令展开成变体字形（基本节点），不是新节点类；
 ;;;   * 排版宽度为正，LaTeX 导出/导入往返；
 ;;;   * 页面存盘的单个变体字也能导出回 LaTeX 命令；
 ;;;   * MathML 带 mathvariant，并能导回来。
@@ -76,7 +76,7 @@
               (string= "\\mathbb{A}\\mathbb{B}" (latex (eikonal.math:mathbb two))))))
 
 (check "黑板体没有的希腊字母保持原样"
-       (string= "\\alpha"
+       (string= "α"
                 (latex (eikonal.math:mathbb (eikonal.math:var "alpha")))))
 
 (check "所有字体命令都排得出（宽度为正）"

@@ -1,13 +1,13 @@
 ;;;; math-alphabets.lisp -- 数学字母的字体变体（黑板体、花体、哥特体、粗体）。
 ;;;;
 ;;;; 设计：不新增节点类。字体命令把内容里的字母/希腊名换成 SYMBOLS-UNICODE 里
-;;;; 已有的变体名（bbb-A、cal-A、frak-A、b-A、b-up-A、b-cal-A），返回普通的基本
-;;;; 节点。排版走 unicode fallback（已经能画这些字形），LaTeX 导出认这些名字并
-;;;; 写回 \mathbb、\mathcal、\mathfrak、\mathbf、\boldsymbol。
+;;;; 已有的变体字形名（bbb-A、cal-A、frak-A、b-A、b-up-A、b-cal-A），返回普通的
+;;;; 基本节点。排版走 unicode fallback（已经能画这些字形），LaTeX 导出认这些字形
+;;;; 并写回 \mathbb、\mathcal、\mathfrak、\mathbf、\boldsymbol。
 ;;;;
 ;;;; 为什么不是新的节点类：物理命令的约定就是「命令展开成基本节点」，页面存的是
 ;;;; 基本节点，编辑/选区/断点/复制粘贴都不必为字体多写一套；代价是页面里看到的是
-;;;; 变体变量名（"bbb-R"），不是 (mathbb #\R)。
+;;;; 变体字符（#\ℝ），不是 (mathbb #\R)。
 (cl:in-package #:eikonal.math)
 
 (defparameter *math-alphabet-prefixes*
@@ -77,7 +77,8 @@
      (let* ((name (first (node-arguments node)))
             (styled (and (stringp name) (%styled-variable-name name style))))
        (if styled
-           (node-from-arguments node (list styled))
+           ;; 字形节点只存 Unicode 字符；变体名只是查表键，不进节点。
+           (node-from-arguments node (list (%variable-name styled)))
            node)))
     ((typep node 'math-node)
      (node-from-arguments

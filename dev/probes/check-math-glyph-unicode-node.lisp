@@ -173,7 +173,18 @@
                   (equal (slot-arg (var "mathcatalan")) "C"))
              (prin1-to-string
               (list (node-arguments (var "mathD"))
-                    (node-arguments (var "mathcatalan"))))))
+                    (node-arguments (var "mathcatalan")))))
+      ;; 9. 字体变体的节点与页面形式都是变体字符（#\ℝ），不是名字 "bbb-R"。
+      (check "字体变体节点与页面形式都是变体字符"
+             (let* ((node (mathbb #\R))
+                    (expected (symbol-char "bbb-R")))
+               (and expected
+                    (equal (node-arguments node) (list (string expected)))
+                    (eql (node->form node) expected)
+                    (node-equal node (ensure-formula-node expected))))
+             (prin1-to-string
+              (list (node->form (mathbb #\R))
+                    (node-arguments (mathbb #\R))))))
   (error (e)
     (incf *failures*)
     (push :error *failed*)

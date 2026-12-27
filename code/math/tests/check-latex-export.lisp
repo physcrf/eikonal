@@ -26,8 +26,8 @@
 
 ;;; 原子与符号名
 (check-latex "变量 x" "x" (eikonal.math:var "x"))
-(check-latex "希腊字母 alpha -> \\alpha" "\\alpha" (eikonal.math:var "alpha"))
-(check-latex "大写 Gamma -> \\Gamma" "\\Gamma" (eikonal.math:var "Gamma"))
+(check-latex "希腊字母 alpha -> α（默认 Unicode）" "α" (eikonal.math:var "alpha"))
+(check-latex "大写 Gamma -> Γ（默认 Unicode）" "Γ" (eikonal.math:var "Gamma"))
 (check-latex "多字符标识符保持直立" "\\mathit{eff}" (eikonal.math:var "eff"))
 (check-latex "字符算符 = 原样" "=" (eikonal.math:seq #\=))
 (check-latex "数字" "42" (eikonal.math:seq 42))
@@ -36,10 +36,10 @@
 (check-latex "hphantom" "\\hphantom{x}" (eikonal.math:hphantom #\x))
 
 ;;; 顺序、关系、中缀
-(check-latex "seq 拼接" "\\alpha+\\beta"
+(check-latex "seq 拼接" "α+β"
              (eikonal.math:seq (eikonal.math:var "alpha") #\+
                                (eikonal.math:var "beta")))
-(check-latex "关系（平坦序列：x ≤ y）" "x\\leq y"
+(check-latex "关系（平坦序列：x ≤ y）" "x≤y"
              (eikonal.math:seq (eikonal.math:var "x") (eikonal.math:var "leq")
                                (eikonal.math:var "y")))
 (check-latex "中缀" "x + 1"
@@ -62,7 +62,7 @@
              (eikonal.math:lscripts (eikonal.math:var "i") 2 (eikonal.math:var "x")))
 (check-latex "右撇号" "{f}^{\\prime}"
              (eikonal.math:rprime (eikonal.math:var "f")))
-(check-latex "大算符带上下限" "\\int_{0}^{\\beta}"
+(check-latex "大算符带上下限" "\\int_{0}^{β}"
              (eikonal.math:big :int 0 'beta))
 (check-latex "多个积分号" "\\iint" (eikonal.math:big :iint))
 (check-latex "阶乘" "{n}!" (eikonal.math:factorial (eikonal.math:var "n")))

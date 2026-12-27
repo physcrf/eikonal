@@ -1011,7 +1011,8 @@ frac/sqrt/script/fence/big 这些真正分组的结构保留嵌套。"
   "变量：单个字符写字符（`#\\ε`、`#\\E`），多字符标识符写字符串（`\"sgn\"`）。
 
 字母符号名（`alpha`/`Gamma`）先收成它那个字符：页面里同一形状只有一种写法。
-节点自身保留原名，LaTeX 导出仍能把它写成 `\alpha`。"
+节点自身也只收成这个字符（多字符标识符仍按名字）；LaTeX 导出按码点反查命令，
+:ASCII 风格写 `\alpha`。"
   (let* ((name (first (node-arguments node)))
          (char (and (stringp name)
                     (> (length name) 1)
