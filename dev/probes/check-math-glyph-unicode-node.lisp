@@ -184,7 +184,18 @@
                     (node-equal node (ensure-formula-node expected))))
              (prin1-to-string
               (list (node->form (mathbb #\R))
-                    (node-arguments (mathbb #\R))))))
+                    (node-arguments (mathbb #\R)))))
+      ;; 10. 状态行提示也按字形说话：候选有码点时写「α alpha」，不只是 ASCII 名字。
+      (let* ((state (ensure-formula-edit-state (eikonal.editor.api:make-view-state)))
+             (formula (make-math-formula (seq (empty)))))
+        (formula-editor-focus state formula (list 0))
+        (formula-editor-type-character state #\a)
+        (formula-editor-type-character state #\l)
+        (let ((hint (formula-completion-hint state)))
+          (check "补全提示按字形显示候选（α alpha）"
+                 (and (stringp hint)
+                      (search "α alpha" hint))
+                 (prin1-to-string hint)))))
   (error (e)
     (incf *failures*)
     (push :error *failed*)

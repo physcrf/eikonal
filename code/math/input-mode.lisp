@@ -1042,13 +1042,17 @@ shown by the character-insertion path, not by Tab."
              (formula-editor-complete-variant state)
            (cond
              (name
-              (formula-refresh-after-variant))
+              (formula-refresh-after-variant)
+              (api:display-message
+               "变体 ~a" (or (symbol-char name) name)))
              (t
               (multiple-value-bind (op-name)
                   (formula-editor-cycle-operator-variant state)
                 (cond
                   (op-name
-                   (formula-refresh-after-variant))
+                   (formula-refresh-after-variant)
+                   (api:display-message
+                    "变体 ~a" (or (symbol-char op-name) op-name)))
                   (t
                    (let ((path (formula-editor-next-empty-slot state)))
                      (if path
@@ -1069,13 +1073,17 @@ shown by the character-insertion path, not by Tab."
           (formula-editor-complete-variant state :previous t)
         (cond
           (name
-           (formula-refresh-after-variant))
+           (formula-refresh-after-variant)
+           (api:display-message
+            "变体 ~a" (or (symbol-char name) name)))
           (t
            (multiple-value-bind (op-name)
                (formula-editor-cycle-operator-variant state :previous t)
              (cond
                (op-name
-                (formula-refresh-after-variant))
+                (formula-refresh-after-variant)
+                (api:display-message
+                 "变体 ~a" (or (symbol-char op-name) op-name)))
                (t
                 (let ((path (formula-editor-previous-empty-slot state)))
                   (if path
@@ -1533,8 +1541,13 @@ vmatrix/matrix。行列数限制 1..10，避免误输入造出巨大的公式。
                 (formula-refresh-current-surface)
                 (api:display-message
                  "符号 ~a（~a/~a）：~{~a~^ | ~}~:[~; …~]"
-                 name index count
-                 (subseq candidates 0 (min 6 (length candidates)))
+                 (or (symbol-char name) name) index count
+                 (mapcar (lambda (candidate)
+                           (let ((char (symbol-char candidate)))
+                             (if (and char (> (char-code char) 127))
+                                 (format nil "~c ~a" char candidate)
+                                 candidate)))
+                         (subseq candidates 0 (min 6 (length candidates))))
                  (> (length candidates) 6)))
               (api:display-message
                "没有匹配的符号名。")))

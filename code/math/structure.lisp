@@ -2127,7 +2127,9 @@ the focus is not in a multiplication form."
 
 Symbols are preferred; when a run matches template names instead (sq -> sqrt,
 mat -> matrix) the hint lists those.  Only runs of at least two characters
-with candidates produce a hint."
+with candidates produce a hint.  A candidate with a codepoint-registry glyph is
+shown by that glyph plus its name (alpha reads α alpha), so the status line
+speaks the same alphabet as the formula."
   (let* ((prefix (formula-completion-prefix state))
          (symbols (and prefix (formula-symbol-candidates prefix)))
          (templates (and prefix (null symbols)
@@ -2136,7 +2138,12 @@ with candidates produce a hint."
       (symbols
        (format nil "符号 ~a：~{~a~^ | ~}~:[~; …~]（C-c C-\\ 补全）"
                prefix
-               (subseq symbols 0 (min 6 (length symbols)))
+               (mapcar (lambda (name)
+                         (let ((char (symbol-char name)))
+                           (if (and char (> (char-code char) 127))
+                               (format nil "~c ~a" char name)
+                               name)))
+                       (subseq symbols 0 (min 6 (length symbols))))
                (> (length symbols) 6)))
       (templates
        (format nil "模板 ~a：~{~a~^ | ~}~:[~; …~]（C-c C-; 选模板）"
