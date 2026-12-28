@@ -1,6 +1,6 @@
 # RG1 自修改注册表的快照与回滚
 
-> 状态：`design`（未开工）（2026-12-28 立案）。
+> 状态：`completed`（待效果确认）（2026-12-28 立案，同日实现）。
 > 来源：2026-12-28 对 eikonal 的 Lisp 特性利用审查。live image 的函数定义和泛型方法
 > 已经能回滚，但 mode、command、hook、file-type 等注册副作用仍被文档标为“需重启”。
 > 范围：给 selfmod 增加注册表状态快照；把若干权威注册表纳入 repair-attempt 的失败
@@ -224,10 +224,67 @@ REGISTRY PROVIDERS: mode :restored, hook :failed (condition), command :restored
 
 ## 5. 实现与验证记录
 
-未开工。
+### 5.1 provider 框架
 
-开工后每片写回：provider ID、回调所在系统、快照内容、恢复顺序、失败注入场景、
-探针输出、`make test` 结果和仍然需要 restart 的边界。
+- 新增 `code/selfmod/state.lisp`：`selfmod-register-state-provider` /
+  `selfmod-unregister-state-provider` / `selfmod-list-state-providers`，provider 是
+  轻量结构（id/owner/snapshot/restore），重复登记同 id 原位替换。
+- `selfmod-snapshot-live-state` 按登记顺序抓取 `(id . value)`，任一 provider 抓取失败
+  整体发 `selfmod-state-snapshot-error`（带 provider id 和原因），不返回半截快照。
+- `selfmod-restore-live-state` 按登记逆序恢复；单个 provider 失败/缺失不中断其余恢复，
+  返回 `(:status :complete/:partial/:failed :providers ((:id … :status :restored/:failed/
+  :missing-provider …)))`；`selfmod-state-coverage` 映射为
+  `:RESTORED` / `:PARTIAL` / `:FAILED` / `:NOT-CAPTURED`。
+
+### 5.2 已注册 provider（注册顺序）
+
+| provider id | 回调系统 | 快照内容 |
+| :--- | :--- | :--- |
+| `:mode-registry` | `eikonal.base` | `*modes*`、`*mode-definition-counter*`、每个 mode 对象的绑定槽位（防原位 reinitialize 残留） |
+| `:hook-registry` | `eikonal.base` | `*hooks*`、每个 hook 的 documentation 与 signature、全局 entries；不抓 buffer-local |
+| `:file-type-registry` | `eikonal.base` | file-name / file-type / interpreter 三张关联表 |
+| `:document-format-registry` | `eikonal.base` | `*document-formats*` 与 `*file-formats*` |
+| `:page-registry` | `eikonal.base` | block page form writer、page element normalizer、page definitions、page commands |
+| `:document-object-registry` | `eikonal.base` | registered object kinds、kind documentation 与 capabilities、inline resolvers |
+| `:command-registry` | `eikonal.editor.base` | command sources/visibility/metadata、CLIM command table 注册表、每张表的 commands/line-names/menu/inherit-from/inherit-menu/keystroke |
+
+恢复顺序是上表逆序（`command-registry` 最先恢复）；`extension-points` 新增
+`:state-providers`，`self` 快照带 provider 数量，extension-points 文本逐项列出。
+能力目录和 package transaction 仍由各自事务负责，不重复注册。
+
+### 5.3 repair-attempt 接线
+
+- `%patch-form-source` 在 live load 前调用 `selfmod-snapshot-live-state`；
+  dry-run/不 load 不抓；快照失败在改源码前终止（输出 `PATCH FAILED`）。
+- 探针失败时先恢复 source/definition，再单独恢复 registry，并分别输出
+  `DEFINITION COVERAGE` 与 `REGISTRY COVERAGE` / `REGISTRY PROVIDERS`；load 失败也
+  恢复已发生的注册表副作用。
+- snapshot/failure 注入：provider snapshot 失败、provider restore 失败、缺失 provider、
+  真实注册表注入（mode/hook/file-type/object-kind/resolver/command metadata/keybinding）
+  后探针红、重复 restore 幂等。
+
+### 5.4 验证
+
+```text
+dev/probes/check-registry-state.lisp                 RG1 24/24 通过
+dev/probes/check-repair-attempt.lisp                 21/21 通过
+dev/probes/check-self-modification.lisp              SE1 42/0 通过
+make test                                            @@@ 核心检查合计 = 388，失败 = 0
+```
+
+输出片段：
+
+```text
+REGISTRY COVERAGE: :RESTORED
+REGISTRY PROVIDERS: command-registry :restored, document-object-registry :restored, ...
+```
+
+### 5.5 仍未覆盖（保持 restart / 事务边界）
+
+- `defclass` / `defstruct` / `define-condition` 的类布局、ASDF unload、已打开缓冲区和
+  已存在的 mode 实例的整对象卸载；provider 只恢复表状态与已登记 mode 对象槽位。
+- capability registry、package transaction 自己的表仍走各自事务 API。
+- 普通 `lisp-load` / `compile-load` 不默认抓快照，只在 `repair-attempt` 失败回滚接入。
 
 ## 6. 验收口径
 

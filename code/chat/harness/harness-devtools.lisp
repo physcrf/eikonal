@@ -662,6 +662,14 @@ combination."
                 (getf protocol :status)
                 (getf protocol :reason)
                 (getf protocol :purpose)))
+      (format out "state-providers ~d~%"
+              (length (getf points :state-providers)))
+      (dolist (provider (getf points :state-providers))
+        (format out "  ~a [~a] snapshot=~a restore=~a~%"
+                (string-downcase (string (getf provider :id)))
+                (getf provider :owner)
+                (getf provider :snapshot)
+                (getf provider :restore)))
       (let ((modes (getf points :modes)))
         (when modes
           (format out "modes: ~{~a~^, ~}~%"
@@ -719,14 +727,15 @@ combination."
               (mapcar (lambda (pair) (format nil "~a=~a" (car pair) (cdr pair)))
                       (getf capabilities :by-status))
               (getf capabilities :agent-tools))
-      (format out "extension-points modes=~a hooks=~a file-types=~a commands=~a object-kinds=~a providers=~a protocols=~a~%"
+      (format out "extension-points modes=~a hooks=~a file-types=~a commands=~a object-kinds=~a providers=~a protocols=~a state-providers=~a~%"
               (getf extension-points :modes)
               (getf extension-points :hooks)
               (getf extension-points :file-types)
               (getf extension-points :commands)
               (getf extension-points :object-kinds)
               (getf extension-points :platform-providers)
-              (getf extension-points :protocols))
+              (getf extension-points :protocols)
+              (getf extension-points :state-providers))
       (write-string (eikonal.selfmod:selfmod-provenance-text) out))))
 
 (defun %selfmod-tool-definitions ()

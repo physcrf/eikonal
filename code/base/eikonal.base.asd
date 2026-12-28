@@ -13,7 +13,9 @@
                ;; NB1: executable code-cell model and page/validation hooks.
                "eikonal.code-cell"
                ;; FM1.4：补全/候选的选中项是 eikonal.focus 的 list cursor。
-               "eikonal.focus")
+               "eikonal.focus"
+               ;; RG1: registry state providers are registered with selfmod.
+               "eikonal.selfmod")
   :serial t
   :components ((:file "packages")
                ;; T1: spacing/type/radius design tokens (unitless).
@@ -79,4 +81,7 @@
                ;; fragment → 缓冲区：粘贴时把节点变成 item、注解变成 decorations。
                ;; 排在 FILE-IO 之后：富文本的 :PRESENTATION 重建要用那里的
                ;; DOCUMENT-DECORATION-OBJECT。
-               (:file "fragment-buffer")))
+               (:file "fragment-buffer")
+               ;; RG1: register mode/hook/file-type/document-format/page/document
+               ;; object registry providers with selfmod.
+               (:file "registry-state")))

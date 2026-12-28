@@ -234,6 +234,7 @@ new capability belongs, not a permission to modify the boundary."
           :inline-resolvers (or resolvers '())
           :platform-providers (or providers '())
           :protocols (selfmod-protocol-catalog)
+          :state-providers (selfmod-list-state-providers)
           :bounded t)))
 
 ;;; ---------------------------------------------------------------------------
@@ -361,5 +362,7 @@ in the separate lisp-inspect ops."
                 :inline-resolvers (length (getf extension-points :inline-resolvers))
                 :platform-providers
                 (length (getf extension-points :platform-providers))
-                :protocols (length (getf extension-points :protocols)))
+                :protocols (length (getf extension-points :protocols))
+                :state-providers
+                (length (getf extension-points :state-providers)))
           :provenance (selfmod-provenance))))

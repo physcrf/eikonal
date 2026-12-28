@@ -27,7 +27,9 @@
                "eikonal.mode"
                ;; ESA 收编（CG1.7）：12 个模块由伞系统一次装齐；PACKAGES.LISP 的
                ;; #:cmd/#:mini/#:info 等 nickname 依赖的包都在这里。
-               "eikonal.clim.esa")
+               "eikonal.clim.esa"
+               ;; RG1: command/keybinding provider registers with selfmod.
+               "eikonal.selfmod")
   :serial t
   :components ((:file "packages")
                ;; 文件/显示元数据：base:buffer 的槽 + esclados 协议转发。
@@ -84,4 +86,6 @@
                (:file "hyperlink-commands")
                ;; 按缓冲区的模式挑视图（MAKE-VIEW-FOR-BUFFER）；切模式在
                ;; EIKONAL.EDITOR 的 MODE.LISP 里。
-               (:file "mode")))
+               (:file "mode")
+               ;; RG1: command/keybinding registry state provider.
+               (:file "command-state")))

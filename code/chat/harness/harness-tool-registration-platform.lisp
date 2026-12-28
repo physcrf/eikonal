@@ -1361,7 +1361,8 @@ tool, so the condition text is the model's error message; keep it actionable."
                  (subseq form-text (+ first (length old))))))
 
 (defun %patch-form-source (args exec &key save load (dry-run :auto)
-                                           snapshot-definition)
+                                           snapshot-definition
+                                           snapshot-registry)
   "Read one form, apply an OLD→NEW patch, and replace it.
 
 DRY-RUN is :AUTO (read the tool argument) or a boolean.  SNAPSHOT-DEFINITION
@@ -1408,13 +1409,18 @@ caller can report the delta and roll it back."
                           passed-revision
                           (not (eql buffer-revision passed-revision))
                           (list :from passed-revision :to buffer-revision)))
-           (definition-snapshot
+         (definition-snapshot
            (and snapshot-definition (not dry) (getf form-row :name)
                 ; swallow-debt: 定义快照失败会让 repair 回滚缺定义恢复点，需报告
                 (ignore-errors
                   (eikonal.selfmod:selfmod-snapshot-definition
                    (getf form-row :name)
                    (getf form-row :package)))))
+         (registry-snapshot
+           (and snapshot-registry (not dry) load
+                ;; RG1: registry snapshot failure aborts before load; the
+                ;; condition names the provider that failed.
+                (eikonal.selfmod:selfmod-snapshot-live-state)))
          (row (%platform-query
                  :lisp-source-replace-form
                  (list :path path
@@ -1434,6 +1440,7 @@ caller can report the delta and roll it back."
                     :form-kind (getf form-row :kind)
                     :form-package (getf form-row :package)
                     :definition-snapshot definition-snapshot
+                    :registry-snapshot registry-snapshot
                     :revision-override override)))))
 
 (defun %lisp-source-patch-text (row)
@@ -2093,6 +2100,29 @@ failed source restore or a missing snapshot is :PARTIAL.  Nothing restored is
     ((or rolled-back definition-restored) :partial)
     (t :failed)))
 
+(defun %repair-registry-lines (snapshot result &optional restore-error)
+  "Render the RG1 registry-rollback report independently of definition rollback."
+  (with-output-to-string (out)
+    (format out "REGISTRY COVERAGE: :~a~%"
+            (string-upcase
+             (symbol-name
+              (cond
+                (restore-error :failed)
+                ((null snapshot) :not-captured)
+                (t (eikonal.selfmod:selfmod-state-coverage snapshot result))))))
+    (when restore-error
+      (format out "REGISTRY ROLLBACK: FAILED: ~a~%" restore-error))
+    (when result
+      (format out "REGISTRY PROVIDERS: ~{~a~^, ~}~%"
+              (loop for row in (getf result :providers)
+                    collect (format nil "~a :~a~@[ (~a)~]"
+                                    (string-downcase
+                                     (string (getf row :id)))
+                                    (string-downcase
+                                     (string (getf row :status)))
+                                    (or (getf row :condition)
+                                        (getf row :message))))))))
+
 (defun %repair-attempt-text (args exec)
   "Patch one form, load it, run one probe, and restore the form if still red.
 
@@ -2118,13 +2148,27 @@ cold evidence."
       (error "env must be space-separated KEY=VALUE tokens: ~s" env))
     (let ((patch (handler-case
                      (%patch-form-source args exec :save t :load t :dry-run nil
-                                         :snapshot-definition t)
+                                         :snapshot-definition t
+                                         :snapshot-registry t)
                    (error (condition)
                      (return-from %repair-attempt-text
                        (format nil "REPAIR-ATTEMPT: PATCH FAILED~%~a"
                                (princ-to-string condition)))))))
       (let ((load-status (getf patch :load-status)))
+       (let ((load-registry-result nil)
+             (load-registry-error nil))
         (when (member load-status '(:failed :restart-required))
+          (when (and (eq load-status :failed)
+                     (getf patch :registry-snapshot))
+            ;; A failed load may already have run part of the form; put the
+            ;; authoritative registry tables back even though the source form
+            ;; itself stays saved.
+            (handler-case
+                (setf load-registry-result
+                      (eikonal.selfmod:selfmod-restore-live-state
+                       (getf patch :registry-snapshot)))
+              (error (condition)
+                (setf load-registry-error (princ-to-string condition)))))
           (when (and (eq load-status :restart-required)
                      (eikonal.selfmod:selfmod-pending-restart-p))
             ; swallow-debt: 修复结构变更后的 pending-restart 请求与 loop-log 失败会漏重启/审计，需报告
@@ -2173,10 +2217,15 @@ cold evidence."
                       (if (eq load-status :restart-required)
                           ":RESTART-REQUIRED"
                           ":LOAD-FAILED"))
+              (when (eq load-status :failed)
+                (format out "~a"
+                        (%repair-registry-lines
+                         (getf patch :registry-snapshot)
+                         load-registry-result load-registry-error)))
               (format out "NEXT: ~a~%"
                       (if (eq load-status :restart-required)
                           "structural change: restart the image; this cannot hot-load."
-                          "the load failed; fix the form before probing."))))))
+                          "the load failed; fix the form before probing.")))))))
       (let* ((probe-text
                (handler-case
                    (if live
@@ -2191,7 +2240,9 @@ cold evidence."
              (coverage (eikonal.selfmod:selfmod-definition-coverage
                         (getf patch :form-kind))))
         (let ((definition-restored nil)
-              (definition-restore-error nil))
+              (definition-restore-error nil)
+              (registry-result nil)
+              (registry-restore-error nil))
           (when (and (not probe-pass) rollback)
             (handler-case
                 (let ((row (%platform-query
@@ -2216,7 +2267,18 @@ cold evidence."
                      (getf patch :definition-snapshot))
                     (setf definition-restored t))
                 (error (condition)
-                  (setf definition-restore-error (princ-to-string condition))))))
+                  (setf definition-restore-error (princ-to-string condition)))))
+            ;; RG1: registry tables are restored after source/definition
+            ;; rollback, and reported as their own layer.
+            (when (and (getf patch :registry-snapshot)
+                       (not probe-pass) rollback)
+              (handler-case
+                  (setf registry-result
+                        (eikonal.selfmod:selfmod-restore-live-state
+                         (getf patch :registry-snapshot)))
+                (error (condition)
+                  (setf registry-restore-error
+                        (princ-to-string condition))))))
           (let* ((status (%repair-rollback-status
                           probe-pass rollback rolled-back
                           (getf patch :definition-snapshot)
@@ -2265,6 +2327,11 @@ cold evidence."
             (format out "DEFINITION ROLLBACK: restored ~a~%"
                     (eikonal.selfmod:selfmod-definition-snapshot-name
                      (getf patch :definition-snapshot))))
+          (when (and (not probe-pass) rollback)
+            (format out "~a"
+                    (%repair-registry-lines
+                     (getf patch :registry-snapshot)
+                     registry-result registry-restore-error)))
           (cond
             (probe-pass
              (format out "ROLLBACK: not needed~%"))

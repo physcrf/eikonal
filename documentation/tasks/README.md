@@ -12,7 +12,7 @@
 | :--- | :--- | :--- |
 | [ME3 数学输入的光标单值与叶内编辑地址](ME3-math-input-caret-edit-address.md) | design | 2026-12-28 立案：作者实测数学模式输入连报 13 条 bug，审查归为三个设计根因（光标是 5 份状态 / 编辑地址是焦点格而非叶内偏移 / 光标几何与间距逐符号打补丁）；规划 ME3.1 光标单值、ME3.2 公式级统一行高盒并取消 document 侧第二种 caret、ME3.3 按叶内偏移切分叶；C-S-BS 删行与粗体数学字母两条另属相邻口径。生产代码未改。 |
 | [CR1 条件恢复债务与吞错审计收口](CR1-condition-restart-debt.md) | design | 2026-12-28 立案：处理 51 个 `swallow-debt` 与 70 个未标注 `ignore-errors` 的审计口径；A 组自修改/安全/证据、B 组包与会话回滚、C 组编辑/公式主路径、D 组派生显示分组收口；不把已批准吞错一律改掉，安全/证据路径 fail-closed。 |
-| [RG1 自修改注册表的快照与回滚](RG1-registry-state-rollback.md) | design | 2026-12-28 立案：给 selfmod 增加注册表 state provider，先把 mode/hook/command/keybinding 纳入 repair-attempt 失败回滚；类布局、ASDF unload、已打开缓冲区不在承诺内。 |
+| [RG1 自修改注册表的快照与回滚](RG1-registry-state-rollback.md) | completed（待效果确认） | 2026-12-28 实现：selfmod state provider 框架（顺序快照/逆序恢复/失败聚合）+ 7 个真实注册表 provider（mode/hook/file-type/document-format/page/document-object/command-keybinding），repair-attempt 失败时独立恢复并报告 REGISTRY COVERAGE；探针 23/0、既有 repair/self-mod 探针通过、`make test` 388/0。 |
 | [PD1 泛型协议与多参数方法发现](PD1-protocol-method-discovery.md) | completed（待效果确认） | 2026-12-28 实现：`lisp-methods` 改为 class-compatible 候选（`specializers`/`class`，eql 为 unknown），补泛型 lambda list/文档/方法组合，新增 17 项 core 协议目录与 `extension-points :protocols`；探针 29/0、`make test` 388/0、`make tool-surface-check` 通过。 |
 | [HN1 eikonal.harness 原生 Lisp 演进](HN1-harness-native-lisp.md) | design | 2026-12-28 立案：把 harness 从 dsh 保真移植转向原生 Lisp 内核；待确认执行模型/API/会话格式/配置校验/错误分类/组合方式六项决定；切片覆盖 API 加厚、condition/restart 控制平面、单一内部表示、原生组合与配置、执行模型、会话格式和审计口径；不一次性重写，不把配置变成可执行代码。 |
 | [HA1 eikonal.harness AI 工程化与评测](HA1-harness-ai-engineering.md) | design | 2026-12-28 立案：先修复 A/B 预算口径并重建本轮 harness 基线，再扩任务集/重复试验/安全对抗，分析并优化模型侧 token/步数；待确认模型/provider 策略、并发、长期记忆归属和遥测；不为了通过率改断言，不与 HN1 重复记账。 |
@@ -208,6 +208,17 @@ class 与 specializers 冲突都返回结构化错误；输出补泛型 lambda l
 debugging 与 self-modification 文档。新探针 `check-platform-methods` 29/0，
 `make test` 388/0、`make tool-surface-check` 通过。真实自开发会话手试待作者确认，详见
 [PD1 泛型协议与多参数方法发现](PD1-protocol-method-discovery.md) §5。
+
+2026-12-28：RG1 实现与验证完成，标 completed（待效果确认）。selfmod 新增内存内注册表
+state provider（登记顺序快照、逆序恢复、snapshot/restore 失败聚合、缺失 provider 报告），
+并注册 7 个真实 provider：mode（含 mode 对象槽位）、hook（全局层）、file-type、
+document-format/file-format、page、document-object/inline-resolver、command/keybinding
+（含 CLIM 命令表 commands/menu/keystrokes/inherit 链接）。`repair-attempt` 在 live load
+前抓快照，红探针或 load 失败时与 source/definition 分开恢复并输出
+`REGISTRY COVERAGE` / `REGISTRY PROVIDERS`；`extension-points` 暴露 `:state-providers`。
+新探针 `check-registry-state` 24/0、`check-repair-attempt` 21/0、
+`check-self-modification` 42/0、`make test` 388/0。真实自开发会话手试待作者确认，详见
+[RG1 自修改注册表的快照与回滚](RG1-registry-state-rollback.md) §5。
 
 ## 规则
 

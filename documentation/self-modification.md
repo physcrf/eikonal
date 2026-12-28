@@ -157,10 +157,12 @@ ready 文件。这样旧的 pending 不会在下一次 supervisor 启动时触�
   FASL；输出带三仓 HEAD/dirty、source-hash、FASL 位置与 image 身份
   （`selfmod-provenance-text`）。
 - **函数级补丁回滚**：`lisp-source {op:"repair-attempt"}` 在 patch 前捕获
-  `selfmod-snapshot-definition`（fdefinition、setf、generic/methods），红探针回退时除恢复
-  源码外还独立恢复旧定义；失败/成功都记入结果。结果明确给出 `ROLLBACK-STATUS`
+  `selfmod-snapshot-definition`（fdefinition、setf、generic/methods）与
+  `selfmod-snapshot-live-state`（已登记的注册表 provider 快照）；红探针回退时除恢复
+  源码外还独立恢复旧定义和注册表表状态；失败/成功都记入结果。结果明确给出 `ROLLBACK-STATUS`
   （`:COMPLETE` / `:PARTIAL` / `:FAILED` / `:SKIPPED` / `:NOT-NEEDED` /
-  `:RESTART-REQUIRED`）与 `DEFINITION COVERAGE`；结构性改动走
+  `:RESTART-REQUIRED`）、`DEFINITION COVERAGE` 与独立的 `REGISTRY COVERAGE`
+  （`:RESTORED` / `:PARTIAL` / `:FAILED` / `:NOT-CAPTURED`）；结构性改动走
   `:RESTART-REQUIRED`，不会声称已恢复。新能力的性能证据沿用既有 metrics/probes。
 - `lisp-source` 仍走 editor transaction / source checkpoint；`editor {op:"finish"}` 的证据门
   不被本机制改成普通开发门禁。
@@ -175,8 +177,8 @@ ready 文件。这样旧的 pending 不会在下一次 supervisor 启动时触�
 
 ### 5.1 活镜像状态覆盖（回滚不是镜像快照）
 
-`repair-attempt` 的源码回滚和定义快照只覆盖下面「live 可回滚」一栏；其余状态不会因为
-恢复源码或 fdefinition 而回来。`checkpoint` / 源码 checkpoint 仍是可重放的
+`repair-attempt` 的源码回滚、定义快照和注册表状态快照覆盖下面「live 可回滚」一栏；
+其余状态不会因为恢复源码、fdefinition 或注册表表项而回来。`checkpoint` / 源码 checkpoint 仍是可重放的
 load recipe（文件、包目录等），不是活镜像完整快照；`revert-last-turn` 恢复文件后会按
 受影响文件报告 `:reload-required` / `:restart-required` / `:no-image-change`，不把它们
 说成语义级回滚，并附 `:rollback-status`（`:COMPLETE` / `:PARTIAL` /
@@ -190,7 +192,8 @@ load recipe（文件、包目录等），不是活镜像完整快照；`revert-l
 | `defparameter` / `defvar` / `defconstant` 的值、全局 special | 无 | 不可回滚；需重启或手工重设 |
 | `defclass` / `defstruct` / `define-condition` 的类布局与类型 | 无 | 需重启（类布局/类型不可靠热改） |
 | package / ASDF / export / `in-package` 结构 | 无（包 checkpoint 只回滚文件树） | 需重启 |
-| command / mode / hook / file-type / type 注册表、能力目录 | 扩展事务只回滚它自己声明的运行时表；普通热改的注册表副作用不在定义快照里 | 需重启或走对应事务 API 后人工核对 |
+| command/keybinding、mode、hook、file-type、document-format、page、document-object 注册表 | `selfmod-snapshot-live-state` 按 provider 快照/恢复；`repair-attempt` 失败时与定义一起恢复并分别报告 | live 可回滚（表状态；capability/package 事务仍各自负责，类布局/ASDF/已打开缓冲区不在内） |
+| 能力目录 / package 事务自己的表 | 由 package transaction 的 snapshot/restore 负责；不重复注册为 RG1 provider | 走对应事务 API |
 | 缓存（版面、排版、字体、retained content、镜像） | 无 | 不可回滚；恢复后必须让相关缓存失效或重启 |
 | 线程 / 定时器 / 子进程 | 无 | 不可回滚 |
 | 源文件 / buffer / 包目录 | source checkpoint、`replace-form`、`revert-last-turn` | 文件级恢复；图像状态按 §2 的 `reload-required` / `restart-required` 报告 |
@@ -198,7 +201,9 @@ load recipe（文件、包目录等），不是活镜像完整快照；`revert-l
 负例与探针：`selfmod-definition-coverage` 对未覆盖的表单返回 `:NONE` / `:PARTIAL`；
 `repair-attempt` 对真实 `defparameter` 类补丁的失败回滚会报 `:PARTIAL` 而不是
 `:COMPLETE`。`dev/probes/check-repair-attempt.lisp` 覆盖了状态分类、未覆盖 special 的
-负例与结构性 `:RESTART-REQUIRED`；`make self-modification` 仍覆盖快照恢复能力。
+负例与结构性 `:RESTART-REQUIRED`；`dev/probes/check-registry-state.lisp` 覆盖 provider
+顺序、失败聚合、缺失 provider、快照失败和 mode/hook/keybinding/文件类型等实际注册表的
+回滚；`make self-modification` 仍覆盖快照恢复能力。
 
 ### 5.2 个人自开发回路记录
 

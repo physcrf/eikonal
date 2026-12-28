@@ -10,5 +10,6 @@
                (:file "manifest")
                (:file "pending-restart")
                (:file "capability")
+               (:file "state")
                (:file "self-model")
                (:file "definition")))

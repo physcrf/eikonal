@@ -106,6 +106,25 @@
    #:selfmod-self-snapshot
    #:selfmod-provenance
    #:selfmod-provenance-text
+   ;; Registry state providers (RG1)
+   #:selfmod-state-snapshot-error
+   #:selfmod-state-snapshot-error-provider-id
+   #:selfmod-state-snapshot-error-cause
+   #:selfmod-state-provider-p
+   #:selfmod-state-provider-id
+   #:selfmod-state-provider-owner
+   #:selfmod-state-provider-snapshot
+   #:selfmod-state-provider-restore
+   #:selfmod-register-state-provider
+   #:selfmod-unregister-state-provider
+   #:selfmod-list-state-providers
+   #:selfmod-state-snapshot-p
+   #:selfmod-state-snapshot-entries
+   #:selfmod-state-snapshot-taken-at
+   #:selfmod-state-snapshot-generation
+   #:selfmod-snapshot-live-state
+   #:selfmod-restore-live-state
+   #:selfmod-state-coverage
    ;; Definition snapshots (SE1.6)
    #:selfmod-snapshot-definition
    #:selfmod-restore-definition
