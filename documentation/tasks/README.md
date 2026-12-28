@@ -1,6 +1,6 @@
 # 任务
 
-> 状态：current；最后核对：2026-12-27。任务文件是工作记忆，不是发布文档；
+> 状态：current；最后核对：2026-12-28。任务文件是工作记忆，不是发布文档；
 > 历史任务查 git 提交历史。
 
 状态：`design`（未开工）/ `in-progress`（已开窗）/ `completed`（待效果确认）/
@@ -10,6 +10,7 @@
 
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
+| [CF1 聊天失败面与工具反馈优化](CF1-chat-failure-feedback.md) | design | 2026-12-28 立案：按 12-24–12-28 的 12 个 eikonal chat 存档（11 个非空，297 条 failed 快照）规划；P0 修 source-outline 提示（17）、页面块插入（8–10）、命令可调用面与发现（约 10）、编辑器读取桥超时/忙（45），P1 收符号/缓冲区/需要重启等反馈；详见任务页。 |
 | [APP1 顶层 Chat / Editor App](APP1-chat-editor-apps.md) | completed（待效果确认） | 2026-12-27 完成：frame 内 Chat / Editor 各一个单例 app，状态由各自 app 拥有、frame 兼容访问器委托；两类可同时显示，标签/分窗/多会话只在 app 内；三个新探针 52/0，`make test` 388/0、`make smoke` 25/0；真实窗口手试待作者确认。 |
 | [ME2 数学编辑的原子/子环境边界](ME2-math-atom-container-boundary.md) | completed（待效果确认） | 2026-12-27 完成单切片：角色表 authority、TEXT/UPRIGHT/LDELIM 包装叶、显式虚拟/已物化 gap、统一塌缩/物化与消费者收口；新探针 56/0，数学/排版/全量无新增失败；真实窗口手试待作者确认，详见任务页 §5。 |
 | [TB1 标签页系统](TB1-tab-system.md) | completed（待效果确认） | 2026-12-27 实现 frame 级页面标签表与默认始终显示（一张也显示）的标签条：buffer/tree/builder 页面统一入表、命令/清单/后台自动保存与视图快照；离屏探针通过，作者试用反馈后已改默认策略，待复验。 |
@@ -19,7 +20,7 @@
 任务页从本目录删除、从索引移除；历史见 git 提交历史。
 `MF1-mnsymbol-usage.json` 和 `MF1-mnsymbol-cm-map.json` 仍被 `dev/tools/` 引用，保留在本目录。
 
-当前队列：APP1、ME2、RD8、TB1（均 completed，待效果确认）。
+当前队列：CF1（design）、APP1、ME2、RD8、TB1（均 completed，待效果确认）。
 2026-12-23：REL1、MC1、RD6、CL3、CL2、CL1、MD1、RD5 已确认完成，按规则从本目录
 删除并从索引移除；历史见 git 提交历史。
 
@@ -117,6 +118,14 @@ frame 只留共享服务与 Chat/Editor 两个 app 引用；Chat/Editor 状态�
 `check-app-singleton` 21/0、`check-app-ownership` 17/0、`check-app-behavior` 14/0；
 `make test` 388/0、`make smoke` 25/0；既有 tabs/focus 探针通过。真实窗口手试待作者
 确认，详见任务页 §9。
+
+2026-12-28：新建 CF1（design）并登记。作者要求查看 eikonal 最近几天的 chat、找出 failed
+的地方并把完整规划写进 tasks。按 2026-12-24–12-28 的 12 个 eikonal chat 存档（11 个
+非空，2026-12-28 10:29 快照 297 条 `:ERROR-P T`）规划：P0 为 `source-outline` 提示
+与 schema 一致性（17）、`page-set-node` 接受页面块（8–10）、命令可调用面与命令/按键
+发现（约 10）、编辑器读取桥超时/忙（45）；P1 为符号/包可发现性（62）、缓冲区未打开
+（18）、`RESTART_REQUIRED`（19）、会话持久性、子代理/服务预检。生产代码未改；详见
+[CF1 聊天失败面与工具反馈优化](CF1-chat-failure-feedback.md)。
 
 ## 规则
 
