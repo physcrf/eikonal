@@ -862,6 +862,10 @@ pinned by `check-action-space`."
           ;; SE1: the boundary/capability gate runs before approval prompts.
           (eikonal.harness.api:on-event ctx 'tools/pre-execute
                                         '%selfmod-boundary-gate :prepend t)
+          ;; CF1.9: delegation tools need the live agent services; refuse before
+          ;; dispatch with a capability message if this composition lacks them.
+          (eikonal.harness.api:on-event ctx 'tools/pre-execute
+                                        '%delegation-capability-gate :prepend t)
           ;; 能力闸排在后面（默认追加）：上面那些显式拒绝/提问先说话，到这里还没被
           ;; 拦下的沙箱内调用直接放行（见 HARNESS-CAPABILITY.LISP）。
           (eikonal.harness.api:on-event ctx 'tools/pre-execute '%capability-gate)

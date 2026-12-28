@@ -21,6 +21,111 @@
 ;;; 这里只返回**数据**；装树仍走驱动的 EXTRA-ROWS，所以 eikonal 不需要往
 ;;; eikonal.harness 的 standard-driver 里塞 eikonal 私货。
 
+(defparameter +delegation-runtime-injections+
+  (list eikonal.harness.native.agent:+agents-service-name+
+        eikonal.harness.native.agent-loop:+agent-loop-service-name+
+        eikonal.harness.native.session:+sessions-service-name+
+        eikonal.harness.native.tools:+tool-runtime-service-name+
+        eikonal.harness.native.system-prompt:+system-prompt-service-name+
+        eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
+        eikonal.harness.native.permission-presets:+permission-presets-service-name+
+        eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+
+        eikonal.harness.native.user-approval:+approval-service-name+
+        eikonal.harness.native.attachment:+attachments-service-name+
+        eikonal.harness.native.working-directory:+working-directory-service-name+
+        eikonal.harness.native.session-persistence:+session-persistence-service-name+
+        eikonal.harness.native.session-projection-cache:+session-projection-cache-service-name+
+        eikonal.harness.native.session-projection:+session-projections-service-name+
+        eikonal.harness.native.jobs:+jobs-service-name+
+        'eikonal.harness.native.settings:settings
+        'eikonal.harness.native.llm:llm)
+  "Host services the subagent runtime reads when it constructs its bundle.
+
+The runtime row is appended after the standard tree rows, but a row without
+:inject can activate before those services are mounted; the runtime then keeps
+NIL agents/tools/jobs and every subagent call fails later with \"continuable
+subagents require the agents service\" or the raw %FACTORY dispatch error.
+The standard tree mounts all of these except session-query (the SQLite seam is
+not ported), so session-query stays out of the injection list.")
+
+(defparameter +delegation-tool-requirements+
+  (list (list "subagent"
+              eikonal.harness.native.agent:+agents-service-name+
+              eikonal.harness.native.agent-loop:+agent-loop-service-name+
+              eikonal.harness.native.subagent:+subagents-service-name+)
+        (list "subagent-fork"
+              eikonal.harness.native.agent:+agents-service-name+
+              eikonal.harness.native.agent-loop:+agent-loop-service-name+
+              eikonal.harness.native.subagent:+subagents-service-name+)
+        (list "send-message"
+              eikonal.harness.native.agent:+agents-service-name+
+              eikonal.harness.native.agent-loop:+agent-loop-service-name+
+              eikonal.harness.native.subagent:+subagents-service-name+)
+        (list "interrupt-agent"
+              eikonal.harness.native.agent:+agents-service-name+
+              eikonal.harness.native.agent-loop:+agent-loop-service-name+
+              eikonal.harness.native.subagent:+subagents-service-name+)
+        (list "list-agents"
+              eikonal.harness.native.agent:+agents-service-name+
+              eikonal.harness.native.agent-loop:+agent-loop-service-name+
+              eikonal.harness.native.subagent:+subagents-service-name+)
+        (list "workflow"
+              eikonal.harness.native.agent:+agents-service-name+
+              eikonal.harness.native.agent-loop:+agent-loop-service-name+
+              eikonal.harness.native.subagent:+subagents-service-name+)
+        (list "workflow-plan"
+              eikonal.harness.native.agent:+agents-service-name+
+              eikonal.harness.native.agent-loop:+agent-loop-service-name+
+              eikonal.harness.native.subagent:+subagents-service-name+)
+        (list "editor-verify-run"
+              eikonal.harness.native.agent:+agents-service-name+
+              eikonal.harness.native.agent-loop:+agent-loop-service-name+
+              eikonal.harness.native.subagent:+subagents-service-name+))
+  "Delegation tools and the services they need before dispatch.
+
+A tool named in a row is refused by %DELEGATION-CAPABILITY-GATE when any of its
+services is absent, instead of reaching an internal FUNCTION/teardown error.")
+
+(defun %delegation-capability-problem (tool-name lookup)
+  "Return an actionable refusal for TOOL-NAME, or NIL when its services exist.
+
+LOOKUP is a unary function from a service name to the service (or NIL).  The gate
+passes the live agent context lookup; probes can pass a fake one."
+  (let* ((name (string-downcase (or tool-name "")))
+         (entry (assoc name +delegation-tool-requirements+ :test #'string=))
+         (required (cdr entry))
+         (missing (remove-if (lambda (service) (funcall lookup service))
+                             required)))
+    (when missing
+      (format nil
+              "SUBAGENT_UNAVAILABLE: ~a needs the agents/agent-loop/subagents services; missing ~{~a~^, ~}. Use read/grep/glob or editor/lisp-inspect directly, or start the standard profile with those services and retry after restart. Do not retry this delegation blindly."
+              name
+              (mapcar (lambda (service)
+                        (string-downcase (symbol-name service)))
+                      missing)))))
+
+(defun %delegation-capability-gate (exec next)
+  "tools/pre-execute listener: refuse delegation tools with missing services.
+
+The refusal happens before the tool body, so it is a predictable capability
+boundary instead of the native runtime's raw continuation/factory error."
+  (let* ((tool (ignore-errors
+                (eikonal.harness.api.values:execution-name exec)))
+         (agent (ignore-errors
+                 (eikonal.harness.api.values:execution-agent exec)))
+         (ctx (and agent
+                   (ignore-errors
+                     (eikonal.harness.api.values:agent-ctx agent))))
+         (problem (%delegation-capability-problem
+                   tool
+                   (lambda (service)
+                     (and ctx
+                          (eikonal.harness.api.values:context-get
+                           ctx service :strict nil))))))
+    (if problem
+        (list :kind :deny :reason problem)
+        (funcall next))))
+
 (defparameter +delegation-rows+
   (list
    (list :id "eikonal-subagent-runtime"
@@ -30,7 +135,8 @@
          :name "native-context-plugin"
          :config (list :services (vector :subagent-runtime)
                        :provide (list (cons :subagent-runtime
-                                            eikonal.harness.api.values:+subagents-service-name+))))
+                                            eikonal.harness.api.values:+subagents-service-name+)))
+         :inject +delegation-runtime-injections+)
    (list :id "eikonal-subagent-spawn"
          ;; 该行已挂原生服务：config 整块替换，必须连同适配器 services/provide 一起写。
          :name "native-context-plugin"

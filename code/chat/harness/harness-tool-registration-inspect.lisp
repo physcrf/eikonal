@@ -238,12 +238,13 @@ printed, condition.  Disabled writes leave the list unchanged."
 (%editor-tool
           "run-test"
           "Run an eikonal FiveAM/test suite. MODE child (default) spawns a ~
-fresh SBCL and returns structured tests/failures; MODE image loads ~
-EIKONAL.TEST through the recorded image-load path and runs EIKONAL.TEST:RUN-ALL ~
-in this image (the pure-layer make-test equivalent, no cold process); it ~
-returns counts, failed names and a bounded output, never the 382 passing ~
-lines. Use image for fast iteration; use child for UI/offscreen isolation or ~
-when the image is suspect. No per-call approval in trusted deployments ~
+fresh SBCL and returns structured tests/failures; it REQUIRES both :system and ~
+:suite. MODE image loads EIKONAL.TEST through the recorded image-load path and ~
+runs EIKONAL.TEST:RUN-ALL in this image (the pure-layer make-test equivalent, ~
+no cold process, no :system/:suite required); it returns counts, failed names ~
+and a bounded output, never the 382 passing lines. If you do not know the ~
+system/suite for child, use mode:\"image\". Use child for UI/offscreen isolation ~
+or when the image is suspect. No per-call approval in trusted deployments ~
 (guarded still asks); image mode still needs EIKONAL_AGENT_RUNTIME_WRITE."
           (list "mode"
                 (list "type" "string"
@@ -275,7 +276,7 @@ when the image is suspect. No per-call approval in trusted deployments ~
                                     (suite (%editor-arg args "suite")))
                                 (when (or (zerop (length system))
                                           (zerop (length suite)))
-                                  (error "child mode needs :system and :suite"))
+                                  (error "TEST_TARGET_REQUIRED: child mode needs both :system and :suite; use mode:\"image\" for the default pure-layer suite (no :system/:suite), or pass both from dev/checks/run.lisp. Do not retry child without them."))
                                 (%platform-query
                                  :run-test
                                  (list :system system

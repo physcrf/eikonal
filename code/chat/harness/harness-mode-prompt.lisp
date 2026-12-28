@@ -45,6 +45,9 @@ repository process."
 - Symbols/packages: do not guess internal or unexported names; ask lisp-inspect
   {op:\"apropos\"} / {op:\"describe\"} first. Reader errors name the nearest
   exported alternative.
+- Delegation: subagent/workflow need the agents, agent-loop and subagents
+  services. If the tool is absent or reports SUBAGENT_UNAVAILABLE, read with
+  read/grep/glob yourself; do not retry the delegation.
 - Source edits: lisp-source {op:\"replace-form\", save:true, load:true} for one
   top-level form; prefer replace-form/patch-form over write-file for Lisp source.
   Build a large definition as a balanced skeleton, then fill it with small patches;
@@ -55,8 +58,9 @@ repository process."
 - GUI state: editor {op:\"state\"} and {op:\"records\"} before judging; reproduce
   input with editor-act {op:\"input\"}; take a screenshot with
   editor-act {op:\"snapshot\"}.
-- Verification: run-test {mode:\"image\"} for the pure layers; run-probe for
-  offscreen probes; editor {op:\"finish\"} / {op:\"verify\"} for UI claims.
+- Verification: run-test {mode:\"image\"} for the pure layers (no :system/:suite
+  required; child mode needs both); run-probe for offscreen probes; editor
+  {op:\"finish\"} / {op:\"verify\"} for UI claims.
 - bash is for git, process control, and cold/structural builds. Do not start a
   fresh SBCL to probe a definition that is already loaded.
 One operation, one owner: do not re-read a range you already read, and do not use
@@ -141,6 +145,8 @@ the evidence you already have."
 - Runtime state: lisp-inspect, then lisp-eval for a one-form probe.
 - Symbols/packages: discover public names with lisp-inspect {op:\"apropos\"} /
   {op:\"describe\"} instead of guessing package-internal symbols.
+- Delegation: subagent/workflow require the agents, agent-loop and subagents
+  services; when unavailable, inspect directly with read/grep/glob.
 - Source edits: lisp-source {op:\"replace-form\", save:true, load:true} for one
   top-level form (or patch-form); prefer these over write-file for Lisp source.
   Build a large definition as a balanced skeleton, then fill it with small patches;
