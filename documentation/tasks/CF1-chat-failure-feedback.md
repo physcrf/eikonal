@@ -566,6 +566,21 @@ CF1.5（2026-12-28）
 - 遗留/风险：lisp-inspect 的 describe 空结果路径尚未单独接入同一提示（本次走
   lisp-eval 的 condition 路径）；方法错误目前给下一步但不猜方法签名。
 
+CF1.6（2026-12-28）
+- 文件/提交：`20318a5b`。取证发现 18 条 `BUFFER_NOT_FOUND: 没有打开的缓冲区，找不到文件`
+  实际是 `lisp-inspect source-form`/`read-file` 收到 `code/...` 项目相对路径时只按进程
+  cwd 找，而窗口 cwd 在仓库上一级。`%source-designator-path` 先试 cwd，再回落
+  eikonal 仓库根和会话工作区根；`read-file` 共用该解析。真正缺失时错误改为说明已试哪些
+  根、检查路径、源码走 lisp-inspect/lisp-source 或让用户 C-x C-f 打开；editor 未打开
+  目标与 harness 读缓冲错误也补了 `editor {op:\"buffers\"}` / lisp-inspect 下一步。
+  没有自动打开标签页，避免改变用户焦点和标签。
+- 命令与结果：新探针 `check-chat-buffer-not-found` 4/0（cwd 在工作区根时 source-outline
+  和 read-file 都回落 eikonal 根；真正缺失的错误含下一步）；`make test` 388/0、
+  `make smoke` 25/0。
+- 聊天失败计数：实现后尚未产生新聊天；18 条同类失败待下一次快照验证。
+- 遗留/风险：没有自动打开；如果用户明确希望 agent 只读打开源码到新标签，需另开切片并
+  确认标签/焦点策略。
+
 建议记录格式：
 
 ```text
