@@ -49,9 +49,31 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
          (buffer (base:make-text-buffer-from-string "")))
     (setf (eikonal.clim.esa.utils:name buffer) (unique-buffer-name frame (base:object-name object)))
     (setf (buffer-filepath buffer) path)
-    (read-path-into-buffer buffer path)
-    (when mode
-      (set-buffer-mode buffer mode frame))
+    (let ((raw-source-p nil))
+      (handler-case (read-path-into-buffer buffer path)
+        (error (condition)
+          ;; 坏页面：格式 reader 读不了（缺页头、解析错、冲突标记……）时别丢成一块
+          ;; 空缓冲区 —— 源码还在盘上，按纯文本只读打开，让人先看见它；存回仍走原文件。
+          (erase-buffer-document buffer)
+          (call-with-buffer-read-edits
+           buffer
+           (lambda ()
+             (with-open-file (in path :direction :input :external-format :utf-8)
+               (base:fill-buffer-from-stream (edit:point buffer) in))))
+          (setf (base:buffer-file-format buffer) :text
+                (buffer-file-saved-p buffer) t
+                (buffer-file-write-time buffer) (file-write-date path)
+                (base:buffer-read-only-p buffer) t
+                raw-source-p t)
+          (ignore-errors
+            (display-message "~a 不是可读的页面（~a）；以纯文本只读打开"
+                             (file-namestring path) condition))))
+      (when mode
+        (set-buffer-mode buffer
+                         (if raw-source-p
+                             (or (base:find-mode "text-mode") mode)
+                             mode)
+                         frame)))
     buffer))
 
 (defvar *tree-document-frames* '()
