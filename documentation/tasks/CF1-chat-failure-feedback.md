@@ -545,6 +545,27 @@ CF1.4（2026-12-28）
   调整，真实阻塞来源仍需下次活窗口采样；没有实时 trace 前不能把超时根因归到某个命令。
   `COM-EDITOR-BRIDGE-READ` 与读写 pending 仍分开，编辑的 PLATFORM_BUSY 语义未变。
 
+CF1.5（2026-12-28）
+- 文件/提交：`c58dffdf`。新增 `eval-diagnostics.lisp`（ASDF 中在 `eval` 前加载），
+  对 reader 包错误从 condition 槽读取包/符号名，不解析/不求值猜测：
+  - 错包：列相近已加载包（CLIM → EIKONAL.CLIM）和 `lisp-inspect` 下一步；
+  - 未导出符号：说明是内部符号，列已加载包里的同名导出（
+    SESSION-DOCUMENT → EIKONAL.BASE:SESSION-DOCUMENT），再给 describe/apropos；
+  - 缺失符号：列该包最近的导出符号和 describe/apropos；
+  - 未定义函数、无适用方法、缺失类也追加 `lisp-inspect` 的 apropos/methods 下一步。
+  `%eval-condition-plist` 把建议接到 condition message；lisp-eval/lisp-inspect 工具
+  说明与两条路由 prompt 提醒先查公开面。**没有新增导出 SESSION-DOCUMENT**：它已经
+  在稳定包 EIKONAL.BASE 导出，失败是猜错了 EIKONAL.EDITOR.BASE 包；按建议选择“只加
+  提示、不扩大 API”。
+- 命令与结果：新探针 `check-chat-symbol-lookup` 8/0（会话 SESSION-DOCUMENT 内部包、
+  CLIM 错包、缺失符号、未定义函数、缺失类、无适用方法；失败形式里的前置 setf 未执行；
+  正常 eval 仍返回 3）；`make test` 388/0、`make smoke` 25/0、
+  `check-lisp-tool-errors` 16/0。
+- 聊天失败计数：实现后尚未产生新聊天；快照里的 64 条符号/包失败待验证，
+  SESSION-DOCUMENT 的 8 条应落到“包名猜错，正确导出在 EIKONAL.BASE”的提示。
+- 遗留/风险：lisp-inspect 的 describe 空结果路径尚未单独接入同一提示（本次走
+  lisp-eval 的 condition 路径）；方法错误目前给下一步但不猜方法签名。
+
 建议记录格式：
 
 ```text
