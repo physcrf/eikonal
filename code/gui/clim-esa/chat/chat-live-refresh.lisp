@@ -231,8 +231,9 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
 在模型里动了、屏幕上却不出现，方向键也不再归它（用户 2026-11-02 报「鼠标点击不能把光标
 移动到对话框」）。
 
-只重画**输入框与对话区**这两块：`CHAT-INPUT-START-TYPING` / `CHAT-INPUT-LEAVE` 用整帧重画是为了
-模式行跟着变，点一下对话区不需要。"
+焦点切换重画**旧/新光标窗格**：编辑区点进对话区时，旧编辑区也要从活动蓝光标变成失焦
+灰光标，不能只重画输入框与对话区 —— 否则两边同时亮蓝光标（用户 2026-12-28 报）。
+`REFRESH-FOCUS-PANES` 同时负责旧/新窗格与两个 info 条。"
   ;; **先在重画之前取命中区**：点「复制」时这同一次点击也可能把光标挪走、顺带滚动，
   ;; 重画之后命中区按新滚动重算，拿点击时的 (X, Y) 去比就落空了 —— 按钮看上去
   ;; 「没绑定」（用户 2026-11-03 报）。坐标和命中区都必须是点击那一刻的。
@@ -241,11 +242,12 @@ CHAT-TRANSCRIPT-SURFACE-DOCUMENT 的 `:LIVE NIL`），每片分片只碰这块�
                   (eikonal.clim:pointer-event-y event))))
    (let ((frame (eikonal.clim:pane-frame pane)))
     (when (typep frame 'eikonal)
-      (eikonal.editor.surface:focus-frame-on frame :transcript)
-      (let ((input (frame-chat-input frame)))
-        (when input
-          (eikonal.clim:redisplay-frame-pane frame input :force-p t)))
-      (eikonal.clim:redisplay-frame-pane frame pane :force-p t)))
+      (let ((old (focus-target-caret-pane
+                  (eikonal.editor.surface:focus-target frame))))
+        (eikonal.editor.surface:focus-frame-on frame :transcript)
+        (eikonal.editor.surface:refresh-focus-panes
+         frame old
+         (focus-target-caret-pane (eikonal.editor.surface:focus-target frame))))))
   (let ((text (getf pressed :copy)))
     (when text
       (base:kill-ring-push text)
