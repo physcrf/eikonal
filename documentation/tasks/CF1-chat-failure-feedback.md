@@ -606,6 +606,30 @@ CF1.7（2026-12-28）
   没有自动重启，仍由用户决定。`lisp-load` 的 compile-load/系统装载不走文件级白名单
   的同类 pending 检测（本次未扩大）。
 
+CF1.8（2026-12-28）
+- 文件/提交：`025116ff`。新增 `chat-mark-turn-interrupted`：把重启/退出/线程丢失的
+  running 回合统一转为 `:idle`，清理 live reasoning/answer/tool-wait/awaiting-user，
+  追加一条 `:kind :interrupt`、`:error-p nil` 的说明（不再是红色 error），文本提醒
+  “已落盘结果保留；无结果记录的工具操作先核验外部状态，只读/幂等才可重试，有副作用
+  的写不要盲目重试”。`store.lisp` 的启动恢复、`backend.lisp` 的 `shutdown-chat`
+  收尾、`chat-repair-stale-turns` 都走这一条路径；shutdown 在有限等待后把剩余
+  running 回合标成 interrupt 并保存。
+- 工具结果落盘：`session.lisp` 对已知有副作用的工具结果（editor-act/lisp-eval/
+  lisp-load/lisp-source/bash/write/edit 等）在结果到达时立即 `chat-store-save`，
+  不受 0.5s 节流；只读结果仍走原节流。harness 自身的
+  “tool call was interrupted after it was recorded, but no result was durably
+  recorded” 消息已带“只读/幂等才可重试、副作用先核验外部状态”的指引（本次核对，不改）。
+- 命令与结果：新探针 `check-chat-turn-durability` 8/0（恢复 running 会话为
+  interrupt 非 error、idle 状态幂等、只到 tool-call 时仍被节流挡住、editor-act
+  结果到达即写盘、stale-turn 修复用 interrupt、shutdown 标 interrupt）；`make test`
+  388/0、`make smoke` 25/0。
+- 聊天失败计数：实现后尚未产生新聊天；2026-12-28 快照的 2 条编辑器退出
+  `:ERROR` 与 1 条“结果未知”待验证。3 条 `tool call aborted` 是工具被恢复处理器主动
+  中止，不等于落盘失败。
+- 遗留/风险：刚有副作用的工具结果若在“工具执行完到结果消息形成”之间被强杀，仍无法
+  落盘；这是 harness/进程边界，本次只在 Eikonal 收到结果后立即落盘。真实窗口退出
+  手试未做。
+
 建议记录格式：
 
 ```text
