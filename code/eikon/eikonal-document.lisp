@@ -351,6 +351,32 @@ run FUNCTION.
           form))
     (t form)))
 
+(defun %writer-command-form (form commands print-package)
+  "把等于某个导言命令体的子形式写回命令短名 `(NAME)`。
+
+  页面文件是给人读和给 diff 看的：命令体在导言里定义一次，正文保留短名。
+  命令体自己不再压缩，否则导言里会出现 `(Hop (Hop))` 这样的自引用。
+  QUOTE 子树不进去：那是数据，不是可求值的页面形式。"
+  (if (null commands)
+      form
+      (labels ((command-for (x)
+                 (loop for command in commands
+                       when (eikonal.page:document-form-equal
+                             x (eikonal.page:page-command-body command))
+                         return command))
+               (walk (x)
+                 (cond
+                   ((not (consp x)) x)
+                   ((eq (car x) 'quote) x)
+                   (t
+                    (let ((command (command-for x)))
+                      (if command
+                          (list (%resymbolize-page-local
+                                 (eikonal.page:page-command-name command)
+                                 print-package))
+                          (cons (walk (car x)) (walk (cdr x)))))))))
+        (walk form))))
+
 (defun %definition-name-for-element (element definitions)
   "ELEMENT 与某个定义值结构相等时返回定义名，否则 NIL。"
   (let ((form (eikonal.page:document-value-form
@@ -529,7 +555,9 @@ PF1.4 起写端产新格式：requires 从元素推导，正文在页面命名�
                   (%write-page-name name stream print-package)
                   (write-char #\) stream))
                 (eikonal.page:write-page-form
-                 (%writer-element-form element) stream))))
+                 (%writer-command-form (%writer-element-form element)
+                                       commands print-package)
+                 stream))))
         (write-char #\) stream)
         (terpri stream))
     ;; PF2 G2: document annotations are an optional fifth section; no annotations

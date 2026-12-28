@@ -165,7 +165,13 @@
          (search ":requires (\"eikonal.math\")" saved))
   (check "保存后重新载入仍得到同一个公式"
          (string= "{\\hat{H}}_{S}=1"
-                  (format-latex-of-first-formula reloaded))))
+                  (format-latex-of-first-formula reloaded)))
+  (check "保存时正文写回命令短名（不把命令体展开进正文）"
+         (let ((first (search "(sub (accent :hat #\\H) #\\S)" saved)))
+           (and (search "(h_s)" saved)
+                (null (and first
+                           (search "(sub (accent :hat #\\H) #\\S)" saved
+                                   :start2 (1+ first))))))))
 
 (check "带参数的导言命令"
        (string= "\\hat{H}=1"
