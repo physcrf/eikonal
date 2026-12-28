@@ -800,9 +800,9 @@
   (eikonal.math:formula-editor-move state :right)
   (eikonal.math:formula-editor-type-character state #\X)
   (eikonal.math:formula-editor-undo state)
-  (check "undo 文本插入后 offset 归零"
+  (check "undo 文本插入后 offset 回到编辑前"
          (and (equal (eikonal.math:formula-expression formula) '(text "abc"))
-              (zerop (eikonal.math:formula-edit-state-offset state)))))
+              (= 1 (eikonal.math:formula-edit-state-offset state)))))
 
 (let* ((formula (eikonal.math:make-math-formula (eikonal.math:text "abc")))
        (state (fresh-state)))
@@ -913,8 +913,8 @@
   (check "文本叶里 Left 走一个字符"
          (zerop (eikonal.math:formula-edit-state-offset state)))
   (eikonal.math:formula-editor-type-character state #\z)
-  (check "offset 0 仍然整格替换/解析"
-         (equal (eikonal.math:formula-expression formula) 'z)
+  (check "offset 0 在叶首插入而不是整格替换"
+         (equal (eikonal.math:formula-expression formula) '(text "zabc"))
          (format nil "~s" (eikonal.math:formula-expression formula))))
 
 ;;; ---------------------------------------------------------------------------

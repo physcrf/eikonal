@@ -416,7 +416,7 @@ kind (`C-c C-f` on a fence used to land on `:PAREN`)."
 ;;; ---------------------------------------------------------------------------
 
 (declaim (ftype (function (t) t) formula-record-edit))
-(declaim (ftype (function (t t) t) formula-note-object-edit))
+(declaim (ftype (function (t t &optional t) t) formula-note-object-edit))
 
 ;; K1b-2c 起 FORMULA-COMMIT-EDIT 多了 &key SESSION/AFTER；旧的 (t t) 声明会让每个
 ;; 带键调用在编译期变成 program error（ASDF 的 :error 失败行为因此中止整个 math 加载）。
@@ -496,7 +496,10 @@ FORMULA-NODE-FOR-HEAD。不读页面，也不转换旧 quoted-list。"
             ;; The document may refuse the object-edit (read-only projection,
             ;; mode capability, injected failure).  The expression must not stay
             ;; at AFTER when the transaction was never recorded.
-            (formula-note-object-edit state before))
+            (formula-note-object-edit
+             state before
+             (let ((entry (first (formula-edit-state-undo-stack state))))
+               (and (formula-edit-history-entry-p entry) entry))))
         (error (condition)
           ; swallow-ok: formula object-edit 的 document 探测与失败回滚 retypeset 是回落/清理；提交错误仍传播
           (ignore-errors (retypeset-formula formula before-node))
@@ -710,13 +713,29 @@ KIND is :FRAC, :SUP, :SUB, :SQRT, :NEG, :ABOVE or :BELOW."
   (formula-editor-wrap-at state kind (formula-edit-state-path state) argument
                           focus))
 
+(defstruct formula-edit-history-entry
+  "One local undo/redo step: the expression and the caret that goes with it.
+
+The caret fields are captured at the pre-edit address (ME3.1), so restoring an
+expression through undo also restores where the caret was, instead of falling
+back to the root or to the start of a leaf."
+  (expression nil)
+  (path nil)
+  (offset 0)
+  (at-start-p nil))
+
 (defparameter +formula-undo-limit+ 200
   "How many in-place formula edits one view's structural editor remembers.")
 
 (defun formula-record-edit (state)
   "Remember the target formula's current expression before an in-place edit."
   (let ((formula (formula-edit-state-formula-or-error state)))
-    (push (formula-node formula) (formula-edit-state-undo-stack state))
+    (push (make-formula-edit-history-entry
+           :expression (formula-node formula)
+           :path (copy-list (formula-edit-state-path state))
+           :offset (formula-edit-state-offset state)
+           :at-start-p (formula-edit-state-atom-caret-start-p state))
+          (formula-edit-state-undo-stack state))
     (when (> (length (formula-edit-state-undo-stack state)) +formula-undo-limit+)
       (setf (formula-edit-state-undo-stack state)
             (subseq (formula-edit-state-undo-stack state)
@@ -726,7 +745,7 @@ KIND is :FRAC, :SUP, :SUB, :SQRT, :NEG, :ABOVE or :BELOW."
 
 (declaim (ftype (function (t t &optional t t) t) formula-restore-expression))
 
-(defun formula-note-object-edit (state before)
+(defun formula-note-object-edit (state before &optional before-caret)
   "Tell the current document's open transaction that the formula changed.
 
 The two closures keep the object identity: undo/redo retypeset the same formula
@@ -736,9 +755,9 @@ so a document undo cannot be followed by a stale local undo of the same run."
          (after (formula-node formula))
          (document (formula-edit-document)))
     (when (and document (not (formula-expression-equal before after)))
-      (flet ((install (expression)
+      (flet ((install (expression caret)
                (if (formula-editor-active-p state)
-                   (formula-restore-expression state expression)
+                   (formula-restore-expression state expression nil nil caret)
                    ;; Undo/redo after leaving the formula: locate the same
                    ;; logical formula (identity survives node replacement) and
                    ;; retypeset it without touching the inactive edit state.
@@ -752,8 +771,8 @@ so a document undo cannot be followed by a stale local undo of the same run."
                      (formula-edit-state-redo-stack state) '())))
         (api:note-document-object-edit
          document
-         (lambda () (install before))
-         (lambda () (install after))
+         (lambda () (install before before-caret))
+         (lambda () (install after nil))
          ;; MI3.3: the run identity (typing session / delete run) is the
          ;; coalescing key, so one entry per continuous run and a new run
          ;; after navigation/backspace does not merge into the previous one.
@@ -2627,23 +2646,38 @@ layout cache must know the box changed even though no new edit is being made."
                         (formula-node-index-valid-p document index formula)
                         index)))))
 
-(defun formula-restore-expression (state expression &optional formula document)
+(defun formula-restore-expression (state expression &optional formula document
+                                   caret-entry)
   "Install EXPRESSION and keep the focus on the same path when it still exists.
 
 FORMULA and DOCUMENT let an undo closure restore an object after its edit state
-was deactivated (the user left the formula); the state is then left untouched."
+was deactivated (the user left the formula); the state is then left untouched.
+CARET-ENTRY, when given (ME3.1), restores the pre-edit path/offset/at-start
+address so document undo lands where the edit happened instead of at the root."
   (let ((formula (or formula (formula-edit-state-formula-or-error state)))
         (document (or document (formula-edit-document)))
         (active (formula-editor-active-p state)))
     (retypeset-formula formula expression)
     (when active
-      (let ((path (formula-edit-state-path state)))
+      (let* ((caret-path (and caret-entry
+                              (formula-edit-history-entry-path caret-entry)))
+             (caret-valid (and caret-entry
+                               (formula-path-valid-p expression caret-path)))
+             (path (cond
+                     (caret-valid caret-path)
+                     ((formula-path-valid-p expression
+                                            (formula-edit-state-path state))
+                      (formula-edit-state-path state))
+                     (t nil)))
+             (offset (if caret-valid
+                         (formula-edit-history-entry-offset caret-entry)
+                         0)))
         (formula-editor-focus state formula
-                              (if (formula-path-valid-p expression path)
-                                  path
-                                  nil))
-        (setf (formula-edit-state-offset state) 0
-              (formula-edit-state-text-run state) nil
+                              path offset)
+        (when caret-valid
+          (setf (formula-edit-state-atom-caret-start-p state)
+                (formula-edit-history-entry-at-start-p caret-entry)))
+        (setf (formula-edit-state-text-run state) nil
               (formula-edit-state-text-entry state) nil
               (formula-edit-state-delete-run state) nil)
         (formula-editor-reset-typing state)))
@@ -2656,11 +2690,17 @@ was deactivated (the user left the formula); the state is then left untouched."
         (formula-edit-state-delete-run state) nil)
   (let ((stack (formula-edit-state-undo-stack state)))
     (when stack
-      (let ((formula (formula-edit-state-formula-or-error state)))
-        (push (formula-node formula)
+      (let* ((formula (formula-edit-state-formula-or-error state))
+             (entry (pop (formula-edit-state-undo-stack state))))
+        (push (make-formula-edit-history-entry
+               :expression (formula-node formula)
+               :path (copy-list (formula-edit-state-path state))
+               :offset (formula-edit-state-offset state)
+               :at-start-p (formula-edit-state-atom-caret-start-p state))
               (formula-edit-state-redo-stack state))
         (formula-restore-expression
-         state (pop (formula-edit-state-undo-stack state)))
+         state (formula-edit-history-entry-expression entry)
+         nil nil entry)
         t))))
 
 (defun formula-editor-redo (state)
@@ -2669,11 +2709,17 @@ was deactivated (the user left the formula); the state is then left untouched."
         (formula-edit-state-delete-run state) nil)
   (let ((stack (formula-edit-state-redo-stack state)))
     (when stack
-      (let ((formula (formula-edit-state-formula-or-error state)))
-        (push (formula-node formula)
+      (let* ((formula (formula-edit-state-formula-or-error state))
+             (entry (pop (formula-edit-state-redo-stack state))))
+        (push (make-formula-edit-history-entry
+               :expression (formula-node formula)
+               :path (copy-list (formula-edit-state-path state))
+               :offset (formula-edit-state-offset state)
+               :at-start-p (formula-edit-state-atom-caret-start-p state))
               (formula-edit-state-undo-stack state))
         (formula-restore-expression
-         state (pop (formula-edit-state-redo-stack state)))
+         state (formula-edit-history-entry-expression entry)
+         nil nil entry)
         t))))
 
 ;;; ---------------------------------------------------------------------------

@@ -1012,16 +1012,56 @@ WIDTH 是排版给行内对象的最大宽度；公式不吸入宽度（等比�
 
 (declaim (ftype (function (t t t &optional t t t) t) formula-caret-local-box))
 
-(defparameter +formula-caret-min-ascent+ 360448
-  "Minimum caret height above the baseline, in scaled points (5.5pt at 10pt).
+(defparameter +formula-caret-line-ascent-em+ 3/4
+  "Caret ascent as a fraction of the cell's font em, in TeX units.
 
-An `(EMPTY)` slot's TeX box is only a 3pt placeholder, and the placeholder is
-also drawn as a blue outline.  A caret exactly as tall as that outline sits on
-top of it and disappears; a full line-height caret stands above and below it
-(user 2026-11-23: “有时候都看不到光标”).")
+ME3.2: every caret at one script level gets the same line-height box.  Before
+this the box came from the focused cell's own ink (a letter's 0.69em, an
+operator's 0.45em, an empty placeholder's 3pt), so the caret changed height
+while moving across `=` (user 2026-12-28).  The baseline still comes from the
+cell; only the top and bottom are normalised.")
 
-(defparameter +formula-caret-min-depth+ 131072
-  "Minimum caret depth below the baseline, in scaled points (2pt).")
+(defparameter +formula-caret-line-descent-em+ 1/4
+  "Caret descent as a fraction of the cell's font em, in TeX units.")
+
+(defun formula-caret-script-level (formula path)
+  "How many script levels PATH's cell is under FORMULA.
+
+The caret's em follows the TeX style level.  Sup/sub arguments and fraction
+parts step down a level; a composite cell has no font of its own to ask, so the
+level recovers the right em for its line-height box."
+  (let ((expression (formula-node formula))
+        (level 0))
+    (loop for child = path then parent
+          for parent = (butlast child)
+          while (consp child)
+          for index = (first (last child))
+          for parent-value = (formula-path-value expression parent)
+          for indices = (and (formula-tree-p parent-value)
+                             (formula-content-argument-indices parent-value))
+          when (and indices
+                    (or (and (or (typep parent-value 'math-superscript)
+                                 (typep parent-value 'math-subscript))
+                             (second indices)
+                             (eql index (second indices)))
+                        (typep parent-value 'math-fraction)))
+            do (setf level (min 2 (1+ level)))
+          finally (return level))))
+
+(defparameter +formula-caret-level-em+
+  '(655360 458752 327680)
+  "TeX em at text/script/scriptscript level, in scaled points (10/7/5pt).")
+
+(defun formula-caret-em (formula path source-box)
+  "The em used for PATH's line-height caret box.
+
+A leaf/source box knows its own font.  A structure cell's box may not, so fall
+back to the formula's script level."
+  ;; swallow-ok: 公式 caret 局部盒度量回落
+  (or (ignore-errors (tex:math-font-size (tex:n-font source-box)))
+      (nth (formula-caret-script-level formula path)
+           +formula-caret-level-em+)
+      655360))
 
 (defun formula-operator-symbol-cell-p (value)
   "非字母的单字符算符原子（`=`、`+`、`<`、`∈`、`∞`）返回真。
@@ -1951,9 +1991,11 @@ the next character goes) and the left edge of an `(EMPTY)` slot.  The old code
 added the *whole formula's* width for a structure cell, which put the caret past
 the formula's right edge where the pane clipped it (user 2026-11-23: “有时候都
 看不到光标”)."
-  (let* ((path (if (eq gap-side :before)
+  (let* ((requested-path path)
+         (path (if (eq gap-side :before)
                    path
                    (or (formula-caret-script-resolve formula path) path)))
+         (script-resolved-p (not (equal requested-path path)))
          (box (formula-box formula))
          (scale (formula-effective-scale formula stream))
          (value (formula-path-value (formula-node formula) path)))
@@ -1963,9 +2005,20 @@ the formula's right edge where the pane clipped it (user 2026-11-23: “有时�
           ;; its limit to the operator width and an accent nucleus carries skew.
           (formula-ink-box formula path)
         (when source-box
-          (let* ((offset (if (and text (plusp (length text)))
-                             (min (max 0 offset) (length text))
-                             0))
+          (let* ((offset
+                   ;; A script cell's stop is *after* the exponent/subscript.
+                   ;; When that argument is a literal TEXT/UPRIGHT leaf, offset
+                   ;; 0 is the leaf's left edge, so resolving the path alone
+                   ;; still put the composite stop back at the script's start
+                   ;; (ME3 group A: Right from S's end jumped back).  Use the
+                   ;; resolved argument's end, matching the last-leaf stop.
+                   (cond
+                     (script-resolved-p
+                      (if text (length text) 0))
+                     ((and text (plusp (length text)))
+                      (min (max 0 offset) (length text)))
+                     (t 0)))
+                 (at-start-p (and at-start-p (not script-resolved-p)))
                  (cell-x (if gap-side
                              (+ sx (if (eq gap-side :before)
                                        0
@@ -1978,47 +2031,19 @@ the formula's right edge where the pane clipped it (user 2026-11-23: “有时�
           (multiple-value-bind (left top right bottom)
               (formula-source-box-rect box source-box sx sy)
             (declare (ignore left right))
-            (let* ((empty-p (or (empty-formula-root-p value)
-                                (and text (zerop (length text)))))
+            (let* (;; The baseline is the focused cell's own; only the vertical
+                   ;; extent is normalised, and `em` follows the script level.
                    (pixel-top (* scale top))
-                   (pixel-bottom (* scale bottom)))
-              ;; A bare placeholder is too short to show a caret against its own
-              ;; outline; grow empty slots to a line height around their baseline.
-              (when (and empty-p
-                         (< (- pixel-bottom pixel-top)
-                            (* scale (+ +formula-caret-min-ascent+
-                                        +formula-caret-min-depth+))))
-                (let* ((baseline (+ pixel-top
-                                    (* scale (formula-box-height source-box))))
-                       (formula-bottom (* scale (+ (formula-box-height box)
-                                                   (formula-box-depth box)))))
-                  (setf pixel-top (max 0 (- baseline
-                                           (* scale +formula-caret-min-ascent+)))
-                        pixel-bottom (min formula-bottom
-                                          (+ baseline
-                                             (* scale +formula-caret-min-depth+))))))
-              ;; 算符格（等号/加号/关系符）的盒只有字形那么高——`ε=µ` 里等号那格的
-              ;; caret 4.7px，旁边字母 8.6px、行高 12.5px，光标在等号旁边只有一半
-              ;; 高，像个小竖条（用户 2026-12-05）。撑到**本格字号**的一行高
-              ;; （0.45em 上 + 0.12em 下 ≈ 11.4px），不用父格的盒：`a=1/2` 那种行里
-              ;; 父盒是整个公式高（40px），光标会比旁边的字母高出一大截。按字体 em
-              ;; 算，所以上标/下标里的算符光标也跟着小。
-              (when (formula-operator-symbol-cell-p value)
-                (let* (;; 字体的 em（TEX 单位；子格字体小，所以上标里的光标也小）。
-                       ; swallow-ok: 公式 caret 局部盒度量回落
-                       (em (or (ignore-errors
-                                 (tex:math-font-size (tex:n-font source-box)))
-                               655360))
-                       (baseline (+ pixel-top
-                                    (* scale (formula-box-height source-box)))))
-                  (setf pixel-top (min pixel-top
-                                       (- baseline (* scale (round (* 0.45 em)))))
-                        pixel-bottom (max pixel-bottom
-                                          (+ baseline
-                                             (* scale (round (* 0.12 em))))))))
+                   (baseline (+ pixel-top
+                                (* scale (formula-box-height source-box))))
+                   (em (formula-caret-em formula path source-box))
+                   (line-ascent (round (* em +formula-caret-line-ascent-em+)))
+                   (line-descent (round (* em
+                                           +formula-caret-line-descent-em+))))
+              (declare (ignore bottom))
               (values (* scale cell-x)
-                      pixel-top
-                      pixel-bottom)))))))))
+                      (- baseline (* scale line-ascent))
+                      (+ baseline (* scale line-descent)))))))))))
 
 (defun formula-source-paths (box)
   "Every expression path tagged in BOX, as a list; the root is not tagged."

@@ -1,6 +1,7 @@
 # ME3 数学输入的光标单值与叶内编辑地址
 
-> 状态：`in-progress`（2026-12-28 开工；ME3.3 已落地部分结构/删除修复，ME3.1/3.2 与剩余条继续）。
+> 状态：`in-progress`（2026-12-28 开工；小组 A/B 的症状修复、DEL/壳塌/行高盒/undo 光标
+> 与 offset 键入口已落地，值类型收口和两条需复现的 B 组票据待续）。
 > 来源：作者 2026-12-28 在 `derivations.eikon` 上实测数学模式输入，一次会话里连报 13 个
 > 现象（bug ticket，见 §1）；随后要求"检查一下代码设计，我感觉设计上有问题"。审查结论是
 > 这些不是 13 个独立 bug，而是 3 个设计根因的投影。
@@ -137,12 +138,54 @@
 - 回归：`check-formula-cell-delete` 12/0、`make test` 388/0。`check-formula-typing-engine`
   与 `check-formula-input` 仍保留任务页早先记录的名字期望类旧失败，未把它们当门禁。
 
-### 5.2 尚未完成
+### 5.2 第二批（同一任务页，继续收口）
 
-- ME3.1：光标仍是 path/offset 加多个旁路标志；右键在嵌套结构边界的双停、undo 后
-  光标归位、C-e 失效通知等还待统一成单个 `formula-caret` 值。
-- ME3.2：`=` 算符特判、两处最小高度常量和 document 侧第二种 caret 仍在；高度跳与
-  双光标待统一行高盒处理。
-- ME3.3 剩余：offset 0 处键入会覆盖整叶（尝试放开 offset 0 后导致
-  typing-engine/token-escape 的相邻因子与 TEXT 输入回归，已回退）；节点后 BS 误删
-  前一节点内部字符、block [119,0] 的 `-` 插入错位、`expr` 键位表对齐仍待修。
+- ME3.1 光标：
+  - `formula-caret-script-resolve` 解析到脚本参数叶后，几何按该叶的**末端**取；
+    以前叶子是 `(uprt "S")` 时 offset 0 取左缘，右键从 S 尾再按会“跳回”。探针
+    比对脚本格与末叶盒一致。
+  - undo/redo 历史项改存 `formula-edit-history-entry`（表达式 + path/offset/at-start）。
+    本地 undo/redo 与 document object-edit 的 revert 闭包都带 pre-edit 光标，
+    `formula-restore-expression` 恢复它；未见路径才回落 root。修“undo 后光标跳到
+    很远”。document 集成测试新增 leaf offset 断言。
+  - C-e/C-a 重绘/滚动与右键边界在前一批；双光标场景由 GUI 探针
+    `check-me3-double-caret` 验证：公式在行末、结构光标在最后叶时，document 层
+    `:caret` 装饰为 0（公式自绘细光标），3/3。
+- ME3.2 光标几何：
+  - 取消 `+formula-caret-min-ascent+`/`+formula-caret-min-depth+` 和算符格
+    `0.45em/0.12em` 特判；`formula-caret-local-box` 统一按当前 script level 的
+    em 取行高盒（3/4em 上、1/4em 下），baseline 仍来自当前格。`d = t` 三格上下沿
+    完全一致，指数格比主层矮（20px → 14px），主层不再在 `=` 处变矮。复合格没有
+    叶子字体可问时，按路径上的 sup/sub 与分式层数取 em（脚本里的分式格 14px、
+    其分子/分母 10px），不回落 10pt；探针已覆盖。
+- ME3.3 编辑地址：
+  - `formula-editor-text-leaf-insert-p` 允许叶首 offset 0 插入：TEXT/UPRIGHT 一律，
+    符号/数字叶只在 `at-start-p` 为真时。符号叶末尾仍是“当前 token 右缘”，保留
+    原来的相邻因子/连打行为；此前全局放开导致 typing-engine/token-escape 回归的
+    原因已定位并避开。
+  - 相应更新 `check-math-cell-boundary`（offset 0 现在是叶首插入）、
+    `check-formula-input`（undo 恢复编辑前 offset=1；offset 0 插入成 `(TEXT "zabc")`）。
+  - 新增 `dev/probes/check-me3-double-caret.lisp`；`check-me3-math-input` 扩到 11/11：
+    叶首/符号叶 offset 插入、脚本格对齐、同层行高一致、script level、undo 光标。
+- 回归：`make test` 388/0、`make doc-refs` 0；`check-formula-caret-selection` 24/0、
+  `check-formula-undo` 17/0、`check-formula-cell-delete` 12/0、
+  `check-math-cell-boundary` 56/0。`check-formula-typing-engine` 53/2 与
+  `check-token-escape` 14/1 仍是早先记录的名字期望类旧失败；`check-formula-input`
+  的旧名字失败与末尾 pre-existing `SIMPLE-ERROR` 仍在（HEAD 同样失败）。
+
+### 5.3 尚未完成
+
+- ME3.1 的值类型本身还没收成单个 `formula-caret`：现在仍是 path/offset + gap /
+  at-start-p / typing* 等槽；本轮修掉的是其中会产生症状的几条路径。
+- ME3.3 剩余两条需要具体复现/作者裁决：
+  - ticket 20261228-210332：光标在 document 层公式节点右侧、下一文字节点 offset 0
+    按 BS，当前走 `:backward-enter` 进入公式并删末叶字符。它和 2026-11-24 的
+    “普通 Backspace 不能整删公式”要求冲突；更改前要确认期望是“删除整节点”还是
+    “先进入、不删”。
+  - ticket 20261228-210540：block [119,0] 的 `-` 插入错位，缺当时光标路径；已确认
+    算符键当前忽略叶内 offset、按 `wrap-target` 包左操作数，但还没有可复现的最小输入。
+- 组 C 间距：实测 `d t = δ t` 的 `=` 两侧间隙均为 182040 TeX 单位 =
+  0.2778em，正是 TeX 的 thickmuskip；没有发现 formula.lisp 里另有一层算符间距分支。
+  若作者要求非标准的 `=` 间距，需要给目标值；否则按 TeX 规则不动。
+- `expr` 键位表在代码里没有找到独立表；公式模式键表 `+formula-key-bindings+`
+  已绑 DEL。若作者指另一个键表，请给出名字。

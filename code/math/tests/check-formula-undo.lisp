@@ -260,6 +260,41 @@
                 (equal (eikonal.math:formula-expression formula-a) 'a))
            (format nil "~s" (eikonal.math:formula-expression formula-a)))))
 
+;;; ME3.1: document undo restores the caret address the edit started from,
+;;; including a character offset inside a text leaf.
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:upright "bath")))
+       (document (eikonal.document:make-simple-document
+                  :nodes (list (eikonal.editor.api:make-inline-object formula))))
+       (session (eikonal.editor.api:make-document-session
+                 document :mode (eikonal.editor.api:find-mode
+                                 "formula-undo-session-mode")
+                 :backend :tree))
+       (state (eikonal.math:ensure-formula-edit-state
+               (eikonal.editor.api:session-view-state session))))
+  (setf (eikonal.math:formula-edit-state-formula state) formula
+        (eikonal.math:formula-edit-state-node-index state) 0
+        (eikonal.math:formula-edit-state-path state) nil)
+  (let ((eikonal.math::*formula-edit-document* document))
+    (eikonal.math:formula-editor-focus state formula nil 2)
+    (eikonal.document:call-with-document-command-transaction
+     document
+     (lambda ()
+       (eikonal.math:formula-editor-type-character state #\x))
+     :amalgamate t :owner session))
+  (check "文档内叶中键入后 offset 前进"
+         (= 3 (eikonal.math:formula-edit-state-offset state))
+         (format nil "~s" (eikonal.math:formula-expression formula)))
+  (check "文档 undo 恢复表达式与叶内 offset"
+         (and (eikonal.editor.api:session-undo session)
+              (equal (eikonal.math:formula-expression formula)
+                     '(upright "bath"))
+              (null (eikonal.math:formula-edit-state-path state))
+              (= 2 (eikonal.math:formula-edit-state-offset state)))
+         (format nil "~s offset=~s"
+                 (eikonal.math:formula-expression formula)
+                 (eikonal.math:formula-edit-state-offset state))))
+
 (report-audit :label "公式 undo 粒度")
 (if (zerop *failures*)
     (progn (format t "~&@@@ FORMULA-UNDO-GRANULARITY-OK~%") (uiop:quit 0))

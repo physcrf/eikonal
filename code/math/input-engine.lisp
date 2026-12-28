@@ -1296,7 +1296,17 @@ caller interns it in the formula's package."
                (and (= offset (length text))
                     (or (plusp (length text))
                         (equal (formula-edit-state-path state)
-                               (formula-edit-state-text-entry state)))))))))
+                               (formula-edit-state-text-entry state))))
+               ;; A literal TEXT/UPRIGHT leaf has character positions from 0;
+               ;; typing at its left edge inserts there instead of replacing
+               ;; the whole leaf.  A symbol/number leaf also has character
+               ;; positions, but its offset 0 is ambiguous: AT-START-P means
+               ;; the caret is before the first character; without it, offset 0
+               ;; is the right edge of a just-typed one-character token and
+               ;; must keep the historical extend/adjacent-factor behavior.
+               (and (zerop offset)
+                    (or (member kind '(:text :string))
+                        (formula-edit-state-atom-caret-start-p state))))))))
 
 (defun formula-editor-insert-text-character (state current character)
   (multiple-value-bind (text kind) (formula-text-leaf-value current)

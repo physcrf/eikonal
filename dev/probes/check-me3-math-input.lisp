@@ -32,15 +32,15 @@
   (eikonal.math:formula-expression
    (eikonal.math:formula-edit-state-formula state)))
 
-;;; Bug 20261228-205618: typing inside a leaf must edit at the leaf's character
-;;; offset, not replace the whole atom.
+;;; Bug 20261228-205618: typing inside a leaf at offset 0 must insert before
+;;; the first character, not replace the whole atom.
 (let* ((formula (eikonal.math:make-math-formula
                  (eikonal.math:upright "bath")))
        (state (fresh-state)))
-  (eikonal.math:formula-editor-focus state formula nil 1)
+  (eikonal.math:formula-editor-focus state formula nil 0)
   (eikonal.math:formula-editor-type-character state #\x)
-  (check "叶内 offset 1 键入插入而不是覆盖"
-         (search "bxath" (format nil "~s" (expression-of state)))
+  (check "叶内 offset 0 键入插入而不是覆盖"
+         (search "xbath" (format nil "~s" (expression-of state)))
          (format nil "~s" (expression-of state))))
 
 ;;; Bug 20261228-205931: deleting the nucleus of an accent removes the shell.
@@ -82,6 +82,123 @@
                           (second entry))))
              eikonal.math::+formula-key-bindings+)
        (format nil "~s" eikonal.math::+formula-key-bindings+))
+
+;; Bug 20261228-205809: the script cell's stop must sit where the last leaf
+;; ends.  An upright "S" argument resolved to offset 0 = its left edge, so the
+;; second Right looked like a jump back.
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:seq
+                  (eikonal.math:var "x")
+                  (eikonal.math:sub
+                   (eikonal.math:accent :hat #\H)
+                   (eikonal.math:upright "S"))
+                  (eikonal.math:var "y"))))
+       (leaf-end (multiple-value-list
+                  (eikonal.math::formula-caret-local-box
+                   formula '(1 1) 1)))
+       (script-cell (multiple-value-list
+                     (eikonal.math::formula-caret-local-box
+                      formula '(1) 0))))
+  (check "upright 下标的脚本格光标与 S 尾对齐（不再跳回）"
+         (equal leaf-end script-cell)
+         (format nil "S-end=~s script-cell=~s" leaf-end script-cell)))
+
+;; Bug 20261228-205726: at one script level the caret must use one line-height
+;; box; the operator's own short ink must not make it shrink beside `=`.
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:seq (eikonal.math:var "d") #\=
+                                   (eikonal.math:var "t"))))
+       (boxes (loop for path in '((0) (1) (2))
+                    collect (multiple-value-bind (x top bottom)
+                                (eikonal.math::formula-caret-local-box
+                                 formula path 0)
+                              (declare (ignore x))
+                              (list top bottom)))))
+  (check "同层 d = t 的光标上下沿一致"
+         (and (apply #'= (mapcar #'first boxes))
+              (apply #'= (mapcar #'second boxes)))
+         (format nil "boxes=~s" boxes)))
+
+;; The line-height box follows the script level: an exponent's caret is
+;; shorter than the main-level caret and equal to its own script cell.
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:seq
+                  (eikonal.math:var "x")
+                  (eikonal.math:sup (eikonal.math:var "y")
+                                    (eikonal.math:var "z")))))
+       (box-of (lambda (path)
+                 (multiple-value-bind (x top bottom)
+                     (eikonal.math::formula-caret-local-box formula path 0)
+                   (declare (ignore x))
+                   (- bottom top)))))
+  (check "上下标光标按 script level 变矮"
+         (and (> (funcall box-of '(0))
+                 (funcall box-of '(1 1)))
+              (= (funcall box-of '(1))
+                 (funcall box-of '(1 1))))
+         (format nil "main=~s script=~s script-cell=~s"
+                 (funcall box-of '(0))
+                 (funcall box-of '(1 1))
+                 (funcall box-of '(1)))))
+
+;; A composite cell inside a script has no leaf font to ask: the level-based em
+;; must still use the script em, not fall back to the main 10pt.
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:seq
+                  (eikonal.math:var "x")
+                  (eikonal.math:sup
+                   (eikonal.math:var "y")
+                   (eikonal.math:frac (eikonal.math:var "a")
+                                      (eikonal.math:var "b"))))))
+       (box-of (lambda (path)
+                 (multiple-value-bind (x top bottom)
+                     (eikonal.math::formula-caret-local-box formula path 0)
+                   (declare (ignore x))
+                   (- bottom top)))))
+  (check "脚本里的分式格按 script level 的 em（不回落 10pt）"
+         (and (= (funcall box-of '(1))
+                 (funcall box-of '(1 1)))
+              (< (funcall box-of '(1 1 0))
+                 (funcall box-of '(1 1)))
+              (< (funcall box-of '(1 1))
+                 (funcall box-of '(0))))
+         (format nil "main=~s script=~s script-frac=~s num=~s"
+                 (funcall box-of '(0))
+                 (funcall box-of '(1))
+                 (funcall box-of '(1 1))
+                 (funcall box-of '(1 1 0)))))
+
+;; ME3.1: a local undo entry restores the pre-edit caret offset.
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:upright "bath")))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil 2)
+  (eikonal.math:formula-editor-type-character state #\x)
+  (check "叶中键入后 offset 前进"
+         (= 3 (eikonal.math:formula-edit-state-offset state))
+         (format nil "~s" (expression-of state)))
+  (eikonal.math:formula-editor-undo state)
+  (check "undo 恢复表达式与叶内 offset"
+         (and (equal (expression-of state) '(upright "bath"))
+              (null (eikonal.math:formula-edit-state-path state))
+              (= 2 (eikonal.math:formula-edit-state-offset state)))
+         (format nil "~s offset=~s"
+                 (expression-of state)
+                 (eikonal.math:formula-edit-state-offset state))))
+
+;; Bug 20261228-205618: a symbol/number leaf is a character leaf too.  At its
+;; true left edge (AT-START-P) typing inserts before the first character; it
+;; must not replace the whole atom.
+(let* ((formula (eikonal.math:make-math-formula (eikonal.math:var "c")))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil 0)
+  (eikonal.math:formula-editor-type-character state #\a)
+  (multiple-value-bind (text kind)
+      (eikonal.math::formula-text-leaf-value
+       (eikonal.math:formula-node formula))
+    (check "符号叶 offset 0 在叶首插入而不是覆盖整格"
+           (and (string-equal "ac" text) (eq kind :symbol))
+           (format nil "~s kind=~s" text kind))))
 
 (format t "~&@@@ ME3 ~d/~d 通过~%" (- *checks* *failures*) *checks*)
 (finish-output)

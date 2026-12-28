@@ -158,9 +158,9 @@
 ;;; ---------------------------------------------------------------------------
 
 (let* ((source (seq (text "ab") #\t)))
-  (expect "TEXT offset0 替换整格"
+  (expect "TEXT offset0 在叶首插入"
           (equal (focus-and-type source '(0) 0 #\x)
-                 (form-of (seq #\x #\t)))
+                 (form-of (seq (text "xab") #\t)))
           (focus-and-type source '(0) 0 #\x))
   (expect "TEXT offset1 字符编辑"
           (equal (focus-and-type source '(0) 1 #\x)
@@ -172,9 +172,9 @@
           (focus-and-type source '(0) 2 #\x)))
 
 (let* ((source (seq (upright "dx") #\t)))
-  (expect "UPRIGHT offset0 替换整格"
+  (expect "UPRIGHT offset0 在叶首插入"
           (equal (focus-and-type source '(0) 0 #\x)
-                 (form-of (seq #\x #\t)))
+                 (form-of (seq (upright "xdx") #\t)))
           (focus-and-type source '(0) 0 #\x))
   (expect "UPRIGHT offset1 字符编辑"
           (equal (focus-and-type source '(0) 1 #\x)
