@@ -429,10 +429,20 @@ draws with, so a caller can compare centers from one typeset box tree."
     (and name (member (string-upcase name) '("SUP" "^") :test #'string=))))
 
 (defun formula-frac-expression-p (value)
-  "True when VALUE is a fraction node (FRAC/DIVIDE)."
-  (let ((name (and (formula-tree-p value) (formula-form-head-name value))))
-    (and name (member (string-upcase name) '("FRAC" "/" "DIVIDE")
-                      :test #'string=))))
+  "True when VALUE is a fraction node (FRAC/DIVIDE) with content arguments.
+
+A plain `/` symbol in a sequence is a leaf, not a fraction: it has no
+arguments.  Treating it as a composite cell gave it a phantom caret stop
+whose :left neighbour was the stop itself, so Left focused the same path
+again, returned T and swallowed the key (user 2026-12-28: caret stuck on
+`/` in `e^{-βH_bath}/Z_B`)."
+  (let ((name (and (formula-tree-p value) (formula-form-head-name value)))
+        (arguments (and (formula-tree-p value)
+                        (formula-content-argument-indices value))))
+    (and name
+         (member (string-upcase name) '("FRAC" "/" "DIVIDE") :test #'string=)
+         (rest arguments)
+         t)))
 
 (defun formula-editor-composite-cell-p (value)
   "True for a composite cell that owns a caret stop of its own.
