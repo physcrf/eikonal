@@ -1,6 +1,6 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
-> 状态：`design`（未开工）（2026-12-28 立案）。
+> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HN1.0）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -15,6 +15,7 @@
 > AI 工程化与评测的后续见 [HA1](HA1-harness-ai-engineering.md)；
 > 集成文档 [chat.md](../chat.md)、[restart-recipe.md](../restart-recipe.md)、
 > [runbook.md](../runbook.md)；harness 侧
+> [native-contract.md](../../../eikonal.harness/docs/native-contract.md)、
 > [native-architecture.md](../../../eikonal.harness/docs/native-architecture.md)、
 > [getf-boundary.md](../../../eikonal.harness/docs/getf-boundary.md)、
 > [condition-protocol.md](../../../eikonal.harness/docs/condition-protocol.md)、
@@ -123,7 +124,7 @@ HN1 补的是后者，不回头重写前者。
 - 不把 eikonal 侧的 CR1/RG1/PD1 或编辑/数学任务揉进 HN1；只在 HN1.1/HN1.2
   的接入边界上协调。
 
-## 3. 待作者确认的设计决定
+## 3. 设计决定（2026-12-29 作者确认按建议）
 
 | 决定 | 选项 | 建议 | 影响 |
 | :--- | :--- | :--- | :--- |
@@ -133,6 +134,12 @@ HN1 补的是后者，不回头重写前者。
 | 配置校验 | 继续扩展 schema 组合器 / CLOS slot + `defconfig` | 工具参数 JSON Schema 保留；harness 自身配置由 CLOS/`defconfig` 生成校验 | `schema.lisp` 是否继续增长、配置契约 |
 | 错误分类 | 每个上游错误 code 一个条件类 / 语义条件 + code 数据 | 只有处理或外部投影确实不同的失败才建类 | 条件类数量、错误投影与测试 |
 | 组合方式 | 保留上游行树 / `defpreset`/`defharness` 宏 | 组合在源码编译期生成；行树只保留动态加载和 reload 所需部分，依赖顺序从服务元数据推导 | standard/minimal driver、loader、reload 测试 |
+
+作者 2026-12-29 确认全部按建议执行。执行模型一项按 eikonal 现状判为需要：chat 有
+回合中打断、live streaming 与多会话；因此选 agent 线程 + 命令邮箱，HN1.5 落地。
+当前同步 `run-turn` 与 `start-turn` 线程包装保留为过渡，不再以等待移植补偿作为
+生命周期前提。其余五项：API 加厚、dsh JSONL 降为 importer/exporter、harness 配置
+用 CLOS/`defconfig`、语义条件类 + code 数据、源码级组合宏。
 
 ## 4. 切片
 
@@ -151,6 +158,20 @@ HN1 补的是后者，不回头重写前者。
 
 - 2026-12-28：立案。仅创建本任务页并登记索引；未改 `eikonal.harness` 或 eikonal
   生产代码。等待作者确认第 3 节的六项决定。
+- 2026-12-29：作者确认第 3 节全部建议并按建议开工。完成 **HN1.0**：
+  - 新增 `eikonal.harness/docs/native-contract.md` 并在
+    `eikonal.harness/docs/README.md` 索引；写明域对象、失败决定归属、执行模型
+    （agent 线程 + 命令邮箱，HN1.5 落地）、信任边界、公开 API、保留的互操作格式、
+    源码级组合与配置校验口径。
+  - 冻结“上游一致性”：dsh 只作语义参考与 JSONL importer/exporter；新增上游兼容
+    需求必须证明外部消费者并作为显式格式工作记录，不再作为日常维护约束。
+  - 2026-12-29 复跑基线（HEAD `247344a`）：`python3 tools/audit-native.py` 报
+    57 systems / 724 files / 166,980 lines，I1 outside-allowlist getf 4,556
+    sites / 691 files，I2 restart=22/resignal=251/codec=76/isolation=171/review=17，
+    I3 context-get=9，I4 schemastery refs=0，I5 3/3，I6 save-lisp-and-die=1，
+    I7 bench=13；`python3 tools/stats.py` 报 59 source / 119 tests、768 prod files、
+    169,032 prod lines、getf 6,221。
+  - 本切片只改 harness 文档与任务页，不改生产代码；HN1.1/1.2 待按切片推进。
 
 ## 6. 验证与证据
 

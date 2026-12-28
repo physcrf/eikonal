@@ -14,8 +14,8 @@
 | [CR1 条件恢复债务与吞错审计收口](CR1-condition-restart-debt.md) | completed（待效果确认） | 2026-12-28 实现：审计脚本分生产/测试口径；A 组权限/保护路径/证据 fail-closed 或报告，B 组回滚失败收集到 `:failed`/`:partial`，C 组公式与编辑主路径失败上抛/回滚，D 组派生显示报告并重试；生产 `SWALLOWS 849/849 debt=0 unannotated=0`、`TESTS 35/35`，探针 8/10/2/21/24/42 件全绿，`make test` 388/0。 |
 | [RG1 自修改注册表的快照与回滚](RG1-registry-state-rollback.md) | completed（待效果确认） | 2026-12-28 实现：selfmod state provider 框架（顺序快照/逆序恢复/失败聚合）+ 7 个真实注册表 provider（mode/hook/file-type/document-format/page/document-object/command-keybinding），repair-attempt 失败时独立恢复并报告 REGISTRY COVERAGE；探针 23/0、既有 repair/self-mod 探针通过、`make test` 388/0。 |
 | [PD1 泛型协议与多参数方法发现](PD1-protocol-method-discovery.md) | completed（待效果确认） | 2026-12-28 实现：`lisp-methods` 改为 class-compatible 候选（`specializers`/`class`，eql 为 unknown），补泛型 lambda list/文档/方法组合，新增 17 项 core 协议目录与 `extension-points :protocols`；探针 29/0、`make test` 388/0、`make tool-surface-check` 通过。 |
-| [HN1 eikonal.harness 原生 Lisp 演进](HN1-harness-native-lisp.md) | design | 2026-12-28 立案：把 harness 从 dsh 保真移植转向原生 Lisp 内核；待确认执行模型/API/会话格式/配置校验/错误分类/组合方式六项决定；切片覆盖 API 加厚、condition/restart 控制平面、单一内部表示、原生组合与配置、执行模型、会话格式和审计口径；不一次性重写，不把配置变成可执行代码。 |
-| [HA1 eikonal.harness AI 工程化与评测](HA1-harness-ai-engineering.md) | design | 2026-12-28 立案：先修复 A/B 预算口径并重建本轮 harness 基线，再扩任务集/重复试验/安全对抗，分析并优化模型侧 token/步数；待确认模型/provider 策略、并发、长期记忆归属和遥测；不为了通过率改断言，不与 HN1 重复记账。 |
+| [HN1 eikonal.harness 原生 Lisp 演进](HN1-harness-native-lisp.md) | in-progress | 2026-12-28 立案，2026-12-29 作者确认全部建议并完成 HN1.0：新增 `docs/native-contract.md`（域对象/失败归属/执行模型/信任边界/API/互操作格式），冻结 dsh 上游一致性；复跑审计基线 57 systems/724 files/166,980 lines、getf 4,556 outside allowlist，stats 768 prod files。执行模型定为 agent 线程+命令邮箱（HN1.5 落地）。HN1.1/1.2 待推进。 |
+| [HA1 eikonal.harness AI 工程化与评测](HA1-harness-ai-engineering.md) | in-progress | 2026-12-28 立案，2026-12-29 作者确认全部建议并完成 HA1.0：A/B 去掉 eikonal 写死的 max-steps 12，双方都不设 step/token 上限、每 prompt 墙钟 300s 对齐，meta 记录权限/预算，报告单列 sandbox；62 条重跑双方 62/62，`no-bash-multi-edit` 双方通过（eikonal 18 步/DSH 31 步），场景 27/27、turn-bench 0 失败。余：HA1.1–HA1.6。 |
 | [IO1 行内对象内部端点的裁剪协议](IO1-inline-object-internal-trim.md) | completed（待效果确认） | 2026-12-28 实现：document 层 `INLINE-OBJECT-SLICE`、唯一 internal resolver 与同事务端点片段收口；同容器/同块跨子容器/跨块删除替换接入，同对象闭合范围 fail-closed；公式字符/复合 slice 与 copy 适配。新探针 22/0、`make test` 388/0、`make smoke` 25/0；真实窗口手试待作者确认，详见任务页 §11。 |
 | [CF1 聊天失败面与工具反馈优化](CF1-chat-failure-feedback.md) | completed（待效果确认） | 2026-12-28 CF1.0–CF1.9 实现完成：source-outline/editor-state、page-set-node 页面块、命令/按键发现、读桥 FIFO/BUSY trace、符号/包失败下一步、相对源码路径与未打开缓冲、RESTART_REQUIRED 工具结果、中断回合黄色恢复与副作用结果即落盘、委派服务注入与能力预检；各探针通过（16/10/17/13/8/4/14/8/10 等），`make test` 388/0、`make smoke` 25/0；真实聊天快照与真窗/真模型手试待作者确认。 |
 | [APP1 顶层 Chat / Editor App](APP1-chat-editor-apps.md) | completed（待效果确认） | 2026-12-27 完成：frame 内 Chat / Editor 各一个单例 app，状态由各自 app 拥有、frame 兼容访问器委托；两类可同时显示，标签/分窗/多会话只在 app 内；三个新探针 52/0，`make test` 388/0、`make smoke` 25/0；真实窗口手试待作者确认。 |
@@ -247,6 +247,14 @@ D 组生成块/绘图刷新失败报告并让下一轮 sweep 重试；剩余 54 
 `check-math-cell-boundary` 56/0，`make test` 388/0、`make doc-refs` 0。
 余：formula-caret 值类型收口、`/` 与 Unicode 关系的字面路径尚未扩到叶内 offset、
 `=` 间距（实测 TeX thickmuskip）、`expr` 键表未找到。
+
+2026-12-29：作者确认 HN1/HA1 全部按建议；HN1.0 完成（`docs/native-contract.md`、
+冻结上游一致性、复跑 audit 57/724/166,980 与 stats 768 prod files），HN1 转
+in-progress。执行模型定为 agent 线程+命令邮箱，HN1.5 落地。HA1.0 完成：A/B 去掉
+eikonal 写死的 `:max-steps 12`，双方都不设 step/token 上限、每 prompt 300s 墙钟
+对齐，meta 记录权限/预算、报告单列 sandbox；62 条重跑双方 62/62，
+`no-bash-multi-edit` 双方通过（eikonal 18 步/DSH 31 步）；场景 27/27、
+turn-bench 0 失败。HA1 转 in-progress，余 HA1.1–HA1.6。
 
 ## 规则
 

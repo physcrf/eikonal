@@ -1,6 +1,6 @@
 # HA1 eikonal.harness AI 工程化与评测
 
-> 状态：`design`（未开工）（2026-12-28 立案）。
+> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HA1.0）。
 > 来源：2026-12-28 从 AI 工程师视角对同级 `eikonal.harness` 的评估。强项是上下文工程、
 > 工具协议、会话恢复、安全边界和可审计事件；短板是模型/provider 覆盖窄、评测样本
 > 小且 A/B 口径不完全公平、运行时并发保守、长期记忆和标准遥测缺席。
@@ -10,6 +10,7 @@
 > 记忆；把评测改成提交门禁；与 HN1 的 Lisp 架构演进重复记账。
 > 相关：[HN1 eikonal.harness 原生 Lisp 演进](HN1-harness-native-lisp.md)、
 > [eval/README.md](../../../eikonal.harness/eval/README.md)、
+> [A/B 报告 2026-12-29](../../../eikonal.harness/eval/ab/report-2026-12-29.md)、
 > [A/B 报告 2026-12-15](../../../eikonal.harness/eval/ab/report-2026-12-15.md)、
 > [A/B 脚手架](../../../eikonal.harness/eval/ab/README.md)、
 > [eval scenarios](../../../eikonal.harness/eval/scenario.lisp)、
@@ -99,7 +100,7 @@
 - 不把评测脚本和产品默认配置混在一起：评测预算应显式、可审阅。
 - 不重复 HN1 的 Lisp 对象/宏/组合/审计口径工作；执行模型实现归 HN1.5。
 
-## 3. 待作者确认的设计决定
+## 3. 设计决定（2026-12-29 作者确认按建议）
 
 | 决定 | 选项 | 建议 | 影响 |
 | :--- | :--- | :--- | :--- |
@@ -109,6 +110,12 @@
 | 长期记忆归属 | harness 内核 / eikonal.knowledge 或工具层 | 暂不默认放进 harness；需要时先明确存储、检索、隐私和清理策略 | 是否新增记忆系统、评测范围、隐私边界 |
 | 遥测 | 仅本地日志 / 可插拔标准导出 | 先做可插拔 sink；需要服务化时再接 OpenTelemetry 等 | 运维方式、日志脱敏、是否绑定具体后端 |
 | open-ended 评估 | 结构断言 / LLM judge / 人工 | 回归优先结构断言；开放式任务再加 judge，并有少量人工校准 | 任务集规模、评分稳定性、成本 |
+
+作者 2026-12-29 确认全部按建议执行。A/B 预算定为：评测两边都不设 step/token 上限，
+每 prompt 统一 300s 墙钟安全上限，产品默认在 meta 中单独记录；模型/provider 明确
+DeepSeek-only；并发与 HN1.5 同选 agent 线程 + 命令邮箱；长期记忆暂留
+`eikonal.knowledge`/工具层，不默认进 harness 内核；遥测先做可插拔 sink；开放式评测
+先以结构断言为主，以后再加 LLM judge 与人工校准。
 
 ## 4. 切片
 
@@ -126,6 +133,25 @@
 
 - 2026-12-28：立案。仅创建本任务页并登记索引；未改 `eikonal.harness` 或 eikonal
   生产代码。等待作者确认第 3 节决定，尤其是 A/B 预算口径与 provider 策略。
+- 2026-12-29：作者确认第 3 节全部建议；完成 **HA1.0**（A/B 口径修复与基线重建）：
+  - `eval/ab/run-eikonal.lisp` 去掉写死的 `:max-steps 12` 与 180s：不再设
+    max-steps/max-tokens，只保留每 prompt 300000ms 墙钟安全上限；
+    `run-dsh.py` 的 300s 子进程 timeout 与它对齐。两边 `AB-META` 都记录
+    `permission-mode`、`max-steps=unset`、`max-tokens=unset`、
+    `max-wall-ms=300000`；DSH meta 同时写进结果文件，`report.py` 读取并输出预算、
+    权限与 sandbox 可用性说明，失败不再被默认归因为 harness/预算。
+  - 2026-12-29 在当前 HEAD `247344a`、DSH `0.4.0-rc.1`、`deepseek-flash` 重跑
+    62 条任务（单次）：双方都是 **62/62**；旧预算不公的
+    `no-bash-multi-edit` 双方通过（eikonal 18 步、DSH 31 步）。计费 tokens
+    eikonal 93,230 / DSH 89,790；总 tokens 1,350,190 / 1,396,286；总步数
+    225 / 234；工具错误 2 / 1；墙钟 197.0s / 291.8s。报告：
+    `eval/ab/report-2026-12-29.md`，协议说明同步更新在 `eval/ab/README.md`。
+  - 权限/沙箱单独列：双方 `danger-full-access`；本机没有可用 sandbox backend，
+    `workspace-write` 下 eikonal fail-closed（`SANDBOX_UNAVAILABLE`），本轮没有在
+    可用 sandbox 下重跑。
+  - 验证：`eval/scenario.lisp` 27/27 通过；`eval/turn-bench.lisp` 27 场景 0 失败；
+    A/B 两个 runner 各 62 条结果并由 `report.py` 生成报告。原始结果在未提交的
+    `.ab/`。
 
 ## 6. 验证与证据
 
