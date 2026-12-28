@@ -10,7 +10,7 @@
 
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
-| [CF1 聊天失败面与工具反馈优化](CF1-chat-failure-feedback.md) | in-progress | 2026-12-28 立案并开工：CF1.0 333 failed；CF1.1 source-outline/editor-state（16/0）；CF1.2 page-set-node 页面块（10/0）；CF1.3 命令/按键发现（17/0）；CF1.4 读桥 FIFO/BUSY trace（13/0）；CF1.5 符号/包失败下一步（8/0）；CF1.6 相对源码路径/未打开缓冲（4/0）；CF1.7 RESTART_REQUIRED 工具结果与 pending 清单（14/0）；CF1.8 中断回合黄色恢复说明、副作用工具结果即落盘（8/0）；test 388/0、smoke 25/0。余 CF1.9 服务预检见任务页。 |
+| [CF1 聊天失败面与工具反馈优化](CF1-chat-failure-feedback.md) | completed（待效果确认） | 2026-12-28 CF1.0–CF1.9 实现完成：source-outline/editor-state、page-set-node 页面块、命令/按键发现、读桥 FIFO/BUSY trace、符号/包失败下一步、相对源码路径与未打开缓冲、RESTART_REQUIRED 工具结果、中断回合黄色恢复与副作用结果即落盘、委派服务注入与能力预检；各探针通过（16/10/17/13/8/4/14/8/10 等），`make test` 388/0、`make smoke` 25/0；真实聊天快照与真窗/真模型手试待作者确认。 |
 | [APP1 顶层 Chat / Editor App](APP1-chat-editor-apps.md) | completed（待效果确认） | 2026-12-27 完成：frame 内 Chat / Editor 各一个单例 app，状态由各自 app 拥有、frame 兼容访问器委托；两类可同时显示，标签/分窗/多会话只在 app 内；三个新探针 52/0，`make test` 388/0、`make smoke` 25/0；真实窗口手试待作者确认。 |
 | [ME2 数学编辑的原子/子环境边界](ME2-math-atom-container-boundary.md) | completed（待效果确认） | 2026-12-27 完成单切片：角色表 authority、TEXT/UPRIGHT/LDELIM 包装叶、显式虚拟/已物化 gap、统一塌缩/物化与消费者收口；新探针 56/0，数学/排版/全量无新增失败；真实窗口手试待作者确认，详见任务页 §5。 |
 | [TB1 标签页系统](TB1-tab-system.md) | completed（待效果确认） | 2026-12-27 实现 frame 级页面标签表与默认始终显示（一张也显示）的标签条：buffer/tree/builder 页面统一入表、命令/清单/后台自动保存与视图快照；离屏探针通过，作者试用反馈后已改默认策略，待复验。 |
@@ -20,7 +20,7 @@
 任务页从本目录删除、从索引移除；历史见 git 提交历史。
 `MF1-mnsymbol-usage.json` 和 `MF1-mnsymbol-cm-map.json` 仍被 `dev/tools/` 引用，保留在本目录。
 
-当前队列：CF1（design）、APP1、ME2、RD8、TB1（均 completed，待效果确认）。
+当前队列：CF1、APP1、ME2、RD8、TB1（均 completed，待效果确认）。
 2026-12-23：REL1、MC1、RD6、CL3、CL2、CL1、MD1、RD5 已确认完成，按规则从本目录
 删除并从索引移除；历史见 git 提交历史。
 

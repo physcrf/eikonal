@@ -1,6 +1,6 @@
 # CF1 聊天失败面与工具反馈优化
 
-> 状态：`in-progress`（已开窗；CF1.1 完成，2026-12-28）。
+> 状态：`completed（待效果确认）`（CF1.0–CF1.9 已实现，2026-12-28）。
 > 来源：作者 2026-12-28 要求查看 eikonal 最近几天的 chat 内容、找出 failed 的地方，并把优化
 > 规划写进 eikonal tasks。
 > 取证：`~/.eikonal.d/chats/` 中 2026-12-24 之后修改的 12 个聊天文件（11 个非空，1 个空）；
@@ -629,6 +629,45 @@ CF1.8（2026-12-28）
 - 遗留/风险：刚有副作用的工具结果若在“工具执行完到结果消息形成”之间被强杀，仍无法
   落盘；这是 harness/进程边界，本次只在 Eikonal 收到结果后立即落盘。真实窗口退出
   手试未做。
+
+CF1.9（2026-12-28）
+- 文件/提交：`a259b719`。根因取证：标准树本身有 agents/agent-loop/sessions/
+  persistence 等服务，但 Eikonal 追加的 `eikonal-subagent-runtime` 行没有 `:inject`，
+  runtime 在 agents 服务挂载前构造，服务包里 agents/tools/jobs 为 NIL，于是 subagent
+  在 continuation 或 agent factory 路径以裸 error 失败。给 runtime 行补齐
+  `+delegation-runtime-injections+`（除未移植的 session-query 外，标准树提供的
+  agents、agent-loop、sessions、tool-runtime、system-prompt、presets、permissions、
+  sandbox、approval、attachments、working-directory、persistence、projection、jobs、
+  settings、llm）。验证标准树 boot 后 `%FACTORY` 已注册、subagent runtime 有
+  continuation manager。
+- 能力预检：新增 `%delegation-capability-gate` / `%delegation-capability-problem`，
+  在 `tools/pre-execute` 对 subagent/subagent-fork/workflow/workflow-plan/
+  editor-verify-run 等委派工具检查 agents/agent-loop/subagents；服务缺失时在 dispatch
+  前以 `SUBAGENT_UNAVAILABLE` 拒绝并给出 read/grep/glob、editor/lisp-inspect 替代，
+  不再落到内部 continuation/factory 错误。`run-test` 的 child 模式在 description 和
+  错误中写清必须同时给 :system/:suite，缺参改为 `TEST_TARGET_REQUIRED` 并指向
+  `mode:"image"` 默认纯层套件；两条路由 prompt 也写清委派所需服务与缺参条件。
+- 命令与结果：新探针 `check-chat-service-preflight` 10/0（注入表含 agents 与
+  agent-loop；缺服务预检含下一步；真实 pre-execute 门在 dispatch 前拒绝；
+  完整树服务存在、%FACTORY 已注册、continuation manager 已创建、真实 context 预检放行；
+  run-test description/缺参错误都指向 image）；`make test` 388/0、`make smoke` 25/0、
+  `check-mode-prompt` 65/0。
+- 聊天失败计数：2026-12-28 快照里的 6 条待下一次快照验证；当前代码下标准树不再缺
+  agents/agent-loop 服务。`session-query` 服务本身未移植，continuable 的冷恢复/部分
+  管理操作若依赖它仍可能失败（本轮未扩大）。
+- 遗留/风险：未改 harness 源码（只改 Eikonal 的 row 注入与 pre-execute 接入）；
+  `run-test` child 缺参仍为结构化错误，未擅自回退到 image。真实模型调用 subagent
+  未做（需要可用模型路由）。
+
+CF1 整体验收（2026-12-28）
+- CF1.0–CF1.9 全部实现，分片提交：`46e5a608`、`384d3e03`、`ef0f855a`、
+  `0e4d255c`、`c58dffdf`、`20318a5b`、`7ea57960`、`025116ff`、`a259b719`。
+  各片的探针与 `make test` 388/0、`make smoke` 25/0、`check-mode-prompt` 65/0、
+  `check-image-semantics` 14/0、`check-lisp-tool-errors` 16/0 记录在 §5。
+- 状态标为 completed（待效果确认）。尚未产生实现后的新聊天，因此 §1 的 297→CF1.0 的
+  333 条只是方向性基线，不是回归；下一轮真实聊天快照验证 6 组目标失败的下降。
+- 需要作者复核的两个边界：eikon-insert-toc 的 `:approval :never` 与真窗/真模型
+  手试（读桥 trace、subagent、退出恢复）。
 
 建议记录格式：
 
