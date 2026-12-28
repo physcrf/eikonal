@@ -505,6 +505,26 @@ CF1.2（2026-12-28）
 - 遗留/风险：citation 分支受缺少 ebib 包影响的崩溃已由同一 helper 修复，但本探针未加载
   ebib 测试 citation 对象本身。
 
+CF1.3（2026-12-28）
+- 文件/提交：`ef0f855a`。`eikon/commands.lisp` 给 `eikon-insert-toc` 登记
+  `:safety :write :approval :never :undo-group t :agent-callable :yes`（按本页建议值；
+  审批策略仍请作者复核）；`eikon-formula-commands.lisp` 给交互式
+  `eikon-insert-formula` 显式登记 `:agent-callable :no`。`harness-mode-prompt.lisp`
+  的两个路由段把 `(save)` 改成 `save-buffer`（条件：当前页有文件），文档档加入
+  `eikon-insert-toc`。`platform-command.lisp` 的 COMMAND_NOT_FOUND 从可调用命令的
+  用户/M-x 名里给出最近匹配（save-document → reload-document, save-buffer）和
+  editor/input 下一步；不可调用错误给替代路径（formula → page-set-node，
+  save → save-buffer）。`platform-ui.lisp` 支持 BS→backspace、RET→return、
+  C-/→control+slash、M-<→meta+shift+comma 等别名；Unknown key 列出合法键名。
+- 命令与结果：新探针 `check-chat-command-callable` 17/0（元数据、prompt、命令错误、
+  按键别名、离屏 frame 中 call-command eikon-insert-toc 插入 :toc 并 undo 撤回）；
+  `make test` 388/0、`make smoke` 25/0、`check-command-metadata` 6/0。
+- 聊天失败计数：实现后尚未产生新聊天；保存名（4 条）、命令未找到与按键名（6 条）
+  待下一次快照验证。
+- 遗留/风险：本次只开放了 `eikon-insert-toc`；`eikon-save`/`eikon-save-as` 仍保持
+  fail-closed，保存 prompt 走 `save-buffer`。`:approval :never` 是任务页建议值，作者
+  若要改为 `:ask` 应单独确认。
+
 建议记录格式：
 
 ```text
