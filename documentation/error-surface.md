@@ -1,7 +1,7 @@
 # 用户可见错误契约
 
-> 状态：current；最后核对：2026-12-21。契约与六个已知面已落地；error inbox 已把
-> noted/user 两张表合成一页，状态栏错误数可点开，`M-x copy-error-inbox` /
+> 状态：current；最后核对：2026-12-28。契约与六个已知面已落地；error inbox 已把
+> noted/user 两张表合成一页，状态栏只显示用户可见错误数且可点开，`M-x copy-error-inbox` /
 > `copy-user-error` 可复制；按 category 过滤 UI 还没做。本文只定义“用户看到什么”。
 
 ## 1. 形状
@@ -33,10 +33,13 @@ headless 时只记录，不报错。`user-error-plist` 是工具/帮助消费的
 
 ## 3. 错误收件箱与剩余项
 
-- `M-x show-error-inbox`（状态栏错误数可点）打开 `(:error-inbox)` 帮助页：
+- `M-x show-error-inbox`（状态栏用户错误数可点）打开 `(:error-inbox)` 帮助页：
   `help-render-error-inbox` 把 `eikonal.conditions:error-inbox` 与 `user-error-inbox`
   合成一张表，逐条显示 id/摘要/详情/动作/分类/时间；`M-x copy-error-inbox` 复制整页
   形状文本，`M-x copy-user-error` 复制单条，`M-x user-error-drill` 给六个 seed 手工演练。
+- 状态栏不显示内部 `WITH-NOTED-ERRORS` 记录：那类错误仍进 `eikonal.conditions:error-inbox`
+  与 `debug-report`，但用户 2026-12-28 要求「与用户无关就不再显示」，所以底栏只数
+  `present-user-error` 的用户可见错误。
 - 还没做：按 category 过滤 UI。error inbox 的复制走 M-x 命令，不是每行按钮；没有
   逐条「debug-report」按钮。
 - 六个 seed 场景有契约层探针（`check-user-errors`）与 headless 真站点探针

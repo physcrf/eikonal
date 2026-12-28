@@ -8,7 +8,7 @@
 ;;; 1. 「编辑面板下方显示错误 1」：`.eikon` 页面（tree 文档，没有 buffer）按 Esc 走到
 ;;;    ESCAPE-COMMAND 的 `(chats-buffer-p (current-buffer))`，NIL 照样去问
 ;;;    BUFFER-MODE，NO-APPLICABLE-METHOD 被 WITH-NOTED-ERRORS 记进错误收件箱，
-;;;    底部就画红字「错误 1」。
+;;;    当时底部就画红字「错误 1」（2026-12-28 起内部 noted error 不再占底栏）。
 ;;; 2. 「光标上下移动的时候行数不变，需要左右移动一下才刷新」：上下移动命令在命令
 ;;;    边界关掉了整帧重画（COMMAND-INHIBITS-FRAME-REDISPLAY-P），底部 info 窗格于是
 ;;;    停在旧值；左右在编辑区走的是另一条命令（不抑制），所以一按左右就"好"了。
@@ -204,23 +204,36 @@
                 (format nil "~d -> ~d" before
                         (eikonal.conditions:error-inbox-count))))
 
-       ;; info 条走直接绘制后，「错误 N」这个 presentation 的历史不能丢。有错误时
-       ;; 重画要留下可命中的 presentation 记录；清掉错误后重画要把它一起清掉。
+       ;; 底栏「错误 N」只数用户可见错误：WITH-NOTED-ERRORS 吞掉的内部失败不占
+       ;; 底栏（2026-12-28：与用户无关就不再显示）；用户可见错误才占。同时确认
+       ;; info 条直接绘制后 presentation 历史没丢：有用户错误时保留，清掉后一起清掉。
        (if (member :errors (eikonal.editor.base::ui-info-bar-segments))
            (progn
+             (eikonal.conditions:clear-error-inbox)
+             (eikonal.base:clear-user-error-inbox)
              (eikonal.conditions:with-noted-errors ("check-status-line presentation")
                (error "check-status-line presentation probe"))
              (on-frame (lambda ()
                          (eikonal.editor.base::refresh-editor-info-pane *frame*)))
-             (check "有错误时 info 条保留 presentation 记录"
-                    (plusp (count-presentations
+             (check "内部 noted error 不占 info 栏错误数"
+                    (zerop (count-presentations
                             (eikonal.clim:stream-output-history (info-pane)))))
-             (eikonal.conditions:clear-error-inbox)
+             (eikonal.base:present-user-error
+              :eval
+              :detail "check-status-line presentation probe"
+              :show nil)
              (on-frame (lambda ()
                          (eikonal.editor.base::refresh-editor-info-pane *frame*)))
-             (check "清掉错误后 info 条不再保留 presentation 记录"
+             (check "用户可见错误在 info 条留下 presentation 记录"
+                    (plusp (count-presentations
+                            (eikonal.clim:stream-output-history (info-pane)))))
+             (eikonal.base:clear-user-error-inbox)
+             (on-frame (lambda ()
+                         (eikonal.editor.base::refresh-editor-info-pane *frame*)))
+             (check "清掉用户可见错误后 info 条不再保留 presentation 记录"
                     (zerop (count-presentations
-                            (eikonal.clim:stream-output-history (info-pane))))))
+                            (eikonal.clim:stream-output-history (info-pane)))))
+             (eikonal.conditions:clear-error-inbox))
            (format t "~&@@@ 跳过错误 presentation 检查：info-bar-segments 不含 :errors~%"))
 
        ;; 成本：状态栏那一小块自己重画的耗时（抑制表就是为按键成本加的，不能把

@@ -43,7 +43,8 @@
 
 1. **可逆**：agent 回合前做 checkpoint；源码/包/配置修改可回滚；目标是一个命令撤回最近
    一回合。
-2. **可见**：错误进 error inbox / 状态栏，不静默吞；`debug-report` 常驻；失败要自己跳出来。
+2. **可见**：用户可见错误进 error inbox / 状态栏；`WITH-NOTED-ERRORS` 吞掉的内部失败进
+   error inbox / `debug-report`，不静默吞但不再显示给用户；失败要自己跳出来。
 3. **半径**：supervisor / kill / timeout；高风险操作进 child；实验包默认关。
 4. **删**：合并系统、删死模块、文档只留当前事实。
 5. **短批次**：一个连贯改动，先在活窗口用一次，再提交。

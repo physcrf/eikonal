@@ -601,6 +601,13 @@ WIDTH 是这一行看得见的宽度、TEXT-X 是左边文字起点、PAD 是右
                  cursor
                  (with-noted-errors () (base:buffer-modified-p buffer))))))))
 
+(defun info-bar-error-count ()
+  "底栏「错误 N」只数用户可见错误（PRESENT-USER-ERROR）。
+
+WITH-NOTED-ERRORS 吞掉的内部失败仍进错误收件箱与 debug-report，但不再占底栏：
+用户 2026-12-28 要求「与用户无关就不再显示」。"
+  (length (eikonal.base:user-error-inbox)))
+
 (defun draw-editor-status-bar (frame pane)
   "底部右侧那一半：图标 + 路径在左，行:列、minor modes、模式在右。
 
@@ -654,9 +661,9 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
                 (draw-status-bar-separator pane (- right separator-width) y)
                 (draw-status-bar-text pane text x y ink-faint)
                 (setf right x))))
-          ;; 右：被 WITH-NOTED-ERRORS 吞掉的错误数（B9）。点开看现场走
-          ;; M-x eikonal.editor.platform:show-error-inbox；这里只保证「不静默」。
-          (let ((errors (eikonal.conditions:error-inbox-count)))
+          ;; 右：用户可见错误数（T4）。内部 noted error 只进 error inbox /
+          ;; debug-report，不在这里显示（2026-12-28：与用户无关就不再显示）。
+          (let ((errors (info-bar-error-count)))
             (when (and (member :errors segments) (plusp errors))
               (let* ((text (format nil "错误 ~d" errors))
                      (text-width (status-bar-text-width pane text))
@@ -707,11 +714,12 @@ buffer 显示 `行:列`；tree 文档（`.eikon` / `.md`）显示排版后的视
 (defun %info-pane-needs-history-p (frame pane)
   "这条 info 窗格当前是否需要保留输出历史给 presentation 命中。
 
-当前底栏只有编辑侧的「错误 N」带 presentation；没有错误时直接重画即可。
+当前底栏只有编辑侧的「用户错误 N」带 presentation；没有用户可见错误时直接重画即可。
+内部 noted error 不再画进底栏，所以也不会留下 presentation。
 聊天侧 info 没有 presentation。将来底栏加别的 presentation 时，这里要跟着扩。"
   (and (typep frame 'eikonal)
        (eq pane (frame-editor-info frame))
-       (plusp (eikonal.conditions:error-inbox-count))))
+       (plusp (info-bar-error-count))))
 
 (defun %info-pane-refresh-history (frame pane keep-history-p)
   "为 PANE 重建平输出历史；KEEP-HISTORY-P 为真时才重录。
