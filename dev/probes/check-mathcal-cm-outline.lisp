@@ -93,11 +93,12 @@
                     "cm-cmex-summationtext7")
              (format nil "~s" (funcall cm-glyph-name cmex7-at-5pt 80))))
     (let ((cmr7 (aref fonts 4)))
-      (check "\bm 粗体 b-* 走 CM 的 CMMIB/CMBX 轮廓（U+1D468 = cm-cmmib-A）"
+      (check "\bm 粗体 b-* 走 CM 的 CMMIB 轮廓（U+1D400 也画粗斜体，数字仍 CMBX）"
              (and (equal (funcall cm-glyph-name cmr #x1D468) "cm-cmmib-A")
                   (equal (funcall cm-glyph-name cmr #x1D736)
                          "cm-cmmib-alpha")
-                  (equal (funcall cm-glyph-name cmr #x1D400) "cm-cmbx-A")
+                  (equal (funcall cm-glyph-name cmr #x1D400) "cm-cmmib-A")
+                  (equal (funcall cm-glyph-name cmr #x1D41A) "cm-cmmib-a")
                   (equal (funcall cm-glyph-name cmr #x1D7CE) "cm-cmbx-zero")
                   (assoc "cm-cmmib-A" paths :test #'string=)
                   (assoc "cm-cmbx-zero" paths :test #'string=))

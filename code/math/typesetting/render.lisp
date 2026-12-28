@@ -324,13 +324,20 @@ cmmib7/cmbx7 design.  A b-* name with no target stays on the LM Math fallback."
     (when target
       (let* ((metric-font (car target))
              (fcode (cdr target))
-             (font-name (ecase metric-font
-                          (:cmmib "cmmib")
-                          (:cmbx "cmbx")))
-             (base (cm-text-glyph-name font-name fcode))
              (suffix (cm-outline-design-suffix font)))
-             (and base
-                  (concatenate 'string "cm-" font-name "-" base suffix))))))
+        ;; 用户 2026-12-28：粗体数学字母（U+1D400 块，页面的 𝐚 等）一律按 LaTeX
+        ;; \bm 画成粗斜体 CMMIB，不再按 b-up-* 的度量目标画粗直立 CMBX（那看起来
+        ;; 像文本黑体，和正文的斜体变量不一致）。CMMIB 没有的槽位（数字）才退回
+        ;; 度量目标的 CMBX。
+        (or (let ((base (and (not (<= 48 fcode 57)) ; CMMIB 的零是 oldstyle 数字
+                             (cm-text-glyph-name "cmmib" fcode))))
+              (and base (concatenate 'string "cm-cmmib-" base suffix)))
+            (let* ((font-name (ecase metric-font
+                                (:cmmib "cmmib")
+                                (:cmbx "cmbx")))
+                   (base (cm-text-glyph-name font-name fcode)))
+              (and base
+                   (concatenate 'string "cm-" font-name "-" base suffix))))))))
 
 (defun ams-glyph-name (font code)
   "CM outline name for an AMS Unicode fallback CODE in CMR FONT, or NIL.

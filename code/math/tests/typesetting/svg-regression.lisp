@@ -89,14 +89,16 @@ glyph horizontally to the TFM advance. x^y puts y at script size."
     (is (search "cm-cmmi-y7" svg))))
 
 (test svg-bold-math-uses-cmmib-cmbx
-  "\\bm / \\boldsymbol b-* fallbacks are CM's CMMIB/CMBX outlines, not LM text."
+  "粗体数学字母按 \\bm 走 CMMIB 粗斜体（b-up-* 也是），数字退回 CMBX。"
   (let ((italic (render-to-svg (typeset-tree-cm (tree-char 0 #x1D468))))
         (greek (render-to-svg (typeset-tree-cm (tree-char 0 #x1D736))))
         (upright (render-to-svg (typeset-tree-cm (tree-char 0 #x1D400))))
+        (bold-a (render-to-svg (typeset-tree-cm (tree-char 0 #x1D41A))))
         (digit (render-to-svg (typeset-tree-cm (tree-char 0 #x1D7CE)))))
     (is (search "cm-cmmib-A" italic))
     (is (search "cm-cmmib-alpha" greek))
-    (is (search "cm-cmbx-A" upright))
+    (is (search "cm-cmmib-A" upright))
+    (is (search "cm-cmmib-a" bold-a))
     (is (search "cm-cmbx-zero" digit))))
 
 (test svg-ams-blackboard-and-symbols-use-real-outlines
