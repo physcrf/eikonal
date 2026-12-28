@@ -730,12 +730,11 @@ so a document undo cannot be followed by a stale local undo of the same run."
     ;; SESSION-EDIT, so the command transaction may still have no owner.  Stamp
     ;; it here; otherwise C-_ sees owner NIL and refuses the undo (user
     ;; 2026-11-24: "不能在打开的 document 事务进行").
-    ; swallow-debt: 文档/会话探测失败会影响事务 owner/撤销，需报告
-    (let* ((doc (ignore-errors (formula-edit-document)))
+    ;; Transaction owner/caret synchronization is part of formula editing.
+    (let* ((doc (formula-edit-document))
            (transaction (and doc
                              (eikonal.document:current-document-transaction doc)))
-           ; swallow-debt: 文档/会话探测失败会影响事务 owner/撤销，需报告
-           (session (ignore-errors (api:current-document-session))))
+           (session (api:current-document-session)))
       (when (and transaction
                  session
                  (null (eikonal.document:document-transaction-owner transaction)))
@@ -1547,11 +1546,9 @@ deletion), or NIL when FORMULA is not in the document.  With SESSION (or the
 current document session) the deletion goes through SESSION-EDIT so it is one
 document undo step; the direct document fallback is for headless tests."
   (let* ((session (or session
-                      ; swallow-debt: 删除公式的 session/document 探测失败会漏删或丢撤销，需报告
-                      (ignore-errors (api:current-document-session))))
+                      (api:current-document-session)))
          (document (or (and session (api:session-document session))
-                       ; swallow-debt: 删除公式的 session/document 探测失败会漏删或丢撤销，需报告
-                       (ignore-errors (formula-edit-document))))
+                      (formula-edit-document)))
          (path (and document formula
                     (or (formula-node-path-in document formula)
                         (formula-node-path-by-identity
@@ -1586,8 +1583,7 @@ removes the math object itself and leaves the document caret where it was.
             (%write-view-caret view-state start session))
           (formula-refresh-session-pane
            (or session
-               ; swallow-debt: 刷新 pane 的 session 探测失败只是少一次重画，需报告
-               (ignore-errors (api:current-document-session))))
+               (api:current-document-session)))
           t)))))
 
 (defun formula-editor-clear-cell (state &key (record t))

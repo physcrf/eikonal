@@ -112,7 +112,9 @@ X/TOP 是框左上角；TEXT-ASCENT/TEXT-DESCENT 是文字基线上下占的高�
 
 (defun %image-placeholder-text-metrics (stream text)
   "占位标签在 STREAM 上的 (values 宽 ascent descent)；量不到按字号估算。"
+  ; swallow-ok: placeholder label metrics are display-only; fall back to font-size estimate
   (let* ((style (ignore-errors (eikonal.clim:medium-text-style stream)))
+         ; swallow-ok: placeholder label metrics are display-only; fall back to font-size estimate
          (size (or (ignore-errors (eikonal.clim:text-style-size style)) 12)))
     (handler-case
         (values (eikonal.clim:stream-string-width stream text)

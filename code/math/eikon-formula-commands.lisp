@@ -43,8 +43,9 @@
 
 (defun eikon-insert-formula-with-style (style)
   "插入一个空公式（STYLE 为 :INLINE 或 :DISPLAY）并进入 math 的输入模式。"
-  ; swallow-debt: 公式插入主路径的 session 探测失败会漏插，需报告
-  (let ((session (ignore-errors (api:current-document-session))))
+  ;; Session discovery is part of the insert path: a lookup failure must reach
+  ;; the command boundary instead of silently turning into "not a surface".
+  (let ((session (api:current-document-session)))
     (when (eikon-formula-surface-p session)
       (cond
         ((eikon-formula-active-p)
@@ -118,8 +119,8 @@
 Existing CM formulas are marked as explicit CM before enabling the default, so
 saving with the field true cannot silently turn them into mode formulas on the
 next load.  Returns the new boolean field value."
-  ; swallow-debt: 文档 mnsymbol 模式切换的 session 探测失败会漏切换，需报告
-  (let* ((session (or session (ignore-errors (api:current-document-session))))
+  ;; A session lookup failure must fail the switch, not look like "no document".
+  (let* ((session (or session (api:current-document-session)))
          (document (and session (api:session-document session))))
     (unless (and document
                  (typep document 'eikonal.eikon:eikon-document))

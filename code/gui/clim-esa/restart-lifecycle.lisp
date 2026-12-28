@@ -31,16 +31,24 @@
 (defclass restart-continuation-event (eikonal.clim:timer-event) ())
 
 (defun %restart-image-id ()
-  (let ((identity (ignore-errors (eikonal.editor.platform:image-identity))))
+  (let ((identity
+          (eikonal.conditions:with-noted-errors
+            ("restart: read image identity")
+            (eikonal.editor.platform:image-identity))))
     (and identity (or (getf identity :image-id) identity))))
 
 (defun %restart-editor-frame-p (frame)
   (or (typep frame 'eikonal) (typep frame 'document-editor)))
 
 (defun %restart-autosave-frames (main)
-  (let* ((manager (ignore-errors (eikonal.clim:frame-manager main)))
+  (let* ((manager
+           (eikonal.conditions:with-noted-errors
+             ("restart: frame manager lookup")
+             (eikonal.clim:frame-manager main)))
          (frames (if manager
-                     (ignore-errors (eikonal.clim:frame-manager-frames manager))
+                     (eikonal.conditions:with-noted-errors
+                       ("restart: frame list lookup")
+                       (eikonal.clim:frame-manager-frames manager))
                      '())))
     (remove-if-not #'%restart-editor-frame-p
                    (remove-duplicates (cons main frames) :test #'eq))))
@@ -48,8 +56,12 @@
 (defun %flush-restart-autosaves (main)
   "Snapshot every writable buffer/page in every editor frame; answer pending count."
   (dolist (frame (%restart-autosave-frames main))
-    (ignore-errors (autosave-now frame)))
-  (ignore-errors (autosave-pending-count)))
+    (eikonal.conditions:with-noted-errors
+      ("restart: flush autosaves")
+      (autosave-now frame)))
+  (eikonal.conditions:with-noted-errors
+    ("restart: autosave pending count")
+    (autosave-pending-count)))
 
 (defun %perform-restart-shutdown ()
   "Run on the frame thread: flush, record continuation, leave through frame-exit."
@@ -59,17 +71,20 @@
         (setf *restart-shutdown-done-p* t run t)))
     (when run
       (let* ((frame *restart-main-frame*)
-             (count (ignore-errors (%flush-restart-autosaves frame))))
+             (count (eikonal.conditions:with-noted-errors
+                      ("restart: flush autosaves at shutdown")
+                      (%flush-restart-autosaves frame))))
         (handler-case
             (eikonal.selfmod:selfmod-write-restart-continuation
              :autosave-count count
              :image-id (%restart-image-id))
           (error (condition)
+            ; swallow-ok: diagnostic formatting inside the error handler must not mask the original failure
             (ignore-errors
               (format *error-output* "~&restart continuation write failed: ~a~%"
                       condition))))
         (when frame
-          (ignore-errors (eikonal.clim:frame-exit frame)))))))
+          (eikonal.clim:frame-exit frame))))))
 
 (defun request-restart-shutdown ()
   "SIGTERM entry point: schedule the flush on the frame thread, once."
@@ -173,6 +188,7 @@
             (and autosaves (plusp autosaves)) autosaves))
           (t nil)))
     (error (condition)
+      ; swallow-ok: diagnostic formatting inside the error handler must not mask the original failure
       (ignore-errors
         (format *error-output* "~&restart announcement failed: ~a~%" condition)))))
 
@@ -186,6 +202,7 @@
   (handler-case
       (eikonal.selfmod:selfmod-boot-reconcile-restart-state)
     (error (condition)
+      ; swallow-ok: diagnostic formatting inside the error handler must not mask the original failure
       (ignore-errors
         (format *error-output* "~&restart state reconciliation failed: ~a~%"
                 condition))))
@@ -202,9 +219,12 @@ its announcement after the frame's event loop has started."
         (request-restart-shutdown)))
     (setf *restart-supervisor-installed-p* t))
   (setf *restart-continuation-entry*
-        (ignore-errors (eikonal.selfmod:selfmod-take-restart-continuation)))
+        (eikonal.conditions:with-noted-errors
+          ("restart: take continuation record")
+          (eikonal.selfmod:selfmod-take-restart-continuation)))
   (when *restart-continuation-entry*
-    (let ((sheet (ignore-errors (eikonal.clim:frame-top-level-sheet frame))))
+    (let ((sheet ; swallow-ok: missing top-level sheet only skips the optional announcement scheduling
+            (ignore-errors (eikonal.clim:frame-top-level-sheet frame))))
       (when sheet
         (handler-case
             (eikonal.clim.extensions:schedule-event

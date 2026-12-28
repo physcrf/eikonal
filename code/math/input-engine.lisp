@@ -389,8 +389,9 @@ Returns :TEMPLATE, :VALUE or :PENDING."
 
 (defun formula-editor-write-token-value (state text value record)
   "Write VALUE for token TEXT, or keep the old value and show TEXT as pending."
-  ; swallow-debt: 公式 token 写入的当前公式探测失败会误判 pending，需报告
-  (let ((current (ignore-errors (formula-editor-current state))))
+  ;; A failed current-formula lookup must abort token writing, not be read as
+  ;; a different current value.
+  (let ((current (formula-editor-current state)))
     (cond
       ((null value)
        (setf (formula-edit-state-pending-text state) text)
@@ -1694,8 +1695,8 @@ wraps one explicit subexpression; no branch reparses the formula from text.
     (return-from formula-editor-type-character-body t))
   ;; Literal text leaf: only literal characters extend it.  An operator or
   ;; delimiter ends the TEXT run and takes its structural meaning (`\alpha+1`).
-  ; swallow-debt: 当前公式节点探测失败会改变键入路径；需报告
-  (let ((current (ignore-errors (formula-editor-current-node state))))
+  ;; Typing path selection must not be chosen from a swallowed lookup failure.
+  (let ((current (formula-editor-current-node state)))
     (when (and current
                (formula-editor-text-leaf-insert-p state current)
                (formula-text-literal-character-p character))
@@ -1728,8 +1729,7 @@ wraps one explicit subexpression; no branch reparses the formula from text.
       ((member character '(#\Space #\Tab) :test #'char=)
        (let ((result (commit-formula-token state)))
          (unless (member result '(:WORD :TEMPLATE) :test #'eq)
-           ; swallow-debt: 当前公式节点探测失败会改变键入路径；需报告
-           (let ((current (ignore-errors (formula-editor-current-node state))))
+           (let ((current (formula-editor-current-node state)))
              (unless (or (null current) (formula-empty-value-p current))
                (setf (formula-edit-state-space-pending state) t)))))
        t)

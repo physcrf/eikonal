@@ -279,11 +279,11 @@ codes when refused.  An error inside the transaction rolls the whole batch back
                  (setf mark (%editor-map-edit-position
                              document mark mark-flat start end delta)))
                (when goal-position
-                 ; swallow-debt: 编辑应用主路径失败可能半应用且无反馈；需走命令边界报告
-                 (let ((mapped (ignore-errors
-                                 (%editor-map-edit-position
-                                  document goal-position goal-flat
-                                  start end delta))))
+                 ;; Mapping the cursor goal is part of applying an editor edit;
+                 ;; a failure must roll the batch back, not silently drop it.
+                 (let ((mapped
+                         (%editor-map-edit-position
+                          document goal-position goal-flat start end delta)))
                    (when mapped
                      (setf goal (cons mapped (cdr goal)))))))))
          ;; PAREDIT-MODE's enforcement point: the whole batch is applied, so a

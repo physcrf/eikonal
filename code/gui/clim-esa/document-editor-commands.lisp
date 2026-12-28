@@ -411,6 +411,7 @@ document-editor 时连 frame 的 session 槽一起换；命令表由
                ;; 旧位置折到新 document 上：折不成合法位置就退回 NIL（光标回开头），
                ;; 绝不让恢复动作本身把重读搞失败。
                (caret (and (second view)
+                           ; swallow-ok: caret mapping fallback is NIL (document start); reload still succeeds
                            (ignore-errors
                              (canonical-document-position
                               (base:session-document fresh) (second view))))))

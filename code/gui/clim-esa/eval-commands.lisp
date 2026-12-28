@@ -395,19 +395,29 @@ buffers; it is not an image rollback.  Definitions loaded from the restored
 files stay live until a reload or a restart, and the answer says which
 (:RELOADED / :RELOAD-REQUIRED / :RESTART-REQUIRED / :NO-IMAGE-CHANGE).
 Use M-x revert-last-turn-reload to restore and reinstall the definitions."
-  (let ((result (%revert-last-turn :frame eikonal.clim:*application-frame*)))
+  (let* ((result (%revert-last-turn :frame eikonal.clim:*application-frame*))
+         (failed (getf result :failed))
+         (failure-suffix
+           (if failed
+               (format nil "；~d 项恢复失败：~a"
+                       (length failed) (getf (first failed) :reason))
+               "")))
     (display-message
+     "~a~a"
      (case (getf result :image)
-       (:reloaded "回滚了上一回合的 ~d 个源文件，并重装了定义（image 已跟上）")
+       (:reloaded
+        (format nil "回滚了上一回合的 ~d 个源文件，并重装了定义（image 已跟上）"
+                (getf result :restored)))
        (:restart-required
-        "回滚了上一回合的 ~d 个源文件；重装遇到结构改动，需要重启 image：~a")
+        (format nil "回滚了上一回合的 ~d 个源文件；重装遇到结构改动，需要重启 image：~a"
+                (getf result :restored) (getf result :reason)))
        (:reload-required
-        "回滚了上一回合的 ~d 个源文件；image 里的定义还在（受影响 ~a 个），用 reload t 或重启")
-       (t "回滚了上一回合的 ~d 个源文件（image 未受影响）"))
-     (getf result :restored)
-     (if (eq (getf result :image) :reload-required)
-         (getf result :affected)
-         (getf result :reason)))
+        (format nil "回滚了上一回合的 ~d 个源文件；image 里的定义还在（受影响 ~a 个），用 reload t 或重启"
+                (getf result :restored) (getf result :affected)))
+       (t
+        (format nil "回滚了上一回合的 ~d 个源文件（image 未受影响）"
+                (getf result :restored))))
+     failure-suffix)
     result))
 
 (define-user-command (repair-stale-turns

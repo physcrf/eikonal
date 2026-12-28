@@ -74,14 +74,14 @@ triage，能换成带 `:report` 的 `handler-case` 或 restart 的就换，不�
 - 命令结果与恢复项：[command-layer.md](command-layer.md) §4.1
 - 内部不变量与开发期条件：`eikonal.conditions` / [debugging.md](debugging.md)
 
-## 6. CR1 吞错审计口径（进行中）
+## 6. CR1 吞错审计口径（已完成）
 
 `dev/tools/count-swallows.py` 现在把路径中含 `test`/`tests` 的部件单独归入测试范围，
 同时输出两组数字。2026-12-28 修改前（旧脚本、未分测试）为
-`total=953 approved=832 debt=51 unannotated=70`；CR1.0 与 A 组收口后为：
+`total=953 approved=832 debt=51 unannotated=70`；CR1 收口后为：
 
 ```text
-SWALLOWS total=900 approved=813 debt=33 unannotated=54
+SWALLOWS total=849 approved=849 debt=0 unannotated=0
 TESTS total=35 approved=35 debt=0 unannotated=0
 ```
 
@@ -89,17 +89,23 @@ TESTS total=35 approved=35 debt=0 unannotated=0
 生产债务没有靠过滤规则减少。精确位置用 `python3 dev/tools/count-swallows.py
 --debt-list` / `--list`（生产）与 `--test-debt-list` / `--test-list`（测试）列出。
 
-A 组（自修改/安全/证据）已收口：权限收敛 fail-closed，保护路径识别上抛，修复的
-定义快照/pending-restart/loop-log/finish 证据失败不再静默，`eval-child` provenance
-与 worker timeout 失败报告。剩余债务：
+CR1 四组与未标注点全部有明确归属：
 
-| 组 | 数量 | 为什么仍在债务里 |
-| :--- | ---: | :--- |
-| B 包与会话回滚 | 16（`eval-agent` 14、`package` 2） | 包目录/缓冲区/文件恢复失败会留下部分状态或漏恢复，需收集到结果并报告 |
-| C 编辑与公式主路径 | 15（`math` 14、`editor-edit-apply` 1） | 提交、键入、粘贴/删除/插入的探测失败会漏操作/丢 undo，需经命令边界报告 |
-| D 派生显示数据 | 2（`eikon/display`、`eikon/image`） | 刷新失败会留陈旧内容，需报告或标陈旧 |
+- **A 自修改/安全/证据**：权限收敛 fail-closed，保护路径识别上抛，修复的定义快照/
+  pending-restart/loop-log/finish 证据失败不再静默，`eval-child` provenance 与 worker
+  timeout 失败报告。
+- **B 包与会话回滚**：package checkpoint、包目录恢复、buffer 恢复、`revert-last-turn`
+  的失败收集到结果 `:failed`，`%revert-rollback-status` 相应降为 `:partial`；
+  `package-change` hook 失败阻止变更，promote rename 失败明确报错。
+- **C 编辑与公式主路径**：session/document 探测改为直接查询，失败由命令边界或调用方
+  处理；`editor-edit-apply` 的 goal 映射失败使事务回滚。
+- **D 派生显示数据**：生成块/绘图刷新失败用 `with-noted-errors` 报告，绘图数据失败时
+  清除文件缓存让下一轮 sweep 重试。
+- **未标注点**：可选 UI/主题/焦点/清理/回退补 `swallow-ok` 理由；关键生命周期和
+  键绑定失败改 `with-noted-errors` 或上抛；测试范围的临时清理单独标注。
 
-CR1.5 的生产未标注点按可选元数据/清理补 `swallow-ok` 理由，或改成报告/上抛；
-测试点单独标注，不混进生产数字。处理这些点时应先改成带 `:report` 的
-`handler-case`/restart 并补探针，再把对应 `swallow-debt` 改成 `swallow-ok`。
-单独删除债务标记不是修复。
+CR1 探针：`check-error-policy` 8/0、`check-source-checkpoint` 10/0、
+`check-package-checkpoint` 2/0、`check-repair-attempt` 21/0、
+`check-registry-state` 24/0、`check-self-modification` 42/0；`make test` 388/0。
+详细逐点记录见
+[tasks/CR1-condition-restart-debt.md](tasks/CR1-condition-restart-debt.md) §5。

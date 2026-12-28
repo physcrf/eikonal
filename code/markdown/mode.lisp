@@ -482,7 +482,8 @@ document surface session（树 document + path 光标/选区），只是 `:read-
            (error (condition)
              (eikonal.editor.api:display-message "~a" condition))))))))
 
-(ignore-errors
+(eikonal.conditions:with-noted-errors
+  ("markdown: bind tree toggle key")
   (eikonal.clim.esa.command-table-manipulation:set-key
    'com-markdown-tree-toggle-task
    (find-symbol "DOCUMENT-EDITOR" :eikonal.editor.base)
@@ -582,6 +583,8 @@ document surface session（树 document + path 光标/选区），只是 `:read-
  "markdown"
  :teardown (lambda (descriptor)
              (declare (ignore descriptor))
+             ; swallow-ok: package teardown cleanup; hook/format removals are best-effort
              (ignore-errors (eikonal.editor.api:remove-hook 'markdown-mode-hook
                                                      #'markdown-mode-enter))
+             ; swallow-ok: package teardown cleanup; hook/format removals are best-effort
              (ignore-errors (unregister-markdown-tree-format))))

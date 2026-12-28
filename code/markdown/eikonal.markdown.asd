@@ -10,6 +10,7 @@
   :description "Markdown major mode for eikonal (core content subsystem)"
   :depends-on ("eikonal.api"
                "eikonal.editor.api" "eikonal.document" "eikonal.rich-text"
+               "eikonal.conditions"
                ;; UD3.3：Markdown 文档就是 core 的唯一文档类 eikonal-document。
                "eikonal.eikon"
                ;; Q1: `.eikon` 页面正文打印器（write-page-form）。

@@ -607,53 +607,77 @@ marker so revert can remove it again."
         (cond
           ((and package-dir (probe-file package-dir))
            (ensure-directories-exist dir)
-           ; swallow-debt: 包 checkpoint 的 cp -a 失败会留下不完整快照，需报告/清理
-           (ignore-errors
-             (uiop:run-program (list "cp" "-a"
-                                     (format nil "~a/." (string-right-trim "/" (namestring package-dir)))
-                                     (namestring dir))
-                               :output nil :error-output nil)))
+           (handler-case
+               (uiop:run-program (list "cp" "-a"
+                                       (format nil "~a/." (string-right-trim "/" (namestring package-dir)))
+                                       (namestring dir))
+                                 :output nil :error-output nil)
+             (error (condition)
+               ;; A reported checkpoint failure must not leave a half-copy
+               ;; that a later revert would treat as authoritative.
+               ; swallow-ok: cleanup of the partial checkpoint after the failure was reported
+               (ignore-errors (uiop:delete-directory-tree dir :validate t))
+               (error "PACKAGE_CHECKPOINT_FAILED: ~a" condition))))
           (t
            (eikonal.file-io:call-with-atomic-output-file
             marker (lambda (out) (write-string "absent" out))))))
       t)))
 
 (defun %restore-package-checkpoint (generation)
-  "Restore the package directory snapshot for GENERATION; answer T if restored."
+  "Restore the package directory snapshot for GENERATION.
+
+Answers (values restored-p failures).  Each failures entry is a plist
+(:stage :reason); callers merge it into the revert result instead of treating
+a partially restored package directory as success."
   (let ((dir (%package-checkpoint-dir generation))
         (marker (%package-checkpoint-absent-marker generation))
-        (package-dir nil))
+        (package-dir nil)
+        (failures '()))
     (when (find-package "EIKONAL.PACKAGE")
       (let ((fn (find-symbol "PACKAGE-DIRECTORY" "EIKONAL.PACKAGE")))
         (when (and fn (fboundp fn))
           (setf package-dir (funcall fn)))))
-    (cond
-      ((probe-file dir)
-       (when package-dir
-         ; swallow-debt: 包目录恢复的主写路径；rm/cp/清理失败会留下部分包目录，需 handler-case+report/rollback
-         (ignore-errors
-           (uiop:run-program (list "rm" "-rf" (namestring package-dir))
-                             :output nil :error-output nil))
-         (ensure-directories-exist package-dir)
-         ; swallow-debt: 包目录恢复的主写路径；rm/cp/清理失败会留下部分包目录，需 handler-case+report/rollback
-         (ignore-errors
-           (uiop:run-program (list "cp" "-a"
-                                   (format nil "~a/." (string-right-trim "/" (namestring dir)))
-                                   (namestring package-dir))
-                             :output nil :error-output nil)))
-       ; swallow-debt: 包目录恢复的主写路径；rm/cp/清理失败会留下部分包目录，需 handler-case+report/rollback
-       (ignore-errors (uiop:delete-directory-tree dir :validate t))
-       t)
-      ((probe-file marker)
-       (when package-dir
-         ; swallow-debt: 包目录恢复的主写路径；rm/cp/清理失败会留下部分包目录，需 handler-case+report/rollback
-         (ignore-errors
-           (uiop:run-program (list "rm" "-rf" (namestring package-dir))
-                             :output nil :error-output nil)))
-       ; swallow-debt: 包目录恢复的主写路径；rm/cp/清理失败会留下部分包目录，需 handler-case+report/rollback
-       (ignore-errors (delete-file marker))
-       t)
-      (t nil))))
+    (flet ((record (stage condition)
+             (push (list :stage stage :reason (princ-to-string condition))
+                   failures)))
+      (cond
+        ((probe-file dir)
+         (let ((removed-p t))
+           (when package-dir
+             (handler-case
+                 (uiop:run-program (list "rm" "-rf" (namestring package-dir))
+                                   :output nil :error-output nil)
+               (error (condition)
+                 (setf removed-p nil)
+                 (record :remove-package-directory condition)))
+             (ensure-directories-exist package-dir)
+             (when removed-p
+               (handler-case
+                   (uiop:run-program
+                    (list "cp" "-a"
+                          (format nil "~a/." (string-right-trim "/" (namestring dir)))
+                          (namestring package-dir))
+                    :output nil :error-output nil)
+                 (error (condition)
+                   (record :copy-package-directory condition)))))
+           (handler-case
+               (uiop:delete-directory-tree dir :validate t)
+             (error (condition)
+               (record :delete-package-checkpoint condition)))
+           (values (null failures) failures)))
+        ((probe-file marker)
+         (when package-dir
+           (handler-case
+               (uiop:run-program (list "rm" "-rf" (namestring package-dir))
+                                 :output nil :error-output nil)
+             (error (condition)
+               (record :remove-package-directory condition))))
+         (handler-case
+             (delete-file marker)
+           (error (condition)
+             (record :delete-absent-marker condition)))
+         (values (null failures) failures))
+        (t (values nil failures))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Per-turn source checkpoints (B6, H3 in-process)
@@ -842,20 +866,28 @@ in the buffer before the turn."
               do (write-string chunk out :end count))))))
 
 (defun %refresh-reverted-buffers (paths frame &key texts)
-  "Reload any open buffer whose file was just written back; answer how many.
+  "Reload any open buffer whose file was just written back.
 
 TEXTS is the list (PATH BUFFER-TEXT SAVED-P DISK-TEXT) built by %REVERT-LAST-TURN
 from .buffer-snapshot sidecars.  For such a path the buffer takes BUFFER-TEXT and
 its saved flag follows SAVED-P, so unsaved edits that existed before the turn are
-restored without being written to disk.  Other paths are read back from disk."
+restored without being written to disk.  Other paths are read back from disk.
+Answers (values count failures); failures are plists (:path :stage :reason) so a
+failed buffer restore cannot be reported as a completed refresh."
   (if (null frame)
-      0
-      (let ((count 0))
-        (dolist (path paths count)
-          ; swallow-debt: revert 后缓冲区恢复依赖磁盘读/替换成功；失败会丢恢复内容或留旧缓冲区，需报告/重试
-          (let* ((buffer (ignore-errors
-                           (eikonal.editor.base::find-buffer-for-object
-                            (base:make-object path :kind :file) frame)))
+      (values 0 nil)
+      (let ((count 0)
+            (failures '()))
+        (dolist (path paths)
+          (let* ((buffer
+                   (handler-case
+                       (eikonal.editor.base::find-buffer-for-object
+                        (base:make-object path :kind :file) frame)
+                     (error (condition)
+                       (push (list :path path :stage :find-buffer
+                                   :reason (princ-to-string condition))
+                             failures)
+                       nil)))
                  (entry (and texts (assoc path texts :test #'equal))))
             (when buffer
               ;; Read into a temporary buffer, then swap it in: reading directly
@@ -867,43 +899,58 @@ restored without being written to disk.  Other paths are read back from disk."
                                  (base:make-text-buffer-from-string buffer-text)
                                  (base:make-text-buffer-from-string ""))))
                 (setf (eikonal.editor.base::buffer-filepath source) path)
-                (when (if buffer-text
-                          (progn
-                            (setf (eikonal.editor.base::buffer-file-write-time source)
-                                  ; swallow-debt: revert 后缓冲区恢复依赖磁盘读/替换成功；失败会丢恢复内容或留旧缓冲区，需报告/重试
-                                  (ignore-errors (file-write-date (pathname path))))
-                            ;; A string-built source has no suffix to infer a
-                            ;; format from; keep the buffer's own format.
-                            (setf (base:buffer-file-format source)
-                                  (or (base:buffer-file-format buffer)
-                                      (base:buffer-file-format source)))
-                            t)
-                          ; swallow-debt: revert 后缓冲区恢复依赖磁盘读/替换成功；失败会丢恢复内容或留旧缓冲区，需报告/重试
-                          (ignore-errors
-                            (eikonal.editor.base::read-path-into-buffer
-                             source (pathname path) :hooks nil)))
-                  ; swallow-debt: revert 后缓冲区恢复依赖磁盘读/替换成功；失败会丢恢复内容或留旧缓冲区，需报告/重试
-                  (ignore-errors
-                    (eikonal.editor.base::%replace-buffer-from-source buffer source)
-                    (setf (base:buffer-read-only-p buffer)
-                          (base:buffer-read-only-p source)
-                          (eikonal.editor.base::buffer-file-write-time buffer)
-                          (eikonal.editor.base::buffer-file-write-time source)
-                          (eikonal.editor.base::buffer-file-saved-p buffer) saved-p
-                          (base:buffer-file-format buffer)
-                          (base:buffer-file-format source))
-                    (when saved-p
-                      (base:note-buffer-saved buffer))
-                    (when (and (not saved-p) disk-text)
-                      ;; The buffer is modified relative to the restored file;
-                      ;; keep the saved baseline equal to that file, not to the
-                      ;; agent's pre-revert save.
-                      (let ((disk-source (base:make-text-buffer-from-string disk-text)))
-                        (base:note-buffer-saved disk-source)
-                        (setf (base:buffer-saved-document buffer)
-                              (base:buffer-saved-document disk-source))))
-                    (doc:document-clear-undo-history buffer))
-                  (incf count)))))))))
+                (let ((ready-p
+                        (if buffer-text
+                            (progn
+                              (setf (eikonal.editor.base::buffer-file-write-time source)
+                                    ; swallow-ok: write-time metadata only; the saved buffer text still replaces the buffer
+                                    (ignore-errors (file-write-date (pathname path))))
+                              ;; A string-built source has no suffix to infer a
+                              ;; format from; keep the buffer's own format.
+                              (setf (base:buffer-file-format source)
+                                    (or (base:buffer-file-format buffer)
+                                        (base:buffer-file-format source)))
+                              t)
+                            (handler-case
+                                (progn
+                                  (eikonal.editor.base::read-path-into-buffer
+                                   source (pathname path) :hooks nil)
+                                  t)
+                              (error (condition)
+                                (push (list :path path :stage :read-buffer
+                                            :reason (princ-to-string condition))
+                                      failures)
+                                nil)))))
+                  (when ready-p
+                    (handler-case
+                        (progn
+                          (eikonal.editor.base::%replace-buffer-from-source
+                           buffer source)
+                          (setf (base:buffer-read-only-p buffer)
+                                (base:buffer-read-only-p source)
+                                (eikonal.editor.base::buffer-file-write-time buffer)
+                                (eikonal.editor.base::buffer-file-write-time source)
+                                (eikonal.editor.base::buffer-file-saved-p buffer) saved-p
+                                (base:buffer-file-format buffer)
+                                (base:buffer-file-format source))
+                          (when saved-p
+                            (base:note-buffer-saved buffer))
+                          (when (and (not saved-p) disk-text)
+                            ;; The buffer is modified relative to the restored
+                            ;; file; keep the saved baseline equal to that file,
+                            ;; not to the agent's pre-revert save.
+                            (let ((disk-source
+                                    (base:make-text-buffer-from-string disk-text)))
+                              (base:note-buffer-saved disk-source)
+                              (setf (base:buffer-saved-document buffer)
+                                    (base:buffer-saved-document disk-source))))
+                          (doc:document-clear-undo-history buffer)
+                          (incf count))
+                      (error (condition)
+                        (push (list :path path :stage :replace-buffer
+                                    :reason (princ-to-string condition))
+                              failures)))))))))
+        (values count (nreverse failures)))))
 
 (defun %source-checkpoint-meta (dir)
   "Read the turn's meta.sexp (:generation :mutation-generation :at), or NIL."
@@ -964,16 +1011,22 @@ loads them; a structural change stops before any file is loaded and reports
                                :mutation-generation)
                          (getf meta :mutation-generation))))
                (paths '())
-               (buffer-restores '()))
-          ; swallow-debt: 回滚主路径的目录扫描/路径读取失败会漏恢复或误报无变更，需报告
-          (dolist (path-file (ignore-errors (directory (merge-pathnames "*.path" dir))))
+               (buffer-restores '())
+               (failures '()))
+          (dolist (path-file (directory (merge-pathnames "*.path" dir)))
             (let* ((base (pathname-name path-file))
                    (snapshot (merge-pathnames (format nil "~a.snapshot" base) dir))
                    (buffer-snapshot (merge-pathnames
                                      (format nil "~a.buffer-snapshot" base) dir))
-                   ; swallow-debt: 回滚主路径的目录扫描/路径读取失败会漏恢复或误报无变更，需报告
-                   (original (ignore-errors (string-trim '(#\Space #\Tab #\Newline)
-                                                         (%source-checkpoint-read path-file)))))
+                   (original
+                     (handler-case
+                         (string-trim '(#\Space #\Tab #\Newline)
+                                      (%source-checkpoint-read path-file))
+                       (error (condition)
+                         (push (list :path path-file :stage :read-path
+                                     :reason (princ-to-string condition))
+                               failures)
+                         nil))))
               (when (and original snapshot (probe-file snapshot))
                 (let ((text (%source-checkpoint-read snapshot))
                       (buffer-text (and (probe-file buffer-snapshot)
@@ -986,26 +1039,43 @@ loads them; a structural change stops before any file is loaded and reports
                     (push (list original buffer-text (string= text buffer-text) text)
                           buffer-restores))))))
           ;; Restore packages before deleting the generation directory.
-          (%restore-package-checkpoint
-           (parse-integer (car (last (pathname-directory dir)))))
-          ; swallow-debt: 回滚主路径的目录扫描/路径读取失败会漏恢复或误报无变更，需报告
-          (ignore-errors (uiop:delete-directory-tree dir :validate t))
+          (multiple-value-bind (package-restored package-failures)
+              (%restore-package-checkpoint
+               (parse-integer (car (last (pathname-directory dir)))))
+            (declare (ignore package-restored))
+            (setf failures (append failures package-failures)))
+          (handler-case
+              (uiop:delete-directory-tree dir :validate t)
+            (error (condition)
+              (push (list :path dir :stage :delete-generation
+                          :reason (princ-to-string condition))
+                    failures)))
           (let* ((paths (nreverse paths))
                  (count (length paths))
-                 (refreshed (%refresh-reverted-buffers
-                             paths frame :texts (nreverse buffer-restores)))
                  (identity (eikonal.editor.platform:image-identity))
                  (loaded (eikonal.editor.platform:platform-image-loaded-file-names))
                  (affected
                    (remove-if-not
                     (lambda (path)
-                      ; swallow-debt: 回滚主路径的目录扫描/路径读取失败会漏恢复或误报无变更，需报告
-                      (let ((truename (ignore-errors
-                                        (uiop:probe-file*
-                                         (uiop:parse-native-namestring path)))))
-                        (and truename
-                             (member (namestring truename) loaded :test #'equal))))
+                      (handler-case
+                          (let ((truename
+                                  (uiop:probe-file*
+                                   (uiop:parse-native-namestring path))))
+                            (and truename
+                                 (member (namestring truename) loaded
+                                         :test #'equal)))
+                        (error (condition)
+                          (push (list :path path :stage :resolve-affected
+                                      :reason (princ-to-string condition))
+                                failures)
+                          ;; A path we cannot resolve may still be live-loaded:
+                          ;; conservatively keep it in the reload/restart set.
+                          t)))
                     paths)))
+            (multiple-value-bind (refreshed refresh-failures)
+                (%refresh-reverted-buffers
+                 paths frame :texts (nreverse buffer-restores))
+              (setf failures (append failures refresh-failures))
             (cond
               ((null paths)
                (if eval-changes-p
@@ -1014,12 +1084,14 @@ loads them; a structural change stops before any file is loaded and reports
                          :image :restart-required
                          :edits edits
                          :eval-changes-p t
+                         :failed failures
                          :reason "这一回合只有 eval 定义（没有源文件）；in-image 回滚不支持，重启或重放旧定义"
                          :image-identity identity)
                    (list :restored 0
                          :refreshed refreshed
                          :image :no-image-change
                          :edits edits
+                         :failed failures
                          :reason "这一回合只恢复了包/配置，没有源文件"
                          :image-identity identity)))
               ((null affected)
@@ -1029,12 +1101,14 @@ loads them; a structural change stops before any file is loaded and reports
                          :image :restart-required
                          :edits edits
                          :eval-changes-p t
+                         :failed failures
                          :reason "源文件已恢复，但这一回合另有 eval 定义仍在 image 里；重启或重放旧定义"
                          :image-identity identity)
                    (list :restored count
                          :refreshed refreshed
                          :image :no-image-change
                          :edits edits
+                         :failed failures
                          :reason "源文件已恢复；这些文件没有装进当前 image"
                          :image-identity identity)))
               ((not reload)
@@ -1043,6 +1117,7 @@ loads them; a structural change stops before any file is loaded and reports
                      :image :reload-required
                      :affected (length affected)
                      :edits edits
+                     :failed failures
                      :reason (format nil "源文件已恢复；~d 个文件的定义仍在 image 里，重载或重启后才回到旧行为"
                                       (length affected))
                      :image-identity (eikonal.editor.platform:image-identity)))
@@ -1069,6 +1144,7 @@ loads them; a structural change stops before any file is loaded and reports
                              :refreshed refreshed
                              :image :restart-required
                              :affected (length affected)
+                             :failed failures
                              :reason problem
                              :image-identity (eikonal.editor.platform:image-identity)))
                      (let ((reloaded '())
@@ -1098,6 +1174,7 @@ loads them; a structural change stops before any file is loaded and reports
                                  :affected (length affected)
                                  :reloaded-files (nreverse reloaded)
                                  :failed-file failed
+                                 :failed failures
                                  :reason (getf failed :reason)
                                  :image-identity (eikonal.editor.platform:image-identity))
                            (list :restored count
@@ -1106,14 +1183,16 @@ loads them; a structural change stops before any file is loaded and reports
                                  :affected (length affected)
                                  :edits edits
                                  :reloaded-files (nreverse reloaded)
+                                 :failed failures
                                  :reason (format nil "源文件已恢复，并重装了 ~d 个文件"
                                                   (length reloaded))
-                                 :image-identity (eikonal.editor.platform:image-identity))))))))))))))
+                                 :image-identity (eikonal.editor.platform:image-identity)))))))))))))))
 
 (defun %revert-rollback-status (result)
   "Classify a revert result as :COMPLETE, :PARTIAL or :RESTART-REQUIRED."
   (case (getf result :image)
-    ((:reloaded :no-image-change) :complete)
+    ((:reloaded :no-image-change)
+     (if (getf result :failed) :partial :complete))
     (:reload-required :partial)
     (:restart-required :restart-required)
     (t :unknown)))

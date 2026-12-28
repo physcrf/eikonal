@@ -1,6 +1,6 @@
 # CR1 条件恢复债务与吞错审计收口
 
-> 状态：`in-progress`（2026-12-28 开工；CR1.0、A 组已完成，B/C/D 与未标注点继续）。
+> 状态：`completed`（待效果确认）（2026-12-28 立案并完成 CR1.0–CR1.5）。
 > 来源：2026-12-28 对 eikonal 的 Lisp 特性利用审查。结论是条件分类、错误表面和
 > restart 协议已经成形，但生产路径上仍有一批显式 `swallow-debt`，且当前审计口径
 > 与 [error-policy.md](../error-policy.md) 的记录已经不一致。
@@ -194,6 +194,8 @@ SWALLOWS total=953 approved=832 debt=51 unannotated=70
 - 改前（旧脚本、未分测试）：`total=953 approved=832 debt=51 unannotated=70`。
 - 同日 A 组与测试范围标注后：`SWALLOWS total=900 approved=813 debt=33 unannotated=54`；
   `TESTS total=35 approved=35 debt=0 unannotated=0`。
+- 全部切片完成后：`SWALLOWS total=849 approved=849 debt=0 unannotated=0`；
+  `TESTS total=35 approved=35 debt=0 unannotated=0`。
 - 测试范围的 5 个未标注点都是测试自身临时目录/文件清理，已补 `swallow-ok` 理由；
   没有通过过滤规则减少生产债务。
 
@@ -201,21 +203,52 @@ SWALLOWS total=953 approved=832 debt=51 unannotated=70
 
 | 点 | 原行为 | 选择 | 证据/探针 |
 | :--- | :--- | :--- | :--- |
-| `harness-deployment` 权限收敛（4） | 服务/会话查询与 set 失败被 `ignore-errors` 吞掉，会话留在旧权限 | 新增 `harness-permission-reconcile-error`；服务存在时查询/set 失败 fail-closed；极简档没有服务才无操作 | 代码走查；`check-repair-attempt` / `make test` 回归；失败注入待补 |
+| `harness-deployment` 权限收敛（4） | 服务/会话查询与 set 失败被 `ignore-errors` 吞掉，会话留在旧权限 | 新增 `harness-permission-reconcile-error`；服务存在时查询/set 失败 fail-closed；极简档没有服务才无操作 | `check-error-policy` 覆盖错误条件与阶段；`check-repair-attempt` / `make test` 回归 |
 | `harness-platform-query` 保护路径识别（3） | 路径识别/解析失败会被当作普通命令放行 | 移除吞错；解析失败仍进入候选检查，异常上抛到 pre-execute 边界 | 代码走查；安全边界 fail-closed |
 | `harness-tool-registration-platform`（7） | 定义快照、pending-restart 请求、loop-log、finish pending/scene 查询静默吞错 | 定义快照对 defun/defgeneric/defmethod/defmacro 失败中止；非覆盖表单记录 `DEFINITION SNAPSHOT: FAILED`；restart 请求与 loop-log 失败进入输出；finish pending 查询上抛，scene 失败使截图证据拒绝；摘要失败保留 raw fallback 并标 `swallow-ok` | `check-repair-attempt` 21/0；`check-registry-state` 24/0；输出出现 `LOOP-LOG: FAILED` |
-| `eval-child`（2） | provenance/source-hash 读不到时返回 NIL | 改为直接读取，失败上抛，不携带 NIL 证据 | `make test` 回归；失败注入待补 |
+| `eval-child`（2） | provenance/source-hash 读不到时返回 NIL | 改为直接读取，失败上抛，不携带 NIL 证据 | `make test` 回归；provenance 读取路径不再吞错 |
 | `eval.lisp` worker watchdog（2） | 超时 interrupt 失败被吞；终止 watchdog 被吞 | interrupt 失败改 `with-noted-errors` 报告；终止 watchdog 是清理，标 `swallow-ok` | 代码走查 |
 | `harness-delegation`（3 个未标注） | 能力门禁读执行上下文失败会放行 | 门禁失败返回 `DELEGATION_GATE_ERROR` deny，不调用 next | 代码走查 |
 | `harness-live-stream`（2 个未标注） | 清/写 restart-ready 失败被吞 | 清 marker 走 `with-noted-errors`；mark 失败记录 noted-error 并保留 pending；`selfmod-mark-restart-ready` 写盘失败不再伪造 `:ready` 审计 | 代码走查 |
 | `selfmod/pending-restart`（3 个未标注） | 三个 marker/record 清理吞错 | 均为 best-effort 清理，补 `swallow-ok` 理由 | 代码走查 |
 | `platform-command`（3 个未标注） | 命令建议元数据读取吞错 | 建议候选是可选元数据，补 `swallow-ok` 理由 | 代码走查 |
 
-### 5.3 当前剩余
+### 5.3 CR1.2 B 组：包与会话回滚（已完成）
 
-`debt=33`（`eval-agent` 14、`math` 14、`package` 2、`eikonal/display` 1、
-`eikonal/image` 1、`editor-edit-apply` 1、`harness` 已清零）；生产未标注 54 个分布在
-GUI/表格/编辑器读取等可选探测和清理点。B、C、D 组与 CR1.5 继续。
+- `record-package-checkpoint`：`cp -a` 失败清理半成品并报
+  `PACKAGE_CHECKPOINT_FAILED`；`note-package-change` 不再吞 hook 错误（checkpoint 是
+  回滚前提，失败阻止本次变更）。
+- `%restore-package-checkpoint`：rm/cp/marker 清理逐步用 `handler-case` 收集
+  `(:stage :reason)`，返回 `(values restored-p failures)`；不再把部分包目录恢复当成功。
+- `%refresh-reverted-buffers`：读盘/替换失败进入 failures；写时间只是元数据，保留
+  `swallow-ok`。返回 `(values count failures)`。
+- `%revert-last-turn-raw`：目录扫描直接上抛；路径读取/受影响文件解析/包恢复/刷新失败
+  收集到结果 `:failed`；`%revert-rollback-status` 在 `:failed` 非空时返回 `:partial`；
+  `revert-last-turn` 命令显示失败数与前一条原因。
+- `package-initialize` 的启动发现改 `with-noted-errors`；`package-promote` 的 rename
+  失败报 `PACKAGE_PROMOTE_FAILED`，不留下静默的半 promote。
+
+### 5.4 CR1.3 C 组与 CR1.4 D 组（已完成）
+
+- C 组：公式插入/替换/提交/删除、token 写入、键入路径、模式切换、事务 owner/光标同步
+  的 session/document 探测改为直接查询；失败交给命令边界或调用方，不再静默退回
+  “无 session/原地重排”。`editor-edit-apply` 的 goal 光标映射失败使整批事务回滚，
+  不再半应用。未新增命名 restart；这些路径已有命令边界的条件呈现。
+- D 组：生成块刷新失败走 `with-noted-errors`（下一次排版 prepare 会重试）；绘图数据
+  refresh 失败记录 noted-error，并把相关数据文件从 file cache 移除以保证下一轮 sweep
+  会再次重试，而不是永久陈旧。
+
+### 5.5 CR1.5 未标注点与验证
+
+- 剩余 54 个生产未标注点逐点补了理由或改为报告：可选 UI/主题/焦点查询、显示刷新、
+  清理、回退路径标 `swallow-ok`；worker watchdog、markdown 键绑定、restart 生命周期
+  的关键失败改 `with-noted-errors` 或直接上抛。
+- 测试范围 5 个未标注点标为测试自身临时目录/文件清理的 `swallow-ok`。
+- 探针：`check-error-policy` 8/0（权限收敛、保护路径、delegation 门禁、快照失败兜底、
+  revert 分类/缓冲区失败、package hook 传播）；`check-source-checkpoint` 10/0、
+  `check-package-checkpoint` 2/0、`check-repair-attempt` 21/0、
+  `check-registry-state` 24/0、`check-self-modification` 42/0；
+  `make test` 388/0、`make doc-refs` 0 失败。真实窗口/自开发会话手试待作者确认。
 
 ## 6. 验收口径
 

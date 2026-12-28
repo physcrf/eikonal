@@ -9,6 +9,7 @@
   :description "eikonal 全量文档模式（.eikon）"
   :depends-on ("eikonal.api"
                "eikonal.editor.api"
+               "eikonal.conditions"
                ;; `.eikon` pages opt out of the prose reading measure; the
                ;; decision lives beside the document class.
                "eikonal.editor/surface"

@@ -8,6 +8,7 @@
   :description "Emacs package.el-style package manager for eikonal"
   :depends-on ("eikonal.base"
                "eikonal.selfmod"
+               "eikonal.conditions"
                "asdf")
   :serial t
   :components ((:file "packages")

@@ -15,6 +15,7 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.api" :silent t)
   (ql:quickload "eikonal.editor" :silent t)
+  (ql:quickload "eikonal.package" :silent t)
   (ql:quickload "eikonal.chat.harness" :silent t))
 
 (defvar *checks* 0)
@@ -88,6 +89,41 @@
        (and (eikonal.chat.harness::%definition-snapshot-kind-p :defun)
             (eikonal.chat.harness::%definition-snapshot-kind-p "defmethod")
             (not (eikonal.chat.harness::%definition-snapshot-kind-p :defparameter))))
+
+;; Revert result classification and buffer-restore failures are reported.
+(check "回滚有失败项时不是 :COMPLETE"
+       (eq :partial
+           (eikonal.editor.platform::%revert-rollback-status
+            (list :image :reloaded :failed (list (list :reason "probe"))))))
+
+(let ((original
+        (symbol-function 'eikonal.editor.base::find-buffer-for-object)))
+  (unwind-protect
+       (progn
+         (setf (symbol-function 'eikonal.editor.base::find-buffer-for-object)
+               (lambda (&rest args)
+                 (declare (ignore args))
+                 (error "find-buffer probe failure")))
+         (multiple-value-bind (count failures)
+             (eikonal.editor.platform::%refresh-reverted-buffers
+              (list "probe-buffer.lisp") t)
+           (check "缓冲区恢复失败进入 failures"
+                  (and (zerop count)
+                       (= 1 (length failures))
+                       (eq :find-buffer (getf (first failures) :stage))))))
+    (setf (symbol-function 'eikonal.editor.base::find-buffer-for-object)
+          original)))
+
+(check "package-change hook 失败向上传播"
+       (let ((eikonal.package::*package-change-hook*
+               (lambda (action)
+                 (declare (ignore action))
+                 (error "package hook probe failure"))))
+         (handler-case
+             (progn (eikonal.package::note-package-change :install) nil)
+           (error (condition)
+             (search "package hook probe failure"
+                     (princ-to-string condition))))))
 
 (format t "~&@@@ CR1-A ~d/~d 通过~%" (- *checks* *failures*) *checks*)
 (finish-output)

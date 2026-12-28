@@ -650,12 +650,19 @@ number of invalidated image objects.  The caller requests redraw."
                    (setf (gethash path changed) t))))
              paths)
     (maphash (lambda (object path-list)
-               (when (some (lambda (path)
-                             (gethash path changed))
-                           path-list)
-                 ; swallow-debt: 绘图数据刷新失败会让图片对象陈旧；需报告/重试
-                 (ignore-errors (refresh-image-object object))
-                 (incf invalidated)))
+             (when (some (lambda (path)
+                           (gethash path changed))
+                         path-list)
+                 (if (eikonal.conditions:with-noted-errors
+                         ("image: refresh drawing object")
+                         (progn (refresh-image-object object) t))
+                     (incf invalidated)
+                     ;; Leave the file entries out of the cache so the next
+                     ;; sweep sees a change and retries instead of keeping the
+                     ;; stale drawing forever.
+                     (dolist (path path-list)
+                       (remhash (namestring (pathname path))
+                                *drawing-data-file-cache*)))))
              *drawing-data-watch-objects*)
     invalidated)))
 

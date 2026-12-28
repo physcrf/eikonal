@@ -489,6 +489,7 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                   (eikonal.editor.base:note-tab-for-page document frame)
                   (when (fboundp 'refresh-tab-bar)
                     (funcall (symbol-function 'refresh-tab-bar) frame))
+                  ; swallow-ok: chat panel refresh is display-only; the document surface is already open
                   (ignore-errors (%chat-call "REFRESH-CHAT-PANEL" frame))
                   (display-message
                    "打开 ~a：document surface；C-c C-r 回 line view（Esc 开/收聊天面板）"

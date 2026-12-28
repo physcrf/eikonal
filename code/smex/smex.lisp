@@ -518,12 +518,14 @@ QUERY 为空时给全部命令（通常按最近使用/计数排）；匹配走 
   "PANE 所属的 OS 窗口是否已经失焦。"
   (and pane
        (eq :inactive
+           ; swallow-ok: M-x overlay focus color is display-only; unknown focus uses active colors
            (ignore-errors
              (eikonal.focus:frame-focus-state (clim:pane-frame pane))))))
 
 (defun smex-overlay-selected-ink (&optional pane)
   ; swallow-ok: M-x 浮层是可选 UI；主题/字体/几何/读取失败回落到隐藏/取消，不影响命令循环
   (let ((inactive-p (smex-overlay-window-inactive-p pane)))
+    ; swallow-ok: M-x overlay color is display-only; theme failure falls back to hard-coded colors
     (or (ignore-errors
           (theme-face-ink (if inactive-p
                               :selection-inactive

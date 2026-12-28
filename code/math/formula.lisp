@@ -531,14 +531,12 @@ state; detached/background view states keep the direct write so headless
 formula audits remain valid."
   (when view-state
     (let* ((session (or session
-                        (let ((current (ignore-errors
-                                         (api:current-document-session))))
+                        (let ((current (api:current-document-session)))
                           (and current
                                (eq view-state (api:session-view-state current))
                                current))))
            (session (and session
-                         (ignore-errors
-                           (eq view-state (api:session-view-state session)))
+                         (eq view-state (api:session-view-state session))
                          session)))
       (if session
           (api:session-set-caret session position)
@@ -796,9 +794,11 @@ pane of the frame (chat input, transcript, info panes included) to re-record and
 replay.  The API entry returns NIL when no document-surface pane shows the
 current session (headless, buffer frontend), in which case the old forced
 refresh remains the safe fallback."
-  (let ((session (ignore-errors (api:current-document-session))))
+  (let ((session ; swallow-ok: surface refresh is best-effort; the force-refresh fallback below still runs
+                  (ignore-errors (api:current-document-session))))
     (unless (and session
                  (api:refresh-document-surface-for-session session))
+      ; swallow-ok: final forced-refresh fallback is display-only
       (ignore-errors
         (api:refresh-current-pane eikonal.clim:*application-frame*))))
   nil)
@@ -808,9 +808,11 @@ refresh remains the safe fallback."
 
 Falls back to the old forced refresh when no document pane shows the current
 session (headless callers, buffer frontend)."
-  (let ((session (ignore-errors (api:current-document-session))))
+  (let ((session ; swallow-ok: object repaint is best-effort; the force-refresh fallback below still runs
+                  (ignore-errors (api:current-document-session))))
     (unless (and session
                  (api:repaint-document-surface-object formula session))
+      ; swallow-ok: final forced-refresh fallback is display-only
       (ignore-errors
         (api:refresh-current-pane eikonal.clim:*application-frame*))))
   nil)

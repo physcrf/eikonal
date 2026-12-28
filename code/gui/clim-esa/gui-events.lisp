@@ -334,6 +334,7 @@ EVAL-LOG。"
                  ; swallow-ok: 焦点切换的树遍历遇到半拆的窗格时跳过子树。
                  (dolist (child (ignore-errors (eikonal.clim:sheet-children sheet)))
                    (walk child)))))
+      ; swallow-ok: a half-torn frame may have no top-level sheet; pane discovery yields an empty list
       (walk (ignore-errors (eikonal.clim:frame-top-level-sheet frame))))
     panes))
 
@@ -707,6 +708,7 @@ EIKONAL_UI_SCALE 显式指定），桌面缩放只是用来按比值跟随系统
 (defmethod eikonal.clim:frame-exit :after ((frame eikonal))
   "frame 退出后从多 frame 焦点 registry 摘掉。"
   (when (fboundp 'forget-frame-tab-watchers)
+    ; swallow-ok: frame-exit cleanup is best-effort; the tab watchers are also dropped with the frame
     (ignore-errors (funcall (symbol-function 'forget-frame-tab-watchers) frame)))
   (setf *eikonal-frames* (remove frame *eikonal-frames* :test #'eq)))
 
@@ -800,6 +802,7 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
   (let ((surface
           (if (typep stream 'eikonal.editor.surface:document-surface-pane)
               stream
+              ; swallow-ok: retained-history sync is display-only; missing surface skips it
               (ignore-errors
                 (eikonal.editor.surface:document-surface-pane-of-frame frame)))))
     (when surface
@@ -812,6 +815,7 @@ PLACE-WINDOWS 按它摆 region，PRESENT-WINDOW 按它判断编辑区是不是**
   (let ((surface
           (if (typep stream 'eikonal.editor.surface:document-surface-pane)
               stream
+              ; swallow-ok: retained-history sync is display-only; missing surface skips it
               (ignore-errors
                 (eikonal.editor.surface:document-surface-pane-of-frame frame)))))
     (when surface

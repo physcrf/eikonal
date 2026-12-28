@@ -18,6 +18,7 @@
   :depends-on ("eikonal.api"
                "eikonal.editor.api"
                "eikonal.clim"
+               "eikonal.conditions"
                ;; Image/figure implementation integration with the document model;
                ;; the direction is content subsystem -> core model.
                "eikonal.eikon"

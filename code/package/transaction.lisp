@@ -144,9 +144,13 @@ installed copy, not the editable one.  LOAD T loads the installed package.
                               (uiop:ensure-directory-pathname source-directory))
                              (namestring
                               (uiop:ensure-directory-pathname promoted)))))
-        ; swallow-debt: package promote 的 rename 失败会留下旧目录/不一致；需报告
-        (ignore-errors
-          (uiop:rename-file-overwriting-target source-directory promoted)))
+        ;; Promote must not leave the dev directory and installed copy in an
+        ;; unexplained split; report rename failure to the command boundary.
+        (handler-case
+            (uiop:rename-file-overwriting-target source-directory promoted)
+          (error (condition)
+            (error "PACKAGE_PROMOTE_FAILED: rename ~a -> ~a failed: ~a"
+                   source-directory promoted condition))))
       (when load
         (load-package (package-desc-name installed)))
       installed)))

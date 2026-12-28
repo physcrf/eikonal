@@ -166,7 +166,7 @@ returns normally after the interrupt.
               (setf worker (code-cell-job-worker running))
               (setf cancel-p (eq (code-cell-job-phase running) :evaluating)))))
         (when (and cancel-p worker)
-          (ignore-errors
+          (with-noted-errors ("code-cell: interrupt worker for cancel")
             (sb-thread:interrupt-thread
              worker
              (lambda ()
@@ -286,6 +286,7 @@ the latter also works before the content record exists."
                    (progn
                      (setf (code-cell-document-state-worker state) nil)
                      (return))))
+             ; swallow-ok: running-status notification is display-only; the job state is authoritative
              (ignore-errors (%announce-code-cell-running job))
              (unwind-protect
                   (handler-case
@@ -299,7 +300,7 @@ the latter also works before the content record exists."
                             (setf (gethash (code-cell-job-id job)
                                            (code-cell-document-state-statuses state))
                                   :error)))
-                        (ignore-errors
+                        (with-noted-errors ("code-cell: deliver failure output")
                           (%deliver-code-cell-output
                            job (list block) :error
                            (format nil "代码格 ~a 运行异常。" (code-cell-job-id job)))))))
@@ -485,9 +486,9 @@ the latter also works before the content record exists."
                  (eikonal.editor.platform:editor-call-on-frame
                   frame
                   (lambda ()
-                    (let ((new (ignore-errors
-                                (%apply-code-cell-output job blocks))))
+                    (let ((new (%apply-code-cell-output job blocks)))
                       (when (code-cell-job-pane job)
+                        ; swallow-ok: refresh after delivery is display-only; result is already stored
                         (ignore-errors
                           (refresh-after-structure-edit
                            (code-cell-job-pane job))))
@@ -781,7 +782,7 @@ be probed independently of the minibuffer."
              (setf (code-cell-job-cancel-requested job) t)
              (let ((worker (code-cell-job-worker job)))
                (when (and worker (eq (code-cell-job-phase job) :evaluating))
-                 (ignore-errors
+                 (with-noted-errors ("code-cell: interrupt worker for cancel")
                    (sb-thread:interrupt-thread
                     worker
                     (lambda ()

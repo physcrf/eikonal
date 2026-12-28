@@ -1099,8 +1099,11 @@ DOCUMENT 给了、该项是 :ordered 又没有显式 :marker 时，marker 用现
     (cross-reference-index-clear-cache document))
   (when (fboundp 'eikon-update-footnotes)
     (eikon-update-footnotes document))
-  ; swallow-debt: 生成块（TOC/编号等）刷新失败会陈旧；需报告
-  (ignore-errors (eikon-update-generated-blocks document))
+  ;; Generated blocks are a cache: report a refresh failure (the next layout
+  ;; prepare retries), never hide it as a successful refresh.
+  (eikonal.conditions:with-noted-errors
+    ("eikon: update generated blocks")
+    (eikon-update-generated-blocks document))
   document)
 
 (defun %eikon-display-slot-name-string (slot)

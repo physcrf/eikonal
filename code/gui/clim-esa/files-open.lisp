@@ -65,6 +65,7 @@ MAKE-FILE-BUFFER，正文是真读进来的。"
                 (buffer-file-write-time buffer) (file-write-date path)
                 (base:buffer-read-only-p buffer) t
                 raw-source-p t)
+          ; swallow-ok: the read-only fallback message is notification only; the raw-source buffer is already open
           (ignore-errors
             (display-message "~a 不是可读的页面（~a）；以纯文本只读打开"
                              (file-namestring path) condition))))

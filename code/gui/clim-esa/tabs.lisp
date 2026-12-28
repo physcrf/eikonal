@@ -55,6 +55,7 @@
   "路径的比较键：能解析到已存在文件就用 TRUENAME，否则用确保成 pathname 的原名。"
   (let ((pathname (handler-case (uiop:ensure-pathname path) (error () nil))))
     (and pathname
+         ; swallow-ok: canonical-path probe failure falls back to the unresolved pathname
          (namestring (or (ignore-errors (probe-file pathname)) pathname)))))
 
 (defun tab-page-key (tab)
@@ -134,12 +135,14 @@
               (when (fboundp 'maybe-refresh-tab-bar)
                 (funcall (symbol-function 'maybe-refresh-tab-bar) frame)))))
       (setf (%tab-change-listener tab) listener)
-      (ignore-errors (doc:document-add-change-listener page listener))
+      (with-noted-errors ("tabs: install change listener")
+        (doc:document-add-change-listener page listener))
       tab)))
 
 (defun remove-tab-change-watcher (tab)
   (let ((listener (%tab-change-listener tab)))
     (when listener
+      ; swallow-ok: listener removal is best-effort cleanup; the tab drops its own listener slot below
       (ignore-errors
         (doc:document-remove-change-listener (tab-page tab) listener))
       (setf (%tab-change-listener tab) nil))
@@ -515,6 +518,7 @@ PANE 当前显示哪个页面就查哪张标签，供 SHOW-BUFFER 的主路径�
     (when note-history
       (note-tab-shown tab frame))
     ;; 一次切换只在这里收尾：聊天面板按新锚点重挂，底栏/标签条跟当前页走。
+    ; swallow-ok: chat panel refresh is display-only; tab switch already committed
     (ignore-errors (%chat-call "REFRESH-CHAT-PANEL" frame))
     (refresh-info-panes frame)
     (when (fboundp 'refresh-tab-bar)
@@ -664,6 +668,7 @@ PANE 当前显示哪个页面就查哪张标签，供 SHOW-BUFFER 的主路径�
         (install-tab-session-in-pane frame pane replacement :note-history nil))
       (when affected
         (note-tab-shown replacement frame)))
+    ; swallow-ok: chat panel refresh is display-only; tab close already committed
     (ignore-errors (%chat-call "REFRESH-CHAT-PANEL" frame))
     (refresh-info-panes frame)
     (when (fboundp 'refresh-tab-bar)

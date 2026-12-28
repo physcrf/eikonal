@@ -17,11 +17,13 @@
   "Called with an action keyword before a package/config change (B6 checkpoint hook).
 
 The package system does not depend on the editor, so the GUI installs the hook;
-errors in the hook never block the change.")
+the hook is a checkpoint boundary, so its errors block the change.")
 (defun note-package-change (action)
   (when *package-change-hook*
-    ; swallow-ok: package-change hook 是可选通知
-    (ignore-errors (funcall *package-change-hook* action))))
+    ;; The installed hook captures the package directory for revert; failing
+    ;; to capture it means the change cannot be rolled back, so report it to
+    ;; the caller instead of silently installing without a checkpoint.
+    (funcall *package-change-hook* action)))
 
 (defun package-selected-file ()
   "selected 列表的落盘位置：<package-directory>/selected.sexp。"
@@ -78,8 +80,9 @@ errors in the hook never block the change.")
             *package-initialized-p* t)
       ;; 让包发现器看见已安装包 + `*PACKAGE-DIRECTORIES*`（默认含环境包路径、
       ;; 内置主题）的清单；只登记，不加载。
-      ; swallow-debt: 启动包发现失败会让可用包集合缺失；需报告
-      (ignore-errors (discover-packages))
+      (eikonal.conditions:with-noted-errors
+        ("package: startup discovery")
+        (discover-packages))
       (package-load-selected))
     (values *package-alist*)))
 

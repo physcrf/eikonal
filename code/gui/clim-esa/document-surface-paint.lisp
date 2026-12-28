@@ -616,6 +616,7 @@ the old/new rectangles themselves."
         ;; position）；两边必须用同一个矩形，否则输入法候选窗会在两个位置间抖。
         ;; 活动光标才上报，和旧 DOCUMENT-SURFACE-DRAW-CARET 一致。
         (when (and caret (eq (eikonal.clim:decoration-role caret) :caret))
+          ; swallow-ok: caret region is display metadata; fall back to the caret decoration's own region
           (let ((region (or (ignore-errors
                               (eikonal.clim:projection-caret-region pane))
                             (eikonal.clim:decoration-region caret))))
@@ -1538,6 +1539,7 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
       ;; NB1: a document detached from every surface must not keep a code cell
       ;; writing its result later.  The cancellation is best-effort and only
       ;; affects this old document's own queue.
+      ; swallow-ok: best-effort cancellation of a detached document's code-cell queue
       (ignore-errors
         (funcall (symbol-function
                   'eikonal.editor.surface::%cancel-code-cell-document)

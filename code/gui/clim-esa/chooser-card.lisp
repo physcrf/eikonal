@@ -145,6 +145,7 @@
 
 (defun chooser-card-window-inactive-p (stream)
   "STREAM 所属的 OS 窗口是否已经失焦。"
+  ; swallow-ok: focus color is display-only; unknown focus state falls back to active colors
   (let ((frame (ignore-errors (eikonal.clim:pane-frame stream))))
     (and (typep frame 'eikonal)
          (eq (eikonal.focus:frame-focus-state frame) :inactive))))

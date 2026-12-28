@@ -78,7 +78,8 @@ SOURCE 是源文本（source 模式/回退块用）；SOURCE-MODE-P 是当前打
       (case (eikonal.document:node-kind node)
         (:text (write-string (eikonal.document:node-text node) out))
         (:line-break (write-char #\Newline out))
-        (t (let ((plain (ignore-errors (eikonal.document:node-rendered-text node))))
+        (t (let ((plain ; swallow-ok: plain-text projection fallback is display-only; a missing derived text contributes nothing
+                              (ignore-errors (eikonal.document:node-rendered-text node))))
              (when plain (write-string plain out))))))))
 
 (defun make-tree-block (kind children attributes)

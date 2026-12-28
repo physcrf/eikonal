@@ -23,18 +23,21 @@ them; the caller decides, this function does not pick a size."
     frame))
 
 (defun %document-surface-panes-for-session (session)
-  (let* ((frame (ignore-errors eikonal.clim:*application-frame*))
+  (let* ((frame eikonal.clim:*application-frame*)
          (panes
            (when (and frame session)
              (let ((candidate-panes
                      (append
+                      ; swallow-ok: optional pane enumeration for repaint; a lookup failure just skips that pane list
                       (ignore-errors (eikonal.clim:frame-current-panes frame))
+                      ; swallow-ok: optional main-surface lookup for repaint; fallback refresh still runs when no pane is found
                       (list (ignore-errors (frame-main-surface-pane frame))))))
                (remove-duplicates
                 (remove-if-not
                  (lambda (pane)
                    (and pane
                         (typep pane 'eikonal.editor.surface:document-surface-pane)
+                        ; swallow-ok: this pane's session is optional filtering metadata for repaint
                         (eq (ignore-errors (document-surface-session pane)) session)))
                  candidate-panes)
                 :test #'eq)))))
@@ -50,7 +53,7 @@ and falls back to a full refresh only when the band cannot be computed.
 
 Returns T when at least one pane was handled, NIL when no matching pane exists
 (callers keep the old forced refresh as a fallback)."
-  (let ((session (or session (ignore-errors (current-document-session))))
+  (let ((session (or session (current-document-session)))
         (panes nil))
     (setf panes (%document-surface-panes-for-session session))
     (dolist (pane panes)
@@ -64,9 +67,10 @@ Focus/structure-cursor changes inside a formula do not change layout; repainting
 the formula box plus the caret clears the old internal cursor without replaying
 the whole page.  Returns T when a pane showing SESSION was found, NIL otherwise
 (callers keep the forced refresh as a fallback)."
-  (let* ((session (or session (ignore-errors (current-document-session))))
+  (let* ((session (or session (current-document-session)))
          (panes (%document-surface-panes-for-session session)))
     (dolist (pane panes)
+      ; swallow-ok: an object repaint is best-effort; the caller retains the forced-refresh fallback
       (ignore-errors
         (eikonal.editor.surface:document-surface-repaint-inline-object pane object)))
     (and panes t)))
