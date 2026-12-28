@@ -363,17 +363,27 @@ reads its unqualified symbols where the caller asked."
          :detail (apply #'format nil control arguments)))
 
 (defun %source-designator-path (designator)
-  "DESIGNATOR as an absolute, probed pathname, or NIL."
+  "DESIGNATOR as an absolute, probed pathname, or NIL.
+
+Relative source paths are project-relative in the chats.  Try the process
+directory first (shell-style), then the eikonal checkout root and the sibling
+workspace root, so \"code/document/list.lisp\" does not fail just because the
+window's cwd is one directory above the checkout."
   (let ((path (cond ((pathnamep designator) designator)
                     ((stringp designator)
                      (handler-case (uiop:parse-native-namestring designator)
                        (error () nil)))
                     (t nil))))
     (when path
-      (let ((absolute (if (uiop:absolute-pathname-p path)
-                          path
-                          (merge-pathnames path (uiop:getcwd)))))
-        (uiop:probe-file* absolute)))))
+      (if (uiop:absolute-pathname-p path)
+          (uiop:probe-file* path)
+          (or (uiop:probe-file* (merge-pathnames path (uiop:getcwd)))
+              (let ((root (eikonal.editor.platform:platform-eikonal-root)))
+                (and root
+                     (uiop:probe-file* (merge-pathnames path root))))
+              (let ((workspace (eikonal.editor.platform:platform-workspace-root)))
+                (and workspace
+                     (uiop:probe-file* (merge-pathnames path workspace)))))))))
 
 (defun %source-file-text (path)
   "PATH's UTF-8 text, byte-for-byte as the editor would read it."
@@ -413,7 +423,11 @@ one, and the probed pathname (which may exist without being open)."
        (values (%source-file-text path) nil path))
       (t
        (%source-error "BUFFER_NOT_FOUND"
-                      "没有打开的缓冲区，找不到文件：~s" designator)))))
+                      "没有打开的缓冲区，也找不到文件：~s。~%相对路径已按当前目录、~%~
+                       eikonal 仓库根和工作区根查找；仍找不到时请确认路径。~%~
+                       源码读取/编辑走 lisp-inspect/lisp-source，或让用户用 ~%~
+                       C-x C-f（find-file）打开；用 editor {op:\"buffers\"} 看已打开的缓冲区。"
+                      designator)))))
 
 (defun %source-index (text document)
   "SOURCE-FORM-INDEX for TEXT; the document's package seeds the reader."
@@ -1578,9 +1592,10 @@ on the frame thread."
                                     ; swallow-ok: agent query 的目标/路径/修改标记/外部变更探测回落为缺省
                                     (ignore-errors
                                       (buffer-external-change-p target)))))
-           (let ((truename (and path (uiop:probe-file* path))))
+           (let ((truename (and path (%source-designator-path path))))
              (unless truename
-               (error "READ_FILE_NOT_FOUND: ~s" path))
+               (error "READ_FILE_NOT_FOUND: ~s（相对路径已试当前目录、eikonal 仓库根和工作区根；用 editor {op:\"buffers\"} 看打开的缓冲，或让用户用 C-x C-f 打开）"
+                      path))
              (unless (%read-file-allowed-p truename workspace)
                (error "RUNTIME_COMPILE_REFUSED: read-file 只读 eikonal 仓库或会话工作区内的文件，~a 不在允许的根里"
                       truename))

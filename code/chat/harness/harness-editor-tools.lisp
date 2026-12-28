@@ -69,7 +69,8 @@ history.  NIL (direct callers) keeps the shared default."
       (error "当前窗口没有提供编辑器桥，读不到未保存的缓冲区。")
       (let ((buffer (chat:editor-buffer designator session)))
         (unless buffer
-          (error "没有打开的缓冲区叫 ~s（可用 editor-buffers 列出）。" designator))
+          (error "没有打开的缓冲区叫 ~s；用 editor {op:\"buffers\"} 列出打开的缓冲区，源码读取用 lisp-inspect {op:\"source-form\"}。"
+                 designator))
         (getf buffer :text))))
 
 (defun %editor-arg (args key)

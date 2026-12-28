@@ -301,7 +301,7 @@ every primitive edit.
                  (target (eikonal.editor.platform:editor-edit-target designator frame)))
             (unless target
               (eikonal.editor.platform:editor-edit-fail "BUFFER_NOT_FOUND"
-                                "没有打开的缓冲区或文档叫 ~s。"
+                                "没有打开的缓冲区或文档叫 ~s；用 editor {op:\"buffers\"} 看打开的缓冲区，源码文件可用 lisp-inspect/lisp-source，或让用户用 C-x C-f 打开。"
                                 designator))
             (let* ((session (with-noted-errors () (eikonal.editor.platform:platform-current-session frame)))
                    (session (and session
