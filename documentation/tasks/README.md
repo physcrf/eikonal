@@ -10,7 +10,7 @@
 
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
-| [CF1 聊天失败面与工具反馈优化](CF1-chat-failure-feedback.md) | design | 2026-12-28 立案：按 12-24–12-28 的 12 个 eikonal chat 存档（11 个非空，297 条 failed 快照）规划；P0 修 source-outline 提示（17）、页面块插入（8–10）、命令可调用面与发现（约 10）、编辑器读取桥超时/忙（45），P1 收符号/缓冲区/需要重启等反馈；详见任务页。 |
+| [CF1 聊天失败面与工具反馈优化](CF1-chat-failure-feedback.md) | in-progress | 2026-12-28 立案并开工：CF1.0 复采样 14 文件/13 非空、333 failed；CF1.1 已修 source-outline 指向 lisp-inspect 并让 editor-state 接受 all/current（探针 16/0、test 388/0）。余 P0 页面块/命令/读桥及 P1 分片见任务页。 |
 | [APP1 顶层 Chat / Editor App](APP1-chat-editor-apps.md) | completed（待效果确认） | 2026-12-27 完成：frame 内 Chat / Editor 各一个单例 app，状态由各自 app 拥有、frame 兼容访问器委托；两类可同时显示，标签/分窗/多会话只在 app 内；三个新探针 52/0，`make test` 388/0、`make smoke` 25/0；真实窗口手试待作者确认。 |
 | [ME2 数学编辑的原子/子环境边界](ME2-math-atom-container-boundary.md) | completed（待效果确认） | 2026-12-27 完成单切片：角色表 authority、TEXT/UPRIGHT/LDELIM 包装叶、显式虚拟/已物化 gap、统一塌缩/物化与消费者收口；新探针 56/0，数学/排版/全量无新增失败；真实窗口手试待作者确认，详见任务页 §5。 |
 | [TB1 标签页系统](TB1-tab-system.md) | completed（待效果确认） | 2026-12-27 实现 frame 级页面标签表与默认始终显示（一张也显示）的标签条：buffer/tree/builder 页面统一入表、命令/清单/后台自动保存与视图快照；离屏探针通过，作者试用反馈后已改默认策略，待复验。 |

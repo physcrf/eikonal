@@ -481,7 +481,7 @@ lisp-source {op:\"replace-form\"} expects.")
           "lisp-source-form"
           (format nil "Show one top-level form of a Lisp source file or buffer: ~
 its outline row plus the exact source text. Select it by NAME (must be unique) ~
-or by 0-based INDEX from lisp-source-outline.")
+or by 0-based INDEX from lisp-inspect {op:\"source-outline\"}.")
           (list "path"
                 (list "type" "string"
                       "description" "File path or buffer name (default: current page).")
@@ -500,7 +500,7 @@ or by 0-based INDEX from lisp-source-outline.")
 (%editor-tool
           "lisp-source-replace-form"
           (format nil "Replace one whole top-level form of a Lisp source file or ~
-buffer. REVISION is mandatory: the revision from lisp-source-outline (an open ~
+buffer. REVISION is mandatory: the revision from lisp-inspect {op:\"source-outline\"} (an open ~
 buffer) or its file stamp (a file that is not open; it is opened first, never ~
 written directly). NEW-TEXT must be exactly one form; reading uses *read-eval* ~
 off. DRY-RUN previews the diff without writing. One transaction, one undo entry. ~
@@ -514,7 +514,7 @@ run-test {mode:\"image\"}; the image stays unverified until that test is green."
                 "new-text" (list "type" "string" "required" t
                                  "description" "Replacement source text (exactly one form).")
                 "revision" (list "type" "integer" "required" t
-                                 "description" "Revision from lisp-source-outline.")
+                                 "description" "Revision from lisp-inspect {op:\"source-outline\"}.")
                 "dry-run" (list "type" "boolean"
                                 "description" "Preview only (default false).")
                 "save" (list "type" "boolean"
@@ -555,7 +555,7 @@ and loads the whole file into this image; structural changes return
                 "text" (list "type" "string" "required" t
                              "description" "Full replacement text.")
                 "revision" (list "type" "integer" "required" t
-                                 "description" "Revision from lisp-source-outline.")
+                                 "description" "Revision from lisp-inspect {op:\"source-outline\"}.")
                 "dry-run" (list "type" "boolean"
                                 "description" "Preview only (default false).")
                 "save" (list "type" "boolean"
@@ -666,6 +666,11 @@ whole backend."
         (intern (string-upcase raw) :keyword)
         nil)))
 
+(defun %editor-state-pane-arg (args)
+  "PANE for editor-state: :ALL is the same as omitting the filter."
+  (let ((pane (%editor-input-pane-arg args)))
+    (and (not (eq pane :all)) pane)))
+
 (defun %editor-input-object-arg (args key fields)
   (multiple-value-bind (raw present) (%platform-arg-value args key)
     (when present
@@ -689,8 +694,8 @@ whole backend."
    "Show the live UI state: window/layout, focus, page, per-pane caret/scroll/selection, chat state, overlays and the input trace. The caret is the focused pane's; editor-selection reads the editor pane only."
    (list "pane"
          (list "type" "string"
-               "description" "transcript, input or editor (default all panes)."
-               "enum" (vector "transcript" "input" "editor"))
+               "description" "transcript, input, editor, current (focused pane), or all (default: all panes)."
+               "enum" (vector "all" "current" "transcript" "input" "editor"))
          "trace"
          (list "type" "integer"
                "description" "Input-trace entries to include (default 20)."))
@@ -699,7 +704,7 @@ whole backend."
            (%platform-ui-call
             "PLATFORM-UI-STATE-TEXT"
             (%platform-query :ui-state
-                             (list :pane (%editor-input-pane-arg args)
+                             (list :pane (%editor-state-pane-arg args)
                                    :records t
                                    :trace (%editor-input-number-arg args "trace" 20))
                              exec))))))
@@ -1448,7 +1453,7 @@ the whole form. DRY-RUN previews the diff; SAVE/LOAD default false."
          "name" (list "type" "string" "description" "Form name (unique).")
          "index" (list "type" "integer" "description" "0-based form index.")
          "revision" (list "type" "integer" "required" t
-                          "description" "Revision from lisp-source-outline.")
+                          "description" "Revision from lisp-inspect {op:\"source-outline\"}.")
          "dry-run" (list "type" "boolean"
                          "description" "Preview only (default false).")
          "save" (list "type" "boolean"
@@ -2241,7 +2246,7 @@ needs one cold repair-verify before editor-finish."
          "name" (list "type" "string" "description" "Form name (unique).")
          "index" (list "type" "integer" "description" "0-based form index.")
          "revision" (list "type" "integer" "required" t
-                          "description" "Revision from lisp-source-outline.")
+                          "description" "Revision from lisp-inspect {op:\"source-outline\"}.")
          "env" (list "type" "string"
                      "description" "Space-separated KEY=VALUE tokens for the probe.")
          "live" (list "type" "boolean"

@@ -473,7 +473,7 @@ step.  It must return normally to allow the call."
                            "description" "Probe wall timeout in ms (repair-attempt; live default 5000, cold default 300000).")
         "index" (list "type" "integer" "description" "0-based top-level form index (replace-form, patch-form, repair-attempt).")
         "name" (list "type" "string" "description" "Top-level form name (replace-form, patch-form, repair-attempt).")
-        "revision" (list "type" "integer" "description" "Outline revision, mandatory for every write op (replace-form, patch-form, repair-attempt, write-file); get it from lisp-source {op:\"source-outline\", path:...}.")
+        "revision" (list "type" "integer" "description" "Outline revision, mandatory for every write op (replace-form, patch-form, repair-attempt, write-file); get it from lisp-inspect {op:\"source-outline\", path:...}.")
         "dry-run" (list "type" "boolean" "description" "Preview only (replace-form, patch-form, session-replay).")
         "limit" (list "type" "integer" "description" "Entries to replay, max 20 (session-replay).")
         "since" (list "type" "integer" "description" "Only entries at/after this universal time (session-replay).")
@@ -524,7 +524,7 @@ them, so the dispatcher checks them per op and names the prerequisite.")
                         unless (nth-value 1 (%platform-arg-value args field))
                           collect field)))
     (when missing
-      (error "lisp-source: op ~a 缺少必填参数 ~{~a~^, ~}~@[；revision 来自 lisp-source {op:\"source-outline\", path:...}~]"
+      (error "lisp-source: op ~a 缺少必填参数 ~{~a~^, ~}~@[；revision 来自 lisp-inspect {op:\"source-outline\", path:...}~]"
              op missing
              (member "revision" missing :test #'string=)))))
 
@@ -543,7 +543,7 @@ probe in this image and is a candidate, not cold evidence); write-file(path,text
 dry-run,save,load) replaces the whole buffer/file. All source ops go through the editor's
 transaction and can save+load into the image. revision is mandatory for all four
 write ops (replace-form, patch-form, repair-attempt, write-file); read it from
-lisp-source {op:\"source-outline\", path:...}. On a Lisp buffer the final text must be
+lisp-inspect {op:\"source-outline\", path:...}. On a Lisp buffer the final text must be
 delimiter-balanced (strings/comments/|symbols|/character literals excluded); otherwise
 PAREDIT_UNBALANCED rolls the whole batch back and leaves the revision unchanged.
 session-reset() clears package/history;

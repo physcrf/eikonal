@@ -1253,7 +1253,7 @@ preview without touching the document."
            (eikonal.selfmod:selfmod-check-path path :operation :write-source))
          (unless (integerp revision)
            (%source-error "DOCUMENT_CHANGED"
-                          "replace 需要 revision；先 lisp-source-outline 再带回来。"))
+                          "replace 需要 revision；先 lisp-inspect {op:\"source-outline\"} 再带回来。"))
          (unless (eikonal.editor.platform:platform-source-write-enabled-p)
            (%source-error "RUNTIME_COMPILE_REFUSED"
                           "源码写没有开启（EIKONAL_AGENT_SOURCE_WRITE / RUNTIME_WRITE）"))
@@ -1368,7 +1368,7 @@ previews.  SAVE/LOAD are the same chain as REPLACE-FORM."
            (eikonal.selfmod:selfmod-check-path path :operation :write-source))
          (unless (integerp revision)
            (%source-error "DOCUMENT_CHANGED"
-                          "write-file 需要 revision；先 lisp-source-outline 再带回来。"))
+                          "write-file 需要 revision；先 lisp-inspect {op:\"source-outline\"} 再带回来。"))
          (unless (eikonal.editor.platform:platform-source-write-enabled-p)
            (%source-error "RUNTIME_COMPILE_REFUSED"
                           "源码写没有开启（EIKONAL_AGENT_SOURCE_WRITE / RUNTIME_WRITE）"))

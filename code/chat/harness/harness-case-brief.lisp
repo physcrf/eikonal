@@ -115,8 +115,9 @@ caller omits the section."
   "The source outline for PATH: the open buffer when SESSION has a bridge.
 
 An open buffer's revision is a buffer revision; the disk reader answers a file
-stamp instead.  repair-attempt needs whichever revision lisp-source-outline
-answers for the same file, so ask the same way the tool will.
+stamp instead.  repair-attempt needs whichever revision
+lisp-inspect {op:\"source-outline\"} answers for the same file, so ask the same
+way the tool will.
 
 The bridge can be busy at turn start (the window is still laying the page out),
 so a failed outline must not remove the file section: fall back to READ-FILE for

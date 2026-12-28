@@ -1,6 +1,6 @@
 # CF1 聊天失败面与工具反馈优化
 
-> 状态：`design`（未开工）（2026-12-28 立案）。
+> 状态：`in-progress`（已开窗；CF1.1 完成，2026-12-28）。
 > 来源：作者 2026-12-28 要求查看 eikonal 最近几天的 chat 内容、找出 failed 的地方，并把优化
 > 规划写进 eikonal tasks。
 > 取证：`~/.eikonal.d/chats/` 中 2026-12-24 之后修改的 12 个聊天文件（11 个非空，1 个空）；
@@ -465,8 +465,30 @@ CF1.1 → CF1.2 → CF1.3 → CF1.4 → CF1.5 → CF1.6 → CF1.7 → CF1.8 → 
 
 ## 5. 实现记录
 
-未开工。开工后每完成一片在本节记录：改动文件、提交、探针/命令与数字、失败数前后对比、
-遗留与待作者确认项；不要把结果只写在任务索引里。
+2026-12-28 开工并完成 CF1.0、CF1.1；其余切片待做。
+
+CF1.0（2026-12-28）
+- 文件/提交：无生产代码改动。
+- 命令与结果：用与 §1 相同口径（文件 mtime ≥ 2026-12-24、消息 `:ERROR-P T`）在
+  2026-12-28 12:19 重新采样。
+- 聊天失败计数：14 个聊天文件，13 个非空；failed 333 条（工具报错 329、整回合
+  `:ERROR` 4）。主要类别：符号/包 64、读超时 48、schema 31、运行时装载被拒 19、
+  缓冲区未打开 18、文档 op 17、括号 17、Lisp 语法 14。schema 的 31 条中
+  `lisp-source {op:"source-outline"` 20 条、`editor-state pane` 4 条。
+- 遗留/风险：最后一个聊天 `4007410086` 仍为 RUNNING；样本从 §1 的 297 增到 333，
+  只作方向性基线，不当回归。`make test` 388/0；`check-lisp-tool-errors` 基线 10/0。
+
+CF1.1（2026-12-28）
+- 文件/提交：待提交。修改 `harness-devtools.lisp`（revision 说明与缺参提示）、
+  `harness-tool-registration-platform.lisp`（source-form/replace/patch/repair 的
+  revision 说明；`editor-state` pane 接受 all/current，all 等价于缺省）、
+  `harness-case-brief.lisp`、`eval-agent.lisp`（旧合并工具名改指向
+  `lisp-inspect {op:"source-outline"}`）。
+- 命令与结果：`check-lisp-tool-errors` 16/0（新增 schema/文案一致性、pane all/current
+  映射断言）；`make doc-refs` 0 失败；`check-tool-surface` 39/0。
+- 聊天失败计数：实现后尚未产生新聊天；目标两类（20 + 4）待下一次快照验证。
+- 遗留/风险：`lisp-source-outline` 作为内部 query/函数名保留，仅清理 agent-facing
+  文案。
 
 建议记录格式：
 

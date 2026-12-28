@@ -101,7 +101,9 @@ Second line must not be rendered.")
     (let ((text (princ-to-string condition)))
       (check 'lisp-source-missing-revision-refused
              (and (search "revision" text)
-                  (search "source-outline" text))
+                  (search "lisp-inspect" text)
+                  (search "source-outline" text)
+                  (not (search "lisp-source {op" text)))
              text))))
 
 (check 'lisp-source-required-args-satisfied
@@ -137,7 +139,10 @@ Second line must not be rendered.")
                         nil)
                nil)
            (error (condition)
-             (search "source-outline" (princ-to-string condition))))))
+             (let ((text (princ-to-string condition)))
+               (and (search "source-outline" text)
+                    (search "lisp-inspect" text)
+                    (not (search "lisp-source {op" text))))))))
 
 (let ((schema (symbol-value 'eikonal.chat.harness::+lisp-source-parameter-spec+)))
   (let ((revision
@@ -152,8 +157,65 @@ Second line must not be rendered.")
       (check 'lisp-source-schema-says-revision-mandatory
              (and description
                   (search "mandatory" description)
-                  (search "source-outline" description))
+                  (search "source-outline" description)
+                  (search "lisp-inspect" description)
+                  (not (search "lisp-source {op" description)))
              (format nil "~s" description)))))
+
+;;; --- 4. 合并工具的 schema/说明必须指向实际存在的 op。
+(check 'source-outline-is-a-lisp-inspect-op
+       (string= "lisp-source-outline"
+                (cdr (assoc "source-outline"
+                            eikonal.chat.harness::+lisp-inspect-ops+
+                            :test #'string=))))
+
+(let* ((definition (eikonal.chat.harness::%editor-tool-state-definition))
+       (parameters (nth-value
+                    0 (eikonal.harness.util.json:json-object-field
+                       definition "parameters")))
+       (properties (nth-value
+                    0 (eikonal.harness.util.json:json-object-field
+                       parameters "properties")))
+       (pane (nth-value
+              0 (eikonal.harness.util.json:json-object-field
+                 properties "pane")))
+       (enum (nth-value
+              0 (eikonal.harness.util.json:json-object-field
+                 pane "enum"))))
+  (check 'editor-state-pane-schema-accepts-all-and-current
+         (and (some (lambda (name) (string= name "all")) enum)
+              (some (lambda (name) (string= name "current")) enum))
+         (format nil "~s" enum))
+  (check 'editor-state-pane-all-means-default
+         (null (eikonal.chat.harness::%editor-state-pane-arg
+                (list "pane" "all"))))
+  (check 'editor-state-pane-current-passes-through
+         (eq :current
+             (eikonal.chat.harness::%editor-state-pane-arg
+              (list "pane" "current")))))
+
+(let* ((definitions
+         (append (eikonal.chat.harness::%editor-tool-group-4)
+                 (list
+                  (eikonal.chat.harness::%editor-tool-patch-form-definition)
+                  (eikonal.chat.harness::%editor-tool-repair-attempt-definition)
+                  (eikonal.chat.harness::%editor-tool-state-definition))))
+       (descriptions
+         (loop for definition in definitions
+               for description =
+                 (nth-value
+                  0 (eikonal.harness.util.json:json-object-field
+                     definition "description"))
+               when description collect description)))
+  (check 'lisp-tools-do-not-name-retired-lisp-source-outline
+         (not (some (lambda (description)
+                      (search "lisp-source-outline" description))
+                    descriptions)))
+  (check 'lisp-tools-do-not-point-source-outline-at-lisp-source
+         (not (some (lambda (description)
+                      (search "lisp-source {op:\"source-outline\""
+                              description))
+                    descriptions))))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)
 (format t "~&@@@ LISP-TOOL-ERRORS-~:[FAILED~;OK~]~%" (zerop *failures*))
