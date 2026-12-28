@@ -20,6 +20,7 @@
 
 (defparameter *dir* (merge-pathnames "eikonal-eikon-code-cell/"
                                      (uiop:temporary-directory)))
+; swallow-ok: test setup cleanup of its own temp dir
 (ignore-errors (uiop:delete-directory-tree *dir* :validate t))
 (ensure-directories-exist *dir*)
 
@@ -389,6 +390,7 @@ b"))
          (and (eq :block (eikonal.document:node-kind node))
               (eq :code (eikonal.document:node-block-kind node)))))
 
+; swallow-ok: test teardown cleanup of its own temp dir
 (ignore-errors (uiop:delete-directory-tree *dir* :validate t))
 (report-audit :label "检查")
 (finish-output)

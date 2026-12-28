@@ -109,22 +109,26 @@ passes the live agent context lookup; probes can pass a fake one."
 
 The refusal happens before the tool body, so it is a predictable capability
 boundary instead of the native runtime's raw continuation/factory error."
-  (let* ((tool (ignore-errors
-                (eikonal.harness.api.values:execution-name exec)))
-         (agent (ignore-errors
-                 (eikonal.harness.api.values:execution-agent exec)))
-         (ctx (and agent
-                   (ignore-errors
-                     (eikonal.harness.api.values:agent-ctx agent))))
-         (problem (%delegation-capability-problem
-                   tool
-                   (lambda (service)
-                     (and ctx
-                          (eikonal.harness.api.values:context-get
-                           ctx service :strict nil))))))
-    (if problem
-        (list :kind :deny :reason problem)
-        (funcall next))))
+  (handler-case
+      (let* ((tool (eikonal.harness.api.values:execution-name exec))
+             (agent (eikonal.harness.api.values:execution-agent exec))
+             (ctx (and agent
+                       (eikonal.harness.api.values:agent-ctx agent)))
+             (problem (%delegation-capability-problem
+                       tool
+                       (lambda (service)
+                         (and ctx
+                              (eikonal.harness.api.values:context-get
+                               ctx service :strict nil))))))
+        (if problem
+            (list :kind :deny :reason problem)
+            (funcall next)))
+    (error (condition)
+      ;; An unreadable execution context cannot prove the required services
+      ;; exist; deny the delegation instead of allowing it.
+      (list :kind :deny
+            :reason (format nil "DELEGATION_GATE_ERROR: ~a"
+                            (princ-to-string condition))))))
 
 (defparameter +delegation-rows+
   (list

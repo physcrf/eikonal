@@ -2,6 +2,24 @@
 ;;; 文件头、档位与装树入口见 HARNESS-BACKEND.LISP。
 (cl:in-package #:eikonal.chat.harness)
 
+(define-condition harness-permission-reconcile-error
+    (eikonal.conditions:eikonal-environment-error)
+  ((cause :initarg :cause :reader harness-permission-reconcile-error-cause)
+   (stage :initarg :stage :reader harness-permission-reconcile-error-stage))
+  (:report
+   (lambda (condition stream)
+     (format stream "会话权限收敛失败（~a）：~a"
+             (harness-permission-reconcile-error-stage condition)
+             (princ-to-string
+              (harness-permission-reconcile-error-cause condition))))))
+
+(defun %permission-reconcile-call (stage thunk)
+  "Call THUNK for permission reconciliation; signal fail-closed on failure."
+  (handler-case (funcall thunk)
+    (error (condition)
+      (error 'harness-permission-reconcile-error
+             :cause condition :stage stage))))
+
 (defmacro with-deployment-output-suppressed (&body body)
   "Run BODY with stdout/stderr discarded.
 
@@ -262,31 +280,42 @@ Eikonal 没有按会话切权限的界面，配置（`DSH_PERMISSION_MODE' / `:C
 两条都走服务的公开面：CURRENT 解出这条会话现在的预设，SET 把沙箱与审批两个旋钮一起
 写过去（只改 `sandbox/mode` 会把旧的审批策略留在 `:never`）。极简档没有这个服务，什么
 都不做。"
-  (let* ((service
-           ; swallow-debt: 会话权限收敛的服务/会话查询与 set 失败会保留旧权限；安全边界需 fail-closed/report
-           (ignore-errors
+  ;; Minimal profiles have no permission-presets service; that is a normal
+  ;; "nothing to reconcile", not a failure.  Once the service exists, a query
+  ;; or set failure must fail closed: continuing would leave the session on
+  ;; its old (possibly broader) sandbox/approval preset.
+  (let ((service
+          (%permission-reconcile-call
+           :service-lookup
+           (lambda ()
              (eikonal.harness.api.values:context-get
               ctx
-              eikonal.harness.api.values:+permission-presets-service-name+)))
-         (harness-session
-           ; swallow-debt: 会话权限收敛的服务/会话查询与 set 失败会保留旧权限；安全边界需 fail-closed/report
-           (and agent (ignore-errors
-                        (eikonal.harness.api.values:agent-session agent))))
-         (configured (getf config :permission-mode))
-         (name (typecase configured
-                 (keyword (string-downcase (symbol-name configured)))
-                 (string (string-downcase configured))
-                 (t nil)))
-         (current (and service harness-session
-                       ; swallow-debt: 会话权限收敛的服务/会话查询与 set 失败会保留旧权限；安全边界需 fail-closed/report
-                       (ignore-errors
-                         (eikonal.harness.api.values:permission-preset-service-current
-                          service harness-session)))))
-    (when (and service harness-session name (not (equal current name)))
-      ; swallow-debt: 会话权限收敛的服务/会话查询与 set 失败会保留旧权限；安全边界需 fail-closed/report
-      (ignore-errors
-        (eikonal.harness.api.values:permission-preset-service-set
-         service harness-session name)))))
+              eikonal.harness.api.values:+permission-presets-service-name+)))))
+    (when service
+      (let* ((harness-session
+               (and agent
+                    (%permission-reconcile-call
+                     :session-lookup
+                     (lambda ()
+                       (eikonal.harness.api.values:agent-session agent)))))
+             (configured (getf config :permission-mode))
+             (name (typecase configured
+                     (keyword (string-downcase (symbol-name configured)))
+                     (string (string-downcase configured))
+                     (t nil)))
+             (current (and harness-session
+                           (%permission-reconcile-call
+                            :current-lookup
+                            (lambda ()
+                              (eikonal.harness.api.values:permission-preset-service-current
+                               service harness-session))))))
+        (when (and harness-session name (not (equal current name)))
+          (%permission-reconcile-call
+           :set
+           (lambda ()
+             (eikonal.harness.api.values:permission-preset-service-set
+              service harness-session name))))
+        t))))
 
 (defmethod chat:chat-backend-open ((backend harness.chat.backend) session)
   "为 SESSION 建一个 harness 的 agent；有持久身份就读回同一条模型会话。

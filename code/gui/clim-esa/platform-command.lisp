@@ -73,10 +73,13 @@
   "当前 image 里 agent 可调用命令的用户名与显示名。"
   (let ((seen (make-hash-table :test #'equal))
         (names '()))
-    (dolist (symbol (ignore-errors (eikonal.editor.base:help-all-commands)))
+    (dolist (symbol ; swallow-ok: command-name suggestions are optional; failure yields no candidate
+                     (ignore-errors (eikonal.editor.base:help-all-commands)))
       (when (member (getf (platform-command-policy symbol) :callable)
                     '(:yes :conditional))
-        (dolist (name (list (ignore-errors (eikonal.editor.base:command-name symbol))
+        (dolist (name (list ; swallow-ok: optional display metadata for suggestions
+                            (ignore-errors (eikonal.editor.base:command-name symbol))
+                            ; swallow-ok: optional display metadata for suggestions
                             (ignore-errors
                               (eikonal.editor.base:help-command-display-name symbol))))
           (when (and name (plusp (length name)))

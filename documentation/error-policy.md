@@ -74,22 +74,32 @@ triage，能换成带 `:report` 的 `handler-case` 或 restart 的就换，不�
 - 命令结果与恢复项：[command-layer.md](command-layer.md) §4.1
 - 内部不变量与开发期条件：`eikonal.conditions` / [debugging.md](debugging.md)
 
-## 6. LQ1.1 剩余吞错点（显式债务）
+## 6. CR1 吞错审计口径（进行中）
 
-2026-12-21 的 LQ1.1 triage 后，`dev/tools/count-swallows.py` 报告
-`approved=835, debt=50, unannotated=0`（`total=885`）。这 50 处都用
-`swallow-debt` 标出，**没有**按 `swallow-ok` 批准；它们仍需要处理，不能作为新代码
-先例。精确位置可用 `python3 dev/tools/count-swallows.py --debt-list` 列出。
+`dev/tools/count-swallows.py` 现在把路径中含 `test`/`tests` 的部件单独归入测试范围，
+同时输出两组数字。2026-12-28 修改前（旧脚本、未分测试）为
+`total=953 approved=832 debt=51 unannotated=70`；CR1.0 与 A 组收口后为：
 
-| 组 | 函数（数量） | 为什么仍在债务里 |
-| :--- | :--- | :--- |
-| 自修改/恢复 | `eval-agent` 的 `%restore-package-checkpoint` (5)、`%refresh-reverted-buffers` (4)、`%revert-last-turn-raw` (4)、`record-package-checkpoint` (1) | 包目录/缓冲区/文件恢复失败会留下部分状态或漏恢复，需报告/回滚 |
-| 权限与证据 | `harness-deployment` 的 `reconcile-session-permission` (4)、`%repair-attempt-text` (3)、`%editor-finish-verdict` (3)、`%selfmod-command-protected-tokens` (2)、`%selfmod-protected-arg-p` (1)、`%patch-form-source` (1) | 权限收敛、保护路径识别、修复重启/证据 verdict 是安全或证据边界，需 fail-closed/report |
-| 验证/超时 | `%verification-identity` (2)、`eval-form` (2) | provenance/source-hash 和 worker timeout 不能静默缺失 |
-| 公式编辑主路径 | `formula-commit-edit` (2)、`formula-editor-type-character-body` (2)、`formula-note-object-edit` (2)、`formula-editor-delete-formula` (2)、`eikon-insert-formula-with-style` (1)、`toggle-document-mnsymbol-mode` (1)、`formula-replace-in-document` (1)、`formula-editor-write-token-value` (1)、`insert-formula-at-caret` (1) | 提交、键入、粘贴/删除/插入的探测失败会漏操作/丢 undo，需经命令边界报告 |
-| 包生命周期 | `package-initialize` (1)、`package-promote` (1) | 包发现和 promote rename 失败会让包状态不一致 |
-| 显示/绘图数据 | `%eikon-display-configuration-changed` (1)、`sweep-drawing-data` (1) | 生成块/绘图对象刷新失败会留陈旧内容 |
-| 编辑应用 | `editor-apply-edit` (1) | 编辑主路径失败可能半应用且无反馈 |
+```text
+SWALLOWS total=900 approved=813 debt=33 unannotated=54
+TESTS total=35 approved=35 debt=0 unannotated=0
+```
 
-处理这些点时应优先改成带 `:report`/用户可见描述的 `handler-case` 或 restart，再
-把对应 `swallow-debt` 改成 `swallow-ok` 并补探针。单独删除债务标记不是修复。
+测试范围的 5 个未标注点都是测试自身临时目录/文件清理，已补 `swallow-ok` 理由；
+生产债务没有靠过滤规则减少。精确位置用 `python3 dev/tools/count-swallows.py
+--debt-list` / `--list`（生产）与 `--test-debt-list` / `--test-list`（测试）列出。
+
+A 组（自修改/安全/证据）已收口：权限收敛 fail-closed，保护路径识别上抛，修复的
+定义快照/pending-restart/loop-log/finish 证据失败不再静默，`eval-child` provenance
+与 worker timeout 失败报告。剩余债务：
+
+| 组 | 数量 | 为什么仍在债务里 |
+| :--- | ---: | :--- |
+| B 包与会话回滚 | 16（`eval-agent` 14、`package` 2） | 包目录/缓冲区/文件恢复失败会留下部分状态或漏恢复，需收集到结果并报告 |
+| C 编辑与公式主路径 | 15（`math` 14、`editor-edit-apply` 1） | 提交、键入、粘贴/删除/插入的探测失败会漏操作/丢 undo，需经命令边界报告 |
+| D 派生显示数据 | 2（`eikon/display`、`eikon/image`） | 刷新失败会留陈旧内容，需报告或标陈旧 |
+
+CR1.5 的生产未标注点按可选元数据/清理补 `swallow-ok` 理由，或改成报告/上抛；
+测试点单独标注，不混进生产数字。处理这些点时应先改成带 `:report` 的
+`handler-case`/restart 并补探针，再把对应 `swallow-debt` 改成 `swallow-ok`。
+单独删除债务标记不是修复。

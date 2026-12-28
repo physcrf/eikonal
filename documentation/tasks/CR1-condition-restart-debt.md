@@ -1,6 +1,6 @@
 # CR1 条件恢复债务与吞错审计收口
 
-> 状态：`design`（未开工）（2026-12-28 立案）。
+> 状态：`in-progress`（2026-12-28 开工；CR1.0、A 组已完成，B/C/D 与未标注点继续）。
 > 来源：2026-12-28 对 eikonal 的 Lisp 特性利用审查。结论是条件分类、错误表面和
 > restart 协议已经成形，但生产路径上仍有一批显式 `swallow-debt`，且当前审计口径
 > 与 [error-policy.md](../error-policy.md) 的记录已经不一致。
@@ -186,15 +186,36 @@ SWALLOWS total=953 approved=832 debt=51 unannotated=70
 
 ## 5. 实现与验证记录
 
-未开工。
+### 5.1 CR1.0 审计口径（已完成）
 
-开工后每个切片写回：改动文件、每个点的归类（条件 / 报告 / restart / 批准吞错）、
-失败注入探针、改前/改后审计计数和遗留点。不要只写“改成 handler-case”。
+- `dev/tools/count-swallows.py` 现在把路径中含 `test`/`tests` 的部件单独归入测试范围，
+  同时打印 `SWALLOWS`（生产）与 `TESTS`（测试）两组数字；`--list` / `--debt-list`
+  默认列生产点，新增 `--test-list` / `--test-debt-list`。
+- 改前（旧脚本、未分测试）：`total=953 approved=832 debt=51 unannotated=70`。
+- 同日 A 组与测试范围标注后：`SWALLOWS total=900 approved=813 debt=33 unannotated=54`；
+  `TESTS total=35 approved=35 debt=0 unannotated=0`。
+- 测试范围的 5 个未标注点都是测试自身临时目录/文件清理，已补 `swallow-ok` 理由；
+  没有通过过滤规则减少生产债务。
 
-建议的记录格式：
+### 5.2 CR1.1 A 组：自修改、安全与证据（已完成）
 
-| 切片 | 点 | 原行为 | 选择 | 探针/证据 | 剩余 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
+| 点 | 原行为 | 选择 | 证据/探针 |
+| :--- | :--- | :--- | :--- |
+| `harness-deployment` 权限收敛（4） | 服务/会话查询与 set 失败被 `ignore-errors` 吞掉，会话留在旧权限 | 新增 `harness-permission-reconcile-error`；服务存在时查询/set 失败 fail-closed；极简档没有服务才无操作 | 代码走查；`check-repair-attempt` / `make test` 回归；失败注入待补 |
+| `harness-platform-query` 保护路径识别（3） | 路径识别/解析失败会被当作普通命令放行 | 移除吞错；解析失败仍进入候选检查，异常上抛到 pre-execute 边界 | 代码走查；安全边界 fail-closed |
+| `harness-tool-registration-platform`（7） | 定义快照、pending-restart 请求、loop-log、finish pending/scene 查询静默吞错 | 定义快照对 defun/defgeneric/defmethod/defmacro 失败中止；非覆盖表单记录 `DEFINITION SNAPSHOT: FAILED`；restart 请求与 loop-log 失败进入输出；finish pending 查询上抛，scene 失败使截图证据拒绝；摘要失败保留 raw fallback 并标 `swallow-ok` | `check-repair-attempt` 21/0；`check-registry-state` 24/0；输出出现 `LOOP-LOG: FAILED` |
+| `eval-child`（2） | provenance/source-hash 读不到时返回 NIL | 改为直接读取，失败上抛，不携带 NIL 证据 | `make test` 回归；失败注入待补 |
+| `eval.lisp` worker watchdog（2） | 超时 interrupt 失败被吞；终止 watchdog 被吞 | interrupt 失败改 `with-noted-errors` 报告；终止 watchdog 是清理，标 `swallow-ok` | 代码走查 |
+| `harness-delegation`（3 个未标注） | 能力门禁读执行上下文失败会放行 | 门禁失败返回 `DELEGATION_GATE_ERROR` deny，不调用 next | 代码走查 |
+| `harness-live-stream`（2 个未标注） | 清/写 restart-ready 失败被吞 | 清 marker 走 `with-noted-errors`；mark 失败记录 noted-error 并保留 pending；`selfmod-mark-restart-ready` 写盘失败不再伪造 `:ready` 审计 | 代码走查 |
+| `selfmod/pending-restart`（3 个未标注） | 三个 marker/record 清理吞错 | 均为 best-effort 清理，补 `swallow-ok` 理由 | 代码走查 |
+| `platform-command`（3 个未标注） | 命令建议元数据读取吞错 | 建议候选是可选元数据，补 `swallow-ok` 理由 | 代码走查 |
+
+### 5.3 当前剩余
+
+`debt=33`（`eval-agent` 14、`math` 14、`package` 2、`eikonal/display` 1、
+`eikonal/image` 1、`editor-edit-apply` 1、`harness` 已清零）；生产未标注 54 个分布在
+GUI/表格/编辑器读取等可选探测和清理点。B、C、D 组与 CR1.5 继续。
 
 ## 6. 验收口径
 

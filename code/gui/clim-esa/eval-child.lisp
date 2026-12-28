@@ -349,11 +349,11 @@ deletes both after the process exits.
 
 (defun %verification-identity ()
   "SE1.2 provenance carried by every cold audit/test result."
-  ; swallow-debt: 验证证据的 provenance/source-hash 缺失，不能静默；需要报告/失败
-  (list :provenance (ignore-errors (eikonal.selfmod:selfmod-provenance-text))
-        ; swallow-debt: 验证证据的 provenance/source-hash 缺失，不能静默；需要报告/失败
-        :source-hash (ignore-errors
-                       (getf (eikonal.editor.platform:image-identity) :source-hash))))
+  ;; Provenance/source-hash are evidence, not optional metadata: if either
+  ;; cannot be read the audit result must fail instead of carrying NIL.
+  (list :provenance (eikonal.selfmod:selfmod-provenance-text)
+        :source-hash
+        (getf (eikonal.editor.platform:image-identity) :source-hash)))
 
 (defun %audit-log-directory ()
   (let ((directory (merge-pathnames "eval-audit/"

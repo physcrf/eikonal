@@ -87,7 +87,9 @@
          (eikonal.markdown::markdown-source-text-file-p plain))
   (check "source-text detector：canonical 文件"
          (not (eikonal.markdown::markdown-source-text-file-p canon)))
+  ; swallow-ok: test teardown deletes its own temporary files
   (ignore-errors (delete-file plain))
+  ; swallow-ok: test teardown deletes its own temporary files
   (ignore-errors (delete-file canon)))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)

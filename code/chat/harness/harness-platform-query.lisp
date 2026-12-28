@@ -348,9 +348,11 @@ read 全文比 bash 截断更贵。默认关，保留 opt-in 让后续实验能�
   "The first protected path named by one of the file arguments, or NIL."
   (loop for key in '("file_path" "path" "file" "target")
         for value = (%selfmod-argument-path arguments key)
-        ; swallow-debt: 保护路径参数识别失败可能放行受保护文件操作；需 fail-closed/report
-        when (and value (ignore-errors
-                          (eikonal.selfmod:selfmod-protected-path-p value)))
+        when (and value
+                  ;; A protected-path recognition failure must fail closed:
+                  ;; this gate cannot prove the path is safe, so let the
+                  ;; condition reach the pre-execute boundary.
+                  (eikonal.selfmod:selfmod-protected-path-p value))
           return value))
 
 (defun %selfmod-command-protected-tokens (command)
@@ -360,17 +362,17 @@ read 全文比 bash 截断更贵。默认关，保留 opt-in 让后续实验能�
                                           :separator '(#\Space #\Tab #\Newline))
           for cleaned = (string-trim "'\"()" token)
           when (and (plusp (length cleaned))
-                    (or (find #\/ cleaned)
-                        (member (string-downcase
-                                 (or (pathname-type
-                                      ; swallow-debt: 保护路径识别失败可能把受保护命令当普通命令；selfmod 安全边界需 fail-closed/report
-                                      (ignore-errors
-                                        (uiop:parse-native-namestring cleaned)))
-                                     ""))
-                                '("lisp" "asd" "sh") :test #'string=)))
-            ; swallow-debt: 保护路径识别失败可能把受保护命令当普通命令；selfmod 安全边界需 fail-closed/report
-            when (ignore-errors
-                   (eikonal.selfmod:selfmod-protected-path-p cleaned))
+                    (let ((parsed (handler-case
+                                      (uiop:parse-native-namestring cleaned)
+                                    (error () nil))))
+                      ;; Unparseable tokens are treated as candidates too:
+                      ;; failing to classify must not turn a protected command
+                      ;; into an ordinary one.
+                      (or (find #\/ cleaned)
+                          (null parsed)
+                          (member (string-downcase (or (pathname-type parsed) ""))
+                                  '("lisp" "asd" "sh") :test #'string=))))
+            when (eikonal.selfmod:selfmod-protected-path-p cleaned)
               return cleaned)))
 
 (defun %selfmod-boundary-gate (exec next)

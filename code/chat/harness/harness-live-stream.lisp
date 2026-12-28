@@ -358,7 +358,9 @@ lisp-eval 的 form 等）。"
   ;; holds.  The cleanup below restores ready when this turn ends, so the
   ;; supervisor never stops the worker while a user message is being answered.
   (when (eikonal.selfmod:selfmod-pending-restart-p)
-    (ignore-errors (eikonal.selfmod:selfmod-clear-restart-ready)))
+    (eikonal.conditions:with-noted-errors
+      ("live-stream: clear restart-ready")
+      (eikonal.selfmod:selfmod-clear-restart-ready)))
   ;; LET*：FLUSH 的初值要看见前面绑的 EMITTED / MESSAGES / LAST-FLUSH，并在调用时
   ;; SETF 它们；用 LET 的话闭包建在绑定之外，运行时报「EMITTED is unbound」。
   (let* ((emitted 0)
@@ -460,9 +462,15 @@ lisp-eval 的 form 等）。"
       ;; the worker here instead of mid-turn.  Put this in the unwind cleanup:
       ;; a run-turn error must not leave the supervisor waiting forever.
       (when (eikonal.selfmod:selfmod-pending-restart-p)
-        (ignore-errors
-          (eikonal.selfmod:selfmod-mark-restart-ready
-           :session-id (format nil "chat:~a" (chat:chat-session-id session))))))
+        ;; A failed ready-marker is a restart-control failure; keep the pending
+        ;; state and report it through the noted-error inbox rather than
+        ;; pretending the supervisor was signalled.
+        (handler-case
+            (eikonal.selfmod:selfmod-mark-restart-ready
+             :session-id (format nil "chat:~a" (chat:chat-session-id session)))
+          (error (condition)
+            (eikonal.conditions:note-error-once
+             "live-stream: mark restart-ready" condition)))))
     (values result emitted messages)))
 
 

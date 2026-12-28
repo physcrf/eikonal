@@ -11,7 +11,7 @@
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
 | [ME3 数学输入的光标单值与叶内编辑地址](ME3-math-input-caret-edit-address.md) | design | 2026-12-28 立案：作者实测数学模式输入连报 13 条 bug，审查归为三个设计根因（光标是 5 份状态 / 编辑地址是焦点格而非叶内偏移 / 光标几何与间距逐符号打补丁）；规划 ME3.1 光标单值、ME3.2 公式级统一行高盒并取消 document 侧第二种 caret、ME3.3 按叶内偏移切分叶；C-S-BS 删行与粗体数学字母两条另属相邻口径。生产代码未改。 |
-| [CR1 条件恢复债务与吞错审计收口](CR1-condition-restart-debt.md) | design | 2026-12-28 立案：处理 51 个 `swallow-debt` 与 70 个未标注 `ignore-errors` 的审计口径；A 组自修改/安全/证据、B 组包与会话回滚、C 组编辑/公式主路径、D 组派生显示分组收口；不把已批准吞错一律改掉，安全/证据路径 fail-closed。 |
+| [CR1 条件恢复债务与吞错审计收口](CR1-condition-restart-debt.md) | in-progress | 2026-12-28 立案：CR1.0 审计脚本已分生产/测试口径，A 组 18 个债务与相关未标注点已 fail-closed/报告/补理由；当前生产 `debt=33, unannotated=54`（测试债务/未标注 0）；B/C/D 组与剩余未标注继续。 |
 | [RG1 自修改注册表的快照与回滚](RG1-registry-state-rollback.md) | completed（待效果确认） | 2026-12-28 实现：selfmod state provider 框架（顺序快照/逆序恢复/失败聚合）+ 7 个真实注册表 provider（mode/hook/file-type/document-format/page/document-object/command-keybinding），repair-attempt 失败时独立恢复并报告 REGISTRY COVERAGE；探针 23/0、既有 repair/self-mod 探针通过、`make test` 388/0。 |
 | [PD1 泛型协议与多参数方法发现](PD1-protocol-method-discovery.md) | completed（待效果确认） | 2026-12-28 实现：`lisp-methods` 改为 class-compatible 候选（`specializers`/`class`，eql 为 unknown），补泛型 lambda list/文档/方法组合，新增 17 项 core 协议目录与 `extension-points :protocols`；探针 29/0、`make test` 388/0、`make tool-surface-check` 通过。 |
 | [HN1 eikonal.harness 原生 Lisp 演进](HN1-harness-native-lisp.md) | design | 2026-12-28 立案：把 harness 从 dsh 保真移植转向原生 Lisp 内核；待确认执行模型/API/会话格式/配置校验/错误分类/组合方式六项决定；切片覆盖 API 加厚、condition/restart 控制平面、单一内部表示、原生组合与配置、执行模型、会话格式和审计口径；不一次性重写，不把配置变成可执行代码。 |
@@ -219,6 +219,12 @@ document-format/file-format、page、document-object/inline-resolver、command/k
 新探针 `check-registry-state` 24/0、`check-repair-attempt` 21/0、
 `check-self-modification` 42/0、`make test` 388/0。真实自开发会话手试待作者确认，详见
 [RG1 自修改注册表的快照与回滚](RG1-registry-state-rollback.md) §5。
+
+2026-12-28：CR1 开工并完成 CR1.0/A 组：审计脚本改为生产/测试两组计数
+（`SWALLOWS 900/813 debt 33 unannotated 54`，`TESTS 35/35/0/0`）；权限收敛、
+保护路径识别、修复证据、provenance 与 worker timeout 失败改为 fail-closed 或明确
+报告，测试清理补理由。当前状态 in-progress，B/C/D 与剩余未标注点继续。详见
+[CR1 条件恢复债务与吞错审计收口](CR1-condition-restart-debt.md) §5。
 
 ## 规则
 

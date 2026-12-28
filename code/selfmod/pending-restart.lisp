@@ -73,6 +73,7 @@ pending-restart，但 agent 回合结束时不写 restart-ready，supervisor 不
 
 (defun selfmod-clear-restart-ready ()
   "Remove the ready marker.  Best effort; a missing marker is normal."
+  ; swallow-ok: best-effort removal of a stale marker; the next turn clears it again
   (ignore-errors
     (when (probe-file (selfmod-restart-ready-file))
       (delete-file (selfmod-restart-ready-file))))
@@ -102,17 +103,26 @@ instead of writing the marker."
                                           *selfmod-agent-session-id*)
                           :request state)))
         (handler-case
-            (%write-selfmod-sexp-file (selfmod-restart-ready-file) record)
+            (progn
+              (%write-selfmod-sexp-file (selfmod-restart-ready-file) record)
+              (selfmod-record-audit
+               (list :kind :restart-ready
+                     :initiator :agent
+                     :operation :restart
+                     :target :image
+                     :outcome :ready
+                     :session (or session-id *selfmod-agent-session-id*)))
+              record)
           (error (condition)
-            (warn "restart-ready 落盘失败：~a" condition)))
-        (selfmod-record-audit
-         (list :kind :restart-ready
-               :initiator :agent
-               :operation :restart
-               :target :image
-               :outcome :ready
-               :session (or session-id *selfmod-agent-session-id*)))
-        record))))
+            (selfmod-record-audit
+             (list :kind :restart-ready
+                   :initiator :agent
+                   :operation :restart
+                   :target :image
+                   :outcome :failed
+                   :reason (princ-to-string condition)
+                   :session (or session-id *selfmod-agent-session-id*)))
+            (error "restart-ready 落盘失败：~a" condition)))))))
 
 (defun selfmod-pending-restart-p ()
   (not (null (selfmod-pending-restart-state))))
@@ -234,6 +244,7 @@ the next image reads it once for continuation and recovery."
     (when present record)))
 
 (defun selfmod-clear-restart-continuation ()
+  ; swallow-ok: best-effort one-shot record cleanup; already consumed records are harmless leftovers
   (ignore-errors
     (when (probe-file (selfmod-restart-continuation-file))
       (delete-file (selfmod-restart-continuation-file))))
@@ -275,6 +286,7 @@ on the next supervisor start."
           (handler-case (uiop:copy-file consumed last)
             (error (condition)
               (warn "last-restart 复制失败：~a" condition)))
+          ; swallow-ok: stale pending record cleanup after it was consumed; failed deletion does not change the current state
           (ignore-errors (delete-file pending))
           (bt:with-lock-held (*selfmod-pending-restart-lock*)
             (setf *selfmod-pending-restart* nil))

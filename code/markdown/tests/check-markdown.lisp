@@ -286,6 +286,7 @@
                                 (list :url (namestring path) :alt "alt")
                                 nil)
                        'eikonal.image:image-object))))
+  ; swallow-ok: test teardown deletes its own temporary file
   (ignore-errors (delete-file path)))
 
 (format t "~&@@@ 检查数 = ~d，失败数 = ~d~%" *checks* *failures*)

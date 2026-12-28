@@ -1360,6 +1360,12 @@ tool, so the condition text is the model's error message; keep it actionable."
                  new
                  (subseq form-text (+ first (length old))))))
 
+(defun %definition-snapshot-kind-p (kind)
+  "True when KIND is a form whose live definition snapshot can restore it."
+  (not (null
+        (member (and kind (intern (string-upcase (string kind)) :keyword))
+                '(:defun :defgeneric :defmethod :defmacro)))))
+
 (defun %patch-form-source (args exec &key save load (dry-run :auto)
                                            snapshot-definition
                                            snapshot-registry)
@@ -1409,13 +1415,21 @@ caller can report the delta and roll it back."
                           passed-revision
                           (not (eql buffer-revision passed-revision))
                           (list :from passed-revision :to buffer-revision)))
+         (definition-snapshot-error nil)
          (definition-snapshot
            (and snapshot-definition (not dry) (getf form-row :name)
-                ; swallow-debt: 定义快照失败会让 repair 回滚缺定义恢复点，需报告
-                (ignore-errors
-                  (eikonal.selfmod:selfmod-snapshot-definition
-                   (getf form-row :name)
-                   (getf form-row :package)))))
+                (handler-case
+                    (eikonal.selfmod:selfmod-snapshot-definition
+                     (getf form-row :name)
+                     (getf form-row :package))
+                  (error (condition)
+                    (if (%definition-snapshot-kind-p (getf form-row :kind))
+                        (error "DEFINITION_SNAPSHOT_FAILED: ~a"
+                               (princ-to-string condition))
+                        (progn
+                          (setf definition-snapshot-error
+                                (princ-to-string condition))
+                          nil))))))
          (registry-snapshot
            (and snapshot-registry (not dry) load
                 ;; RG1: registry snapshot failure aborts before load; the
@@ -1440,6 +1454,7 @@ caller can report the delta and roll it back."
                     :form-kind (getf form-row :kind)
                     :form-package (getf form-row :package)
                     :definition-snapshot definition-snapshot
+                    :definition-snapshot-error definition-snapshot-error
                     :registry-snapshot registry-snapshot
                     :revision-override override)))))
 
@@ -2156,7 +2171,9 @@ cold evidence."
                                (princ-to-string condition)))))))
       (let ((load-status (getf patch :load-status)))
        (let ((load-registry-result nil)
-             (load-registry-error nil))
+             (load-registry-error nil)
+             (restart-request-error nil)
+             (loop-log-error nil))
         (when (member load-status '(:failed :restart-required))
           (when (and (eq load-status :failed)
                      (getf patch :registry-snapshot))
@@ -2171,40 +2188,43 @@ cold evidence."
                 (setf load-registry-error (princ-to-string condition)))))
           (when (and (eq load-status :restart-required)
                      (eikonal.selfmod:selfmod-pending-restart-p))
-            ; swallow-debt: 修复结构变更后的 pending-restart 请求与 loop-log 失败会漏重启/审计，需报告
-            (ignore-errors
-              (eikonal.selfmod:selfmod-request-pending-restart
-               (format nil "repair-attempt saved a structural change to ~a"
-                       (or (getf patch :form-name)
-                           (getf patch :form-index)
-                           "a source form"))
-               :operation :restart-required
-               :target (or (getf patch :form-name) (getf patch :form-index))
-               :session-id eikonal.selfmod:*selfmod-agent-session-id*
-              :pending-verification
-               (list (format nil "run probe ~a cold after restart" probe)
-                     (format nil "repair-verify ~a (HEAD green, parent red)" probe)))))
-          ; swallow-debt: 修复结构变更后的 pending-restart 请求与 loop-log 失败会漏重启/审计，需报告
-          (ignore-errors
-            (eikonal.selfmod:selfmod-record-loop-event
-             (list :kind :repair-attempt
-                   :tool "lisp-source"
-                   :op "repair-attempt"
-                   :session eikonal.selfmod:*selfmod-agent-session-id*
-                   :live (and live t)
-                   :probe probe
-                   :form-name (getf patch :form-name)
-                   :form-index (getf patch :form-index)
-                   :form-kind (getf patch :form-kind)
-                   :probe-pass nil
-                   :rolled-back nil
-                   :rollback-status (if (eq load-status :restart-required)
-                                        :restart-required
-                                        :load-failed)
-                   :definition-restored nil
-                   :restart-requested (eq load-status :restart-required)
-                   :elapsed-ms (round (* 1000 (- (get-internal-real-time) start))
-                                     internal-time-units-per-second))))
+            (handler-case
+                (eikonal.selfmod:selfmod-request-pending-restart
+                 (format nil "repair-attempt saved a structural change to ~a"
+                         (or (getf patch :form-name)
+                             (getf patch :form-index)
+                             "a source form"))
+                 :operation :restart-required
+                 :target (or (getf patch :form-name) (getf patch :form-index))
+                 :session-id eikonal.selfmod:*selfmod-agent-session-id*
+                :pending-verification
+                 (list (format nil "run probe ~a cold after restart" probe)
+                       (format nil "repair-verify ~a (HEAD green, parent red)" probe)))
+              (error (condition)
+                (setf restart-request-error (princ-to-string condition)))))
+          (handler-case
+              (eikonal.selfmod:selfmod-record-loop-event
+               (list :kind :repair-attempt
+                     :tool "lisp-source"
+                     :op "repair-attempt"
+                     :session eikonal.selfmod:*selfmod-agent-session-id*
+                     :live (and live t)
+                     :probe probe
+                     :form-name (getf patch :form-name)
+                     :form-index (getf patch :form-index)
+                     :form-kind (getf patch :form-kind)
+                     :probe-pass nil
+                     :rolled-back nil
+                     :rollback-status (if (eq load-status :restart-required)
+                                          :restart-required
+                                          :load-failed)
+                     :definition-restored nil
+                     :restart-requested (and (eq load-status :restart-required)
+                                             (null restart-request-error))
+                     :elapsed-ms (round (* 1000 (- (get-internal-real-time) start))
+                                       internal-time-units-per-second)))
+            (error (condition)
+              (setf loop-log-error (princ-to-string condition))))
           (return-from %repair-attempt-text
             (with-output-to-string (out)
               (format out "REPAIR-ATTEMPT: PATCH SAVED BUT NOT LOADED (~a)~%"
@@ -2213,10 +2233,18 @@ cold evidence."
               (format out "DEFINITION COVERAGE: ~s~%"
                       (eikonal.selfmod:selfmod-definition-coverage
                        (getf patch :form-kind)))
+              (when (getf patch :definition-snapshot-error)
+                (format out "DEFINITION SNAPSHOT: FAILED: ~a~%"
+                        (getf patch :definition-snapshot-error)))
               (format out "ROLLBACK-STATUS: ~a~%"
                       (if (eq load-status :restart-required)
                           ":RESTART-REQUIRED"
                           ":LOAD-FAILED"))
+              (when restart-request-error
+                (format out "RESTART REQUEST: FAILED: ~a~%"
+                        restart-request-error))
+              (when loop-log-error
+                (format out "LOOP-LOG: FAILED: ~a~%" loop-log-error))
               (when (eq load-status :failed)
                 (format out "~a"
                         (%repair-registry-lines
@@ -2242,7 +2270,8 @@ cold evidence."
         (let ((definition-restored nil)
               (definition-restore-error nil)
               (registry-result nil)
-              (registry-restore-error nil))
+              (registry-restore-error nil)
+              (loop-log-error nil))
           (when (and (not probe-pass) rollback)
             (handler-case
                 (let ((row (%platform-query
@@ -2283,25 +2312,26 @@ cold evidence."
                           probe-pass rollback rolled-back
                           (getf patch :definition-snapshot)
                           definition-restored coverage)))
-            ; swallow-debt: 修复结构变更后的 pending-restart 请求与 loop-log 失败会漏重启/审计，需报告
-            (ignore-errors
-              (eikonal.selfmod:selfmod-record-loop-event
-               (list :kind :repair-attempt
-                     :tool "lisp-source"
-                     :op "repair-attempt"
-                     :session eikonal.selfmod:*selfmod-agent-session-id*
-                     :live (and live t)
-                     :probe probe
-                     :form-name (getf patch :form-name)
-                     :form-index (getf patch :form-index)
-                     :form-kind (getf patch :form-kind)
-                     :probe-pass (and probe-pass t)
-                     :rolled-back (and rolled-back t)
-                     :rollback-status status
-                     :definition-restored (and definition-restored t)
-                     :restart-requested (eikonal.selfmod:selfmod-pending-restart-p)
-                     :elapsed-ms (round (* 1000 (- (get-internal-real-time) start))
-                                       internal-time-units-per-second))))
+            (handler-case
+                (eikonal.selfmod:selfmod-record-loop-event
+                 (list :kind :repair-attempt
+                       :tool "lisp-source"
+                       :op "repair-attempt"
+                       :session eikonal.selfmod:*selfmod-agent-session-id*
+                       :live (and live t)
+                       :probe probe
+                       :form-name (getf patch :form-name)
+                       :form-index (getf patch :form-index)
+                       :form-kind (getf patch :form-kind)
+                       :probe-pass (and probe-pass t)
+                       :rolled-back (and rolled-back t)
+                       :rollback-status status
+                       :definition-restored (and definition-restored t)
+                       :restart-requested (eikonal.selfmod:selfmod-pending-restart-p)
+                       :elapsed-ms (round (* 1000 (- (get-internal-real-time) start))
+                                         internal-time-units-per-second)))
+              (error (condition)
+                (setf loop-log-error (princ-to-string condition))))
             (with-output-to-string (out)
           (format out "REPAIR-ATTEMPT: patched [~a] ~a  revision ~a → ~a~%"
                   (getf patch :form-index) (getf patch :form-name)
@@ -2314,6 +2344,11 @@ cold evidence."
                   (getf patch :patch-old) (getf patch :patch-new))
           (format out "FORM KIND: ~s; DEFINITION COVERAGE: ~s~%"
                   (or (getf patch :form-kind) :unknown) coverage)
+          (when (getf patch :definition-snapshot-error)
+            (format out "DEFINITION SNAPSHOT: FAILED: ~a~%"
+                    (getf patch :definition-snapshot-error)))
+          (when loop-log-error
+            (format out "LOOP-LOG: FAILED: ~a~%" loop-log-error))
           (format out "PROBE: ~a (~a)~%" (if probe-pass "PASS" "FAIL")
                   (if live "live" "cold"))
           (dolist (line (uiop:split-string probe-text :separator '(#\Newline)))
@@ -2738,16 +2773,17 @@ in the verdict; a write failure turns the verdict into NOT ACCEPTED."
       ;; SE1.2: a structural change mid-turn makes pending-restart a legal
       ;; terminal.  Do not keep testing the old image and do not force a fake
       ;; PASS: say what was validated and how to continue after restart.
-      ; swallow-debt: finish 的 pending-restart 状态/摘要与 scene 查询失败会影响证据 verdict，需报告
-      (let ((pending (ignore-errors
-                       (eikonal.selfmod:selfmod-pending-restart-state))))
+      ;; A pending-restart query failure must not look like "no pending
+      ;; restart": let it fail the finish call instead of accepting a fix
+      ;; while the image still owes a restart.
+      (let ((pending (eikonal.selfmod:selfmod-pending-restart-state)))
         (when (and pending (not restarted))
           (return-from %editor-finish-verdict
             (values :pending-restart
                     nil
                     nil
                     (format nil "FINISH: PENDING-RESTART~%~aAuto-restart: ~a~%This is a legal turn terminal, not an accepted fix.~%"
-                            ; swallow-debt: finish 的 pending-restart 状态/摘要与 scene 查询失败会影响证据 verdict，需报告
+                            ; swallow-ok: summary is optional presentation; the raw pending state is the fallback
                             (or (ignore-errors
                                   (eikonal.selfmod:selfmod-pending-restart-summary))
                                 (format nil "pending state: ~s~%" pending))
@@ -2756,7 +2792,7 @@ in the verdict; a write failure turns the verdict into NOT ACCEPTED."
                                 "disabled (pending request waits for the user)"))))))
       (when screenshot
         (let ((current-scene (and exec
-                                  ; swallow-debt: finish 的 pending-restart 状态/摘要与 scene 查询失败会影响证据 verdict，需报告
+                                  ; swallow-ok: scene failure leaves current-scene NIL and the screenshot check rejects it with reasons
                                   (ignore-errors
                                     (%platform-query :scene '() exec)))))
           (multiple-value-setq (screenshot-info screenshot-reasons)
