@@ -14,6 +14,11 @@
   (ql:quickload "eikonal.editor" :silent t)
   (ql:quickload "eikonal.editor.api" :silent t))
 
+;; Personal identities are registered by the user's card file, not the core.
+(let ((personal (merge-pathnames ".eikonal.d/personas.lisp" (user-homedir-pathname))))
+  (when (probe-file personal)
+    (load personal)))
+
 (defvar *checks* 0)
 (defvar *failures* 0)
 (defun check (name ok &optional detail)
@@ -113,30 +118,39 @@
                                       *state*))))
                   (format nil "~s" (choice-label
                                     (eikonal.editor.base::chooser-pane-current-item *state*))))
-           (check "条目含 auto + 7 个身份且当前项有标记"
-                  (and (= 8 (length (eikonal.editor.base::chooser-pane-state-items *state*)))
-                       (eikonal.editor.base::chooser-item-current-p
-                        (nth 7 (eikonal.editor.base::chooser-pane-state-items *state*)))))
+             (let* ((items (eikonal.editor.base::chooser-pane-state-items *state*))
+                  (position (position :general items :key #'choice-value)))
+             (check "条目数 = 登记身份数，当前项 general 有标记"
+                    (and (= (length items)
+                            (length (rest (eikonal.chat:chat-persona-names))))
+                         position
+                         (eikonal.editor.base::chooser-item-current-p
+                          (nth position items)))))
            (let ((notes-before *store-notes*))
+             (let* ((items (eikonal.editor.base::chooser-pane-state-items *state*))
+                    (position (position :general items :key #'choice-value))
+                    (expected (nth (1- position) items))
+                    (expected-value (choice-value expected))
+                    (expected-label (choice-label expected)))
              (call-on-frame
               (lambda ()
                 (press :up)
-                (check "↑ 从 general 到 research"
-                       (equal "research"
+                (check (format nil "↑ 从 general 到 ~a" expected-label)
+                       (equal expected-label
                               (choice-label
                                (eikonal.editor.base::chooser-pane-current-item *state*))))
                 (press :return #\Return)
                 nil))
              (check "选完写回 session persona"
-                    (eq :research (eikonal.chat:chat-session-persona *session*)))
+                    (eq expected-value (eikonal.chat:chat-session-persona *session*)))
              (check "选完调用 CHAT-STORE-NOTE-CHANGE"
                     (= (1+ notes-before) *store-notes*))
              (check "卡片关闭且焦点恢复"
                     (and (null (eikonal.editor.base::overlay-z-order *frame*))
                          (eq *before-focus*
                              (eikonal.clim:port-keyboard-input-focus
-                              (eikonal.clim:port *frame*))))))
-           ;; --- 顶栏身份标签：同一张卡，从 auto 开始。
+                              (eikonal.clim:port *frame*)))))))
+           ;; --- 顶栏身份标签：同一张卡，从首个登记身份开始。
            (call-on-frame
             (lambda ()
               (setf (eikonal.chat:chat-session-persona *session*) nil)
@@ -145,9 +159,11 @@
               nil))
            (check "顶栏打开同一张身份卡"
                   (and *state* (eq :chooser (first (eikonal.editor.base::overlay-z-order *frame*)))))
-           (check "auto 是当前项"
-                  (equal "auto" (choice-label
-                                 (eikonal.editor.base::chooser-pane-current-item *state*))))
+           (check "身份为 NIL 时默认选中第一个登记身份"
+                  (let ((items (eikonal.editor.base::chooser-pane-state-items *state*)))
+                    (equal (choice-label (first items))
+                           (choice-label
+                            (eikonal.editor.base::chooser-pane-current-item *state*)))))
            (let ((notes-before *store-notes*))
              (call-on-frame
               (lambda ()

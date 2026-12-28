@@ -239,10 +239,14 @@ LIVE / LIVE-ONLY 原样传给 `EIKONAL.CHAT:CHAT-SESSION-DOCUMENT`（主面板�
                         (append extra-nodes
                                 (chat-live-thinking-row-nodes reasoning-start))
                         extra-nodes)))
-        (eikonal.chat:chat-session-document session
-                                            :flat flat :document document
-                                            :extra-nodes extra
-                                            :live live :live-only live-only)))))
+        (let ((projected
+                (eikonal.chat:chat-session-document session
+                                                    :flat flat :document document
+                                                    :extra-nodes extra
+                                                    :live live :live-only live-only)))
+          (when editor-session
+            (sync-chat-reference-folds projected editor-session))
+          projected)))))
 
 (defun chat-transcript-surface-document (frame)
   "主聊天 surface 要显示的 document：会话消息（**摊平**投影）+ 这一问的选择框。
@@ -337,6 +341,8 @@ run 也落回 :FIX。"
     (when session
       (eikonal.editor.chat:sync-chat-process-group-folds
        (frame-chat-session frame) session))
+    (when (and session document)
+      (sync-chat-reference-folds document session))
     session))
 
 (defun make-chat-transcript-surface-pane (frame)
@@ -512,6 +518,8 @@ CH1-D 之前这里每次 `MAKE-READ-ONLY-SESSION`，再比较「同步前的末�
       (when session
         (eikonal.editor.chat:sync-chat-process-group-folds
          (frame-chat-session frame) session))
+      (when (and session document)
+        (sync-chat-reference-folds document session))
       (when (and document pane)
         ;; 稳定 session 下选区不再每帧拷贝，但「顶到旧末尾」的选区仍要丢掉：流式时
         ;; 消息一直往末尾长，这种选区每刷新一次就跟着长一截，最后整屏蓝底。

@@ -28,6 +28,19 @@
    ;; 会话可以整体变成一个 simple-document 给文档窗口画。
    #:message-node
    #:message-node-message
+   ;; C-, 引用折叠：定位行末的 toggle 小块与引用正文结束哨兵（显示用，不改变消息文本）。
+   #:chat-reference-toggle
+   #:chat-reference-toggle-id
+   #:chat-reference-toggle-line-count
+   #:chat-reference-toggle-p
+   #:chat-reference-end-marker
+   #:chat-reference-end-marker-id
+   #:chat-reference-end-marker-p
+   #:make-chat-reference-toggle
+   #:make-chat-reference-end-marker
+   #:chat-reference-fold-key
+   #:chat-reference-location-line-p
+   #:chat-reference-nodes
    #:*message-expanded-p*
    #:*meta-ink*
    #:*process-summary-fitter*

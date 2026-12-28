@@ -68,9 +68,16 @@ FOLDABLE-P / KEY / HIDDEN-END 是函数；HIDDEN-END 收
   (remhash kind *block-fold-adapters*))
 
 (defun block-fold-adapter-for (block)
-  "BLOCK 的可折叠适配器（按块 kind 查），没有给 NIL。"
-  (and (eq (doc:node-kind block) :block)
-       (gethash (doc:node-block-kind block) *block-fold-adapters*)))
+  "BLOCK 的可折叠适配器（按块 kind 或行内对象 kind 查），没有给 NIL。
+
+行内对象也能当折叠头（例如聊天输入框里 C-, 引用的 toggle 小块）：顶层节点是
+`:inline-object` 时按对象的 document-object-kind 找适配器。"
+  (let ((kind (case (doc:node-kind block)
+                (:block (doc:node-block-kind block))
+                (:inline-object (doc:document-object-kind
+                                 (doc:node-object block)))
+                (t nil))))
+    (and kind (gethash kind *block-fold-adapters*))))
 
 (defun block-fold-key (block)
   "BLOCK 的折叠 key（先问适配器）。"

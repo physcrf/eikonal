@@ -326,7 +326,11 @@
 草稿时空一行隔开，光标停在引用之后，不发送。`[index, offset]` 是
 `editor-act {op:"edit"}` 认的 document 位置；文本缓冲另有 `行:列`；路径来自
 `EDITOR-PAGE-DESCRIPTION`（`.md`/`.eikon` 也可引用）；选区引用写
-`selection [start]-[end]` 并贴原文（最多 600 字符）。
+`selection [start]-[end]` 并贴原文（最多 600 字符）。**显示是缩略的**：输入框里
+定位行末有一个 `引用 N 行` toggle 小块，下面的 `> 原文` 默认折起，点小块展开/收起；
+发送后用户消息里的同一引用也默认折成这个缩略块，点小块展开（`> 原文` 仍是消息里的
+quote 块；对话区里光标在小块上时 `Tab` 也可翻）。折叠只进 view-state，不改变消息
+文本：发给模型、复制和检索仍带完整定位行与 `> 原文`。
 
 ## 5. 后端
 
@@ -373,11 +377,13 @@
   落盘并优先于 `auto`，`auto` 当前统一用 `eikonal-engineer`。身份是**已注册项的闭集**，
   只换 `deployment:persona-prefix` 一段（agent 作用域遮蔽，不改工具面/动作空间）；
   用户输入不直接改写 persona（防提示注入）。eikonal-engineer 是默认的 Eikonal
-  本体工程身份（核心 / GUI / 版式 / 探针，要求 UI 改动用真实或离屏 frame 验证并补
-  探针）；lisp-master 是另一档 Eikonal 开发身份（先读 AGENTS / architecture /
-  STYLE，守 document 事务与包边界），行动优先；
-  eikon-document-expert 以当前 `.eikon` 文档为对象（页面模型、节点、页面方言、
-  引用与导出）；general 是编辑器内的通用助手。共同要求简洁输出：先给结果/改动，
+  本体工程身份（三仓 `eikonal` / `eikonal.clim` / `eikonal.harness`；核心 / GUI /
+  版式 / 自开发；按模式取证据，开发模式下 UI 改动用真实或离屏 frame 验证并补探针，
+  探针是证据不是门禁）；lisp-master 是 Common Lisp 专精身份（reader/package、
+  宏展开与编译期、CLOS dispatch、条件/restart、活镜像与冷镜像边界），同样守
+  document 事务、包边界与自修改边界，行动优先；eikon-document-expert 以当前 `.eikon`
+  文档为对象（v1 白名单页面、导言/definitions/pagedata/annotations、节点与生成块、
+  页面方言、引用与导出）；general 是编辑器内的通用助手。共同要求简洁输出：先给结果/改动，
   再给必要步骤与验证；不贴源码/整页 form/diff/长命令输出，除非用户要求。状态栏显示
   短标签（点顶栏身份标签弹出选择卡，当前项随鼠标悬停移动，点条目即确认，与
   `M-x chat-persona` 同一条落盘路径）。

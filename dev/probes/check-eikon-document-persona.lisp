@@ -12,6 +12,11 @@
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t))
 
+;; research-plot is a personal identity; load the local card file when present.
+(let ((personal (merge-pathnames ".eikonal.d/personas.lisp" (user-homedir-pathname))))
+  (when (probe-file personal)
+    (load personal)))
+
 (defvar *checks* 0)
 (defvar *failures* 0)
 (defun check (name ok &optional detail)
