@@ -626,6 +626,40 @@ Every other path is returned unchanged."
         (find-package :common-lisp-user)
         package)))
 
+(defun formula-editor-insert-adjacent-fraction (state)
+  "Insert an empty fraction next to an operator glyph without wrapping it.
+
+M-f at a binary/relation operator must not turn that operator into the
+numerator (ME3.3).  In a sequence the fraction becomes the next sibling after
+the operator; elsewhere it becomes an adjacent factor of the focused cell."
+  (let* ((formula (formula-edit-state-formula-or-error state))
+         (expression (formula-node formula))
+         (path (formula-edit-state-path state))
+         (current (formula-path-value expression path))
+         (parent-path (and path (butlast path)))
+         (parent (and path (formula-path-value expression parent-path)))
+         (value (frac (empty) (empty)))
+         (focus-path nil))
+    (cond
+      ((and path parent
+            (formula-tree-p parent)
+            (string= "LIST" (formula-form-head-name parent)))
+       (let* ((index (first (last path)))
+              (new (node-path-insert expression path value)))
+         (with-formula-edit (state)
+           (formula-edit-set-expression state new))
+         (setf focus-path (append parent-path (list (1+ index) 0)))))
+      (t
+       (let* ((new (formula-path-replace expression path
+                                         (seq current value))))
+         (with-formula-edit (state)
+           (formula-edit-set-expression state new))
+         (setf focus-path (append path (list 1 0))))))
+    (formula-editor-focus state
+                          (formula-edit-state-formula-or-error state)
+                          focus-path)
+    t))
+
 (defun formula-editor-wrap-at (state kind path &optional argument
                                                  (focus :slot))
   "Wrap the subexpression at PATH in KIND.
@@ -638,7 +672,16 @@ or :NUMERATOR for M-f, which lands above the fraction bar."
   (let* ((formula (formula-edit-state-formula-or-error state))
          (current (formula-path-value (formula-node formula) path))
          (argument (and argument (formula-editing-node argument)))
-         (wrapped (case kind
+         ;; A binary/relation operator glyph is not an operand.  Wrapping M-f
+         ;; around it would turn `+` into the numerator (ME3.3); insert the
+         ;; empty fraction next to it instead.
+         (operator-fraction-p
+           (and (eq kind :frac)
+                (formula-operator-symbol-cell-p current))))
+    (when operator-fraction-p
+      (return-from formula-editor-wrap-at
+        (formula-editor-insert-adjacent-fraction state)))
+    (let* ((wrapped (case kind
                     (:frac (frac current (or argument (empty))))
                     (:sup (sup current (or argument (empty))))
                     (:sub (sub current (or argument (empty))))
@@ -647,18 +690,18 @@ or :NUMERATOR for M-f, which lands above the fraction bar."
                     (:above (above (empty) current))
                     (:below (below (empty) current))
                     (t (error "~s is not a wrapping kind." kind)))))
-    (let ((new (formula-path-replace (formula-node formula) path wrapped))
-          (focus-path (case kind
+      (let ((new (formula-path-replace (formula-node formula) path wrapped))
+            (focus-path (case kind
                         ((:sqrt :neg :above :below)
                          (append path '(0)))
                         (:frac (if (eq focus :numerator)
                                    (append path '(0))
                                    (append path '(1))))
                         (t (append path '(1))))))
-      (with-formula-edit (state)
-        (formula-edit-set-expression state new))
-      (formula-editor-focus state (formula-edit-state-formula-or-error state)
-                            focus-path))))
+        (with-formula-edit (state)
+          (formula-edit-set-expression state new))
+        (formula-editor-focus state (formula-edit-state-formula-or-error state)
+                              focus-path)))))
 
 (defun formula-editor-wrap (state kind &optional argument (focus :slot))
   "Wrap the focused subexpression in KIND.

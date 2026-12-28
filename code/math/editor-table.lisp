@@ -48,6 +48,7 @@
     (formula-paste-subexpression  ((#\y :control)))
     (formula-fraction             ((#\f :meta)))
     (formula-negate               ((#\n :meta)))
+    (formula-forward-delete       ((:delete)))
     (formula-above                ((#\a :meta)))
     (formula-below                ((#\b :meta)))
     (formula-table                ((#\t :meta)))

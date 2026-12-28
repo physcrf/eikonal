@@ -236,7 +236,12 @@ display 公式/图片独占一行时，光标落在下一行行首（节点序�
       (document-surface-inline-object-at-caret pane)
     (when (and object node
                (document-surface-object-editable-p pane node))
-      (eikonal.editor.base:inline-object-line-edge object edge))))
+      (when (eikonal.editor.base:inline-object-line-edge object edge)
+        ;; C-a/C-e moved only the formula-internal caret: repaint the object and
+        ;; keep the document caret scrolled into view, like an ordinary move.
+        (document-surface-repaint-inline-object pane object)
+        (document-surface-ensure-caret-visible pane)
+        t))))
 
 (defun document-surface-try-inline-object-enter (pane direction)
   "光标刚落到行内对象上时让它接管；吃掉时返回 T。

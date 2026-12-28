@@ -81,6 +81,7 @@
    #:formula-editor-wrap-selection
    #:formula-selection-subexpression-path
    #:formula-fraction
+   #:formula-forward-delete
    #:formula-negate
    #:formula-above
    #:formula-below

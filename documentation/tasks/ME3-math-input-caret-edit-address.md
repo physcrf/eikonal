@@ -1,6 +1,6 @@
 # ME3 数学输入的光标单值与叶内编辑地址
 
-> 状态：`design`（2026-12-28 立案，未开工；生产代码未改）。
+> 状态：`in-progress`（2026-12-28 开工；ME3.3 已落地部分结构/删除修复，ME3.1/3.2 与剩余条继续）。
 > 来源：作者 2026-12-28 在 `derivations.eikon` 上实测数学模式输入，一次会话里连报 13 个
 > 现象（bug ticket，见 §1）；随后要求"检查一下代码设计，我感觉设计上有问题"。审查结论是
 > 这些不是 13 个独立 bug，而是 3 个设计根因的投影。
@@ -120,4 +120,29 @@
 
 ## 5. 记账
 
-（未开工，无结果。）
+### 5.1 已落地（本轮）
+
+- ME3.3 结构修复：
+  - 新增 `formula-forward-delete` 用户命令并在 `+formula-key-bindings+` 绑定 `(:delete)`，
+    修 DEL 未绑定；
+  - `formula-editor-collapse-empty-slot` 增加 ACCENT/WIDE 壳在内容为空时的塌缩；BS
+    删掉 accent 核的同一键也会调用它，不再留下裸 hat；
+  - `formula-editor-wrap-at` 对 `:frac` 遇到二元/关系算符时改走
+    `formula-editor-insert-adjacent-fraction`：不把 `+` 当分子，序列中把空分式插到
+    算符后面并保留算符，非序列位置改作相邻因子；
+  - C-e/C-a 由公式吃掉后补 `document-surface-repaint-inline-object` 与
+    `document-surface-ensure-caret-visible`，修光标已到行末但画面/滚动未跟。
+- 新增 `dev/probes/check-me3-math-input.lisp`：叶内 offset 键入、accent 壳塌缩、M-f
+  不吞算符、DEL 键表绑定四项检查，4/4 通过。
+- 回归：`check-formula-cell-delete` 12/0、`make test` 388/0。`check-formula-typing-engine`
+  与 `check-formula-input` 仍保留任务页早先记录的名字期望类旧失败，未把它们当门禁。
+
+### 5.2 尚未完成
+
+- ME3.1：光标仍是 path/offset 加多个旁路标志；右键在嵌套结构边界的双停、undo 后
+  光标归位、C-e 失效通知等还待统一成单个 `formula-caret` 值。
+- ME3.2：`=` 算符特判、两处最小高度常量和 document 侧第二种 caret 仍在；高度跳与
+  双光标待统一行高盒处理。
+- ME3.3 剩余：offset 0 处键入会覆盖整叶（尝试放开 offset 0 后导致
+  typing-engine/token-escape 的相邻因子与 TEXT 输入回归，已回退）；节点后 BS 误删
+  前一节点内部字符、block [119,0] 的 `-` 插入错位、`expr` 键位表对齐仍待修。

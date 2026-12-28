@@ -1920,6 +1920,11 @@ undo entry per character (MI3.3)."
       (formula-relation-head-p head)
       (member head '("NEG" "NOT") :test #'string=)))
 
+(defun formula-wrapper-shell-head-p (head)
+  "True when HEAD is an accent/wide wrapper whose content is its second arg."
+  (and head
+       (member head '("ACCENT" "WIDE") :test #'string-equal)))
+
 (defun formula-editor-collapse-empty-slot (state)
   "Backspace on an empty slot removes the structure that made it.
 
@@ -1974,6 +1979,18 @@ MC1c：在节点树上做；参数序列按旧 form 编号归一（SQRT 根指�
                                    parent-path)
              (formula-editor-clear-factor-context state)
              t))
+          ;; An accent/wide wrapper whose only content became empty must not
+          ;; leave a bare hat/bar behind (ME3.3, user 2026-12-28).
+          ((and head args
+                (formula-wrapper-shell-head-p head)
+                (= (length args) 2)
+                (eql index 1)
+                (formula-empty-value-p (nth index args)))
+           (let ((record (not (formula-edit-state-delete-run state))))
+             (formula-editor-focus state
+                                   (formula-edit-state-formula-or-error state)
+                                   parent-path)
+             (formula-editor-splice-cell state parent-path record)))
           ;; Unary minus: remove it.
           ((and head (string= head "-") args (= (length args) 1)
                 (eql index 0))
@@ -2304,7 +2321,25 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                (formula-editor-focus state
                                      (formula-edit-state-formula-or-error state)
                                      (if empty-p empty-path path)
-                                     (if empty-p 0 (1- offset)))))
+                                     (if empty-p 0 (1- offset)))
+               ;; Deleting the last character of an accent/wide content removes
+               ;; the now-empty wrapper in the same key press (ME3.3).
+               (when (and empty-p
+                          (let* ((shell-parent-path (butlast empty-path))
+                                 (shell-parent
+                                   (formula-path-value
+                                    (formula-node
+                                     (formula-edit-state-formula-or-error state))
+                                    shell-parent-path)))
+                            (and shell-parent
+                                 (formula-wrapper-shell-head-p
+                                  (formula-form-head-name shell-parent))
+                                 (formula-empty-value-p
+                                  (formula-path-value
+                                   (formula-node
+                                    (formula-edit-state-formula-or-error state))
+                                   empty-path)))))
+                 (formula-editor-collapse-empty-slot state))))
             (setf (formula-edit-state-typing state) ""
                   (formula-edit-state-typing-path state) nil
                   (formula-edit-state-text-run state) nil)

@@ -556,6 +556,14 @@ MI1 M3：Delete 是前向删除，不再走 Backspace。 文本叶里删 offset 
         (formula-editor-wrap state :sqrt))
     (structure-refresh (formula-edit-state-formula state) "已插入平方根")))
 
+(api:define-user-command (formula-forward-delete
+                          :name "Delete forward in formula (DEL)"
+                          :command-table api:global-table) ()
+  "DEL：在公式编辑里向后删一个字符/格（ME3，用户 2026-12-28 报 DEL 未绑定）。"
+  (define-structure-command formula-forward-delete "forward delete"
+    (formula-editor-forward-delete state)
+    (structure-refresh (formula-edit-state-formula state) "已向前删除")))
+
 (api:define-user-command (formula-negate
                           :name "Insert a negation (M-n)"
                           :command-table api:global-table) ()
