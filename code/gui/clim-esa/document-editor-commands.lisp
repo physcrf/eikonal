@@ -555,7 +555,8 @@ image objects."
 这个文件属于 EIKONAL.EDITOR，系统依赖里没有 eikonal.math（它是页面格式那一侧才加载
 的）。直接写 `eikonal.math:formula` 这种包限定符号，热加载时能读、**冷编译**却会报
 「Package EIKONAL.MATH does not exist」。所以类型判断走运行期查符号。"
-  (let* ((symbol (find-symbol class-name package-name))
+  (let* ((package (find-package package-name))
+         (symbol (and package (find-symbol class-name package)))
          (class (and symbol (find-class symbol nil))))
     (and class (typep value class))))
 
@@ -599,7 +600,18 @@ MAKE-MATH-FORMULA 都会被判成「未声明的 provider」。
         ((page-value-of-package-class-p value "EIKONAL.EBIB.PAGE" "CITATION-OBJECT")
          (doc:make-inline-object value))
         ((typep value 'doc:block) value)
-        (t (error "这个形式没有造出对象或块：~s" (type-of value)))))))
+        ((eikonal.page:block-page-element-p value)
+         ;; 页面短名 (block ...) 求值成块页面元素，不是 DOC:BLOCK。
+         ;; 转换走页面 codec 的唯一入口，保留块种类、嵌套孩子和属性。
+         (eikonal.page:document-node-from-page-element value))
+        ((or (stringp value) (typep value 'doc:text-run))
+         (error "这个形式是文本节点，page-set-node 只收对象或块；改文字请用 ~
+editor-act {op:\"edit\"} 的文本 op，或直接编辑页面源码。形式：~s"
+                source))
+        (t (error "这个形式没有造出对象或块：~s。公式/引用或页面块请用页面形式 ~
+（例如 (block :list-item (list \"x\"))）；页面元素到节点的入口是 ~
+eikonal.page:document-node-from-page-element。形式：~s"
+                  (type-of value) source))))))
 
 (defun document-page-requires (document)
   "页面前言的 `:requires` 声明的 provider 名表；没有文件或没有导言时 NIL。
