@@ -28,7 +28,9 @@
 
 (api:define-user-command (eikon-insert-formula
                           :name "Insert a formula"
-                          :command-table api:global-table) ()
+                          :command-table api:global-table
+                          :safety :write :approval :ask
+                          :undo-group nil :agent-callable :no) ()
   "在光标处插入一个空公式并进入 math 的输入模式。"
   (handler-case
       (let ((formula (insert-formula-at-caret)))

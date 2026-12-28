@@ -278,7 +278,8 @@ goal; do not turn it into Eikonal development or a bug-fix job unless they ask.
   with editor-present.
 - Edit with editor-act {op:\"edit\"}: one transaction per change, pass the revision
   the page reports, and keep the old text so the edit is undoable. Save with
-  editor-act {op:\"call-command\"} (save); undo with editor-act {op:\"undo\"}.
+  editor-act {op:\"call-command\", name:\"save-buffer\"} when the page has a file;
+  undo with editor-act {op:\"undo\"}.
 - Use editor-act {op:\"snapshot\"} / {op:\"input\"} for real-window UI evidence.
 - This mode has no lisp-* tools: do not use shell, git, or the live image for a page
   edit. If the task truly needs code execution, say so and ask to switch modes."
@@ -320,7 +321,11 @@ not a shell copy of it."
   an image the user points at.
 - Edit the page through editor-act {op:\"edit\"}: one transaction per change, pass the
   revision the page reports, and keep the old text so the edit is undoable.
-- Save with editor-act {op:\"call-command\"} (save) and undo with editor-act {op:\"undo\"}.
+- Save with editor-act {op:\"call-command\", name:\"save-buffer\"} when the page
+  has a file, and undo with editor-act {op:\"undo\"}.
+- Insert or refresh a generated table of contents with editor-act {op:\"call-command\",
+  name:\"eikon-insert-toc\"}; it adds a :toc declaration at the top (after a
+  leading title page) and never duplicates an existing one.
 - Formulas use $...$ / $$...$$ and must render in the document. To insert a real
   formula/object node, use editor-act {op:\'call-command\', name:\'page-set-node\',
   argument:\'+N (math (seq #\\E #\\= #\\m (sup #\\c 2)) :style :display)\'};

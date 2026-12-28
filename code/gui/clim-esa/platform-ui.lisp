@@ -862,6 +862,20 @@ it carries the window/page identity but not the user's text."
   '(("C" . #x40) ("M" . #x100) ("S" . #x01) ("s" . #x400))
   "Token prefix -> SDL_Keymod mask (left control, alt, shift, super).")
 
+(defparameter +input-key-aliases+
+  '(("bs" "backspace" 0)
+    ("ret" "return" 0)
+    ("/" "slash" 0)
+    ("<" "comma" 1)
+    (">" "period" 1)
+    ("?" "slash" 1)
+    (":" "semicolon" 1)
+    ("\"" "apostrophe" 1))
+  "Common key spelling aliases -> (base name extra modifier mask).
+
+Symbol names such as C-/ and M-< are written as the physical key with the
+required shift bit, so they reach the same editor binding as the terminal key.")
+
 (defparameter +input-key-scancodes+
   '(("up" . :scancode-up) ("down" . :scancode-down)
     ("left" . :scancode-left) ("right" . :scancode-right)
@@ -897,18 +911,24 @@ it carries the window/page identity but not the user's text."
 (defun platform-parse-key-token (token)
   "TOKEN -> (values SCANCODE-KEY MODIFIER-MASK); signals on an unknown key."
   (let* ((parts (uiop:split-string token :separator "-"))
-         (name (string-downcase (car (last parts))))
+         (raw-name (string-downcase (car (last parts))))
+         (alias (assoc raw-name +input-key-aliases+ :test #'string=))
+         (name (if alias (second alias) raw-name))
+         (extra-mask (if alias (third alias) 0))
          (prefixes (butlast parts))
          (mask 0)
          (scancode (platform-input-scancode-for-name name)))
     (dolist (prefix prefixes)
       (let ((entry (assoc prefix +input-modifier-masks+ :test #'string=)))
         (unless entry
-          (error "Unknown key modifier ~s in ~s." prefix token))
+          (error "Unknown key modifier ~s in ~s; modifiers are C, M, S or s."
+                 prefix token))
         (setf mask (logior mask (cdr entry)))))
     (unless scancode
-      (error "Unknown key ~s in ~s." name token))
-    (values scancode mask)))
+      (error "Unknown key ~s in ~s; named keys are ~{~a~^, ~}, plus single ~
+letters/digits and f1-f24. Symbol aliases include /, <, >, ?, : and \"."
+             raw-name token (mapcar #'car +input-key-scancodes+)))
+    (values scancode (logior mask extra-mask))))
 
 (defun %sdl-backend-package-name (mirror)
   (dolist (entry '(("EIKONAL.CLIM.SDL3" "SDL3.MIRROR")))

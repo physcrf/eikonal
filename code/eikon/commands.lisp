@@ -429,7 +429,9 @@ style's TOC depth."
 
 (api:define-user-command (eikon-insert-toc
                           :name "Insert a table of contents"
-                          :command-table api:global-table) ()
+                          :command-table api:global-table
+                          :safety :write :approval :never
+                          :undo-group t :agent-callable :yes) ()
   "在当前 `.eikon` 文档顶部插入可点击的 `:toc` 生成块。
 
 已有目录时不重复插入，只重算并提示；深度取当前 style 的 `:toc :depth`（generic 3、

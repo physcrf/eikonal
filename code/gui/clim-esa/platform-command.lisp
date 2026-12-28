@@ -32,6 +32,103 @@
     (and document
          (not (null (with-noted-errors () (base:document-pathname document)))))))
 
+(defun %platform-command-edit-distance (left right)
+  "LEFT 与 RIGHT 的最小插入/删除/替换次数（短命令名够用）。"
+  (let* ((left (string left))
+         (right (string right))
+         (left-length (length left))
+         (right-length (length right))
+         (previous (make-array (1+ right-length)))
+         (current (make-array (1+ right-length))))
+    (loop for column from 0 to right-length
+          do (setf (aref previous column) column))
+    (loop for row from 1 to left-length
+          do (setf (aref current 0) row)
+             (loop for column from 1 to right-length
+                   for cost = (if (char= (char left (1- row))
+                                         (char right (1- column)))
+                                  0 1)
+                   do (setf (aref current column)
+                            (min (1+ (aref current (1- column)))
+                                 (1+ (aref previous column))
+                                 (+ (aref previous (1- column)) cost))))
+             (rotatef previous current))
+    (aref previous right-length)))
+
+(defun %platform-command-normalize-name (text)
+  "把用户猜的名字折成小写、连字符写法，便于和 M-x 名字比较。"
+  (let ((text (string-downcase
+               (string-trim '(#\Space #\Tab #\Return #\Newline) text))))
+    (with-output-to-string (out)
+      (loop for character across text
+            do (write-char (if (member character
+                                      '(#\Space #\Tab #\Return #\Newline #\_))
+                               #\- character)
+                           out)))))
+
+(defun %platform-command-name-tokens (name)
+  (remove "" (uiop:split-string name :separator "-") :test #'string=))
+
+(defun %platform-command-name-candidates ()
+  "当前 image 里 agent 可调用命令的用户名与显示名。"
+  (let ((seen (make-hash-table :test #'equal))
+        (names '()))
+    (dolist (symbol (ignore-errors (eikonal.editor.base:help-all-commands)))
+      (when (member (getf (platform-command-policy symbol) :callable)
+                    '(:yes :conditional))
+        (dolist (name (list (ignore-errors (eikonal.editor.base:command-name symbol))
+                            (ignore-errors
+                              (eikonal.editor.base:help-command-display-name symbol))))
+          (when (and name (plusp (length name)))
+            (let ((key (string-downcase name)))
+              (unless (gethash key seen)
+                (setf (gethash key seen) t)
+                (push name names)))))))
+    (nreverse names)))
+
+(defun %platform-command-suggestions (name)
+  "NAME 最相近的 1-3 个可见命令名；没有相近项时返回 NIL。"
+  (let* ((query (%platform-command-normalize-name name))
+         (query-tokens (%platform-command-name-tokens query))
+         (scored
+           (loop for candidate in (%platform-command-name-candidates)
+                 for simple = (string-downcase candidate)
+                 for candidate-tokens =
+                   (%platform-command-name-tokens
+                    (%platform-command-normalize-name candidate))
+                 for overlap =
+                   (loop for token in query-tokens
+                         count (member token candidate-tokens :test #'string=))
+                 for distance =
+                   (%platform-command-edit-distance query simple)
+                 when (or (plusp overlap)
+                          (<= distance 3)
+                          (search query simple)
+                          (search simple query))
+                   collect (list (- overlap) distance (length candidate)
+                                 candidate))))
+    (mapcar #'fourth
+            (subseq (stable-sort scored
+                                 (lambda (left right)
+                                   (or (< (first left) (first right))
+                                       (and (= (first left) (first right))
+                                            (or (< (second left) (second right))
+                                                (and (= (second left) (second right))
+                                                     (< (third left)
+                                                        (third right))))))))
+                    0 (min 3 (length scored))))))
+
+(defun %platform-command-not-callable-hint (symbol)
+  "拒绝一条命令时给出可执行的替代路径，而不是只报 fail-closed。"
+  (let ((name (string-downcase (symbol-name symbol))))
+    (cond
+      ((string= name "eikon-insert-formula")
+       "它要进入交互输入模式；插入公式节点请用 editor-act {op:\"call-command\", name:\"page-set-node\", argument:\"+N (math ...)\"}，或让用户从 M-x 执行。")
+      ((string= name "eikon-save")
+       "保存当前有文件的页面请用 editor-act {op:\"call-command\", name:\"save-buffer\"}，或让用户从 M-x 执行。")
+      (t
+       "用 editor {op:\"commands\"} 查看可调用命令；交互输入请由用户从 M-x 执行。"))))
+
 (defun platform-command-condition-satisfied-p (policy frame)
   "POLICY 的前置条件是否满足。
 
@@ -132,9 +229,13 @@ slice (their text is not a single buffer string)."
 在**执行前**报错，绝不「先跑再说」。"
   (let* ((symbol (with-noted-errors () (help-find-symbol name :kind :function :frame frame))))
     (unless symbol
-      (error "COMMAND_NOT_FOUND: 没有命令 ~s" name))
+      (error "COMMAND_NOT_FOUND: 没有命令 ~s。~@[相近命令：~{~a~^, ~}。~]~
+用 editor {op:\"commands\"} 列出可用命令；键动作请用 editor-act ~
+{op:\"input\", keys:\"...\"}；交互输入请让用户从 M-x 执行。"
+             name (%platform-command-suggestions name)))
     (unless (with-noted-errors () (user-command-p symbol))
-      (error "COMMAND_NOT_AGENT_CALLABLE: ~s 不是用户命令" name))
+      (error "COMMAND_NOT_AGENT_CALLABLE: ~s 不是用户命令。~a"
+             name (%platform-command-not-callable-hint symbol)))
     (let* ((document (platform-current-document frame))
            (lisp-buffer-p (platform-lisp-buffer-p document)))
       ;; PA1.1：Lisp 缓冲区只放行不改正文的命令。命令一执行再校验就晚了——
@@ -147,11 +248,12 @@ slice (their text is not a single buffer string)."
          (string-downcase (symbol-name symbol))))
       (let ((policy (platform-command-policy symbol)))
         (unless (member (getf policy :callable) '(:yes :conditional))
-          (error "COMMAND_NOT_AGENT_CALLABLE: ~a ~a"
+          (error "COMMAND_NOT_AGENT_CALLABLE: ~a ~a。~a"
                  (string-downcase (symbol-name symbol))
                  (if (getf policy :declared)
                      "声明为不可由 agent 调用（:agent-callable :no）"
-                     "没有声明 :agent-callable（缺省 fail-closed）")))
+                     "没有声明 :agent-callable（缺省 fail-closed）")
+                 (%platform-command-not-callable-hint symbol)))
         (when (and (eq (getf policy :callable) :conditional)
                    (not (platform-command-condition-satisfied-p policy frame)))
           (error "COMMAND_ARGS_UNSUPPORTED: ~a 不满足前置条件：~a"
