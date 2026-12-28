@@ -62,11 +62,10 @@ it to the box the script/fraction/accent code builds from the field."
   (atom-noads (variable-noads (first (node-arguments node))) path path-p))
 
 (defmethod typeset-node ((node math-text) &optional path path-p)
-  ;; TEXT/UPRIGHT are forms whose single argument is the editable string, so
-  ;; the editor leaf is (PATH 0).  Stamp the box at that path; the old code
-  ;; stamped (PATH) and the leaf had no box.
+  ;; ME2：TEXT/UPRIGHT 的包装节点就是唯一 cell/leaf；字符串只是 payload，
+  ;; 不再把 source box 打在 (PATH 0)。
   (tag-noads (list (text-noad (first (node-arguments node)) :host-text t))
-             (and path-p (append path '(0)))))
+             (and path-p path)))
 
 (defmethod typeset-node ((node math-symbol) &optional path path-p)
   "算符字符原子：只用符号表的 class（Rel/Bin/Ord）决定间距，不分组。
@@ -84,7 +83,7 @@ it to the box the script/fraction/accent code builds from the field."
 
 (defmethod typeset-node ((node math-upright) &optional path path-p)
   (tag-noads (list (text-noad (first (node-arguments node))))
-             (and path-p (append path '(0)))))
+             (and path-p path)))
 
 (defmethod typeset-node ((node math-literal-delimiter) &optional path path-p)
   (let ((string (first (node-arguments node))))

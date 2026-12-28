@@ -1347,7 +1347,7 @@
     (let ((mid (* scale (+ sx (* 0.5 (eikonal.math:formula-box-width node))))))
       (check "像素位置映射成公式内部坐标"
              (equalp (eikonal.editor.api:inline-object-position-at formula mid 1)
-                     #(1 0 2))
+                     #(0 2))
              (format nil "x=~s -> ~s" mid
                      (eikonal.editor.api:inline-object-position-at formula mid 1))))))
 

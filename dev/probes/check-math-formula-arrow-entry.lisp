@@ -59,7 +59,8 @@
                (setf (eikonal.editor.base::view-state-caret view-state)
                      (eikonal.document:make-document-position-path (vector 0 1) 0))
                ;; 第一次右：进入公式并前进一格 —— 边界位和「d 前」是同一个像素，
-               ;; 只落到函数首会看着像没动，所以应当是 d 后面（(0 0) offset 1）。
+               ;; 只落到函数首会看着像没动，所以应当是 d 后面（TEXT/UPRIGHT 的
+               ;; 包装格路径是 (0)，offset 1）。
                (eikonal.editor.surface:document-surface-move-caret-with-object pane :right)
                (let* ((path1 (eikonal.math:formula-edit-state-path state))
                       (off1 (eikonal.math:formula-edit-state-offset state))
@@ -74,7 +75,7 @@
                        (rect2 (eikonal.editor.surface::document-surface-caret-rect pane)))
                    (format t "~&@@@ STEP2 path=~s offset=~s rect=~s~%" path2 off2 rect2)
                    (check "按右直接走到 d 后面（d 格 offset 1，光标 x 在 d 之后）"
-                          (and (equal path1 '(0 0)) (= off1 1) (and x1 (> x1 0)))
+                          (and (equal path1 '(0)) (= off1 1) (and x1 (> x1 0)))
                           (format nil "path=~s offset=~s x=~s" path1 off1 x1))
                    (check "再右到下一个格 t"
                           (and (equal path2 '(1)) (zerop off2))

@@ -266,6 +266,98 @@ MC1c 起它同时服务 list 与节点形态，head 大小写不敏感。这里�
 曾经两边各有一份，编译时报 redefining。")
 
 ;;; ---------------------------------------------------------------------------
+;;; 节点编辑角色（ME2 §3.1）
+;;; ---------------------------------------------------------------------------
+
+(defparameter *formula-node-editing-roles*
+  (let ((table (make-hash-table :test #'eq)))
+    (dolist (pair '((math-number . :char-atom)
+                    (math-variable . :char-atom)
+                    (math-symbol . :char-atom)
+                    (math-text . :text-atom)
+                    (math-upright . :text-atom)
+                    (math-empty . :empty)
+                    (math-literal-delimiter . :literal-delimiter)
+                    (math-big . :operator-head)
+                    (math-named-operator . :operator-head)
+                    (math-limits-operator . :operator-head)
+                    (math-sequence . :container)
+                    (math-application . :container)
+                    (math-infix . :container)
+                    (math-fraction . :container)
+                    (math-division . :container)
+                    (math-binomial . :container)
+                    (math-sqrt . :container)
+                    (math-superscript . :container)
+                    (math-subscript . :container)
+                    (math-left-superscript . :container)
+                    (math-left-subscript . :container)
+                    (math-left-scripts . :container)
+                    (math-left-prime . :container)
+                    (math-right-prime . :container)
+                    (math-accent . :container)
+                    (math-wide . :container)
+                    (math-fence . :container)
+                    (math-delimiter . :container)
+                    (math-left-delimiter . :container)
+                    (math-right-delimiter . :container)
+                    (math-style . :container)
+                    (math-color . :container)
+                    (math-with . :container)
+                    (math-matrix . :container)
+                    (math-grid-cell . :container)
+                    (math-array . :container)
+                    (math-row . :container)
+                    (math-neg . :container)
+                    (math-not . :container)
+                    (math-boxed . :container)
+                    (math-hphantom . :container)
+                    (math-vphantom . :container)
+                    (math-smash . :container)
+                    (math-cancel . :container)
+                    (math-overline . :container)
+                    (math-underline . :container)
+                    (math-overbrace . :container)
+                    (math-underbrace . :container)
+                    (math-factorial . :container)
+                    (math-above . :container)
+                    (math-below . :container)
+                    (math-mid . :metadata)
+                    (math-spacing . :metadata)
+                    (math-reference . :metadata)))
+      (setf (gethash (find-class (car pair)) table) (cdr pair)))
+    table)
+  "math-node 子类 -> 编辑角色。唯一分类口径；新增类没有角色时角色函数报错。")
+
+(defun formula-node-editing-role (value)
+  "VALUE 的编辑角色：字符/文本原子、容器、算符头或 metadata。
+
+节点按类查表；旧 quoted-list/cons 视图按 head 名给出同一套角色，至少覆盖
+TEXT/UPRIGHT/EMPTY/LDELIM/算符/metadata。未登记节点类直接报错，不落默认分支。"
+  (cond
+    ((formula-tree-p value)
+     (or (gethash (class-of value) *formula-node-editing-roles*)
+         (error "公式节点类 ~a 没有编辑角色。" (class-name (class-of value)))))
+    ((or (stringp value) (numberp value)
+         (and (symbolp value) value))
+     :char-atom)
+    ((consp value)
+     (let ((head (string-upcase (princ-to-string (first value)))))
+       (cond
+         ((member head '("TEXT" "UPRIGHT") :test #'string=) :text-atom)
+         ((string= head "EMPTY") :empty)
+         ((string= head "LDELIM") :literal-delimiter)
+         ((member head '("BIG" "OPERATOR" "OPERATOR-LIMITS") :test #'string=)
+          :operator-head)
+         ((member head '("SPACING" "MID" "REF") :test #'string=) :metadata)
+         (t :container))))
+    (t :container)))
+
+(defun formula-node-path-leaf-role-p (role)
+  "ROLE 是否在路径模型里是一个叶子（本身即 cell，没有可编辑子路径）。"
+  (member role '(:char-atom :text-atom :empty :literal-delimiter)))
+
+;;; ---------------------------------------------------------------------------
 ;;; 规范化与构造器
 ;;; ---------------------------------------------------------------------------
 

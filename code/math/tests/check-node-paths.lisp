@@ -266,7 +266,7 @@ quoted-list 的生产/测试读取已删除；SSOT 测试仍要比较节点协�
                     (list (eikonal.math:frac (eikonal.math:var "a") (eikonal.math:var "b"))
                           '(0 1))
                     (list (eikonal.math:radical (eikonal.math:var "x")) '(0))
-                    (list (eikonal.math:text "hi") '(0))))
+                    (list (eikonal.math:text "hi") '())))
   (destructuring-bind (expression expected) case
     (multiple-value-bind (node view) (make-pair expression)
       (check (format nil "~s 的内容参数下标（节点）" expression)

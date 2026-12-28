@@ -80,21 +80,36 @@
 - 探针：`check-formula-nodes`、`check-formula-input`、`check-formula-undo`、
   `check-formula-inline`、`check-rd1-formula`；改对象路径再跑相邻的 `check-caret-*`。
 
-## 5. 编辑 cell、caret 与删除意图（ME1，2026-12-25）
+## 5. 编辑 cell、caret 与删除意图（ME1 2026-12-25；ME2 2026-12-27 补角色/gap 口径）
 
+- **节点角色（ME2，2026-12-27）**：`nodes.lisp` 的 `formula-node-editing-role` 是唯一
+  分类入口：`:char-atom`（number/variable/symbol）、`:text-atom`（TEXT/UPRIGHT）、
+  `:empty`、`:literal-delimiter`、`:operator-head`（BIG/命名算符/limits 算符）、
+  `:container` 与 `:metadata`（SPACING/MID/REF 及 metadata 参数）。节点类、路径叶、
+  cell、替换格与 source box 消费都从这张表派生；新增节点类没有角色时覆盖探针失败。
+  `formula-content-leaf-paths`、path 有效性、`formula-atomic-value-p` 的旧 cons 分支
+  与节点形态同口径。
 - **cell 身份**：可停 cell 是 `formula-cell-paths` / `formula-cell-value-p` 的集合。
-  TEXT/UPRIGHT 的 cell 是包装节点，其字符串参数 `(node 0)` 只是 caret 的字符坐标，
-  不是 cell path。owner 可以不同于 cell，由既有节点协议给出：BIG/命名算符头格清整个
-  算符并保留 body；TEXT/UPRIGHT 的 owner 是包装节点。不要另立第二套 cell/owner 本体。
+  TEXT/UPRIGHT 的包装节点是 cell/leaf，字符串参数只是 payload，不是 cell 或 caret 路径；
+  literal delimiter 也是原子格（整叶删除、offset 0 替换）。算符节点本身不是 cell，只有
+  头格 `(PATH 0)` 是 cell/替换 owner，由既有 `formula-operator-head-cell` 协议给出：
+  BIG/命名算符头格清整个算符并保留 body。不要另立第二套 cell/owner 本体。
 - **caret**：math edit-state 的 caret 是 `path + offset + 边界 affinity`。多字符文本叶用
   字符 offset；单字形算符没有格内 offset，左右两端由 `atom-caret-start-p` 区分。
   document caret 的 `side` 是另一层协议，不能与 math affinity 混用。
-- **删格后的输入**：删格后光标停在删口（下一格左缘；删的是最后一格时在新末格末尾；
-  序列只剩一格而塌成该格时同样停在剪口）。在 LIST 中光标位于某格左缘时，键入一个
-  内容字符（字母、数字、符号表字形，以及 `\`、`/`、`, ; : ?` 这类字面字符）会先在
-  删口新建一格，**不替换下一格**；下一格是 `(EMPTY)` 时原地填槽。下一格的节点类型
-  （变量、标识符、数字、TEXT/UPRIGHT、算符、复合节点）不影响判定；结构键（括号、
-  二元算符、上下标等）仍按「作用于当前焦点格」的原有语义。
+- **gap / 删格后的输入（ME2）**：删格、塌缩或整格删除后，caret 是删口的 **gap**，
+  不是“下一格左缘的 cell focus”。gap 记录父序列路径、格下标与 virtual 标记：
+  真实序列的 gap 在剩余格之间；序列只剩一格或公式根是单格时，它是 `virtual` 的一格
+  虚拟序列，只有真正放入第二格时才物化为 `math-sequence`（页面仍不保存单格 seq）。
+  删首/中/末格分别把 gap 放在剩余序列开头/删口/末尾，剩余格保持原路径。
+  在 gap 上键入内容字符（字母、数字、符号表字形，以及 `\`、`/`、`, ; : ?` 这类字面
+  字符）：先物化一个新 cell（下一格是 `(EMPTY)` 时原地填槽），再走现有键入路径，
+  **不替换下一格**；下一格类型（变量、标识符、数字、TEXT/UPRIGHT、算符、复合格）不
+  影响判定。结构键先在 gap 落新格，再按该格走原有结构语义；粘贴同样先物化 gap 格。
+  空格/Tab 不消费 gap；Backspace/Delete/方向键先离开 gap 落到锚点格对应边，再走原
+  语义。gap 在点击/聚焦新格、退出、undo/redo、选区改写、错误恢复和外部 document
+  caret 移动时清除。
+  序列的格数、塌缩与物化都按角色表过滤 SPACING 等 metadata，不直接数原始参数。
 - **删除意图（作者 2026-12-25 确认 A：按命令意图）**：
   - Backspace / Delete / 整格选区删除 = 删内容；C-k / cut = 留槽；FRAC/SUP/模板永远留
     `(EMPTY)`。

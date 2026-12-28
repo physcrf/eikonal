@@ -276,6 +276,26 @@ FORMULA-EDITOR-RESET-INPUT-SUBSTATE / RECOVER."))
   formula-edit-state-replace-adjacent-p formula-input-replace-adjacent-p
 )
 
+(defclass formula-edit-gap ()
+  ((%parent-path :initarg :parent-path :reader formula-gap-parent-path)
+   (%index :initarg :index :reader formula-gap-index)
+   (%virtual-p :initarg :virtual-p :initform nil :reader formula-gap-virtual-p))
+  (:documentation
+   "A transient insertion gap in a formula sequence (ME2).
+
+PARENT-PATH is the sequence node path for a materialized gap, or the
+single-cell path for a virtual one-cell sequence.  INDEX is the insertion slot
+among the sequence's content cells; a virtual sequence has index 0 (before its
+cell) or 1 (after it).  VIRTUAL-P records which layer the gap belongs to, so a
+gap around a cell whose node is itself a LIST is never mistaken for a gap inside
+that LIST."))
+
+(defun make-formula-gap (&key parent-path index virtual-p)
+  (make-instance 'formula-edit-gap
+                 :parent-path parent-path
+                 :index index
+                 :virtual-p virtual-p))
+
 (defclass formula-edit-state ()
   ((%formula :initform nil :accessor formula-edit-state-formula-slot
              :documentation "这个编辑状态拥有的公式对象（槽；读它请用
@@ -317,8 +337,14 @@ caret is updated.  NIL is the whole formula; (0) is its first argument.")
    (%clipboard :initform nil :accessor formula-edit-state-clipboard
                :documentation "结构剪贴板：最近一次 copy/cut 的公式子式（每个 view 独立）。")
    (%offset :initform 0 :accessor formula-edit-state-offset-slot
-            :documentation "字符偏移的缓存/回落值；有文档光标时从它的 INTERNAL
+             :documentation "字符偏移的缓存/回落值；有文档光标时从它的 INTERNAL
 坐标读取。左/右在 (TEXT \"...\") 里按字符走，键入/退格也只改这个叶子的字符串。")
+   (%gap :initform nil :accessor formula-edit-state-gap
+         :documentation "The transient deletion gap, or NIL.  A gap is a position
+between cells, not a cell: %PATH/%OFFSET stay on the adjacent anchor cell for
+the document caret, while this slot records the virtual/materialized sequence
+layer and insertion slot.  It is cleared by focus/navigation/typing at the gap
+and is never written to the page.")
    (%undo :initform '() :accessor formula-edit-state-undo-stack
           :documentation "Expressions before the structural editor's in-place
 edits, newest first; C-_ inside the formula restores one.")
@@ -592,8 +618,17 @@ without inventing a third position."
       (multiple-value-bind (path offset found-p)
           (formula-edit-state-document-location state)
         (when found-p
-          (setf (formula-edit-state-path state) path
-                (formula-edit-state-offset state) offset))))
+          (let ((previous-path (formula-edit-state-path-slot state))
+                (previous-offset (formula-edit-state-offset-slot state)))
+            (setf (formula-edit-state-path state) path
+                  (formula-edit-state-offset state) offset)
+            ;; A deletion gap lives at a caret position its anchor wrote itself.
+            ;; An external caret move (mouse, document command) to another
+            ;; coordinate is not that gap anymore.
+            (when (and (formula-edit-state-gap state)
+                       (or (not (equal path previous-path))
+                           (not (eql offset previous-offset))))
+              (setf (formula-edit-state-gap state) nil))))))
     (when (and formula (formula-edit-state-path state)
                (not (formula-path-valid-p
                      (formula-node formula)
@@ -948,7 +983,7 @@ WIDTH 是排版给行内对象的最大宽度；公式不吸入宽度（等比�
       (api:draw-inline-object object stream x (+ y ascent) ascent)
       (eikonal.clim:stream-increment-cursor-position stream width 0))))
 
-(declaim (ftype (function (t t t &optional t t) t) formula-caret-local-box))
+(declaim (ftype (function (t t t &optional t t t) t) formula-caret-local-box))
 
 (defparameter +formula-caret-min-ascent+ 360448
   "Minimum caret height above the baseline, in scaled points (5.5pt at 10pt).
@@ -1544,37 +1579,46 @@ block caret."
 There is deliberately no frame around the whole formula: the blue box competed
 with the glyphs and made inline formulas hard to read.  The caret is the only
 focus indicator; selections still paint their own background."
-  (multiple-value-bind (caret-x cell-top cell-bottom)
-      (formula-caret-local-box object
-                               (formula-edit-state-path state)
-                               (formula-edit-state-offset state)
-                               stream
-                               (formula-edit-state-atom-caret-start-p state))
-    (if caret-x
-        (let* ((caret-left (+ x caret-x))
-               ;; The right edge is a valid insertion point, but a 1px bar
-               ;; starting exactly at the formula's right edge falls outside the
-               ;; object's box; keep it inside so the caret stays visible at
-               ;; the end of an atom/fence.
-               (caret-left (min (max caret-left x)
-                                (max x (+ x width -1))))
-               (top (+ formula-top (min cell-top cell-bottom)))
-               (bottom (+ formula-top (max cell-top cell-bottom))))
-          (eikonal.clim:draw-rectangle* stream caret-left top
-                                        (+ caret-left 1) bottom
-                                        :filled t :ink (formula-editor-ink)))
-        (multiple-value-bind (fx fy)
-            (formula-caret-position object (formula-edit-state-path state))
-          (declare (ignore fy))
-          (let* ((caret-x (min (+ x (* width fx))
-                               (max x (+ x width -1))))
-                 (top (- y ascent))
-                 (bottom (+ y descent)))
-            ;; A real cell source box is missing (the usual root focus); use
-            ;; the full formula height and keep the 1px bar inside the object.
-            (eikonal.clim:draw-rectangle* stream caret-x top
-                                          (+ caret-x 1) bottom
-                                          :filled t :ink (formula-editor-ink)))))))
+  (multiple-value-bind (gap-path gap-side)
+      (if (formula-edit-state-gap state)
+          (formula-gap-anchor-cell object (formula-edit-state-gap state))
+          (values nil nil))
+    (let* ((path (if gap-side gap-path (formula-edit-state-path state)))
+           (offset (if gap-side 0 (formula-edit-state-offset state)))
+           (at-start (if gap-side
+                         (eq gap-side :before)
+                         (formula-edit-state-atom-caret-start-p state))))
+      (multiple-value-bind (caret-x cell-top cell-bottom)
+          (formula-caret-local-box object path offset stream at-start gap-side)
+        (if caret-x
+            (let* ((caret-left (+ x caret-x))
+                   ;; The right edge is a valid insertion point, but a 1px bar
+                   ;; starting exactly at the formula's right edge falls outside
+                   ;; the object's box; keep it inside so the caret stays
+                   ;; visible at the end of an atom/fence.
+                   (caret-left (min (max caret-left x)
+                                    (max x (+ x width -1))))
+                   (top (+ formula-top (min cell-top cell-bottom)))
+                   (bottom (+ formula-top (max cell-top cell-bottom))))
+              (eikonal.clim:draw-rectangle* stream caret-left top
+                                            (+ caret-left 1) bottom
+                                            :filled t :ink (formula-editor-ink)))
+            (multiple-value-bind (fx fy)
+                (formula-caret-position object path)
+              (declare (ignore fy))
+              (let* ((fx (if (and gap-side (null path))
+                             (if (eq gap-side :before) 0.0 1.0)
+                             fx))
+                     (caret-x (min (+ x (* width fx))
+                                   (max x (+ x width -1))))
+                     (top (- y ascent))
+                     (bottom (+ y descent)))
+                ;; A real cell source box is missing (the usual root focus);
+                ;; use the full formula height and keep the 1px bar inside.
+                (eikonal.clim:draw-rectangle* stream caret-x top
+                                              (+ caret-x 1) bottom
+                                              :filled t
+                                              :ink (formula-editor-ink)))))))))
 
 (defmethod api:draw-inline-object ((object formula) stream x y ascent)
   "Draw the formula with its left edge at X and its baseline at Y.  ASCENT is
@@ -1862,7 +1906,8 @@ resolve to their innermost argument."
           (let ((child (append path (list (second indices)))))
             (or (formula-caret-script-resolve formula child) child)))))))
 
-(defun formula-caret-local-box (formula path offset &optional stream at-start-p)
+(defun formula-caret-local-box (formula path offset &optional stream at-start-p
+                                gap-side)
   "Caret for PATH/OFFSET in FORMULA, as (values X TOP BOTTOM) local pixels.
 
 X is measured from the formula's left edge; TOP and BOTTOM grow downward from
@@ -1879,7 +1924,9 @@ the next character goes) and the left edge of an `(EMPTY)` slot.  The old code
 added the *whole formula's* width for a structure cell, which put the caret past
 the formula's right edge where the pane clipped it (user 2026-11-23: “有时候都
 看不到光标”)."
-  (let* ((path (or (formula-caret-script-resolve formula path) path))
+  (let* ((path (if (eq gap-side :before)
+                   path
+                   (or (formula-caret-script-resolve formula path) path)))
          (box (formula-box formula))
          (scale (formula-effective-scale formula stream))
          (value (formula-path-value (formula-node formula) path)))
@@ -1892,11 +1939,15 @@ the formula's right edge where the pane clipped it (user 2026-11-23: “有时�
           (let* ((offset (if (and text (plusp (length text)))
                              (min (max 0 offset) (length text))
                              0))
-                 (cell-x (+ sx (formula-caret-cell-x
-                                value text offset
-                                (formula-box-width source-box)
-                                (or kind :text)
-                                at-start-p))))
+                 (cell-x (if gap-side
+                             (+ sx (if (eq gap-side :before)
+                                       0
+                                       (formula-box-width source-box)))
+                             (+ sx (formula-caret-cell-x
+                                    value text offset
+                                    (formula-box-width source-box)
+                                    (or kind :text)
+                                    at-start-p)))))
           (multiple-value-bind (left top right bottom)
               (formula-source-box-rect box source-box sx sy)
             (declare (ignore left right))
@@ -1956,9 +2007,7 @@ the formula's right edge where the pane clipped it (user 2026-11-23: “有时�
 
 (defun formula-cell-operator-p (value)
   "True for BIG / named-operator / limits-operator nodes (MC2 P2)."
-  (or (typep value 'math-big)
-      (typep value 'math-named-operator)
-      (typep value 'math-limits-operator)))
+  (eq (formula-node-editing-role value) :operator-head))
 
 (defun formula-cell-big-sequence-p (value)
   "True for a sequence whose first child is a BIG operator (folded paths)."
@@ -2056,14 +2105,19 @@ limit 会被 rebox 到算符宽，拿它做 caret/字符 offset/命中会把点�
            (formula-path-value (formula-node formula) path)))
       (declare (ignore kind))
       (if text
-          (multiple-value-bind (node x baseline)
-              (formula-source-box-deepest box path)
-            (if node
-                (values node x baseline)
-                ;; A text node's own path may be a wrapper (TEXT inside a
-                ;; STYLE field): the glyph box is tagged at the leaf (PATH 0),
-                ;; so fall back to the union cell box.
-                (formula-source-box box path)))
+          (if (null path)
+              ;; 根路径 NIL 不携带 TAG-NOADS source（NIL 也表示“无 source”），
+              ;; 最深匹配会落到无 source 的字符，把整条根文本的 offset 算成
+              ;; 末尾。根 cell 的盒就是整个公式盒。
+              (formula-source-box box path)
+              (multiple-value-bind (node x baseline)
+                  (formula-source-box-deepest box path)
+                (if node
+                    (values node x baseline)
+                    ;; A text node's own path may be a wrapper (TEXT inside a
+                    ;; STYLE field): the glyph box is tagged at the leaf (PATH 0),
+                    ;; so fall back to the union cell box.
+                    (formula-source-box box path))))
           (formula-source-box box path)))))
 
 (defun formula-path-at-position (formula x y &optional stream)

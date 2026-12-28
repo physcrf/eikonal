@@ -56,7 +56,7 @@
                                        (eikonal.math::spacing :thin)
                                        (eikonal.math::upright "d")
                                        #\τ)
-                    '(2 0) 1)
+                    '(2) 1)
     (check "序列中间的 d 退格后格子摘掉"
            (equal value
                   (form-of (eikonal.math::seq (eikonal.math::upright "i")
@@ -71,7 +71,7 @@
       (backspace-at (eikonal.math::seq (eikonal.math::upright "d")
                                        #\=
                                        (eikonal.math::upright "t"))
-                    '(2 0) 1)
+                    '(2) 1)
     ;; 摘掉末尾格子后光标停在新的最后一格（等号），不是跳回公式开头
     ;; （user 2026-12-25：跳回开头会让下一次退格删掉最前面的 d）。
     (check "序列末尾的格子退格后摘掉，等号保留，光标停在等号上"
@@ -83,7 +83,7 @@
   (multiple-value-bind (value)
       (backspace-at (eikonal.math::seq (eikonal.math::upright "a")
                                        (eikonal.math::upright "b"))
-                    '(0 0) 1)
+                    '(0) 1)
     (check "两格序列删第一格后只剩第二格"
            (equal value (form-of (eikonal.math::upright "b")))
            (format nil "~s" value)))

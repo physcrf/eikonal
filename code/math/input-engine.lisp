@@ -414,6 +414,8 @@ Returns :TEMPLATE, :VALUE or :PENDING."
 (defun formula-editor-confirm-space (state)
   "Turn the pending separator into an explicit (SPACING :SPACE) plus an empty
 slot.  Plain Space is only a token separator; Tab after it creates width."
+  (when (and state (formula-edit-state-gap state))
+    (return-from formula-editor-confirm-space nil))
   (when (and state (formula-edit-state-space-pending state))
     (let* ((formula (formula-edit-state-formula-or-error state))
            (base-path (formula-editor-adjacency-target state))
@@ -1061,7 +1063,10 @@ carries this document path, so the caret has real geometry."
          (formula-editor-clear-factor-context state)
          (setf (formula-edit-state-space-pending state) nil
                (formula-edit-state-typing state) ""
-               (formula-edit-state-typing-path state) nil)
+               (formula-edit-state-typing-path state) nil
+               ;; The next character belongs to a new adjacent cell after this
+               ;; delimiter, not to a replacement of the delimiter cell.
+               (formula-edit-state-replace-adjacent-p state) t)
          t))
       (t
        (multiple-value-bind (new new-index list-p added)
@@ -1077,7 +1082,8 @@ carries this document path, so the caret has real geometry."
          (formula-editor-clear-factor-context state)
          (setf (formula-edit-state-space-pending state) nil
                (formula-edit-state-typing state) ""
-               (formula-edit-state-typing-path state) nil)
+               (formula-edit-state-typing-path state) nil
+               (formula-edit-state-replace-adjacent-p state) t)
          t)))))
 
 (defun formula-editor-open-fence-at (state character)
@@ -1314,104 +1320,153 @@ caller interns it in the formula's package."
             (formula-edit-state-space-pending state) nil)
       t)))
 
-(defun formula-editor-insert-before-cell-p (state current)
-  "True when content typed at the caret starts a NEW cell in front of CURRENT.
+;;; ---------------------------------------------------------------------------
+;;; ME2：环境 gap（删除留下的容器级插入点）
+;;; ---------------------------------------------------------------------------
 
-The caret sits on the left edge of the cell a Backspace just exposed
-(`ATOM-CARET-START-P`, offset 0) inside a LIST: the typed content belongs in the
-removed cell's slot, so it must not replace the cell to its right.  The rule is
-about the caret position, not about the character class or the cell kind: the
-next cell may be a variable, identifier, number, TEXT/UPRIGHT, operator glyph
-or a compound node, and the typed content may be an atom (letter, digit or
-symbol-table glyph) or literal content (backslash, slash or punctuation)
-(user 2026-12-27: `d' after deleting an upright `d' swallowed `t').
+(defun formula-editor-focus-gap-anchor (state gap)
+  "Focus GAP's anchor cell on the gap side; return the anchor path or NIL.
 
-An `(EMPTY)` slot already *is* the removed cell's slot, so typing fills it in
-place instead of inserting another cell before it."
-  (let ((path (formula-edit-state-path state)))
-    (and (formula-edit-state-atom-caret-start-p state)
-         (zerop (or (formula-edit-state-offset state) 0))
-         (not (formula-empty-value-p current))
-         (if (null path)
-             ;; A two-cell sequence collapses to its remaining cell (the
-             ;; formula root).  The deleted slot is the root cell's left edge:
-             ;; turn the root back into a sequence with a fresh cell in front.
-             (not (and (or (consp current) (formula-tree-p current))
-                       (string-equal "LIST"
-                                     (formula-form-head-name current))))
-             (and (integerp (first (last path)))
-                  (let ((parent (formula-path-value
-                                 (formula-node
-                                  (formula-edit-state-formula-or-error state))
-                                 (butlast path))))
-                    (and parent
-                         (or (consp parent) (formula-tree-p parent))
-                         (string-equal "LIST" (formula-form-head-name parent)))))))))
+Caller must re-install GAP afterwards when it wants the gap to stay active
+(FORMULA-EDITOR-FOCUS clears it)."
+  (let* ((formula (formula-edit-state-formula-or-error state)))
+    (when (formula-gap-valid-p formula gap)
+      (multiple-value-bind (anchor side)
+          (formula-gap-anchor-cell formula gap)
+        (let* ((value (formula-path-value (formula-node formula) anchor))
+               (offset (if (eq side :before)
+                           0
+                           (formula-editor-cell-end-offset value))))
+          (formula-editor-focus state formula anchor offset)
+          (setf (formula-edit-state-atom-caret-start-p state)
+                (eq side :before))
+          (values anchor t))))))
 
-(defun formula-editor-insert-empty-before-cell (state)
-  "Insert a fresh (EMPTY) cell in front of the focused cell and focus it.
+(defun formula-editor-show-gap (state gap)
+  "Make GAP the caret position, syncing the document caret to its anchor cell."
+  (multiple-value-bind (anchor valid-p)
+      (formula-editor-focus-gap-anchor state gap)
+    (when valid-p
+      (setf (formula-edit-state-gap state) gap))
+    anchor))
 
-Used at a deletion gap: the next character (atom or literal content) is then
-typed into this cell instead of replacing the cell that took the deleted one's
-place.  Returns the new cell's path."
+(defun formula-editor-resolve-gap-focus (state)
+  "Leave GAP by focusing its anchor cell on the gap side; NIL when no gap."
+  (let ((gap (formula-edit-state-gap state)))
+    (when gap
+      (formula-editor-clear-gap state)
+      (formula-editor-focus-gap-anchor state gap))))
+
+(defun formula-editor-gap-fills-empty-cell-p (state)
+  "True when the gap's next cell is an EMPTY slot that typing should fill."
+  (let ((gap (formula-edit-state-gap state)))
+    (when gap
+      (let* ((formula (formula-edit-state-formula-or-error state)))
+        (when (formula-gap-valid-p formula gap)
+          (multiple-value-bind (anchor side)
+              (formula-gap-anchor-cell formula gap)
+            (and (eq side :before)
+                 (formula-empty-value-p
+                  (formula-path-value (formula-node formula) anchor)))))))))
+
+(defun formula-editor-gap-after-removal (state parent-path cell-index
+                                         &key virtual-p)
+  "Install the deletion gap at PARENT-PATH after a cell removal.
+
+CELL-INDEX is the insertion slot among the remaining content cells.  The
+VIRTUAL-P says the original sequence collapsed to its single remaining cell
+(that cell may itself be a LIST); otherwise the resulting node decides whether
+a real sequence survived.  The virtual/materialized layer is explicit, never
+inferred from a node's head."
   (let* ((formula (formula-edit-state-formula-or-error state))
-         (path (formula-edit-state-path state)))
-    (if (null path)
-        ;; The sequence collapsed to a root cell; wrap it back into a LIST
-        ;; with the new cell at index 0.
-        (let ((new-root (seq (empty) (formula-node formula)))
-              (new-path (list 0)))
-          (with-input-edit (state)
-            (formula-edit-set-expression state new-root))
-          (formula-editor-focus state
-                                (formula-edit-state-formula-or-error state)
-                                new-path)
-          (setf (formula-edit-state-atom-caret-start-p state) nil
-                (formula-edit-state-typing state) ""
-                (formula-edit-state-typing-path state) new-path
-                (formula-edit-state-pending-text state) "")
-          new-path)
-        (let* ((parent-path (butlast path))
-               (index (first (last path)))
-               (parent (formula-path-value (formula-node formula) parent-path))
-               (children (loop for position below (formula-child-count parent)
-                               collect (formula-child parent position)))
-               (rebuilt (node-path-rebuild
-                         parent
-                         (append (subseq children 0 index)
-                                 (list (empty))
-                                 (subseq children index))))
-               (new-path (append parent-path (list index))))
-          (with-input-edit (state)
-            (formula-edit-set-expression
-             state
-             (node-path-replace (formula-node formula) parent-path rebuilt)))
-          (formula-editor-focus state
-                                (formula-edit-state-formula-or-error state)
-                                new-path)
-          (setf (formula-edit-state-atom-caret-start-p state) nil
-                (formula-edit-state-typing state) ""
-                (formula-edit-state-typing-path state) new-path
-                (formula-edit-state-pending-text state) "")
-          new-path))))
+         (node (formula-node formula)))
+    (if (not (formula-path-valid-p node parent-path))
+        (progn
+          (formula-editor-clear-gap state)
+          (formula-editor-focus state formula nil))
+        (let ((value (formula-path-value node parent-path)))
+          (cond
+            ((and (not virtual-p)
+                  (formula-tree-p value)
+                  (typep value 'math-sequence)
+                  (>= (length (formula-sequence-cell-entries value)) 2))
+             (let ((count (length (formula-sequence-cell-entries value))))
+               (formula-editor-show-gap
+                state
+                (make-formula-gap :parent-path parent-path
+                                  :index (min (max 0 cell-index) count)
+                                  :virtual-p nil))))
+            ((formula-empty-value-p value)
+             ;; Deleting the last cell of a one-cell sequence leaves a slot to
+             ;; fill, not a gap around an EMPTY node.
+             (formula-editor-clear-gap state)
+             (formula-editor-focus state formula parent-path 0))
+            (t
+             (formula-editor-show-gap
+              state
+              (make-formula-gap :parent-path parent-path
+                                :index (if (zerop cell-index) 0 1)
+                                :virtual-p t))))))))
 
-(defun formula-editor-insert-atom-in-front (state text)
-  "Insert a fresh cell in front of the focused cell and type TEXT into it."
-  (formula-editor-insert-empty-before-cell state)
-  (formula-editor-write-run state text :record nil)
-  t)
+(defun formula-editor-materialize-gap-sibling (state)
+  "Materialize GAP: insert a fresh EMPTY cell and focus it; NIL when no gap.
+
+For a materialized sequence the new cell goes at the gap's content-cell slot.
+For a virtual one-cell sequence the anchor cell is wrapped in a new sequence so
+the gap layer stays distinct even when the anchor node is itself a LIST."
+  (let ((gap (formula-edit-state-gap state)))
+    (when gap
+      (let* ((formula (formula-edit-state-formula-or-error state))
+             (node (formula-node formula))
+             (parent-path (formula-gap-parent-path gap))
+             (index (formula-gap-index gap))
+             (new-node nil)
+             (new-path nil))
+        (if (formula-gap-virtual-p gap)
+            (let ((cell (formula-path-value node parent-path)))
+              (if (zerop index)
+                  (setf new-node (formula-path-replace
+                                  node parent-path (seq (empty) cell))
+                        new-path (append parent-path (list 0)))
+                  (setf new-node (formula-path-replace
+                                  node parent-path (seq cell (empty)))
+                        new-path (append parent-path (list 1)))))
+            (let* ((sequence (formula-path-value node parent-path))
+                   (entries (formula-sequence-cell-entries sequence))
+                   (raw-index (cond
+                                ((< index (length entries))
+                                 (car (nth index entries)))
+                                (entries
+                                 (1+ (caar (last entries))))
+                                (t 0)))
+                   (arguments (node-arguments sequence))
+                   (new-arguments (append (subseq arguments 0 raw-index)
+                                          (list (empty))
+                                          (subseq arguments raw-index))))
+              (setf new-node (formula-path-replace
+                              node parent-path
+                              (node-path-rebuild sequence new-arguments))
+                    new-path (append parent-path (list raw-index)))))
+        (with-input-edit (state)
+          (formula-edit-set-expression state new-node))
+        (formula-editor-focus state (formula-edit-state-formula-or-error state)
+                              new-path 0)
+        (setf (formula-edit-state-atom-caret-start-p state) nil
+              (formula-edit-state-typing state) ""
+              (formula-edit-state-typing-path state) new-path
+              (formula-edit-state-pending-text state) "")
+        new-path))))
 
 (defun formula-editor-open-insertion-gap (state)
-  "Open a fresh cell at the deletion gap and focus it; NIL when not at a gap.
+  "Materialize the deletion gap into a fresh cell; NIL when not at a gap.
 
 Content characters handled outside FORMULA-EDITOR-INSERT-ATOM-CHARACTER (the
 literal backslash, slash and punctuation) call this first so they land in the
 removed cell's slot like ordinary atoms instead of growing beside the cell that
 took its place."
-  (let ((current (ignore-errors (formula-editor-current-node state))))
-    (when (and current (formula-editor-insert-before-cell-p state current))
-      (formula-editor-insert-empty-before-cell state)
-      t)))
+  (when (formula-edit-state-gap state)
+    (formula-editor-materialize-gap-sibling state)
+    t))
 
 (defun formula-editor-insert-atom-character (state character)
   "Insert an ordinary atom character, extending or starting the local run."
@@ -1457,11 +1512,6 @@ took its place."
          (formula-editor-start-factor
           state (concatenate 'string remainder text)))
        t)
-      ;; An atom typed on the left edge of the cell a Backspace exposed starts a
-      ;; NEW cell in front of it (`dt' minus `d', typing `d'; same for digits
-      ;; and symbol-table glyphs).
-      ((formula-editor-insert-before-cell-p state current)
-       (formula-editor-insert-atom-in-front state text))
       ;; A number followed by a letter is adjacency (`2x`), not a new number.
       ((and (if (formula-tree-p current)
                 (typep current 'math-number)
@@ -1558,6 +1608,21 @@ the focus change made by a template cannot finalize the same run twice."
 This replaces MI1's whole-run reparse.  Every branch either edits one leaf or
 wraps one explicit subexpression; no branch reparses the formula from text.
 "
+  ;; ME2：删除留下的 gap 不是一个 cell。内容/结构字符先在 gap 上物化一个新格，
+  ;; 再到这个新格里走原键入路径；空格/制表符只是分隔/导航，先离开 gap。
+  (when (formula-edit-state-gap state)
+    (cond
+      ((member character '(#\Space #\Tab) :test #'char=)
+       ;; A separator/导航键 does not consume the deletion slot and must not
+       ;; edit the neighbouring cell.  Keep the gap for the next real content
+       ;; or structure key.
+       (setf (formula-edit-state-typing-session state) nil
+             (formula-edit-state-typing-record-pending state) nil)
+       (return-from formula-editor-type-character-body t))
+      ((formula-editor-gap-fills-empty-cell-p state)
+       (formula-editor-resolve-gap-focus state))
+      (t
+       (formula-editor-materialize-gap-sibling state))))
   (formula-editor-reset-completion state)
   (setf (formula-edit-state-pending-text state) "")
   ;; A pending Unicode sign (⁻/₊) only survives one key.
@@ -1794,7 +1859,9 @@ The first key after navigation/leave opens one undo entry; all keys of the run
 (including the operators and structures it creates) share it.  The engine's own
 focus moves are made with `*FORMULA-PRESERVE-TYPING-SESSION*` so they do not
 split the run."
-  (let ((first (not (formula-edit-state-typing-session state))))
+  (let ((first (not (formula-edit-state-typing-session state)))
+        (replace-adjacent-initial
+          (formula-edit-state-replace-adjacent-p state)))
     ;; 每段键入有自己的 run 身份（cons），document 撤销只合并同一身份的
     ;; object-edit：导航/退格之后的新一段键入不会并进上一段（MI3.3）。
     (when first
@@ -1807,7 +1874,11 @@ split the run."
          (let ((*formula-preserve-typing-session* t)
                (*formula-first-key-p* first))
            (formula-editor-type-character-body state character))
-      (setf (formula-edit-state-replace-adjacent-p state) nil))))
+      ;; A variant/completion (set outside this call) is consumed by this key.
+      ;; A literal delimiter typed by this key, however, arms the same flag for
+      ;; the NEXT key (`f(x` keeps `(` and appends x) — do not wipe that here.
+      (when replace-adjacent-initial
+        (setf (formula-edit-state-replace-adjacent-p state) nil)))))
 
 (defun formula-editor-note-delete-run (state)
   "Mark STATE as inside a continuous delete run, keeping the run identity.
@@ -1867,9 +1938,7 @@ MC1c：在节点树上做；参数序列按旧 form 编号归一（SQRT 根指�
              (head (formula-form-head-name parent))
              (args (when (or (consp parent) (formula-tree-p parent))
                      (loop for position below (formula-child-count parent)
-                           collect (formula-child parent position))))
-             (rebuild (lambda (new-args)
-                        (node-path-rebuild parent new-args))))
+                           collect (formula-child parent position)))))
         (cond
           ;; Binary/function right argument: drop the operator, keep the left.
           ((and head args
@@ -1927,20 +1996,17 @@ MC1c：在节点树上做；参数序列按旧 form 编号归一（SQRT 根指�
                               for position from 0
                               unless (member position (list (1- index) index))
                                 collect argument))
-                  (value (cond ((null keep) (empty))
-                               ((null (rest keep)) (first keep))
-                               (t (funcall rebuild keep))))
+                  (removed (list (1- index) index))
+                  (kept-cells (remove-if-not #'formula-sequence-cell-child-p keep))
+                  (cell-index (formula-sequence-removed-gap-index parent removed))
+                  (value (formula-sequence-rebuild-collapsing parent keep))
                   (new (formula-path-replace
                         (formula-node formula) parent-path value)))
              (with-input-edit (state)
                (formula-edit-set-expression state new))
-             (let ((focus (if (and (or (consp value) (formula-tree-p value))
-                                   (string= "LIST"
-                                            (formula-form-head-name value)))
-                              parent-path
-                              (butlast parent-path))))
-               (formula-editor-focus
-                state (formula-edit-state-formula-or-error state) focus))
+             (formula-editor-gap-after-removal state parent-path cell-index
+                                               :virtual-p (= (length kept-cells)
+                                                             1))
              (formula-editor-clear-factor-context state)
              t))
           ;; An empty adjacent factor: remove it (any position) and its
@@ -1948,42 +2014,32 @@ MC1c：在节点树上做；参数序列按旧 form 编号归一（SQRT 根指�
           ;; factor of `(LIST (EMPTY) V)` left Backspace stuck (MI3.5).
           ((and head (string= head "LIST") args
                 (formula-empty-value-p (nth index args)))
-           (let* ((keep (loop for argument in args
-                              for position from 0
-                              unless (= position index)
-                                collect argument))
-                  (trimmed
-                    (cond
-                      ;; Spacing before the removed factor goes with it.
-                      ((and (plusp index)
-                            (formula-spacing-form-p (nth (1- index) args)))
-                       (loop for argument in keep
-                             for position from 0
-                             unless (= position (1- index))
-                               collect argument))
-                      ;; Otherwise spacing after it.
-                      ((and (< index (1- (length args)))
-                            (formula-spacing-form-p (nth (1+ index) args)))
-                       (loop for argument in keep
-                             for position from 0
-                             unless (= position index)
-                               collect argument))
-                      (t keep)))
-                  (value (cond ((null trimmed) (empty))
-                               ((null (rest trimmed)) (first trimmed))
-                               (t (funcall rebuild trimmed))))
+           (let* ((before-spacing-p
+                    (and (plusp index)
+                         (formula-spacing-form-p (nth (1- index) args))))
+                  (after-spacing-p
+                    (and (not before-spacing-p)
+                         (< index (1- (length args)))
+                         (formula-spacing-form-p (nth (1+ index) args))))
+                  (removed (cond
+                             (before-spacing-p (list (1- index) index))
+                             (after-spacing-p (list index (1+ index)))
+                             (t (list index))))
+                  (cell-index (formula-sequence-removed-gap-index parent removed))
+                  (trimmed (loop for argument in args
+                                 for position from 0
+                                 unless (member position removed)
+                                   collect argument))
+                  (kept-cells (remove-if-not #'formula-sequence-cell-child-p
+                                             trimmed))
+                  (value (formula-sequence-rebuild-collapsing parent trimmed))
                   (new (formula-path-replace
                         (formula-node formula) parent-path value)))
              (with-input-edit (state)
                (formula-edit-set-expression state new))
-             (if (and (or (consp value) (formula-tree-p value))
-                      (string= "LIST" (formula-form-head-name value)))
-                 ;; The caret stays at the cut: the next sibling takes the
-                 ;; cell's place, or the end of the new last cell.
-                 (formula-editor-focus-after-cell-removal state parent-path index)
-                 (formula-editor-focus
-                  state (formula-edit-state-formula-or-error state)
-                  (butlast parent-path)))
+             (formula-editor-gap-after-removal state parent-path cell-index
+                                               :virtual-p (= (length kept-cells)
+                                                             1))
              (formula-editor-clear-factor-context state)
              t))
           (t nil))))))
@@ -1996,47 +2052,13 @@ MC1c：在节点树上做；参数序列按旧 form 编号归一（SQRT 根指�
           (t 0))))
 
 (defun formula-editor-focus-after-cell-removal (state parent-path index)
-  "Put the caret where the removed cell was, inside the LIST at PARENT-PATH.
+  "Install the deletion gap after removing a cell from PARENT-PATH.
 
-INDEX is the cell that went away.  The next sibling takes its place at offset 0;
-when the last cell went, the caret sits at the end of the new last cell -- never
-on the parent at offset 0, which put it at the start of the formula so that the
-next Backspace hit the leading `d` instead of `t` (user 2026-12-25).  If a
-two-cell sequence collapses to its remaining cell, the caret stays at the cut
-as well: the remaining cell's left edge when the first cell went, its end when
-the last did."
-  (let* ((formula (formula-edit-state-formula-or-error state))
-         (rebuilt (formula-path-value (formula-node formula) parent-path)))
-    (if (and (or (consp rebuilt) (formula-tree-p rebuilt))
-             (string-equal "LIST" (formula-form-head-name rebuilt)))
-        (cond
-          ((< index (formula-child-count rebuilt))
-           (formula-editor-focus state formula
-                                 (append parent-path (list index)) 0)
-           ;; The caret took the removed cell's slot: it sits on the LEFT edge
-           ;; of the next cell, so a typed letter starts a new cell in front of
-           ;; it instead of replacing it (user 2026-12-27).
-           (setf (formula-edit-state-atom-caret-start-p state) t))
-          ((plusp (formula-child-count rebuilt))
-           (let ((target (append parent-path
-                                 (list (1- (formula-child-count rebuilt))))))
-             (formula-editor-focus
-              state formula target
-              (formula-editor-cell-end-offset
-               (formula-path-value (formula-node formula) target)))))
-          (t (formula-editor-focus state formula parent-path)))
-        ;; The list collapsed to its remaining child, so the parent now holds
-        ;; that child directly.  The caret stays at the cut: deleting the first
-        ;; cell leaves it on the remaining cell's LEFT edge (the removed slot);
-        ;; deleting the last cell leaves it at that cell's end.
-        (progn
-          (formula-editor-focus
-           state formula parent-path
-           (if (zerop index)
-               0
-               (formula-editor-cell-end-offset rebuilt)))
-          (when (zerop index)
-            (setf (formula-edit-state-atom-caret-start-p state) t))))))
+INDEX is the insertion slot among the remaining content cells.  The caret
+position is the gap, not the cell that happened to take the removed slot's
+place: the next typed character materializes a new cell there instead of
+replacing or growing the neighbour (ME2 §3.3)."
+  (formula-editor-gap-after-removal state parent-path index))
 
 (defun formula-caret-at-cell-left-edge-p (state value)
   "True when STATE's caret is at VALUE's left edge.
@@ -2046,13 +2068,18 @@ character offset, so its explicit ATOM-CARET-START-P bit is the side; a text
 leaf keeps the side in its character offset.  Keeping the choice here stops
 delete/typing code from re-deriving it from offset=0 alone (the `a;` bug).
 This is the math caret's own affinity, separate from document-line `side`."
-  (if (formula-operator-symbol-cell-p value)
-      (formula-edit-state-atom-caret-start-p state)
-      (zerop (or (multiple-value-bind (text)
-                     (formula-text-leaf-value value)
-                   (and text (formula-text-offset state text)))
-                 (formula-edit-state-offset state)
-                 0))))
+  (multiple-value-bind (text) (formula-text-leaf-value value)
+    ;; A cell with characters keeps the side in its character offset.  A
+    ;; glyph-only atomic cell (operator, literal delimiter, operator head,
+    ;; EMPTY…) has no character offset, so its explicit affinity bit is the
+    ;; side.  Before ME2 only MATH-SYMBOL took this branch, which made a
+    ;; literal delimiter's offset 0 always read as the left edge and Backspace
+    ;; deleted the previous cell instead of the delimiter.
+    (if text
+        (zerop (or (and text (formula-text-offset state text))
+                   (formula-edit-state-offset state)
+                   0))
+        (formula-edit-state-atom-caret-start-p state))))
 
 (defun formula-editor-splice-cell (state path record)
   "Remove the cell at PATH from its variadic LIST parent, or clear it in place.
@@ -2064,12 +2091,16 @@ empty slot because the structure needs its argument.  Returns T."
          (parent-path (and path (butlast path)))
          (index (and path (first (last path))))
          (parent (and path (formula-path-value (formula-node formula)
-                                               parent-path))))
+                                               parent-path)))
+         (cell-count (and parent
+                          (if (formula-tree-p parent)
+                              (length (formula-sequence-cell-entries parent))
+                              (formula-child-count parent)))))
     (if (and (integerp index)
              parent
              (or (consp parent) (formula-tree-p parent))
              (string-equal "LIST" (formula-form-head-name parent))
-             (> (formula-child-count parent) 1)
+             (> cell-count 1)
              ;; An operator-head cell is addressed inside its operator node
              ;; (or at path 0 of a BIG-first sequence); deleting it clears
              ;; the operator and keeps the body, it never splices the LIST
@@ -2081,14 +2112,20 @@ empty slot because the structure needs its argument.  Returns T."
         (let* ((keep (loop for position below (formula-child-count parent)
                            unless (= position index)
                              collect (formula-child parent position)))
+               (kept-cells (remove-if-not #'formula-sequence-cell-child-p keep))
+               (cell-index (formula-sequence-removed-gap-index parent
+                                                                (list index)))
                ;; ME1 §3.1.1：只剩一格时塌成该格，不生成单格 LIST。
-               (value (cond ((null keep) (empty))
-                            ((null (rest keep)) (first keep))
-                            (t (node-path-rebuild parent keep))))
+               (value (if (formula-tree-p parent)
+                          (formula-sequence-rebuild-collapsing parent keep)
+                          (cond ((null keep) (empty))
+                                ((null (rest keep)) (first keep))
+                                (t (node-path-rebuild parent keep)))))
                (*formula-preserve-typing-session* t))
           (formula-editor-focus state formula parent-path)
           (formula-editor-replace-content state value :record record)
-          (formula-editor-focus-after-cell-removal state parent-path index)
+          (formula-editor-gap-after-removal state parent-path cell-index
+                                            :virtual-p (= (length kept-cells) 1))
           (formula-editor-note-delete-run state)
           t)
         (progn (formula-editor-clear-cell state :record record) t))))
@@ -2102,6 +2139,9 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
 "
   (formula-editor-reset-completion state)
   (setf (formula-edit-state-pending-text state) "")
+  ;; ME2：gap 不是 cell；退格先离开 gap、落到锚点格的对应边，再走现有语义。
+  (when (formula-edit-state-gap state)
+    (formula-editor-resolve-gap-focus state))
   ;; A character range is a sub-string of one leaf, not a cell selection:
   ;; splice it before FORMULA-SELECTION-PATHS (which collapses it to the whole
   ;; cell and used to clear the entire leaf).
@@ -2202,25 +2242,41 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                                               parent-path)))
                                 (when (and (integerp index)
                                            parent
-                                           (or (consp parent)
-                                               (formula-tree-p parent))
-                                           (string-equal
-                                            "LIST"
-                                            (formula-form-head-name parent))
-                                           (> (formula-child-count parent) 1))
+                                          (or (consp parent)
+                                              (formula-tree-p parent))
+                                          (string-equal
+                                           "LIST"
+                                           (formula-form-head-name parent))
+                                          (> (if (formula-tree-p parent)
+                                                 (length
+                                                  (formula-sequence-cell-entries
+                                                   parent))
+                                                 (formula-child-count parent))
+                                             1))
                                   (let* ((keep (loop for position
                                                        below (formula-child-count parent)
                                                      unless (= position index)
                                                        collect (formula-child
                                                                 parent position)))
-                                         (value (cond ((null keep)
-                                                       (empty))
-                                                      ((null (rest keep))
-                                                       (first keep))
-                                                      (t
-                                                       (node-path-rebuild
-                                                        parent keep)))))
-                                    (list parent-path value index))))))
+                                         (kept-cells
+                                           (remove-if-not
+                                            #'formula-sequence-cell-child-p
+                                            keep))
+                                         (cell-index
+                                           (formula-sequence-removed-gap-index
+                                            parent (list index)))
+                                         (value (if (formula-tree-p parent)
+                                                    (formula-sequence-rebuild-collapsing
+                                                     parent keep)
+                                                    (cond ((null keep)
+                                                           (empty))
+                                                          ((null (rest keep))
+                                                           (first keep))
+                                                          (t
+                                                           (node-path-rebuild
+                                                            parent keep))))))
+                                    (list parent-path value cell-index
+                                          (= (length kept-cells) 1)))))))
                  (new-value (if empty-p
                                 (formula-empty-slot formula empty-path)
                                 (formula-rebuild-text-leaf current new-text))))
@@ -2232,10 +2288,12 @@ shortened in place, so `a;` + Backspace leaves `A` instead of writing
                (let* ((parent-path (first splice))
                       (value (second splice))
                       (index (third splice))
+                      (virtual-p (fourth splice))
                       (*formula-preserve-typing-session* t))
                  (formula-editor-focus state formula parent-path)
                  (formula-editor-replace-content state value :record record)
-                 (formula-editor-focus-after-cell-removal state parent-path index)))
+                 (formula-editor-gap-after-removal state parent-path index
+                                                   :virtual-p virtual-p)))
               (t
                (when (not (equal empty-path path))
                  ;; Move the caret onto the cell itself so REPLACE-CONTENT

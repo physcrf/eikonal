@@ -234,7 +234,7 @@
   (check "text 模板安装后 typing 为空" (zerop (length (typing state)))
          (format nil "~s" (typing state)))
   (check "text 模板安装后 text-entry 指向内容格"
-         (equal (eikonal.math::formula-edit-state-text-entry state) '(0))
+         (equal (eikonal.math::formula-edit-state-text-entry state) nil)
          (format nil "text-entry=~s path=~s"
                  (eikonal.math::formula-edit-state-text-entry state)
                  (eikonal.math:formula-edit-state-path state))))

@@ -22,13 +22,15 @@
 MATH-NUMBER/MATH-VARIABLE/MATH-LITERAL 的 NODE-ARGUMENTS 存的是值本身（数字、
 名字、字符串），不是子节点；旧 list 视图里它们也是 atom。
 
+ME2：TEXT/UPRIGHT 的包装节点、EMPTY 与 LITERAL-DELIMITER 也整体是叶子；
+它们的字符串参数只是 payload，不再作为 `(PATH 0)` 暴露给路径模型。
+
 MATH-SYMBOL 是字符算符原子（`=`、`+`、`|`、括号）。它以前不在叶子里，而
 NODE-HEAD-NAME 对它返回 NIL，于是 FORMULA-CONTENT-ARGUMENT-INDICES 返回空：
 页面上每个算符都对方向键不可见，左/右从 `a` 直接跳到下一个字母，中间的 `= + |`
 全被跨过（用户 2026-11-26 的「跳步」）。算符也是公式里的一个格，必须能停。"
-  (or (typep node 'math-number)
-      (typep node 'math-variable)
-      (typep node 'math-symbol)))
+  (and (formula-tree-p node)
+       (formula-node-path-leaf-role-p (formula-node-editing-role node))))
 
 (defun node-big-sequence-p (node)
   "NODE 是「BIG 算符 + body 兄弟」的 SEQ 形态。
@@ -42,9 +44,7 @@ MC1 把积分/求和体表示成 BIG 之后的兄弟节点；旧 form 把它们�
 
 (defun formula-operator-node-p (value)
   "True for the three named-operator node classes (BIG, OPERATOR, OPERATOR-LIMITS)."
-  (or (typep value 'math-big)
-      (typep value 'math-named-operator)
-      (typep value 'math-limits-operator)))
+  (eq (formula-node-editing-role value) :operator-head))
 
 (defun formula-big-sequence-body (sequence)
   "The body of a BIG-first SEQUENCE as a plain sequence (or an empty slot)."
@@ -214,11 +214,15 @@ EXPRESSION 是 formula-tree 节点时走 NODE-PATH-VALUE；否则保持旧 quote
           (progn
             (unless (consp expression)
               (error "~s has no subexpression at ~s." expression path))
-            (let ((index (first path)))
-              (unless (and (integerp index) (<= 0 index)
-                           (< index (1- (length expression))))
-                (error "~s is not an argument of ~s." index expression))
-              (formula-path-value (nth (1+ index) expression) (rest path)))))))
+            (if (formula-node-path-leaf-role-p
+                 (formula-node-editing-role expression))
+                (error "~s has no subexpression at ~s." expression path)
+                (let ((index (first path)))
+                  (unless (and (integerp index) (<= 0 index)
+                               (< index (1- (length expression))))
+                    (error "~s is not an argument of ~s." index expression))
+                  (formula-path-value (nth (1+ index) expression)
+                                      (rest path))))))))
 
 (defun formula-path-valid-p (expression path)
   (handler-case (progn (formula-path-value expression path) t)
@@ -228,7 +232,11 @@ EXPRESSION 是 formula-tree 节点时走 NODE-PATH-VALUE；否则保持旧 quote
   "How many arguments EXPRESSION has as a formula form (0 for atoms)."
   (if (formula-tree-p expression)
       (length (node-path-arguments expression))
-      (if (consp expression) (1- (length expression)) 0)))
+      (if (and (consp expression)
+               (not (formula-node-path-leaf-role-p
+                     (formula-node-editing-role expression))))
+          (1- (length expression))
+          0)))
 
 (defun formula-child (expression index)
   "The INDEX-th argument of EXPRESSION."
@@ -278,6 +286,86 @@ selection must skip them.  MC1c 起同一张表服务 list 与节点形态（hea
   "How many typed-content arguments EXPRESSION has."
   (length (formula-content-argument-indices expression)))
 
+;;; ---------------------------------------------------------------------------
+;;; 序列格与 gap（ME2）
+;;; ---------------------------------------------------------------------------
+
+(defun formula-sequence-cell-child-p (child)
+  "CHILD 是序列里的一格吗（metadata 与缺失参数不算；算符头格算一格）。"
+  (and child
+       (let ((role (formula-node-editing-role child)))
+         (and (not (eq role :metadata))
+              (or (eq role :operator-head)
+                  (formula-cell-value-p child))))))
+
+(defun formula-sequence-cell-entries (sequence)
+  "SEQUENCE 的内容格，按顺序给出 (values (RAW-INDEX . CELL) …)。
+
+metadata 子项（例如 SPACING）和缺失的可选参数不是格；算符节点即使没有
+脚本也占一格（它的头格是 (PATH 0)）。 删除/塌缩/物化的“一格”都按这份
+投影计数，不再直接数原始参数个数。"
+  (when (and (formula-tree-p sequence)
+             (typep sequence 'math-sequence))
+    (loop for child in (node-arguments sequence)
+          for raw from 0
+          when (and child
+                    (formula-sequence-cell-child-p child))
+            collect (cons raw child))))
+
+(defun formula-sequence-rebuild-collapsing (sequence arguments)
+  "Rebuild SEQUENCE from remaining ARGUMENTS, collapsing to its single cell.
+
+metadata（例如 SPACING）不算格；只剩一格时直接返回那一格，只剩
+metadata 时返回 EMPTY，不留下单格/空序列。"
+  (let ((cells (remove-if-not #'formula-sequence-cell-child-p arguments)))
+    (cond
+      ((null cells) (empty))
+      ((null (rest cells)) (first cells))
+      (t (node-path-rebuild sequence arguments)))))
+
+(defun formula-sequence-removed-gap-index (sequence removed-raw-indices)
+  "删除 REMOVED-RAW-INDICES 后，gap 在剩余内容格中的插入下标。
+
+只数未删除且位于最早被删参数之前的格；用来让删除后的 caret 落在删口，
+而不是数原始参数（SPACING 会把它数偏）。"
+  (let* ((earliest (apply #'min removed-raw-indices))
+         (entries (formula-sequence-cell-entries sequence)))
+    (loop for (raw . child) in entries
+          unless (member raw removed-raw-indices :test #'eql)
+            when (< raw earliest) count 1)))
+
+(defun formula-gap-anchor-cell (formula gap)
+  "GAP 在 FORMULA 里的显示/导航锚点，返回 (values ANCHOR-PATH SIDE) 或 NIL。
+
+SIDE 是 :BEFORE/:AFTER。 已物化序列的 gap 取相邻格；虚拟单格序列的 gap
+直接锚在那个格上。 不根据 parent-path 处节点的 head 猜测层级。"
+  (when gap
+    (let* ((parent-path (formula-gap-parent-path gap))
+           (index (formula-gap-index gap))
+           (node (formula-node formula)))
+      (if (formula-gap-virtual-p gap)
+          (when (formula-path-valid-p node parent-path)
+            (values parent-path (if (plusp index) :after :before)))
+          (let ((sequence (and (formula-path-valid-p node parent-path)
+                               (formula-path-value node parent-path))))
+            (when (and (formula-tree-p sequence)
+                       (typep sequence 'math-sequence))
+              (let ((entries (formula-sequence-cell-entries sequence)))
+                (cond
+                  ((< index (length entries))
+                   (values (append parent-path
+                                   (list (car (nth index entries))))
+                           :before))
+                  (entries
+                   (values (append parent-path
+                                   (list (caar (last entries))))
+                           :after))))))))))
+
+(defun formula-gap-valid-p (formula gap)
+  "GAP still points at a cell/sequence in FORMULA (root NIL anchor is valid)."
+  (and gap
+       (nth-value 1 (formula-gap-anchor-cell formula gap))))
+
 (defun formula-path-replace (expression path replacement)
   "A copy of EXPRESSION with the node at PATH replaced by REPLACEMENT.
 
@@ -300,17 +388,21 @@ into the name keyword."
             (node-path-replace expression path replacement)))
       (if (null path)
           replacement
-          (let* ((index (first path))
-                 (args (rest expression)))
-            (unless (and (integerp index) (<= 0 index) (< index (length args)))
-              (error "~s is not an argument of ~s." index expression))
-            (cons (first expression)
-                  (loop for argument in args
-                        for i from 0
-                        collect (if (= i index)
-                                    (formula-path-replace
-                                     argument (rest path) replacement)
-                                    argument)))))))
+          (if (formula-node-path-leaf-role-p
+               (formula-node-editing-role expression))
+              (error "~s has no subexpression at ~s." expression path)
+              (let* ((index (first path))
+                     (args (rest expression)))
+                (unless (and (integerp index) (<= 0 index)
+                             (< index (length args)))
+                  (error "~s is not an argument of ~s." index expression))
+                (cons (first expression)
+                      (loop for argument in args
+                            for i from 0
+                            collect (if (= i index)
+                                        (formula-path-replace
+                                         argument (rest path) replacement)
+                                        argument))))))))
 
 (defun formula-path-insert (expression path replacement)
   "Insert REPLACEMENT after the node at PATH, as a sibling."
@@ -326,6 +418,9 @@ into the name keyword."
       (progn
         (unless path
           (error "Cannot insert a sibling at the root."))
+        (when (formula-node-path-leaf-role-p
+               (formula-node-editing-role expression))
+          (error "~s has no subexpression at ~s." expression path))
         (let* ((parent (butlast path))
                (index (first (last path)))
                (parent-expression (formula-path-value expression parent))
@@ -361,6 +456,9 @@ keeps its body siblings as a plain sequence."
       (progn
         (unless path
           (error "Cannot delete the root."))
+        (when (formula-node-path-leaf-role-p
+               (formula-node-editing-role expression))
+          (error "~s has no subexpression at ~s." expression path))
         (let* ((parent (butlast path))
                (index (first (last path)))
                (parent-expression (formula-path-value expression parent))

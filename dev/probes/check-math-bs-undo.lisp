@@ -87,7 +87,7 @@
       (let* ((formula (eikonal.math:make-math-formula
                        (eikonal.math:seq (eikonal.math:uprt "d") #\τ #\= #\d #\t)))
              (state (fresh-state)))
-        (eikonal.math:formula-editor-focus state formula '(0 0) 1)
+        (eikonal.math:formula-editor-focus state formula '(0) 1)
         (eikonal.math:formula-editor-backspace state)
         (check "直立文字叶内部的 BS 摘掉该格（不报 (EMPTY) 不是 VECTOR）"
                (equal (expression-string formula) "(LIST TAU = D T)")

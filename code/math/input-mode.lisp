@@ -54,6 +54,8 @@ The order is the formula's depth-first order; the search wraps around.  Return
 the path focused, or NIL when the formula has no empty slot (or STATE has no
 active formula).  A single (EMPTY) root returns NIL: there is nowhere to move."
   (formula-editor-flush-typing state)
+  (when (formula-edit-state-gap state)
+    (return-from formula-editor-next-empty-slot nil))
   (let ((formula (and state (formula-edit-state-formula state))))
     (when formula
       (let* ((paths (formula-empty-slot-paths (formula-node formula)))
@@ -85,47 +87,53 @@ FORMULA-EDITOR-NEXT-EMPTY-SLOT)."
   "Paths of the content atoms/empty slots in EXPRESSION, depth first.
 
 Structural arguments (a fence's kind, an accent's name, ...) are skipped, and a
-spacing-only form contributes nothing.  MC1c：list 与节点两种形态都支持。"
+spacing-only form contributes nothing.  MC1c：list 与节点两种形态都支持。
+
+ME2：分类统一读 FORMULA-NODE-EDITING-ROLE；TEXT/UPRIGHT 的字符串参数与
+literal delimiter 的字符串参数都不是可停叶，包装节点本身才是。
+
+A missing optional argument is NIL, not a cell: `\\prod_k` has no upper limit to
+put a caret in.  Treating NIL as a leaf made arrows stop on a cell with no text
+and no source box, so the caret vanished and the next key fell back to the
+formula geometry (user 2026-11-26, formula (7))."
   (cond
+    ((null expression) nil)
+    ((formula-tree-p expression)
+     (let ((role (formula-node-editing-role expression)))
+       (cond
+         ((eq role :metadata) nil)
+         ((or (formula-operator-node-p expression)
+              (node-big-sequence-p expression))
+          ;; MC2 P2: the operator glyph is an atom cell at the head path (PATH 0);
+          ;; its scripts/body stay child cells.  For a BIG-first sequence PATH is
+          ;; the sequence path, so PATH 0 is the folded operator header.
+          (cons (append path '(0))
+                (loop for index in (formula-content-argument-indices expression)
+                      append (formula-content-leaf-paths
+                              (formula-child expression index)
+                              (append path (list index))))))
+         ((formula-node-path-leaf-role-p role) (list path))
+         (t
+          (loop for index in (formula-content-argument-indices expression)
+                append (formula-content-leaf-paths
+                        (formula-child expression index)
+                        (append path (list index))))))))
     ((formula-empty-value-p expression) (list path))
     ((formula-literal-delimiter-value-p expression) (list path))
-    ((and (formula-tree-p expression)
-          (or (formula-operator-node-p expression)
-              (node-big-sequence-p expression)))
-     ;; MC2 P2: the operator glyph is an atom cell at the head path (PATH 0);
-     ;; its scripts/body stay child cells.  For a BIG-first sequence PATH is the
-     ;; sequence path, so PATH 0 is the folded operator header.
-     (cons (append path '(0))
-           (loop for index in (formula-content-argument-indices expression)
-                 append (formula-content-leaf-paths
-                         (formula-child expression index)
-                         (append path (list index))))))
-    ((and (formula-tree-p expression) (node-leaf-p expression)) (list path))
-    ((formula-tree-p expression)
-     (unless (string= "SPACING" (or (node-head-name expression) ""))
-       (loop for index in (formula-content-argument-indices expression)
-             append (formula-content-leaf-paths
-                     (formula-child expression index)
-                     (append path (list index))))))
-    ((and (consp expression)
-          (symbolp (first expression))
-          (string= "LDELIM" (symbol-name (first expression))))
-     ;; A literal delimiter is one navigable atom, not a form with a string
-     ;; argument that Tab/arrow navigation should try to edit.
-     (list path))
     ((consp expression)
-     (let ((head (string-downcase (princ-to-string (first expression)))))
-       (unless (string= head "spacing")
-         (loop for index from 0 below (1- (length expression))
-               unless (formula-metadata-argument-p head index)
-                 append (formula-content-leaf-paths
-                         (nth (1+ index) expression)
-                         (append path (list index)))))))
-    ;; A missing optional argument is NIL, not a cell: `\prod_k` has no upper
-    ;; limit to put a caret in.  Treating NIL as a leaf made arrows stop on a
-    ;; cell with no text and no source box, so the caret vanished and the next
-    ;; key fell back to the formula geometry (user 2026-11-26, formula (7)).
-    ((null expression) nil)
+     (let ((role (formula-node-editing-role expression)))
+       (cond
+         ((member role '(:char-atom :text-atom :empty :literal-delimiter))
+          (list path))
+         ((eq role :metadata) nil)
+         (t
+          (let ((head (string-downcase (princ-to-string (first expression)))))
+            (unless (string= head "spacing")
+              (loop for index from 0 below (1- (length expression))
+                    unless (formula-metadata-argument-p head index)
+                      append (formula-content-leaf-paths
+                              (nth (1+ index) expression)
+                              (append path (list index))))))))))
     (t (list path))))
 
 (defun formula-text-leaf-entry-offset (value direction)
@@ -827,6 +835,7 @@ end), mirroring FORMULA-TEXT-LEAF-ENTRY-OFFSET.
 "
   (let ((formula (and state (formula-edit-state-formula state))))
     (when formula
+      (formula-editor-clear-gap state)
       (let* ((paths (formula-content-leaf-paths (formula-node formula)))
              (path (if (eq edge :start) (first paths) (first (last paths)))))
         (when paths
@@ -847,6 +856,8 @@ end), mirroring FORMULA-TEXT-LEAF-ENTRY-OFFSET.
 If there is no content leaf in DIRECTION, deactivate the structural editor so
 the document caret can move past the formula instead of leaving a stale focus
 frame drawn inside it."
+  (when (formula-edit-state-gap state)
+    (formula-editor-resolve-gap-focus state))
   (or (formula-editor-spatial-move state direction)
       (progn
         (deactivate-structure-formula state)

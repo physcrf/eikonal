@@ -255,7 +255,7 @@
 ;;; 必须存在且不更宽；字符 offset/选区读 ink。
 (let* ((formula (eikonal.math:make-math-formula
                  (eikonal.math:frac (eikonal.math:text "abcd") (eikonal.math:var "c"))))
-       (path '(0 0)))
+       (path '(0)))
   (multiple-value-bind (cell-node cell-x cell-base)
       (eikonal.math:formula-cell-box formula path)
     (declare (ignore cell-x cell-base))

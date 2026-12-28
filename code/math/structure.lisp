@@ -87,6 +87,11 @@ The typed run, offset and selection are cleared separately by the callers."
   (formula-editor-reset-variant state)
   state)
 
+(defun formula-editor-clear-gap (state)
+  "Drop STATE's transient deletion gap (position, not input token)."
+  (setf (formula-edit-state-gap state) nil)
+  state)
+
 (defun formula-editor-recover (state)
   "Drop half-finished input state after an error; leave the formula unchanged.
 
@@ -94,6 +99,7 @@ The value-substitution path typesets before it installs anything, so an error
 leaves the old expression in place; this clears the draft, typing run, text run
 and selection so the next key starts clean."
   (formula-editor-reset-input-substate state)
+  (formula-editor-clear-gap state)
   (setf (formula-edit-state-typing-session state) nil
         (formula-edit-state-typing-record-pending state) nil)
   (setf (formula-edit-state-draft state) nil
@@ -147,6 +153,7 @@ state and does not mutate FORMULA."
         (formula-editor-flush-typing state))
       (let ((document (formula-edit-document)))
         (formula-editor-reset-input-substate state)
+        (formula-editor-clear-gap state)
         (setf (formula-edit-state-typing-session state) nil)
         (setf (formula-edit-state-formula state) formula
           (formula-edit-state-node-index state)
@@ -179,6 +186,7 @@ state and does not mutate FORMULA."
     ;; drop it together with the edit state.
     (formula-edit-state-clear-view-caret-internal state)
     (formula-editor-reset-input-substate state)
+    (formula-editor-clear-gap state)
     (setf (formula-edit-state-typing-session state) nil)
     (setf (formula-edit-state-formula state) nil
           ;; 下标与 id 也要清：否则读 FORMULA-EDIT-STATE-FORMULA 时会按它重新解析出
@@ -262,6 +270,7 @@ run would be appended to (`f', delete, `C-m', `f' typed `ff' — user 2026-11-22
 
 OFFSET is the character position inside a text leaf; without it the current
 offset is kept when PATH does not change and reset to 0 when it does."
+  (formula-editor-clear-gap state)
   (unless (formula-path-valid-p (formula-node formula) path)
     (error "~s is not a valid path for ~s." path (formula-node formula)))
   (let* ((current (formula-edit-state-formula state))
@@ -364,9 +373,20 @@ kind (`C-c C-f` on a fence used to land on `:PAREN`)."
 (defun formula-editor-focus-sibling (state delta)
   "Focus the next (DELTA 1) or previous (DELTA -1) content argument.
 
-Metadata arguments are skipped, so `previous` from a fence's content does not
-land on the fence kind."
+  Metadata arguments are skipped, so `previous` from a fence's content does not
+  land on the fence kind."
   (formula-editor-flush-typing state)
+  (when (formula-edit-state-gap state)
+    (multiple-value-bind (anchor side)
+        (formula-gap-anchor-cell (formula-edit-state-formula-or-error state)
+                                 (formula-edit-state-gap state))
+      (declare (ignore anchor))
+      ;; Moving toward the anchor's side lands in that cell; moving away keeps
+      ;; the ordinary sibling step from the anchor path.
+      (when (or (and (plusp delta) (eq side :before))
+                (and (minusp delta) (eq side :after)))
+        (formula-editor-resolve-gap-focus state)
+        (return-from formula-editor-focus-sibling t))))
   (let* ((formula (formula-edit-state-formula-or-error state))
          (path (formula-edit-state-path state)))
     (unless path
@@ -1222,9 +1242,11 @@ become an empty LIST (it collapses to one remaining child, or EMPTY)."
              (node-from-arguments node (list empty)))
             (removed-p
              (let ((remaining (remove marker cleaned :test #'eq)))
-               (cond ((null remaining) empty)
-                     ((null (rest remaining)) (first remaining))
-                     (t (node-from-arguments node remaining)))))
+               (if (formula-tree-p node)
+                   (formula-sequence-rebuild-collapsing node remaining)
+                   (cond ((null remaining) empty)
+                         ((null (rest remaining)) (first remaining))
+                         (t (node-from-arguments node remaining))))))
             (changed-p (node-from-arguments node cleaned))
             (t node)))
          (t
@@ -1244,7 +1266,7 @@ become an empty LIST (it collapses to one remaining child, or EMPTY)."
                    (formula-path-valid-p node candidate))
             return candidate)))
 
-(defun %formula-focus-after-delete-plan (state formula plan)
+(defun %formula-focus-after-delete-plan (state formula plan &optional original-node)
   "Move the caret after applying PLAN to FORMULA."
   (let* ((first-action (first plan))
          (path (car first-action))
@@ -1261,9 +1283,42 @@ become an empty LIST (it collapses to one remaining child, or EMPTY)."
                                     (formula-path-value node target))))))
       (t
        (let* ((parent (butlast path))
-              (index (first (last path))))
+              (index (first (last path)))
+              (original-parent
+                (and original-node
+                     (formula-path-valid-p original-node parent)
+                     (formula-path-value original-node parent)))
+              (removed
+                (and (formula-tree-p original-parent)
+                     (remove-duplicates
+                      (loop for action in plan
+                            when (and (eq (cdr action) :remove)
+                                      (equal (butlast (car action))
+                                             parent))
+                              collect (first (last (car action))))
+                      :test #'eql)))
+              (cell-index
+                (if (and original-parent (formula-tree-p original-parent)
+                         removed)
+                    (formula-sequence-removed-gap-index
+                     original-parent removed)
+                    index))
+              (virtual-p
+                (and original-parent
+                     (formula-tree-p original-parent)
+                     removed
+                     (= (length
+                         (remove-if-not
+                          #'formula-sequence-cell-child-p
+                          (loop for position below
+                                (formula-child-count original-parent)
+                                unless (member position removed :test #'eql)
+                                  collect (formula-child original-parent
+                                                         position))))
+                        1))))
          (if (formula-path-valid-p node parent)
-             (formula-editor-focus-after-cell-removal state parent index)
+             (formula-editor-gap-after-removal state parent cell-index
+                                               :virtual-p virtual-p)
              (let ((target (%formula-focus-valid-path formula path)))
                (formula-editor-focus
                 state formula target
@@ -1305,6 +1360,7 @@ operator.  The edit is still one application/one undo step; the anchor drops."
           (let* ((plan (formula-selection-delete-plan formula paths))
                  (marker (empty))
                  (blank (empty))
+                 (original-node (formula-node formula))
                  (new (formula-node formula)))
             (dolist (action plan)
               (setf new (formula-path-replace
@@ -1314,7 +1370,8 @@ operator.  The edit is still one application/one undo step; the anchor drops."
             (with-formula-edit (state)
               (formula-edit-set-expression state new))
             (%formula-focus-after-delete-plan
-             state (formula-edit-state-formula-or-error state) plan)
+             state (formula-edit-state-formula-or-error state) plan
+             original-node)
             (formula-editor-clear-mark state)
             (setf (formula-edit-state-text-run state) nil)
             t)))))
@@ -1350,7 +1407,12 @@ into a formula works."
          (reason (cond (value :ok) (has-text-p :unparsed) (t :empty))))
     (if (null value)
         (values nil reason)
-        (let ((result
+        (let ((gapped-p (not (null (formula-edit-state-gap state)))))
+          ;; Pasting at a deletion gap creates the cell at the gap instead of
+          ;; replacing/growing the neighbour the anchor points at.
+          (when gapped-p
+            (formula-editor-materialize-gap-sibling state))
+          (let ((result
                 (if (formula-text-clipboard-p value)
               (multiple-value-bind (offset spliced)
                   (formula-editor-splice-character-range
@@ -1390,7 +1452,7 @@ into a formula works."
                     (formula-rewrite-selection state value)
                     (formula-editor-replace-content state value))
                 value))))
-          (values result :ok)))))
+            (values result :ok))))))
 
 (defun formula-editor-type (state string)
   "Replace the focused node with typed formula content (explicit command).
@@ -1428,27 +1490,12 @@ structure; incomplete input becomes a partial structure (MI1)."
         (formula-edit-state-typing-path state) nil))
 
 (defun formula-atomic-value-p (value)
-  "True when VALUE is a cell that typing replaces instead of growing a structure."
-  (if (formula-tree-p value)
-      (or (typep value 'math-number)
-          (typep value 'math-variable)
-          (typep value 'math-text)
-          (typep value 'math-text)
-          ;; A one-character math symbol (α, ∞, `,`, `/`…) is a cell like a
-          ;; variable: typing replaces it, Backspace clears it (D10 punctuation).
-          (typep value 'math-symbol)
-          (typep value 'math-empty)
-          ;; MC2 P2: an operator head is an atom cell; typing replaces it,
-          ;; Backspace clears it (it never grows a character into :PROD).
-          (typep value 'math-big)
-          (typep value 'math-named-operator)
-          (typep value 'math-limits-operator))
-      (or (symbolp value)
-          (numberp value)
-          (stringp value)
-          (and (consp value)
-               (member (string-upcase (princ-to-string (first value)))
-                       '("TEXT" "EMPTY") :test #'string=)))))
+  "True when VALUE is a cell that typing replaces instead of growing a structure.
+
+ME2：分类只读节点角色表——字符原子、TEXT/UPRIGHT 包装、EMPTY、literal
+delimiter 与算符头格都是替换格；容器与 metadata 不是。"
+  (member (formula-node-editing-role value)
+          '(:char-atom :text-atom :empty :literal-delimiter :operator-head)))
 
 (defun formula-empty-value-p (value)
   "True when VALUE is the visible empty-slot form, (EMPTY)."
@@ -1629,9 +1676,9 @@ MC1c：模板值直接由节点构造器生成（BIG 体是 SEQ 里的兄弟空�
     (multiple-value-bind (template focus)
         (cond
           ((string-equal string "text")
-           (values (text "") '(0)))
+           (values (text "") nil))
           ((string-equal string "upright")
-           (values (upright "") '(0)))
+           (values (upright "") nil))
           ((string-equal string "sqrt")
            (values (radical (empty)) '(0)))
           ((string-equal string "root")
@@ -1984,6 +2031,8 @@ Returns (values NAME COUNT INDEX CANDIDATES), where INDEX is 1-based like
 FORMULA-EDITOR-COMPLETE-SYMBOL, or NIL when the focus is not on a letter with
 variants.  PREVIOUS walks the cycle backwards (Shift-Tab).  Only the first Tab
 of a run records undo; repeated Tabs replace the symbol it installed."
+  (when (formula-edit-state-gap state)
+    (return-from formula-editor-complete-variant nil))
   (let* ((formula (formula-edit-state-formula-or-error state))
          (path (formula-edit-state-path state))
          (package (formula-expression-package formula path))
@@ -2080,6 +2129,8 @@ TeXmacs binds `*` followed by Tab to `\times`, then further Tabs to `\ast`,
 `\cdot` and `\star`; Shift-Tab walks the other way.  The operands and the
 caret do not move.  Returns (values NAME COUNT INDEX CANDIDATES), or NIL when
 the focus is not in a multiplication form."
+  (when (formula-edit-state-gap state)
+    (return-from formula-editor-cycle-operator-variant nil))
   (let ((focus-path (formula-edit-state-path state)))
     (multiple-value-bind (form path head)
         (formula-operator-variant-form state)

@@ -446,6 +446,9 @@ leaves, not one text run."
 MI1 M3：Delete 是前向删除，不再走 Backspace。 文本叶里删 offset 处的字符；
 原子/空槽清成空槽；复合格不动（删除结构要用显式命令）。"
   (formula-editor-reset-completion state)
+  ;; ME2：gap 不是 cell；Delete 先离开 gap、落到锚点格对应边，再走现有语义。
+  (when (formula-edit-state-gap state)
+    (formula-editor-resolve-gap-focus state))
   (setf (formula-edit-state-typing-session state) nil
         (formula-edit-state-typing-record-pending state) nil
         (formula-edit-state-replace-adjacent-p state) nil)

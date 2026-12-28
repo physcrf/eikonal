@@ -38,7 +38,7 @@
                  (eikonal.math:seq (eikonal.math:upright "d")
                                    (eikonal.math:var "tau"))))
        (state (fresh-state)))
-  (eikonal.math:formula-editor-focus state formula '(0 0) 0)
+  (eikonal.math:formula-editor-focus state formula '(0) 0)
   (eikonal.math:formula-editor-forward-delete state)
   (check "Delete 整格 TEXT 叶：序列摘格并塌成 τ"
          (equal (expression-of state) 'tau)
@@ -69,7 +69,7 @@
                  (eikonal.math:seq (eikonal.math:upright "d")
                                    (eikonal.math:var "tau"))))
        (state (fresh-state)))
-  (eikonal.math:formula-editor-focus state formula '(0 0) 1)
+  (eikonal.math:formula-editor-focus state formula '(0) 1)
   (eikonal.math:formula-editor-cut state)
   (check "cut TEXT 叶：清成 EMPTY，不写坏字符串槽"
          (equal (expression-of state) '(list (empty) tau))
@@ -115,7 +115,7 @@
                  (eikonal.math:seq (eikonal.math:text "abc")
                                    (eikonal.math:var "tau"))))
        (state (fresh-state)))
-  (eikonal.math:formula-editor-focus state formula '(0 0) 1)
+  (eikonal.math:formula-editor-focus state formula '(0) 1)
   (eikonal.math:formula-editor-mark state)
   (eikonal.math:formula-editor-focus
    state (eikonal.math:formula-edit-state-formula state) '(1))
