@@ -21,6 +21,13 @@
 ;;; 「用 $...$」）比连排形容词更能落地。
 (cl:in-package #:eikonal.chat)
 
+(defvar *chat-persona-registrations* '()
+  "通过 `REGISTER-CHAT-PERSONA` 登记的个人身份，按登记顺序保存。
+
+活镜像重载 `PERSONA.LISP` 时内置表会被重新定义；这个表用 `DEFVAR` 保留下来，
+文件末尾会重放它，个人身份不会因为重载内置身份定义而消失。每项是
+`(KEY NAME PREFIX LABEL SUMMARY STANDARD-ADDENDUM ALIASES)`。")
+
 (defparameter +eikon-document-expert-prefix+
   (format nil
           (concatenate
@@ -323,7 +330,10 @@ LABEL（状态栏/卡片短标签，默认 NAME）、SUMMARY（卡片摘要）�
 
   (eikonal.chat:register-chat-persona
    :writing \"writing\" \"You are a writing assistant...\"
-   :label \"writing\" :summary \"写作助手\")"
+   :label \"writing\" :summary \"写作助手\")
+
+登记会同时记进运行时个人表；活镜像重载 PERSONA.LISP 后会重放，个人身份不会因
+内置身份定义被重新定义而丢失。"
   (unless (keywordp key)
     (error "身份 KEY 必须是关键字：~s" key))
   (flet ((text (value what &key required)
@@ -372,14 +382,27 @@ LABEL（状态栏/卡片短标签，默认 NAME）、SUMMARY（卡片摘要）�
           (entry
            (setf +chat-persona-standard-addenda+
                  (remove key +chat-persona-standard-addenda+ :key #'car)))))
-      (setf +chat-persona-aliases+
-            (remove-if (lambda (entry) (eq (cdr entry) key))
-                       +chat-persona-aliases+))
-      (dolist (alias aliases)
-        (let ((alias (text alias "别名" :required t)))
+      (let ((normalized-aliases
+              (loop for alias in aliases
+                    collect (text alias "别名" :required t))))
+        (setf +chat-persona-aliases+
+              (remove-if (lambda (entry) (eq (cdr entry) key))
+                         +chat-persona-aliases+))
+        (dolist (alias normalized-aliases)
           (pushnew (cons (string-downcase alias) key)
                    +chat-persona-aliases+
-                   :test #'equal)))
+                   :test #'equal))
+        (let ((registration
+                (list key name prefix label summary standard-addendum
+                      normalized-aliases))
+              (position (position key *chat-persona-registrations*
+                                  :key #'first)))
+          (if position
+              (setf (nth position *chat-persona-registrations*)
+                    registration)
+              (setf *chat-persona-registrations*
+                    (append *chat-persona-registrations*
+                            (list registration))))))
       key)))
 
 (defun unregister-chat-persona (key)
@@ -393,4 +416,23 @@ LABEL（状态栏/卡片短标签，默认 NAME）、SUMMARY（卡片摘要）�
   (setf +chat-persona-aliases+
         (remove-if (lambda (entry) (eq (cdr entry) key))
                    +chat-persona-aliases+))
+  (setf *chat-persona-registrations*
+        (remove key *chat-persona-registrations* :key #'first))
   key)
+
+(defun %replay-chat-persona-registrations ()
+  "重放运行时登记的个人身份；重载 PERSONA.LISP 后把内置表重建时调用。"
+  (dolist (registration (copy-list *chat-persona-registrations*))
+    (destructuring-bind (key name prefix label summary standard-addendum aliases)
+        registration
+      (handler-case
+          (register-chat-persona key name prefix
+                                 :label label
+                                 :summary summary
+                                 :standard-addendum standard-addendum
+                                 :aliases aliases)
+        (error (condition)
+          (format *error-output*
+                  "~&!!! 个人身份 ~s 重载后重放失败：~a~%" key condition))))))
+
+(%replay-chat-persona-registrations)

@@ -388,7 +388,9 @@
   `~/.eikonal.d/config.lisp` 用
   `(eikonal.chat:register-chat-persona ...)` 注册；注册后同样进入选择卡、命令补全
   和状态栏标签反查。本机可以把它们放在 `~/.eikonal.d/personas.lisp`，再由
-  `config.lisp` 加载。
+  `config.lisp` 加载。核心重载 `persona.lisp` 时会重放已登记的运行时个人身份，
+  所以活镜像重载内置身份定义不会把个人卡丢掉；修改 `personas.lisp` 内容后仍要重新
+  加载它（或重启）。
 - 凭据优先级：进程环境 > `~/.dsh/.credentials.json` > `<cwd>/.env` >
   `~/.dsh/.env`；`~/.eikonal.d/config.lisp` 可 `(setf (uiop:getenv
   "DEEPSEEK_API_KEY") "…")`。
