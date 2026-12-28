@@ -525,6 +525,26 @@ CF1.3（2026-12-28）
   fail-closed，保存 prompt 走 `save-buffer`。`:approval :never` 是任务页建议值，作者
   若要改为 `:ask` 应单独确认。
 
+CF1.4（2026-12-28）
+- 文件/提交：`0e4d255c`。`gui-layout.lisp` 增读请求 FIFO、读桥事件环、当前 frame
+  命令/开始时间槽；`editor-tools.lisp` 的读请求不再第二个直接报“编辑器正忙”，而是入队，
+  头部完成后晋升队列，超时只摘掉自己；读超时改为结构化
+  `PLATFORM_BUSY`（`editor-edit-error`，含已等待秒数、frame 当前命令、建议 2 秒后重试），
+  `editor-call-on-frame`/`%run-pending-editor-read`/等待/超时记录请求、入 frame、thunk
+  开始/结束、耗时与当时命令；`gui-commands.lisp` 在命令边界维护当前命令；debug-report
+  增加 `:editor-bridge` 事件。B4 取消闸门保持，`check-editor-handoff` 修正到实际
+  `EIKONAL.EDITOR.PLATFORM` 包（探针 4/0）。
+- 命令与结果：新探针 `check-editor-bridge-read` 13/0。合成证据：长命令
+  `COM-PROBE-SLEEP` 占住 frame 时，第二/第三个读请求入队深度 2 而不报 BUSY；超时事件
+  `:frame-command EIKONAL.EDITOR.BASE::COM-PROBE-SLEEP :waited 0.060003`，随后请求正常
+  完成；`check-chooser-migration` 18/0、`make test` 388/0、`make smoke` 25/0。
+- 聊天失败计数：2026-12-28 开工前快照为 48 次读超时（5s/10s）+ 2 次“编辑器正忙”。
+  实现后尚未产生新聊天；这类失败待下一次快照验证。
+- 遗留/风险：工作面没有运行中的真实窗口，无法在真实聊天里采一段 frame trace；本次
+  用了离屏 frame + 具名长命令的等时合成证据，证明队列/超时结构本身。5 秒阈值没有
+  调整，真实阻塞来源仍需下次活窗口采样；没有实时 trace 前不能把超时根因归到某个命令。
+  `COM-EDITOR-BRIDGE-READ` 与读写 pending 仍分开，编辑的 PLATFORM_BUSY 语义未变。
+
 建议记录格式：
 
 ```text
