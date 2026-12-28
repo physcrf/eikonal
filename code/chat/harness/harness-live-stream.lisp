@@ -63,7 +63,7 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
                        :budget-continue-limit continue-limit
                        :budget-continue-prompt +budget-continue-prompt+
                        :recovery-policy
-                       (eikonal.harness.boot.standard-driver:default-recovery-policy))
+                       (eikonal.harness.api:default-recovery-policy))
                              nil nil))))
             (error (condition)
               ;; 回合线程里抛错时也要收口两件事：已经产生的事件里的用量（下一次启动/
@@ -75,7 +75,7 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
               (ignore-errors (backend-take-interrupt backend session))
               (error condition)))
         (note-turn-usage session before mark backend)
-        (let* ((rows (eikonal.harness.boot.turn:turn-transcript after since :since-seq t))
+        (let* ((rows (eikonal.harness.api:turn-transcript after since :since-seq t))
                ;; 每行的耗时，与 ROWS 逐条对齐；对不齐（表面有过替换之类）就整批当
                ;; 不知道 —— 宁可少写一个时间，也不能把某一行的耗时安到别的行头上。
                (durations (let ((computed (turn-row-durations after since-index mark)))
@@ -444,7 +444,7 @@ lisp-eval 的 form 等）。"
                        :budget-continue-limit budget-continue-limit
                        :budget-continue-prompt budget-continue-prompt
                        :recovery-policy
-                       (eikonal.harness.boot.standard-driver:default-recovery-policy)))
+                       (eikonal.harness.api:default-recovery-policy)))
              ; swallow-ok: 实时流刷新/回调的降级；回合结果已记录，失败最多少一次实时更新
              (when watch (ignore-errors (funcall watch)))
              (setf done t)

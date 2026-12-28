@@ -22,23 +22,23 @@
 ;;; eikonal.harness 的 standard-driver 里塞 eikonal 私货。
 
 (defparameter +delegation-runtime-injections+
-  (list eikonal.harness.native.agent:+agents-service-name+
-        eikonal.harness.native.agent-loop:+agent-loop-service-name+
-        eikonal.harness.native.session:+sessions-service-name+
-        eikonal.harness.native.tools:+tool-runtime-service-name+
-        eikonal.harness.native.system-prompt:+system-prompt-service-name+
-        eikonal.harness.native.agent-preset-registry:+agent-presets-service-name+
-        eikonal.harness.native.permission-presets:+permission-presets-service-name+
-        eikonal.harness.native.sandbox-policy:+sandbox-policy-service-name+
-        eikonal.harness.native.user-approval:+approval-service-name+
-        eikonal.harness.native.attachment:+attachments-service-name+
-        eikonal.harness.native.working-directory:+working-directory-service-name+
-        eikonal.harness.native.session-persistence:+session-persistence-service-name+
-        eikonal.harness.native.session-projection-cache:+session-projection-cache-service-name+
-        eikonal.harness.native.session-projection:+session-projections-service-name+
-        eikonal.harness.native.jobs:+jobs-service-name+
-        'eikonal.harness.native.settings:settings
-        'eikonal.harness.native.llm:llm)
+  (list eikonal.harness.api.values:+agents-service-name+
+        eikonal.harness.api.values:+agent-loop-service-name+
+        eikonal.harness.api.values:+sessions-service-name+
+        eikonal.harness.api.values:+tool-runtime-service-name+
+        eikonal.harness.api.values:+system-prompt-service-name+
+        eikonal.harness.api.values:+agent-presets-service-name+
+        eikonal.harness.api.values:+permission-presets-service-name+
+        eikonal.harness.api.values:+sandbox-policy-service-name+
+        eikonal.harness.api.values:+approval-service-name+
+        eikonal.harness.api.values:+attachments-service-name+
+        eikonal.harness.api.values:+working-directory-service-name+
+        eikonal.harness.api.values:+session-persistence-service-name+
+        eikonal.harness.api.values:+session-projection-cache-service-name+
+        eikonal.harness.api.values:+session-projections-service-name+
+        eikonal.harness.api.values:+jobs-service-name+
+        'eikonal.harness.api.values:settings
+        'eikonal.harness.api.values:llm)
   "Host services the subagent runtime reads when it constructs its bundle.
 
 The runtime row is appended after the standard tree rows, but a row without
@@ -50,37 +50,37 @@ not ported), so session-query stays out of the injection list.")
 
 (defparameter +delegation-tool-requirements+
   (list (list "subagent"
-              eikonal.harness.native.agent:+agents-service-name+
-              eikonal.harness.native.agent-loop:+agent-loop-service-name+
-              eikonal.harness.native.subagent:+subagents-service-name+)
+              eikonal.harness.api.values:+agents-service-name+
+              eikonal.harness.api.values:+agent-loop-service-name+
+              eikonal.harness.api.values:+subagents-service-name+)
         (list "subagent-fork"
-              eikonal.harness.native.agent:+agents-service-name+
-              eikonal.harness.native.agent-loop:+agent-loop-service-name+
-              eikonal.harness.native.subagent:+subagents-service-name+)
+              eikonal.harness.api.values:+agents-service-name+
+              eikonal.harness.api.values:+agent-loop-service-name+
+              eikonal.harness.api.values:+subagents-service-name+)
         (list "send-message"
-              eikonal.harness.native.agent:+agents-service-name+
-              eikonal.harness.native.agent-loop:+agent-loop-service-name+
-              eikonal.harness.native.subagent:+subagents-service-name+)
+              eikonal.harness.api.values:+agents-service-name+
+              eikonal.harness.api.values:+agent-loop-service-name+
+              eikonal.harness.api.values:+subagents-service-name+)
         (list "interrupt-agent"
-              eikonal.harness.native.agent:+agents-service-name+
-              eikonal.harness.native.agent-loop:+agent-loop-service-name+
-              eikonal.harness.native.subagent:+subagents-service-name+)
+              eikonal.harness.api.values:+agents-service-name+
+              eikonal.harness.api.values:+agent-loop-service-name+
+              eikonal.harness.api.values:+subagents-service-name+)
         (list "list-agents"
-              eikonal.harness.native.agent:+agents-service-name+
-              eikonal.harness.native.agent-loop:+agent-loop-service-name+
-              eikonal.harness.native.subagent:+subagents-service-name+)
+              eikonal.harness.api.values:+agents-service-name+
+              eikonal.harness.api.values:+agent-loop-service-name+
+              eikonal.harness.api.values:+subagents-service-name+)
         (list "workflow"
-              eikonal.harness.native.agent:+agents-service-name+
-              eikonal.harness.native.agent-loop:+agent-loop-service-name+
-              eikonal.harness.native.subagent:+subagents-service-name+)
+              eikonal.harness.api.values:+agents-service-name+
+              eikonal.harness.api.values:+agent-loop-service-name+
+              eikonal.harness.api.values:+subagents-service-name+)
         (list "workflow-plan"
-              eikonal.harness.native.agent:+agents-service-name+
-              eikonal.harness.native.agent-loop:+agent-loop-service-name+
-              eikonal.harness.native.subagent:+subagents-service-name+)
+              eikonal.harness.api.values:+agents-service-name+
+              eikonal.harness.api.values:+agent-loop-service-name+
+              eikonal.harness.api.values:+subagents-service-name+)
         (list "editor-verify-run"
-              eikonal.harness.native.agent:+agents-service-name+
-              eikonal.harness.native.agent-loop:+agent-loop-service-name+
-              eikonal.harness.native.subagent:+subagents-service-name+))
+              eikonal.harness.api.values:+agents-service-name+
+              eikonal.harness.api.values:+agent-loop-service-name+
+              eikonal.harness.api.values:+subagents-service-name+))
   "Delegation tools and the services they need before dispatch.
 
 A tool named in a row is refused by %DELEGATION-CAPABILITY-GATE when any of its

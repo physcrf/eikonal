@@ -1,7 +1,8 @@
 (defsystem "eikonal.chat.harness"
   :version "1.0.0"
   :license "BSD"
-  ;; 把 eikonal.harness 接成聊天后端：回合那一套走 `eikonal.harness.boot.turn`，装哪棵树可选
+  ;; 把 eikonal.harness 接成聊天后端：只依赖公开 API（`eikonal.harness.api` 与
+  ;; `eikonal.harness.api.values`），不直接依赖 boot/native 内部系统；装哪棵树可选
   ;; minimal / standard 两档（见 HARNESS.LISP 文件头）。它**不在默认构建里**：装 harness 那棵树
   ;; 要拉进它的一大批依赖，只有要真连模型时才加载（(asdf:load-system "eikonal.chat.harness")）；
   ;; 加载时它自己登记进 EIKONAL.CHAT 的后端表，聊天框随即可用。
@@ -11,34 +12,15 @@
   :depends-on ("eikonal.chat"
                "eikonal.base"
                "uiop"
-               ;; 直接引用的东西写全（不能指望伞的传递）：CORDIS 的 CONTEXT-ON 用来挂
-               ;; 问题 answerer 与 session/event 订阅，USER-QUESTIONS 是那个模块的失败类。
-               ;; 回收线程与（订阅挂不上时的）轮询回退都要 BORDEAUX-THREADS。
+               ;; 直接引用的东西写全（不能指望伞的传递）：问题/审批事件与值的订阅走
+               ;; API；回收线程与轮询回退要 BORDEAUX-THREADS。
                "bordeaux-threads"
-               ;; **按实际引用点名，不要整个 `eikonal.harness` 伞**：伞只装无宿主的核心，
-               ;; 加载一个聊天后端也不该把 telemetry、web、mcp 全编译进来。
-               ;; 下面这些是 harness.lisp 直接引用的系统；它们自己会把要用的子依赖带上。
-               ;; delegation 例外：标准档通过 EXTRA-ROWS 补挂 subagent 一族，插件必须
-               ;; 已经注册在 loader 里，所以这几套要显式依赖（见 HARNESS.LISP 的
-               ;; INSTALL-DELEGATION-ROWS）。
-               ;; The upstream workflow family eikonal mounts as `workflow-plan': the plan
-               ;; engine plugin and its model-facing tool, both referenced by +workflow-rows+.
-               "eikonal.harness.boot.minimal"
+               ;; HN1.1：eikonal 聊天后端只经公开 API 使用 harness；delegation/workflow
+               ;; 的 EXTRA-ROWS 仍按数据拼接，不直接点名 boot/native 系统。
                "eikonal.harness.api"
                "eikonal.harness.api.values"
-               "eikonal.harness.boot.turn"
-               "eikonal.harness.boot.standard-driver"
-               ;; 目标 / 计划模式 / 待办：标准档挂着它们，聊天后端直接读这三个服务与投影。
-               ;; 显式点名，不靠 standard-driver 的传递依赖（同上面 delegation 那一节）。
-               ;; 目标 / 计划服务在 preset 组合的 scope 里，不在 agent 上下文里；按
-               ;; agent 绑定的 revision 找它的树上下文要这两个系统。
-               ;; A preset's mounted tree is the native host's when the standard
-               ;; driver boots it, so the tree readers need the host accessors.
                "eikonal.harness.util.json"
                "eikonal.harness.util.timeout"
-               ;; TRY-RESUME-AGENT catches SESSION-ALREADY-OWNED-ERROR to keep the
-               ;; BACKEND-SESSION id when a live Eikonal process still owns it.
-               "eikonal.harness.native.session-persistence"
                "eikonal.editor.base"
                "eikonal.selfmod"
                "eikonal.file-io"

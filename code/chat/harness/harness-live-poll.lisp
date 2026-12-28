@@ -23,7 +23,7 @@
 
 SINCE-SEQ 是**事件序号**，不是派生消息下标：compaction 在回合中途改写 surface 时，
 消息下标会整体漂移，事件序号不会（见 TURN-TRANSCRIPT 的 :SINCE-SEQ）。"
-  (eikonal.harness.boot.turn:turn-transcript
+  (eikonal.harness.api:turn-transcript
    (eikonal.harness.api.values:agent-session agent) since-seq :since-seq t))
 
 (defun emit-turn-rows (rows emitted session on-message last-tool-name)

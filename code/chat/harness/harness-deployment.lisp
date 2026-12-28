@@ -257,8 +257,8 @@ CHAT-BACKEND-CLOSE）。只有 standard 档有持久化。失败的原因不止�
 CHAT-BACKEND-OPEN）。"
   (when (and id (persisted-profile-p (harness.chat.backend.profile backend)))
     (handler-case
-        (eikonal.harness.boot.turn:resume-agent ctx config id)
-      (eikonal.harness.native.session-persistence:session-already-owned-error (condition)
+        (eikonal.harness.api:resume-agent ctx config id)
+      (eikonal.harness.api.values:session-already-owned-error (condition)
         (declare (ignore condition))
         (error 'chat-session-owned :session-id id))
       (error (condition)

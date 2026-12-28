@@ -1,6 +1,7 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
-> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HN1.0）。
+> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0 与 HN1.1
+> 完成，HN1.2 起待续）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -172,6 +173,30 @@ HN1 补的是后者，不回头重写前者。
     I7 bench=13；`python3 tools/stats.py` 报 59 source / 119 tests、768 prod files、
     169,032 prod lines、getf 6,221。
   - 本切片只改 harness 文档与任务页，不改生产代码；HN1.1/1.2 待按切片推进。
+- 2026-12-29：完成 **HN1.1**（公开 API 加厚）：
+  - `eikonal.harness.api` 新增 `resolve-config`、`boot-tree`、`dispose-tree`、
+    `resume-agent`、`turn-transcript`、`default-recovery-policy`；API 系统显式依赖
+    minimal/standard driver，不再由宿主点名 boot 系统。API 测试更新到新导出面。
+  - `eikonal.harness.api.values` 补齐宿主值：agent-loop/attachments/compaction/jobs/
+    sessions/session-persistence/session-projection-cache/approval/working-directory
+    服务名、settings/llm 符号、compaction 动作与结果访问器、
+    `session-already-owned-error`、`manual-compaction-error` 族，以及
+    `user-questions/request`、`approval/request` 事件符号；后两个事件符号由各自的
+    native 包导出。
+  - eikonal 聊天后端（backend/deployment/live-poll/live-stream/compact/delegation/
+    tool-registration-platform/interaction）改为只经 `eikonal.harness.api` 与
+    `.api.values` 使用 harness；`eikonal.chat.harness.asd` 去掉对
+    boot.minimal / boot.standard-driver / boot.turn / native.session-persistence 的
+    直接依赖。approval/user-questions 事件订阅不再用 `find-symbol` 查内部包名。
+  - 验证：harness `eikonal.harness.api/tests` 97 项（API 86 + context 11）通过；boot.turn、boot.minimal、
+    boot.standard-driver 测试系统通过；eikonal `make test` 388/0、`make smoke`
+    25/0、`check-session-owned` 6/0、`check-merged-approval` OK、`tool-surface-check`
+    OK。另跑 `check-approval-surface` 的唯一失败是既有的 `repair-verify` 覆盖缺口
+    （24/25 工具入表），与本次依赖迁移无关，未改。
+  - 同批复跑 `tools/audit-native.py`（源码含本仓同期 HA1.0 eval 改动）：
+    57 systems / 724 files / 167,089 lines；I1 getf 6,156（outside 4,558 sites /
+    691 files），I2–I7 与 HN1.0 复跑一致；`tools/stats.py`：768 prod files /
+    169,141 prod lines / getf 6,223。
 
 ## 6. 验证与证据
 

@@ -21,9 +21,6 @@
 ;;; 准入**（core/scope 的 %CARRIER-ADMITS-P），所以 agent 按 scope 派发也听得到；每棵树
 ;;; 一份就够了，也不随会话增减。
 
-(defparameter +user-questions-package+ "EIKONAL.HARNESS.NATIVE.USER-QUESTIONS"
-  "harness 那个模块的包名。事件名与失败类都在里面，而它是**内部**符号（没导出），所以按名字查。")
-
 (defun session-of-agent (backend agent)
   "AGENT 是 BACKEND 哪个会话的（反查 AGENTS 表）；不是它的就给 NIL。
 
@@ -71,15 +68,11 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
 (defun register-user-question-answerer (backend ctx)
   "在树的上下文 CTX 上挂 answerer，返回它的 disposer（挂不上就给 NIL）。
 
-挂不上只可能是这棵树里没有 user-questions 那一套（minimal 档就没有）—— 那不是错误，
-那种档本来也没人问。"
-  (let ((event (find-symbol "USER-QUESTIONS/REQUEST" +user-questions-package+)))
-    (unless event
-      (return-from register-user-question-answerer nil))
-    (eikonal.harness.api:on-event
-     ctx event
-     (lambda (request next)
-       (answer-user-question-request backend request next)))))
+minimal 档没有 user-questions 服务，事件不会触发；订阅本身无副作用，所以不做包探测。"
+  (eikonal.harness.api:on-event
+   ctx 'eikonal.harness.api.values:user-questions/request
+   (lambda (request next)
+     (answer-user-question-request backend request next))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 人批准工具调用（harness 的 approval/request）
@@ -95,9 +88,6 @@ EIKONAL_UI_ERROR，免得那个错误以别的形状逃出去（模型看不到�
 ;;; 没有界面函数时交回 NEXT（服务自己给
 ;;; :UNAVAILABLE，fail closed）；界面取消给 :CANCELLED —— 让模型分得清「人拒绝了」和
 ;;; 「没人可问」。等多久、什么时候中止都沿用 QUESTIONS.LISP 那一套。
-
-(defparameter +approval-package+ "EIKONAL.HARNESS.NATIVE.USER-APPROVAL"
-  "harness 那个模块的包名。事件名是**内部**符号（没导出），所以按名字查。")
 
 (defun approval-question (request)
   "把一条 approval 请求写成界面能问的一份 user-questions 请求。
@@ -222,11 +212,7 @@ asks for several approvals retries each one at most once."
 
 (defun register-approval-answerer (backend ctx)
   "在树的上下文 CTX 上挂 approval answerer，返回它的 disposer（挂不上就给 NIL）。"
-  (let ((event (find-symbol "APPROVAL/REQUEST" +approval-package+)))
-    (unless event
-      (return-from register-approval-answerer nil))
-    (eikonal.harness.api:on-event
-     ctx event
-     (lambda (request next)
-       (answer-approval-request backend request next)))))
-
+  (eikonal.harness.api:on-event
+   ctx 'eikonal.harness.api.values:approval/request
+   (lambda (request next)
+     (answer-approval-request backend request next))))

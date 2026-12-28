@@ -3,11 +3,11 @@
 ;;; harness 后端把隔壁的 harness（eikonal.harness）接成聊天框的回答方。
 ;;;
 ;;; harness 是同一台机器上、同一个 Quicklisp 工作区里的另一个项目（local-projects/eikonal.harness），
-;;; 它把 DeepSeek harness 的核心移植成了一套 eikonal.harness.* 系统。**回合那一套**（建 agent、
-;;; 跑一个回合、把记录读出来）在 `eikonal.harness.boot.turn` 里，这里直接用它；**装哪棵树**
+;;; 它把 DeepSeek harness 的核心移植成了一套 eikonal.harness.* 系统。**回合那一套**（建/续
+;;; agent、跑一个回合、把记录读出来）经 `eikonal.harness.api` 公开入口使用；**装哪棵树**
 ;;; 分两档（`:PROFILE`，也可用环境变量 `EIKONAL_CHAT_PROFILE` 选）：
 ;;;
-;;;   :STANDARD  默认。standard 档的树（`eikonal.harness.boot.standard-driver`）：host 面 + agent 面 ——
+;;;   :STANDARD  默认。standard 档的树：host 面 + agent 面 ——
 ;;;              文件编辑、shell、检索、skills、计划、目标……，也就是 harness 的「标准模式」。
 ;;;              挂 goal-round-driver，模型建了 armed goal 之后回合结束会自动续跑。
 ;;;              eikonal 另外用驱动的 EXTRA-ROWS 接缝补挂 subagent 一族（`subagent` /
@@ -21,10 +21,10 @@
 ;;; 两档共用同一套回合机制，是因为 standard 树挂的服务是 minimal 树的超集：`CREATE-AGENT`
 ;;; 只是在 ctx 里取 `agent-loop` 服务（standard 树挂的正是它）。差别只在挂哪棵树。
 ;;;
-;;; **同进程直连。** 本仓已不保留进程外宿主（socket 驱动），这里直接走
-;;; `eikonal.harness.boot.minimal` 的 RESOLVE-CONFIG/BOOT-TREE 与
-;;; `eikonal.harness.boot.turn` 的 CREATE-AGENT/RUN-TURN/TURN-TRANSCRIPT —— 都是导出的
-;;; 公开面，不是内部符号。standard 档的 RESOLVE-CONFIG/BOOT-TREE 同样导出。
+;;; **同进程直连。** 本仓已不保留进程外宿主（socket 驱动）；配置、装/拆树、建/续 agent、
+;;; 回合与 transcript 都走 `eikonal.harness.api`（RESOLVE-CONFIG / BOOT-TREE /
+;;; OPEN-SESSION / RESUME-AGENT / RUN-TURN / TURN-TRANSCRIPT），不直接依赖 boot/native
+;;; 包。
 ;;;
 ;;; 一个工作目录一棵树，一次对话一个 agent：树按工作目录共享（装树要读配置、写临时
 ;;; 文件、起若干服务，不该每个聊天框各装一棵）；agent 不共享，每个锚点目录因此各有各
@@ -473,9 +473,7 @@ sandbox-policy，`workspace-write' 于是除页面所在目录外还允许写这
                       (%workspace-extra-write-roots options))))
       (when extra
         (setf (getf options :extra-roots) extra)))
-    (ecase profile
-      (:minimal (eikonal.harness.boot.minimal:resolve-config options))
-      (:standard (eikonal.harness.boot.standard-driver:resolve-config options)))))
+    (eikonal.harness.api:resolve-config profile options)))
 
 (defun harness.compact-threshold-percent (backend)
   "自动压缩的压力阈值，整数百分比；后端能解出配置就给，解不出给 NIL。
@@ -502,16 +500,8 @@ sandbox-policy，`workspace-write' 于是除页面所在目录外还允许写这
 配置里的 `:EXTRA-ROWS` / `:PATCHES` 原样交给驱动：宿主（编辑器、插件包）因此能在不
 改 eikonal.harness 驱动源码的前提下往树里追加一个插件行。CONFIG-OVERRIDES 里给这两格
 即可（见 HARNESS.CHAT.BACKEND 的文档字符串）。"
-  (let ((rows (getf config :extra-rows))
-        (patches (getf config :patches)))
-    (ecase profile
-      (:minimal (eikonal.harness.boot.minimal:boot-tree
-                 config :extra-rows rows :patches patches))
-      (:standard (eikonal.harness.boot.standard-driver:boot-tree
-                  config :extra-rows rows :patches patches)))))
+  (eikonal.harness.api:boot-tree profile config))
 
 (defun harness.driver.dispose-tree (profile ctx path)
   "按 PROFILE 拆掉 CTX 与临时文件 PATH（幂等）。"
-  (ecase profile
-    (:minimal (eikonal.harness.boot.minimal:dispose-tree ctx path))
-    (:standard (eikonal.harness.boot.standard-driver:dispose-tree ctx path))))
+  (eikonal.harness.api:dispose-tree profile ctx path))

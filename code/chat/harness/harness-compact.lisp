@@ -9,12 +9,12 @@
   "把 manual-compaction-error 翻成给人看的一句结果。"
   ; swallow-ok: 手动压缩错误文案提取回落；原条件仍在
   (let ((message (or (ignore-errors
-                       (eikonal.harness.native.compaction:manual-compaction-error-message
+                       (eikonal.harness.api.values:manual-compaction-error-message
                         condition))
                      (princ-to-string condition))))
     ; swallow-ok: 手动压缩错误文案提取回落；原条件仍在
     (case (ignore-errors
-            (eikonal.harness.native.compaction:manual-compaction-error-code condition))
+            (eikonal.harness.api.values:manual-compaction-error-code condition))
       (:busy "上一回合还在跑，或上一次压缩还没结束。")
       (:cancelled (format nil "压缩被取消：~a" message))
       (:changed "压缩期间上下文变化了，请重试。")
@@ -36,15 +36,15 @@
        (let ((service
                (or (%root-service
                     agent
-                    eikonal.harness.native.compaction:+compaction-service-name+)
+                    eikonal.harness.api.values:+compaction-service-name+)
                    (%preset-reflect-service
                     agent
-                    eikonal.harness.native.compaction:+compaction-service-name+))))
+                    eikonal.harness.api.values:+compaction-service-name+))))
          (if (null service)
              (values "这个部署没有挂上下文压缩服务。" t)
              (handler-case
                  (let ((result
-                         (eikonal.harness.native.compaction:compaction-engine-compact-now
+                         (eikonal.harness.api.values:compaction-engine-compact-now
                           service agent
                           (eikonal.harness.util.timeout:make-abort-signal))))
                    (if (null result)
@@ -52,13 +52,13 @@
                        (values
                         (format nil "已压缩上下文：合并 ~d 条记录，释放约 ~:d tokens。"
                                 (length
-                                 (eikonal.harness.native.compaction:compaction-result-shadowed-seqs
+                                 (eikonal.harness.api.values:compaction-result-shadowed-seqs
                                   result))
-                                (or (eikonal.harness.native.compaction:compaction-result-shadowed-token-count
+                                (or (eikonal.harness.api.values:compaction-result-shadowed-token-count
                                      result)
                                     0))
                         nil)))
-               (eikonal.harness.native.compaction:manual-compaction-error (condition)
+               (eikonal.harness.api.values:manual-compaction-error (condition)
                  (values (%manual-compaction-error-text condition) t))
                (error (condition)
                  (values (format nil "压缩失败：~a" condition) t)))))))))

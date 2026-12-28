@@ -3001,7 +3001,7 @@ child strictly read-only instead of relying on the persona alone."
           (unless runtime
             (error "editor-verify-run needs the subagent runtime service"))
           (let* ((signal (eikonal.harness.api.values:execution-signal exec))
-                 (run (eikonal.harness.native.subagent:subagent-runtime-start
+                 (run (eikonal.harness.api.values:subagent-runtime-start
                        runtime "spawn"
                        (list :label (format nil "verify ~a"
                                             (or (%finish-string args "bug") "fix"))
@@ -3010,7 +3010,7 @@ child strictly read-only instead of relying on the persona alone."
                              :persona +verifier-persona+
                              :tool-filter (%verifier-tool-filter)
                              :signal signal)))
-                 (result (eikonal.harness.native.tool-subagent:settle-foreground-run run)))
+                 (result (eikonal.harness.api.values:settle-foreground-run run)))
             (format nil "VERIFIER RUN: ~a~%--- verifier output ---~%~a~%--- end ---~%The verifier is a separate child agent; its verdict is evidence, not a substitute for the final claim.~%"
                     (or (nth-value 0 (eikonal.harness.util.json:json-object-field
                                       result "runId"))
