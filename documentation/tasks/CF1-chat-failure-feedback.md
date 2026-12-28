@@ -479,7 +479,7 @@ CF1.0（2026-12-28）
   只作方向性基线，不当回归。`make test` 388/0；`check-lisp-tool-errors` 基线 10/0。
 
 CF1.1（2026-12-28）
-- 文件/提交：待提交。修改 `harness-devtools.lisp`（revision 说明与缺参提示）、
+- 文件/提交：提交 `46e5a608`。修改 `harness-devtools.lisp`（revision 说明与缺参提示）、
   `harness-tool-registration-platform.lisp`（source-form/replace/patch/repair 的
   revision 说明；`editor-state` pane 接受 all/current，all 等价于缺省）、
   `harness-case-brief.lisp`、`eval-agent.lisp`（旧合并工具名改指向
@@ -489,6 +489,21 @@ CF1.1（2026-12-28）
 - 聊天失败计数：实现后尚未产生新聊天；目标两类（20 + 4）待下一次快照验证。
 - 遗留/风险：`lisp-source-outline` 作为内部 query/函数名保留，仅清理 agent-facing
   文案。
+
+CF1.2（2026-12-28）
+- 文件/提交：`384d3e03`。`document-editor-commands.lisp` 的
+  `page-node-from-source` 先认块页面元素，经
+  `eikonal.page:document-node-from-page-element` 转为 `doc:block`；文本（字符串或
+  text-run）给出用 `editor-act {op:"edit"}` 的下一步，其他值提示页面块写法与转换入口。
+  同时修正 `page-value-of-package-class-p` 在包未加载时 `find-symbol` 直接报
+  PACKAGE-DOES-NOT-EXIST 的问题（否则没有 ebib 时块页也走不到新分支）。
+- 命令与结果：新探针 `check-chat-page-set-node` 10/0（直接转换 list-item/heading/嵌套块、
+  公式仍 inline-object、文本拒绝且给下一步；离屏 frame 里通过
+  `platform-call-command` → `page-set-node` 插入 list-item、一次 undo 撤回、再插入
+  heading/嵌套块）；`make test` 388/0、`make smoke` 25/0。
+- 聊天失败计数：实现后尚未产生新聊天；目标 `(block ...)` 的 CONS 项待下一次快照验证。
+- 遗留/风险：citation 分支受缺少 ebib 包影响的崩溃已由同一 helper 修复，但本探针未加载
+  ebib 测试 citation 对象本身。
 
 建议记录格式：
 
