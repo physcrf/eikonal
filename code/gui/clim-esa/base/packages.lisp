@@ -502,6 +502,16 @@
    #:chat-task-bar-visible-p
    #:frame-chat-composer
    #:frame-chat-composer-expanded-p
+   #:top-level-app
+   #:chat-app
+   #:editor-app
+   #:app-frame
+   #:app-kind
+   #:app-root-pane
+   #:app-visible-p
+   #:app-focus-memory
+   #:frame-chat-app
+   #:frame-editor-app
    #:frame-chat-visible-p
    #:frame-editor-visible-p
    #:install-chat-transcript-pane

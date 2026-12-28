@@ -1,6 +1,6 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-12-21。只写**当前架构、边界与取舍**。能力状态见
+> 状态：current；最后核对：2026-12-27。只写**当前架构、边界与取舍**。能力状态见
 > README.md，document 模型见 [document-model.md](document-model.md)，扩展做法见
 > [extending.md](extending.md)，验证口径见 [no-gates.md](no-gates.md)（不设门禁）。
 
@@ -143,6 +143,23 @@ sp 定点几何、SVG）；工具（`eikonal.project`，首次查询才加载）
   `document-gap-prev` / `-next`，上下移动按目标列重新命中。光标移动走
   `DOCUMENT-SURFACE-MOVE`（unit + direction）与唯一写入口
   `DOCUMENT-SURFACE-APPLY-CARET`；dired/chats 只注册 `:entry` / `:heading`。
+
+### 3.1.2 顶层 app：Chat / Editor
+
+- frame 内恰有两个单例顶层 app 类型：一个 `chat-app`、一个 `editor-app`。两者是
+  **可同时显示**的并列功能域，不是互斥视图；`chat-visible-p` / `editor-visible-p` 各自
+  独立，只禁止同时为假。没有 `frame-active-app`，键盘焦点仍由 `FOCUS-TARGET` 在两者
+  之间选择。
+- app 对象拥有自己的 UI 状态与根窗格：Chat 拥有会话、输入草稿、composer、转录 surface、
+  AI 状态栏、聊天浮层/提问框与聊天列几何；Editor 拥有标签表/历史、标签条、split rack、
+  主编辑窗格/session、额外分窗、详情宿主与 editor info。frame 只保留命令循环、焦点管理器、
+  补全、用户提问队列、编辑器 bridge、布局行和窗口几何等共享服务；旧 `FRAME-*` 访问器
+  是 app 状态的兼容委托。
+- 标签、分窗、聊天会话都是 app 内部对象；隐藏 app 只改可见性，不销毁实例，页面/标签/
+  分窗/会话/草稿/根窗格继续留在原 app。帮助、dired、buffer list、`*Chats*` 等仍是辅助
+  页，不是第三个 app。
+- 实现见 [top-level-apps.lisp](../code/gui/clim-esa/top-level-apps.lisp)，设计与探针记录见
+  [tasks/APP1-chat-editor-apps.md](tasks/APP1-chat-editor-apps.md)。
 
 ### 3.2 文档对象
 

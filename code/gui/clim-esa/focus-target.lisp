@@ -394,7 +394,8 @@ DL1 D2：焦点迁移记进 INPUT-TRACE（如果那一层已加载），hover/�
                                      :detail (list :from before
                                                    :to (frame-chat-focus frame)))))
     (when (eq kind :editor)
-      (%focus-target-sync-editor-point frame)))
+      (%focus-target-sync-editor-point frame)
+      (eikonal.editor.base::remember-editor-focus frame)))
   kind)
 
 ;;; ---------------------------------------------------------------------------

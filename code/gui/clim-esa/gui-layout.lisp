@@ -80,141 +80,14 @@
 
 (eikonal.clim:define-application-frame eikonal (eikonal.clim.esa.frame:frame-mixin
                                         eikonal.clim:standard-application-frame)
-  ((focus-manager :accessor frame-focus-manager :initform nil
+  ((chat-app :reader frame-chat-app :initform nil
+             :documentation "frame 唯一的 Chat app 单例；见 TOP-LEVEL-APPS.LISP。")
+   (editor-app :reader frame-editor-app :initform nil
+               :documentation "frame 唯一的 Editor app 单例；见 TOP-LEVEL-APPS.LISP。")
+   (focus-manager :accessor frame-focus-manager :initform nil
                   :documentation
                   "FM2 全局焦点管理器：frame root + 每个 surface pane 的保存位置/
 history。懒建；active pane 是唯一 active context。")
-   (split-rack :accessor frame-split-rack :initform nil
-               :documentation "装着文本窗格分组的 rack；窗口分区命令往里加分组。")
-   (first-window-group :accessor frame-first-window-group :initform nil
-                       :documentation "第一块窗格的分组，等 frame 建好再挂进 split-rack。")
-   ;; T8d 之后主窗格**从开窗起就是 document surface**（见 main-surface.lisp）；
-   ;; 这两个槽记它当前那块窗格与 session，line view 是它的只读逃生口（C-x C-v）。
-   (main-surface-pane :accessor frame-main-surface-pane :initform nil)
-   (main-surface-session :accessor frame-main-surface-session :initform nil)
-   (main-surface-old-window :accessor frame-main-surface-old-window :initform nil)
-   (main-surface-old-command-table :accessor frame-main-surface-old-command-table
-                                    :initform nil)
-   (main-surface-auto-p :accessor frame-main-surface-auto-p :initform t
-                        :documentation "显示 txt/md 缓冲区时是否默认走 document surface；line view 回退后置 NIL。")
-   ;; tree 文档从 surface 回 line view 时显示一份只读源码；再 C-x C-v 回到同一棵树。
-   (main-surface-fallback-buffer :accessor frame-main-surface-fallback-buffer
-                                  :initform nil)
-   (main-surface-tree-document :accessor frame-main-surface-tree-document
-                               :initform nil)
-   ;; D1：buffer 文档回只读源码视图时，记住原 buffer，C-x C-v 从源码恢复 surface。
-   (main-surface-original-buffer :accessor frame-main-surface-original-buffer
-                                  :initform nil)
-   ;; surface 分窗出的额外窗格；它们共享主 session，回 line view 时一起摘掉。
-   ;; T8b-2a：line view 现在是**同一块 surface 换只读 session**，这里记原 session 与状态。
-   (main-surface-line-view-p :accessor frame-main-surface-line-view-p :initform nil)
-   (main-surface-original-session :accessor frame-main-surface-original-session
-                                  :initform nil)
-   (main-surface-extra-panes :accessor frame-main-surface-extra-panes
-                              :initform nil)
-   ;; 左侧聊天面板（见 chat.lisp）：面板正在显示哪个会话，以及它那两个窗格。
-   ;; 窗格在 CHAT.LISP 的 MAKE-CHAT-RACK 里建（`chat' 那一项就是它），槽在这里存，
-   ;; 逻辑全在 chat.lisp。
-   (chat-session :accessor frame-chat-session :initform nil
-                 :documentation "聊天面板正在显示的那个会话。")
-   ;; 唯一的对话窗格：只读 document surface（T8c-3③ 之后不再有旧自绘窗格）。
-   (chat-buffer-scroller :accessor frame-chat-buffer-scroller :initform nil)
-   (chat-transcript-surface-pane :accessor frame-chat-transcript-surface-pane
-                                 :initform nil)
-   (chat-transcript-surface-session :accessor frame-chat-transcript-surface-session
-                                     :initform nil)
-   (chat-transcript-surface-active-p :accessor frame-chat-transcript-surface-active-p
-                                      :initform nil)
-   (chat-transcript-surface-old-command-table
-    :accessor frame-chat-transcript-surface-old-command-table :initform nil)
-   (ai-status-bar :accessor frame-ai-status-bar :initform nil
-                  :documentation "窗口顶上那条 AI 状态栏窗格（见 AI-STATUS-BAR.LISP）。")
-   (chat-status :accessor frame-chat-status :initform nil
-                :documentation "面板底下那行状态：回合计时 / token 用量（见 chat.lisp）。")
-   (chat-clock-thread :accessor frame-chat-clock-thread :initform nil
-                      :documentation "回合状态时钟线程；关窗/新回合时要让它退出。")
-   (chat-clock-token :accessor frame-chat-clock-token :initform 0
-                     :documentation "时钟代次：新回合/关窗递增，旧线程看到就退出。")
-   (chat-input :accessor frame-chat-input :initform nil
-               :documentation "输入框那块**文本窗格**（不是迷你缓冲，见 chat.lisp）。")
-   (chat-composer :accessor frame-chat-composer :initform nil
-                  :documentation "输入框外面那张圆角卡片（收起/展开、任务条都画在它上面）。")
-   (chat-input-buffer :accessor frame-chat-input-buffer :initform nil
-                      :documentation "输入框自己的缓冲区。它不是一个标签页，也没有对象。")
-   ;; 输入框当前的「非聊天」用途：NIL = 普通发消息，:GOAL = 正在输入/编辑目标。
-   ;; M-x goal 不再开迷你缓冲，而是把焦点交给输入框、只换占位提示；回车提交目标，
-   ;; Esc 取消并恢复原有草稿（见 CHAT-INPUT 的 CHAT-GOAL-BEGIN-EDIT）。
-   (chat-input-intent :accessor frame-chat-input-intent :initform nil
-                      :documentation "输入框用途：NIL 普通消息，:GOAL 输入目标。")
-   (chat-input-intent-draft :accessor frame-chat-input-intent-draft :initform nil
-                            :documentation "进入 GOAL 用途前的输入框草稿；取消时恢复。")
-   ;; 输入框只有一块，会话却有多条：切会话时把当前草稿按会话存起来、把目标会话的
-   ;; 草稿放回去，别让 A 的半句话在 B 里被回车发出去（2026-11-16 全量审查）。
-   (chat-input-drafts :accessor frame-chat-input-drafts
-                      :initform (make-hash-table :test #'eq)
-                      :documentation "会话 -> 输入框草稿；切会话时换进换出。")
-   ;; 输入框的展开状态：发出去之后收成一行（有目标等任务时那一行换成任务条），
-   ;; 点输入框/展开卡片留白 / C-M-R 再展回三行；点任务条不展开。
-   ;; 见 CHAT-COMPOSER 与 CHAT-TASK-BAR。
-   (chat-composer-expanded-p :accessor frame-chat-composer-expanded-p :initform t
-                             :documentation "为真时输入卡片是三行；NIL 时收成一行（任务条或单行输入）。")
-   ;; 后端状态（目标 / 计划 / 待办）的缓存：AI 顶栏与任务条共用一份，最多每秒问后端一次。
-   (chat-status-cache :accessor frame-chat-status-cache :initform nil
-                      :documentation "(:TIME 内部时间 :SESSION 会话 :STATUS 后端状态)。")
-   ;; 任务条上一拍的内容指纹：变了才重画 composer，别每秒都重画。
-   (chat-task-bar-signature :accessor frame-chat-task-bar-signature :initform nil
-                            :documentation "任务条内容的指纹（见 CHAT-TASK-BAR-SIGNATURE）。")
-   ;; 聊天面板按窗口索引的状态：以前是三张全局哈希表，2026-10-19 搬进 frame 槽。
-   ;; 窗格自己那些更细的缓存在 CHAT-TRANSCRIPT-BUFFER-PANE / CHAT-STATUS-PANE 的槽里。
-   (chat-refresh-queued :accessor frame-chat-refresh-queued :initform nil
-                        :documentation "是不是已经排了一次面板重画（合并连发的刷新）。")
-   (chat-pane-lock :accessor frame-chat-pane-lock
-                   :initform (eikonal.clim.sys:make-lock "eikonal chat panel")
-                   :documentation "面板整段重画的那把锁；每窗口一把。")
-   ;; CH1-E：回合线程与 frame 线程共享的 UI 状态（刷新排队、焦点/浮层开关）用一把
-   ;; 专门的锁；CHAT-PANE-LOCK 护的是整段重画，粒度不同，别混用。
-   (chat-ui-lock :reader frame-chat-ui-lock
-                 :initform (eikonal.clim.sys:make-lock "eikonal chat ui")
-                 :documentation "护 CHAT-REFRESH-QUEUED 与浮层/焦点这类 UI 状态。")
-   ;; CH1-E：逻辑浮层栈，最上层在前。每项是 plist：
-   ;; (:KIND :PANE :MODAL :COMMAND-TABLE :FOCUS-KIND)，由 OVERLAY-LAYER.LISP 维护。
-   (chat-overlays :accessor frame-chat-overlays :initform '()
-                   :documentation "聊天区浮层栈（最上层在前）；见 OVERLAY-LAYER.LISP。")
-   (chat-live-reasoning-seen :accessor frame-chat-live-reasoning-seen :initform nil
-                             :documentation "上一拍看到的实时思考/回答正文长度与思考开始时间；只在变了时重画，思考起止时还要补转录的临时思考行。")
-   ;; 实时思考/回答的独立小窗格（见 CHAT-LIVE-PANE.LISP）：流式期间只重画它，
-   ;; 转录区的 document 不再每片都重投影、整篇重排。
-   (chat-live-pane :accessor frame-chat-live-pane :initform nil
-                   :documentation "聊天列里的实时思考/回答小窗格；没内容时高度为 0。")
-   (chat-live-shown-p :accessor frame-chat-live-shown-p :initform nil
-                      :documentation "实时小窗格当前是否展开（决定 COMPOSE-SPACE 报多高）。")
-   ;; 实时小窗格的排队标记：和 CHAT-REFRESH-QUEUED **必须分开**。共用的时候，一条
-   ;; 落盘消息想排转录区刷新会看到「已经排了」（其实是实时窗格排的），于是不排；
-   ;; 实时窗格画完又把标记清掉 —— 那条消息的行就要等到下一条消息或回合收尾才出现
-   ;; （用户 2026-11-26 报「要等一会才显示所有动作」）。
-   (chat-live-refresh-queued :accessor frame-chat-live-refresh-queued :initform nil
-                             :documentation "是不是已经排了一次实时小窗格重画。")
-   (chat-caret-activity-at :accessor frame-chat-caret-activity-at :initform 0
-                           :documentation "任意 surface 最后一次用户操作（编辑/移光标/滚轮/翻页/拖选/点击）的时刻（内部时间单位）。流式刷新和转录区整段重画据此临时让路。")
-   ;; 主聊天 surface 的 document 与它所属的会话：刷新时原地同步节点，让未变的消息
-   ;; 复用同一批节点对象（版面段落缓存因此能命中）。
-   (chat-transcript-document :accessor frame-chat-transcript-document :initform nil)
-   (chat-transcript-document-session :accessor frame-chat-transcript-document-session
-                                      :initform nil)
-   ;; 字现在打给谁：:INPUT（输入框）/ :TRANSCRIPT（对话区）/ NIL（编辑器）。
-   ;;
-   ;; **只能有一个焦点**。以前这里存成 CHAT-INPUT-ACTIVE / CHAT-TRANSCRIPT-ACTIVE 两个
-   ;; 互斥布尔，但没有任何东西保证互斥：写的人要记得成对写，读的人要记得两个都看。
-   ;; 今天修输入框时已经撞到「两个都为 T」的中间态（状态行 ↑ 直接执行 COM-CHAT-SEND，
-   ;; 只立了 INPUT-ACTIVE）。现在改成一个槽，下面两个旧访问器由它派生；所有调用点
-   ;; 不用改，写入自动互斥。
-   (chat-focus :accessor frame-chat-focus :initform nil
-               :documentation "聊天焦点：:INPUT / :TRANSCRIPT / NIL（编辑器）。")
-   ;; FM1.2：问题框的 modal binding 宿主（EIKONAL.FOCUS:FOCUS-FRAME）。NIL 表示
-   ;; 当前没有提问浮动层；打开/关闭走 QUESTION-FOCUS.LISP 的事务，不在各处直接写
-   ;; PORT-KEYBOARD-INPUT-FOCUS。
-   (question-focus :accessor frame-question-focus :initform nil
-                   :documentation "问题框的 modal binding 宿主；见 QUESTION-FOCUS.LISP。")
    ;; FM1.3：OS/frame 焦点。CLIM 目前只在 focus-gained 发事件，focus-lost 被忽略；
    ;; 这里先存状态，失焦暂停 IME/blink 等 FM1.3 后续接。
    (os-focus-state :accessor frame-os-focus-state :initform :active
@@ -230,12 +103,6 @@ history。懒建；active pane 是唯一 active context。")
    ;; 屏幕上就留下两份。
    (completion-repaint-pane :accessor frame-completion-repaint-pane :initform nil
                             :documentation "补全会话变化后待重画的窗格，或 NIL。")
-   ;; 右侧编辑区显不显示：NIL 时聊天面板铺满整幅（**开窗默认如此**，见 SET-EDITOR-VISIBLE
-   ;; 与 C-x e）。PLACE-WINDOWS 按它摆编辑区，MAKE-CHAT-RACK 按它给聊天面板定宽。
-   (editor-visible-p :accessor frame-editor-visible-p :initform nil
-                     :documentation "为真时右侧编辑区可见；NIL 时聊天面板铺满整幅。")
-   (chat-visible-p :accessor frame-chat-visible-p :initform t
-                   :documentation "为真时左侧聊天列可见；NIL 时编辑区铺满整幅（编辑区里按 Escape 关掉它）。")
    (help-full-window-p :accessor frame-help-full-window-p :initform nil
                        :documentation "帮助页临时占满整窗：聊天列不拆树，只在几何上压成 0 宽。")
    ;; 上一次布局用的窗口 (宽 高)：窗口被窗口管理器缩放时按它判断尺寸是否真变了
@@ -243,49 +110,16 @@ history。懒建；active pane 是唯一 active context。")
    (window-size :accessor frame-window-size
                 :initform (list *window-width* *window-height*)
                 :documentation "上一次布局用的窗口 (宽 高)；用来挡住尺寸没变的配置事件。")
-   (chat-rack :accessor frame-chat-rack :initform nil
-              :documentation "聊天面板那条 vrack（MAKE-CHAT-RACK 建，SET-EDITOR-VISIBLE 调宽）。")
-   (chat-slot :accessor frame-chat-slot :initform nil
-              :documentation "聊天列外面的视口槽（0 宽时裁剪、child 保持自然宽）。")
-   (chat-content-width :accessor frame-chat-content-width :initform nil
-                       :documentation "聊天 rack / ai-status 上一次设过的宽度；同宽不重复 CHANGE-SPACE-REQUIREMENTS，减少无谓的缓存失效。")
-   (chat-column-width :accessor frame-chat-column-width :initform nil
-                      :documentation
-                      "用户拖分界线定下的聊天列宽（像素）；NIL = 用默认的 *CHAT-PANEL-WIDTH*。
-窗口缩放时只在显示上夹紧，不覆盖用户的选择（见 WINDOW-COLUMN-WIDTHS / SYNC-PANE-WIDTHS）。")
-   (editor-column :accessor frame-editor-column :initform nil
-                  :documentation "编辑区那一列（split rack 的父容器）；HORIZONTALLY 的一个孩子。")
-   (detail-pane :accessor frame-detail-pane :initform nil
-                :documentation "列表页下方的通用详情宿主；打开列表页时挂到 EDITOR-COLUMN，关闭时销毁。")
-   (detail-source :accessor frame-detail-source :initform nil
-                  :documentation "当前详情宿主里挂的 DETAIL-SOURCE；与 DETAIL-PANE 同生共死。")
    (panel-separator :accessor frame-panel-separator :initform nil
                     :documentation
                     "聊天面板与编辑区之间的竖分界线（可拖动的 6 px 抓取槽，中间 1 px 线；
 编辑区收起时宽 0。见 +PANEL-SEPARATOR-WIDTH+ / PANEL-SEPARATOR-PANE）。")
-   (chat-info :accessor frame-chat-info :initform nil
-              :documentation "底部 info 条左半边（聊天面板信息）。")
-   (chat-info-slot :accessor frame-chat-info-slot :initform nil
-                   :documentation "chat-info 的 0 宽裁剪槽。")
-   (editor-info :accessor frame-editor-info :initform nil
-                :documentation "底部 info 条右半边（编辑区目录 + 主模式）。")
-   (editor-info-slot :accessor frame-editor-info-slot :initform nil
-                     :documentation "editor-info 的 0 宽裁剪槽。")
    (info-separator :accessor frame-info-separator :initform nil
                    :documentation "底部 info 条中间那条竖分界（宽度跟主分界线一致）。")
-   (chat-layout-column :accessor frame-chat-layout-column :initform nil
-                       :documentation "聊天列视口槽（CHAT-SLOT-PANE）的句柄；拆/接树拆的是它。")
    (chat-layout-main :accessor frame-chat-layout-main :initform nil
                      :documentation "主行（聊天列 | 分界线 | 编辑区）的父 pane 句柄。")
    (chat-layout-info-row :accessor frame-chat-layout-info-row :initform nil
                          :documentation "底部 info 行（左段 | 分界 | 右段）的父 pane 句柄。")
-   ;; 最近显示过的缓冲区，最近的在前（SHOW-BUFFER 里挪，见 BUFFER-SWITCH.LISP 的
-   ;; NOTE-BUFFER-SHOWN）。`C-x b` 空输入时的默认值就是这里第一个不是当前那个 ——
-   ;; Emacs 的 other-buffer 用一张全局 MRU 表，我们这张挂在 frame 上（见 BUFFERS.LISP）。
-   ;; T8d：主窗格没有视图之后，「显示过的缓冲区」不能再只从 view 表推导。
-   (buffer-order :accessor frame-buffer-order :initform '())
-   (buffer-history :accessor frame-buffer-history :initform '()
-                   :documentation "最近显示过的缓冲区，最近的在前；C-x b 的默认值看它。")
    ;; 模型正在问人的那个问题（没有就是 NIL）：见 QUESTIONS.LISP。回合线程把它填进来、
    ;; 用 EXECUTE-FRAME-COMMAND 请 frame 线程去问，然后自己等答案。
    (user-question :accessor frame-user-question :initform nil
@@ -399,7 +233,9 @@ history。懒建；active pane 是唯一 active context。")
     (let ((column (eikonal.clim:make-pane 'vrack-pane))
           (rack (frame-split-rack eikonal.clim:*application-frame*)))
       (eikonal.clim:sheet-adopt-child column rack)
-      (setf (frame-editor-column eikonal.clim:*application-frame*) column)
+      (let ((frame eikonal.clim:*application-frame*))
+        (setf (frame-editor-column frame) column
+              (app-root-pane (frame-editor-app frame)) column))
       column))
    (chat-info
     (let* ((visible (frame-editor-visible-p eikonal.clim:*application-frame*))

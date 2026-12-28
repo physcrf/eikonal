@@ -98,6 +98,8 @@
                ;; FM3 F3.1：ASK-PANE 自绘表单的字段模型 + FORM-CURSOR（纯层）。
                (:file "ask-form")
                (:file "gui-layout")
+               ;; APP1：frame 内的 Chat / Editor 顶层 app 单例与状态所有权。
+               (:file "top-level-apps")
                ;; GM2.2：非阻塞列表选择卡宿主（身份/主题/包/restart 共用）。
                (:file "chooser-pane")
                ;; FM2 S3：modal 宿主 enter/leave 记进 frame 的焦点管理器。

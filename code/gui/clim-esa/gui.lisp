@@ -859,7 +859,9 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部�
   "把聊天列（AI 状态栏 + 聊天面板那一竖列）装进一个可 0 宽裁剪的槽。"
   (let ((slot (eikonal.clim:make-pane 'eikonal.clim:clipping-slot-pane)))
     (eikonal.clim:sheet-adopt-child slot column)
-    (setf (frame-chat-slot eikonal.clim:*application-frame*) slot)
+    (let ((frame eikonal.clim:*application-frame*))
+      (setf (frame-chat-slot frame) slot
+            (app-root-pane (frame-chat-app frame)) slot))
     slot))
 
 (defun make-info-slot (pane which)
