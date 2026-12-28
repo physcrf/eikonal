@@ -214,6 +214,78 @@
 (defun classp (object)
   (typep object 'class))
 
+(defun %platform-method-combination-name (function)
+  "Method combination of generic FUNCTION as a short string, or NIL."
+  (let ((name (with-noted-errors ()
+                (let ((combination
+                        (sb-mop:generic-function-method-combination function)))
+                  (and combination
+                       (class-name (class-of combination)))))))
+    (when name
+      (let ((text (string-downcase (symbol-name name))))
+        (cond
+          ((string= text "standard-method-combination") "standard")
+          ((string= text "short-method-combination") "short")
+          (t text))))))
+
+(defun %platform-generic-required-count (lambda-list)
+  "Number of required arguments in a generic function lambda list."
+  (loop for item in lambda-list
+        while (not (member item lambda-list-keywords))
+        count t))
+
+(defun %platform-query-classes (specializers)
+  "Resolve SPECIALIZER names to classes, or signal a reader-friendly error."
+  (loop for name in specializers
+        collect (let* ((symbol (platform-runtime-symbol name))
+                       (class (and symbol (find-class symbol nil))))
+                  (unless class
+                    (error "查询的类名不是可解析的类：~s" name))
+                  class)))
+
+(defun %platform-specializer-compatible-p (specializer query-class)
+  "Class-compatible verdict for one method specializer against QUERY-CLASS.
+
+Returns (values verdict reason), VERDICT being :yes, :no or :unknown.  T matches
+anything; a class matches when QUERY-CLASS is that class or a subclass; eql and
+any other specializer cannot be decided from a class name alone."
+  (cond
+    ((eq specializer (find-class 't)) (values :yes "t-specializer"))
+    ((classp specializer)
+     (let ((precedence (with-noted-errors ()
+                         (sb-mop:finalize-inheritance query-class)
+                         (sb-mop:class-precedence-list query-class))))
+       (if (and precedence (member specializer precedence :test #'eq))
+           (values :yes "class-specializer")
+           (values :no "specializer-mismatch"))))
+    ((typep specializer 'sb-mop:eql-specializer)
+     (values :unknown "eql-specializer"))
+    (t (values :unknown "unknown-specializer"))))
+
+(defun %platform-method-class-compatibility (method query-classes)
+  "Class-compatible verdict for METHOD against REQUIRED-ORDER QUERY-CLASSES.
+
+Returns (values verdict reason) where verdict is :yes, :no or :unknown.  A :no
+on any required argument rules the method out; without a :no, a single :unknown
+keeps the overall answer :unknown instead of claiming a match."
+  (let ((verdicts '())
+        (reasons '()))
+    (loop for specializer in (with-noted-errors ()
+                               (sb-mop:method-specializers method))
+          for query-class in query-classes
+          do (multiple-value-bind (verdict reason)
+                 (%platform-specializer-compatible-p specializer query-class)
+               (push verdict verdicts)
+               (push reason reasons)))
+    (cond
+      ((member :no verdicts) (values :no "specializer-mismatch"))
+      ((member :unknown verdicts)
+       (values :unknown (or (find-if (lambda (reason)
+                                       (search "eql" reason))
+                                     reasons)
+                            "unknown-specializer")))
+      (t (values :yes "all-specializers-match")))))
+
 (defun %platform-specializer-name (specializer)
   "Class name, `(eql VALUE)`, or a printed fallback for other specializers."
   (cond
@@ -226,7 +298,7 @@
            (format nil "(eql ~a)" (platform-runtime-print value 120))
            (platform-runtime-print specializer 120))))))
 
-(defun %platform-method-row (method applicable limit index)
+(defun %platform-method-row (method class-compatible compatibility-reason limit index)
   (declare (ignore limit index))
   (list :qualifiers
         (mapcar (lambda (q) (string-downcase (symbol-name q)))
@@ -235,45 +307,90 @@
         (mapcar #'%platform-specializer-name
                 (with-noted-errors () (sb-mop:method-specializers method)))
         :source (%platform-method-source method)
-        :applicable (and applicable (member method applicable) t)))
+        :documentation (with-noted-errors () (documentation method t))
+        :class-compatible class-compatible
+        :compatibility-reason compatibility-reason))
 
-(defun platform-lisp-methods (name &key class (limit 50))
-  "Methods of generic function NAME; with CLASS, which ones are applicable.
+(defun platform-lisp-methods (name &key class
+                                   (specializers nil specializers-p)
+                                   (limit 50))
+  "Methods of generic function NAME with a class-compatible query.
 
-CLASS is a class name; one required argument of that class is passed to
-COMPUTE-APPLICABLE-METHODS, answering the common one-argument question
-(\"which method runs on TEXT-BUFFER?\")."
+Without CLASS/SPECIALIZERS every method is listed.  CLASS is a one-argument
+shorthand.  SPECIALIZERS is a list of class names in required-argument order;
+it answers \"which methods could apply to arguments of these classes\", not the
+CLOS exact dispatch result.  EQL specializers are :UNKNOWN because their result
+depends on the actual value.  The result also carries the generic's lambda
+list, documentation and method combination."
   (when (platform-runtime-available-p)
     (let* ((symbol (platform-runtime-symbol name))
            (function (and symbol (fboundp symbol) (symbol-function symbol))))
       (cond
+        ((null symbol)
+         (list :name (and (stringp name) (string-downcase name))
+               :error "symbol not found"
+               :count 0 :methods nil :truncated nil))
         ((not (typep function 'generic-function))
-         (list :name (and symbol (string-downcase (symbol-name symbol)))
+         (list :name (string-downcase (symbol-name symbol))
                :error "not a generic function"
                :count 0 :methods nil :truncated nil))
         (t
-         (let* ((methods (with-noted-errors ()
-                           (sb-mop:generic-function-methods function)))
-                (class-object
-                  (and class
-                       (let ((class-symbol (platform-runtime-symbol class)))
-                         (and class-symbol (find-class class-symbol nil)))))
-                (applicable
-                  (and class-object
-                       (with-noted-errors ()
-                         (compute-applicable-methods
-                          function (list class-object))))))
-           (list :name (string-downcase (symbol-name symbol))
-                 :class (and class-object
-                             (string-downcase
-                              (symbol-name (class-name class-object))))
-                 :count (length methods)
-                 :methods (loop for method in methods
-                                for index from 0
-                                while (< index limit)
-                                collect (%platform-method-row
-                                         method applicable limit index))
-                 :truncated (> (length methods) limit))))))))
+         (handler-case
+             (let* ((methods (with-noted-errors ()
+                               (sb-mop:generic-function-methods function)))
+                    (lambda-list (with-noted-errors ()
+                                   (sb-mop:generic-function-lambda-list function)))
+                    (required-count (%platform-generic-required-count lambda-list))
+                    (class-name (and (stringp class) (plusp (length class)) class))
+                    (query-p (or specializers-p (not (null class-name))))
+                    (query-names
+                      (cond
+                        ((and specializers-p class-name)
+                         (error "specializers 和 class 只能给一个。"))
+                        (specializers-p
+                         (unless (or (listp specializers) (vectorp specializers))
+                           (error "specializers 必须是类名数组：~s" specializers))
+                         (coerce specializers 'list))
+                        (class-name (list class-name))
+                        (t nil)))
+                    (query-classes
+                      (when query-p
+                        (unless (= (length query-names) required-count)
+                          (error "~a 需要 ~d 个 required 参数，收到 ~d 个类名（~s）。"
+                                 (string-downcase (symbol-name symbol))
+                                 required-count (length query-names) query-names))
+                        (%platform-query-classes query-names))))
+               (list :name (string-downcase (symbol-name symbol))
+                     :package (and (symbol-package symbol)
+                                   (string-downcase
+                                    (package-name (symbol-package symbol))))
+                     :semantics (if query-p "class-compatible" "all-methods")
+                     :lambda-list (platform-runtime-print lambda-list)
+                     :required-arguments required-count
+                     :documentation (with-noted-errors () (documentation function t))
+                     :method-combination
+                     (%platform-method-combination-name function)
+                     :class (and class-name (string-downcase class-name))
+                     :specializers (when query-p (mapcar #'string-downcase query-names))
+                     :count (length methods)
+                     :methods
+                     (loop for method in methods
+                           for index from 0
+                           while (< index limit)
+                           collect
+                           (multiple-value-bind (verdict reason)
+                               (if query-classes
+                                   (%platform-method-class-compatibility
+                                    method query-classes)
+                                   (values nil nil))
+                             (%platform-method-row method verdict reason
+                                                    limit index)))
+                     :truncated (> (length methods) limit)))
+           (error (condition)
+             (list :name (string-downcase (symbol-name symbol))
+                   :error (platform-runtime-truncate
+                           (princ-to-string condition) 500)
+                   :count 0 :methods nil :truncated nil))))))))
 
 (defun platform-lisp-who (kind name &key (limit 50))
   "WHO-REFERENCES / WHO-BINDS / WHO-SETS for NAME, with sources when available."
@@ -484,9 +601,16 @@ never take the editor down."
                                                   :all (getf args :all)))
     (:lisp-class (platform-lisp-class (getf args :name)))
     (:lisp-slots (platform-lisp-slots (getf args :name)))
-    (:lisp-methods (platform-lisp-methods (getf args :name)
-                                          :class (getf args :class)
-                                          :limit (or (getf args :limit) 50)))
+    (:lisp-methods
+     (let ((specializers (getf args :specializers))
+           (limit (or (getf args :limit) 50)))
+       (if specializers
+           (platform-lisp-methods (getf args :name)
+                                  :specializers specializers
+                                  :limit limit)
+           (platform-lisp-methods (getf args :name)
+                                  :class (getf args :class)
+                                  :limit limit))))
     (:lisp-who-references (platform-lisp-who :references (getf args :name)
                                              :limit (or (getf args :limit) 50)))
     (:lisp-who-binds (platform-lisp-who :binds (getf args :name)

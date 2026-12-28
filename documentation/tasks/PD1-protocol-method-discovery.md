@@ -1,6 +1,6 @@
 # PD1 泛型协议与多参数方法发现
 
-> 状态：`design`（未开工）（2026-12-28 立案）。
+> 状态：`completed`（待效果确认）（2026-12-28 立案，同日实现）。
 > 来源：2026-12-28 对 eikonal 的 Lisp 特性利用审查。审查建议把现有泛型协议做成
 > agent 可查询的运行时知识；立案时进一步发现 `lisp-methods` 的 `class` 参数语义
 > 有误：它把类对象当成实例传给 `compute-applicable-methods`。
@@ -230,9 +230,62 @@ owner    所属系统/包
 
 ## 5. 实现与验证记录
 
-未开工。
+### 5.1 语义与迁移
 
-开工后写回：语义表、工具参数、探针输出、已有调用方迁移、目录条目和文档同步。
+- `platform-lisp-methods` 不再把类对象当实例传给 `compute-applicable-methods`；改为
+  `class-compatible` 候选查询：`T` 匹配、类按继承链匹配、eql/未知特化器为
+  `:unknown`；任一 required 参数 `:no` 即整体 `:no`，没有 `:no` 但有 `:unknown`
+  则整体 `:unknown`。
+- 新增 `:specializers`（按 required 参数顺序的类名数组）与 `:class` 单参数简写；二者
+  同时给出报错；类名数量与泛型 required 参数数不符报结构化错误；未知类名、符号缺失、
+  非泛型都返回 `:error` 而不是空方法列表。
+- 输出新增泛型契约摘要：`:semantics`、`:package`、`:lambda-list`、
+  `:required-arguments`、`:documentation`、`:method-combination`；方法行删除误导性的
+  `:applicable`，改为 `:class-compatible`（`:yes` / `:no` / `:unknown`）与
+  `:compatibility-reason`，并补方法 `:documentation`。
+- `lisp-inspect {op:"methods"}` 联合参数和 `lisp-methods` 工具 schema 都暴露
+  `class` / `specializers`，说明明确写“class-compatible 候选，不是 CLOS exact dispatch”。
+
+### 5.2 协议目录
+
+- `eikonal.selfmod:*selfmod-protocol-catalog*` 是显式代码元数据（17 项），不是自动扫描：
+  文档对象 kind/文本投影/details/edit、inline object slice、inline object 度量/排版盒/
+  绘制/点击/字符/删除/caret/命中、mode parse/serialize/enter/leave。
+- `selfmod-protocol-catalog` 在活镜像中逐项解析，输出 `:name` / `:package` / `:symbol` /
+  `:owner` / `:purpose` / `:status` / `:reason` / `:exported`；包未加载、符号不存在、
+  不是泛型函数都标 `:unavailable` 并给原因，不崩溃。
+- `selfmod-extension-points` 新增 `:protocols`；`selfmod-self-snapshot` 的
+  extension-points 摘要新增 `:protocols` 计数；`lisp-inspect extension-points` 文本列出
+  协议目录，`self` 文本和 agent prompt 显示协议数量。
+
+### 5.3 文档与提示
+
+- `documentation/debugging.md` §8 改为 class-compatible 口径，删除“多参数泛型回 REPL”的
+  旧限制，记录协议目录 → methods 的查询顺序。
+- `documentation/self-modification.md` 的 `extension-points` 说明补上 `:protocols`。
+- agent routing prompt 增加协议目录与 `methods` 的查询顺序，并声明 eql 为 unknown。
+- `documentation/generated/tool-surface.md` 未改：op 集合与数量不变，
+  `make tool-surface-check` 通过。
+
+### 5.4 验证
+
+```text
+dev/probes/check-platform-methods.lisp            PD1 29/29 通过
+make test                                         @@@ 核心检查合计 = 388，失败 = 0
+make tool-surface-check                           TOOL-SURFACE-OK
+```
+
+探针覆盖单/多参数、类继承 yes/no、eql unknown、参数数量不符、class/specializers 冲突、
+未知类、非泛型、无查询列全部方法、泛型摘要字段、方法源码位置、协议目录条目形状/
+可用性/原因/计数、`lisp-inspect` 联合参数与 extension-points 文本。
+
+### 5.5 遗留
+
+- 未提供“传实际参数值求 exact applicable”的入口；eql 一律 unknown（按 §7 默认选择）。
+- `specializers` 传空数组不会形成零参数查询（工具层按未查询处理）；当前没有零 required
+  参数的扩展泛型需要它。
+- 未做真实窗口手试：本任务只改 agent/运行时发现面，探针走离屏/独立 SBCL；效果待作者
+  在实际自开发会话里确认。
 
 ## 6. 验收口径
 

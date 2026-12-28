@@ -42,6 +42,10 @@ repository process."
   names a list has): read/grep/glob first.
 - Runtime state (registered or visible tools, current values, class/instance state,
   buffer/document contents, behaviour): lisp-inspect, then lisp-eval.
+- Protocol/method questions: check the extension-points protocol catalog first;
+  lisp-inspect {op:\"methods\", name:..., class:...} or specializers:[...] lists
+  class-compatible candidates with the generic's lambda list, documentation and
+  method combination.  It is not CLOS exact dispatch (eql specializers stay unknown).
 - Symbols/packages: do not guess internal or unexported names; ask lisp-inspect
   {op:\"apropos\"} / {op:\"describe\"} first. Reader errors name the nearest
   exported alternative.
@@ -416,7 +420,7 @@ this always degrades to NIL.
              (pending (getf snapshot :pending-restart))
              (last-restart-summary (getf snapshot :last-restart-summary)))
         (format nil
-                "Live image self model: image ~a boot ~a load ~a code ~a; pending-restart ~a~@[~%Last restart: ~a~]; capabilities ~a (agent-tools ~{~a~^,~}); extension-points modes ~a hooks ~a commands ~a object-kinds ~a; boundary owner ~a (~a entries, ~a TCB). Before proposing an extension or patch, query lisp-inspect capabilities/extension-points/self; after load/unload/rollback, re-query capabilities and tool-surface.~%"
+                "Live image self model: image ~a boot ~a load ~a code ~a; pending-restart ~a~@[~%Last restart: ~a~]; capabilities ~a (agent-tools ~{~a~^,~}); extension-points modes ~a hooks ~a commands ~a object-kinds ~a protocols ~a; boundary owner ~a (~a entries, ~a TCB). Before proposing an extension or patch, query lisp-inspect capabilities/extension-points/self; after load/unload/rollback, re-query capabilities and tool-surface.~%"
                 (getf image :image-id)
                 (getf image :boot-mode)
                 (getf image :load-generation)
@@ -429,6 +433,7 @@ this always degrades to NIL.
                 (getf points :hooks)
                 (getf points :commands)
                 (getf points :object-kinds)
+                (length (getf points :protocols))
                 (getf manifest :owner)
                 (getf manifest :boundary-count)
                 (getf manifest :tcb-count)))

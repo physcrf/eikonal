@@ -143,7 +143,8 @@ ready 文件。这样旧的 pending 不会在下一次 supervisor 启动时触�
 
 - `capabilities`：能力目录（id/type/provider/version/status/agent-tools/permissions）。
 - `extension-points`：API 版本与 mode/hook/file type/command/object kind/inline resolver/
-  platform provider 的现况。
+  platform provider 的现况，以及 `:protocols` 协议目录（显式列出的 core 扩展泛型；
+  每项标 available/unavailable 与原因）。
 - `self`：紧凑自我快照（image identity/generation、pending/最近重启、清单摘要、能力与扩展点
   计数、provenance）。自开发模式 prompt 也会注入这段紧凑快照，设计扩展前先查
   `lisp-inspect {op:"capabilities"}` / `{op:"extension-points"}`，扩展设计/加载/卸载/重启后

@@ -102,6 +102,7 @@
    #:selfmod-approvals
    ;; Self model / extension points / provenance
    #:selfmod-extension-points
+   #:selfmod-protocol-catalog
    #:selfmod-self-snapshot
    #:selfmod-provenance
    #:selfmod-provenance-text

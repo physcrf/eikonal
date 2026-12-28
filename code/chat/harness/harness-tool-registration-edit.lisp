@@ -132,26 +132,33 @@ capability check and downscaling).")
                                     exec)))))
 (%editor-tool
           "lisp-methods"
-          "List a generic function's methods (qualifiers, specializers, source). With class, mark the methods applicable to that one argument."
+          "List a generic function's methods (qualifiers, specializers, source) plus its lambda list, documentation and method combination. With class (one required argument) or specializers (class names in required-argument order), mark whether each method is class-compatible. This is a class-based candidate query, not CLOS exact dispatch: eql specializers stay unknown."
           (list "name"
                 (list "type" "string" "required" t
                       "description" "Generic function name.")
                 "class"
                 (list "type" "string"
-                      "description" "Optional class name; marks applicable methods.")
+                      "description" "Optional single class name; class-compatible methods for a one-argument generic.")
+                "specializers"
+                (list "type" "array"
+                      "description" "Optional class names in required-argument order; class-compatible candidate query, not exact dispatch."
+                      "items" (list "type" "string"))
                 "limit"
                 (list "type" "integer"
                       "description" "Maximum methods (default 50)."))
           (lambda (args exec)
             (multiple-value-bind (limit present) (%platform-arg-value args "limit")
               (declare (ignore present))
-              (list "text"
-                    (%runtime-row-text
-                     (%platform-query :lisp-methods
-                                      (list :name (%editor-arg args "name")
-                                            :class (%editor-arg args "class")
-                                            :limit limit)
-                                      exec))))))
+              (multiple-value-bind (specializers specializers-present)
+                  (%platform-arg-value args "specializers")
+                (let ((query (list :name (%editor-arg args "name")
+                                   :class (%editor-arg args "class")
+                                   :limit limit)))
+                  (when specializers-present
+                    (setf query (append query (list :specializers specializers))))
+                  (list "text"
+                        (%runtime-row-text
+                         (%platform-query :lisp-methods query exec))))))))
 (%editor-tool
           "lisp-who-references"
           "Who references a host symbol (SBCL xref), with sources when available."

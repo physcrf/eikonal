@@ -205,6 +205,11 @@ or variable."
               "enum" (coerce (mapcar #'car +lisp-inspect-ops+) 'vector))
         "name" (list "type" "string"
                      "description" "Symbol / function name (describe, find-definition, methods, slots, who-references, source-form).")
+        "class" (list "type" "string"
+                      "description" "Single class name for methods: class-compatible candidates for a one-argument generic.")
+        "specializers" (list "type" "array"
+                             "description" "Class names in required-argument order for methods: class-compatible candidates, not exact dispatch."
+                             "items" (list "type" "string"))
         "package" (list "type" "string"
                         "description" "Package for symbol resolution (default live package).")
         "pattern" (list "type" "string"
@@ -594,14 +599,17 @@ without per-call approval. snapshot writes a PNG under the temp dir (default
    "lisp-inspect"
    "Read-only live-image introspection in one call. op selects the query:
 describe(name,package), apropos(pattern,package,limit), find-definition(name,package),
-methods(name,package), slots(name,package), who-references(name,package), state(filter),
+methods(name,package,class|specializers), slots(name,package), who-references(name,package), state(filter),
 system(system), tool-surface(), image-status(), inspect(target,kind),
 debug-report(), session(session), transcript(session), checkpoint(), stale(),
 source-outline(path), source-form(path,index|name), git(query,rev,file,path,limit),
 capabilities(), extension-points(), self().
 Use this instead of reading source when the answer is live image state; it is
 read-only and needs no approval. Discover public names with apropos/describe
-instead of guessing package-internal symbols."
+instead of guessing package-internal symbols. methods with class/specializers
+returns class-compatible method candidates (never exact dispatch; eql
+specializers are unknown) and the generic's lambda list/documentation/method
+combination."
    +lisp-inspect-parameter-spec+ +lisp-inspect-ops+ definitions))
 
 ;;; ---------------------------------------------------------------------------
@@ -647,6 +655,13 @@ instead of guessing package-internal symbols."
               (length (getf points :object-kinds))
               (length (getf points :inline-resolvers))
               (length (getf points :platform-providers)))
+      (format out "protocols ~d~%" (length (getf points :protocols)))
+      (dolist (protocol (getf points :protocols))
+        (format out "  ~a [~a~@[ (~a)~]] — ~a~%"
+                (getf protocol :name)
+                (getf protocol :status)
+                (getf protocol :reason)
+                (getf protocol :purpose)))
       (let ((modes (getf points :modes)))
         (when modes
           (format out "modes: ~{~a~^, ~}~%"
@@ -704,13 +719,14 @@ instead of guessing package-internal symbols."
               (mapcar (lambda (pair) (format nil "~a=~a" (car pair) (cdr pair)))
                       (getf capabilities :by-status))
               (getf capabilities :agent-tools))
-      (format out "extension-points modes=~a hooks=~a file-types=~a commands=~a object-kinds=~a providers=~a~%"
+      (format out "extension-points modes=~a hooks=~a file-types=~a commands=~a object-kinds=~a providers=~a protocols=~a~%"
               (getf extension-points :modes)
               (getf extension-points :hooks)
               (getf extension-points :file-types)
               (getf extension-points :commands)
               (getf extension-points :object-kinds)
-              (getf extension-points :platform-providers))
+              (getf extension-points :platform-providers)
+              (getf extension-points :protocols))
       (write-string (eikonal.selfmod:selfmod-provenance-text) out))))
 
 (defun %selfmod-tool-definitions ()

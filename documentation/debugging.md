@@ -133,8 +133,14 @@ make snap-diff BEFORE=… AFTER=…   # 像素 diff（容差/区域）
 
 ## 8. 已知边界
 
+方法查询：`lisp-inspect {op:"methods", name:"...", class:"..."}` 或
+`specializers:["类名", ...]` 按类继承关系回答 **class-compatible 候选**
+（`:yes` / `:no` / `:unknown`），同时给出泛型的 lambda list、文档和方法组合；它不是
+CLOS exact dispatch，eql 特化器只能报 `:unknown`。多参数泛型不需要回 REPL 自己问。
+扩展面的泛型目录在 `lisp-inspect {op:"extension-points"}` 的 `:protocols` 段，先用目录
+定位协议，再用 `methods` 查具体方法。
+
 `debug-report` 的 backtrace 是 SBCL debug info（其他 Lisp 给 NIL 并保留文本）；
-`lisp-inspect {op:"methods"}` 按一个参数问 `compute-applicable-methods`，多参数泛型要回 REPL 自己问；
 `dev/repro/` 的 headless 场景不覆盖 accept / 键位 / 鼠标，这些仍靠 `make smoke` 或真实
 窗口；strict 只由 `--strict` / `EIKONAL_STRICT=1` 打开；不新增门禁、不写通用测试框架、
 不在生产路径常开 instrumentation。
