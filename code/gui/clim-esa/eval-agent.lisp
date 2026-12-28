@@ -1144,7 +1144,8 @@ which is classified by type, not by message text."
         (save-error nil)
         (load-status (if load :skipped nil))
         (load-result nil)
-        (load-error nil))
+        (load-error nil)
+        (restart-condition nil))
     (when save
       (cond
         ((not (typep target 'base:buffer))
@@ -1176,7 +1177,8 @@ which is classified by type, not by message text."
                    load-status :ok)
            (eikonal.editor.platform:load-restart-required (condition)
              (setf load-status :restart-required
-                   load-error (princ-to-string condition)))
+                   load-error (princ-to-string condition)
+                   restart-condition condition))
            (error (condition)
              (setf load-status :failed
                    load-error (princ-to-string condition)))))))
@@ -1186,6 +1188,9 @@ which is classified by type, not by message text."
           :load-status load-status
           :load load-result
           :load-error load-error
+          :restart-condition restart-condition
+          :restart-required (and restart-condition
+                                (eikonal.selfmod:selfmod-pending-restart-state))
           :image (eikonal.editor.platform:image-identity))))
 
 (defun %source-page-snapshot (frame)

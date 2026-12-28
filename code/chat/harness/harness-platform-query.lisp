@@ -34,10 +34,11 @@ still answer the honest NO_FRAME error, the rest work.
 
 It is a symbol lookup, not a compile-time reference: EIKONAL.CHAT.HARNESS also
 loads in a bare harness image that has no editor at all (and no platform)."
-  (let* ((package (find-package "EIKONAL.EDITOR.BASE"))
+  (let* ((package (or (find-package "EIKONAL.EDITOR.PLATFORM")
+                      (find-package "EIKONAL.EDITOR.BASE")))
          (symbol (and package (find-symbol "PLATFORM-QUERY" package))))
     (unless (and symbol (fboundp symbol))
-      (error "当前 image 没有平台查询（eikonal.editor.base 未加载）。"))
+      (error "当前 image 没有平台查询（eikonal.editor.platform 未加载）。"))
     (funcall symbol op args nil)))
 
 (defun %platform-query (op args exec)

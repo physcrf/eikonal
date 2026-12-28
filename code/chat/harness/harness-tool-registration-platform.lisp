@@ -77,6 +77,55 @@ replay: lisp-session-replay (re-runs successful forms; dry-run available)"
                 (getf row :start) (getf row :end)
                 (or (getf row :text) "")))))
 
+(defun %restart-required-condition-p (condition)
+  "Is CONDITION the platform's LOAD-RESTART-REQUIRED class? (dynamic, no read-time dep)"
+  (let* ((package (find-package "EIKONAL.EDITOR.PLATFORM"))
+         (symbol (and package (find-symbol "LOAD-RESTART-REQUIRED" package)))
+         (class (and symbol (find-class symbol nil))))
+    (and class (typep condition class))))
+
+(defun %restart-required-condition-slot (condition name)
+  (let* ((package (find-package "EIKONAL.EDITOR.PLATFORM"))
+         (symbol (and package (find-symbol name package))))
+    (and symbol (fboundp symbol) (funcall symbol condition))))
+
+(defun %restart-required-text (&key condition path operator reason pending)
+  "Render a structural refusal as a pending, structured turn state.
+
+The historical condition report (and socket callers) still say
+RUNTIME_COMPILE_REFUSED; the agent-facing tool result must say what actually
+happened: source is on disk, the image did not load it, restart is required,
+and here are the affected files plus the verification still owed."
+  (let* ((path (or path
+                   (and condition
+                        (%restart-required-condition-slot
+                         condition "LOAD-RESTART-REQUIRED-PATH"))))
+         (operator (or operator
+                       (and condition
+                            (%restart-required-condition-slot
+                             condition "LOAD-RESTART-REQUIRED-OPERATOR"))))
+         (reason (or reason
+                     (and condition
+                          (%restart-required-condition-slot
+                           condition "LOAD-RESTART-REQUIRED-REASON"))))
+         (pending (or pending
+                      (eikonal.selfmod:selfmod-pending-restart-state)))
+         (targets (getf pending :targets))
+         (pending-verification (getf pending :pending-verification)))
+    (with-output-to-string (out)
+      (format out "RESTART_REQUIRED: ~@[~a ~]顶层有 (~a ...)~@[：~a~]。~%"
+              path operator reason)
+      (format out "status: :restart-required — 文件改动在盘上/已保存，当前 image 未装载这些结构定义；这不是普通装载失败。~%")
+      (when path
+        (format out "affected file: ~a~%" path))
+      (when targets
+        (format out "pending files: ~{~a~^, ~}~%" targets))
+      (when pending-verification
+        (format out "pending verification: ~{~a~^; ~}~%" pending-verification))
+      (format out "next: 不要在这个 image 里继续验证该结构定义；完成本回合并等用户重启，~%~
+                  重启后执行上面的待验证项。查看完整清单：lisp-inspect {op:\"self\"} 或 ~
+                  {op:\"state\"} 的 pending-restart 段。~%"))))
+
 (defun %lisp-source-replace-text (row)
   (if (getf row :dry-run)
       (with-output-to-string (out)
@@ -100,7 +149,11 @@ replay: lisp-session-replay (re-runs successful forms; dry-run available)"
                        (getf (getf row :load) :generation)
                        (getf (getf row :load) :definitions)))
           (:restart-required
-           (format out "未装载：文件含结构改动（类/结构/命令表/eval-when），需要重启。~%"))
+           (format out "~a"
+                   (%restart-required-text
+                    :condition (getf row :restart-condition)
+                    :path (or (getf row :save-path) (getf row :path))
+                    :pending (getf row :restart-required))))
           (:failed
            (format out "装载失败：~a~%" (getf row :load-error)))
           (t nil)))))
@@ -343,7 +396,10 @@ defgeneric/defparameter/defvar/defconstant/in-package/declaim). Files that ~
 touch classes, command tables or eval-when are refused: those need a restart. ~
 DEFGENERIC lambda-list changes, bound DEFCONSTANT value changes and ~
 non-whitelisted DECLAIMs also refuse with :restart-required. The result carries ~
-:change and the image becomes unverified until a green run-test.")
+:change and the image becomes unverified until a green run-test. A structural ~
+refusal returns a structured RESTART_REQUIRED result (not a failed tool call): ~
+the file stays on disk, the image does not load it, and pending files plus ~
+verification remain in lisp-inspect self/state.")
           (list "file"
                 (list "type" "string" "required" t
                       "description" "Path to the .lisp file.")
@@ -352,19 +408,24 @@ non-whitelisted DECLAIMs also refuse with :restart-required. The result carries 
                       "description" "worker (default) or frame (CLIM/UI definitions)."
                       "enum" (vector "worker" "frame")))
           (lambda (args exec)
-            (let* ((thread-name (%editor-arg args "thread"))
-                   (thread (if (plusp (length thread-name))
-                               (intern (string-upcase thread-name) :keyword)
-                               :worker))
-                   (row (%platform-query :lisp-load-file
-                                         (list :file (%editor-arg args "file")
-                                               :thread thread)
-                                         exec)))
-              (list "text"
-                    (format nil "~a~%已装载 ~a：~a 条顶层形式~@[，定义 ~{~a~^, ~}~]，现在第 ~a 代"
-                            (%image-identity-line row)
-                            (getf row :file) (getf row :forms)
-                            (getf row :definitions) (getf row :generation))))))
+            (handler-case
+                (let* ((thread-name (%editor-arg args "thread"))
+                       (thread (if (plusp (length thread-name))
+                                   (intern (string-upcase thread-name) :keyword)
+                                   :worker))
+                       (row (%platform-query :lisp-load-file
+                                             (list :file (%editor-arg args "file")
+                                                   :thread thread)
+                                             exec)))
+                  (list "text"
+                        (format nil "~a~%已装载 ~a：~a 条顶层形式~@[，定义 ~{~a~^, ~}~]，现在第 ~a 代"
+                                (%image-identity-line row)
+                                (getf row :file) (getf row :forms)
+                                (getf row :definitions) (getf row :generation))))
+              (error (condition)
+                (if (%restart-required-condition-p condition)
+                    (list "text" (%restart-required-text :condition condition))
+                    (error condition))))))
 (%editor-tool
           "lisp-generation"
           "Show this image's identity: load generation, mutation generation, code ~
@@ -596,7 +657,12 @@ and loads the whole file into this image; structural changes return
                                     (:ok (format out "已装载：第 ~a 代~%"
                                                  (getf (getf row :load) :generation)))
                                     (:restart-required
-                                     (format out "未装载：文件含结构改动，需要重启。~%"))
+                                     (format out "~a"
+                                             (%restart-required-text
+                                              :condition (getf row :restart-condition)
+                                              :path (or (getf row :save-path)
+                                                        (getf row :path))
+                                              :pending (getf row :restart-required))))
                                     (:failed
                                      (format out "装载失败：~a~%" (getf row :load-error)))
                                     (t nil))))))))))))
