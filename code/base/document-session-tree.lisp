@@ -322,12 +322,17 @@ text / line-break 的扁平表。表格的跨格编辑仍走 `%TREE-TABLE-EDIT-S
     ;; 只有被替换的那一段（子节点 s..e）需要是扁平的 text / line-break；块里其余子节点
     ;; （行内公式、图片）原样留在新块里，不能因为它们拒绝整块编辑（用户 2026-12-25：
     ;; 列表项里两个相邻文字 run 之间退格被「只支持扁平的块」拒掉）。
-    (unless (every (lambda (child)
-                     (member (doc:node-kind child)
-                             '(:text :line-break)))
-                   (subseq children s (1+ e)))
-      (error "跨 run 编辑只支持文字节点（~s ~d..~d）。"
-             (doc:node-block-kind block) s e))
+    ;; 纯删除（M-BS / M-d / 选区 / 删行）允许被删的那一段跨过行内对象：公式/图片
+    ;; 连同两端文字一起去掉（用户 2026-12-27：光标在公式后按 M-BS 报「只支持文字
+    ;; 节点」）。插入/替换仍要求被替换的整段是文字；端点仍必须落在文字上（下面取
+    ;; 前后缀要用 start-node / end-node 的文字）。
+    (when (plusp (length nodes))
+      (unless (every (lambda (child)
+                       (member (doc:node-kind child)
+                               '(:text :line-break)))
+                     (subseq children s (1+ e)))
+        (error "跨 run 编辑只支持文字节点（~s ~d..~d）。"
+               (doc:node-block-kind block) s e)))
     (unless (<= s e)
       (error "范围方向反了：~s → ~s。" start-path end-path))
     (let* ((start-node (nth s children))
