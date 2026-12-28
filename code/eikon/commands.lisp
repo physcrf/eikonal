@@ -91,9 +91,12 @@
           (mini:display-message "引用未解析：~a" (cross-reference-label object))
           nil)
         (progn
-          (setf (api:view-state-caret (api:session-view-state session))
-                (api:make-document-position-path
-                 (cross-reference-entry-path entry) 0))
+          (base:session-set-caret
+           session
+           (base:document-block-start-position
+            document
+            (api:make-document-position-path
+             (cross-reference-entry-path entry) 0)))
           (api:refresh-current-pane clim:*application-frame*)
           (mini:display-message "跳到 ~a"
                                 (cross-reference-display-label
@@ -215,9 +218,12 @@ AUTO/<kind>-N label before inserting, so the cross-reference survives save/reloa
                             blocks)))
         (if bibliography
             (progn
-              (setf (api:view-state-caret
-                     (api:session-view-state (eikon-session)))
-                    (api:make-document-position-path (vector bibliography) 0))
+              (let ((session (eikon-session)))
+                (base:session-set-caret
+                 session
+                 (base:document-block-start-position
+                  document
+                  (api:make-document-position-path (vector bibliography) 0))))
               (api:refresh-current-pane clim:*application-frame*)
               (mini:display-message "跳到参考文献块。"))
             (mini:display-message "没有 :bibliography 块；用 M-x ebib 打开条目。")))
@@ -585,8 +591,11 @@ book 2），标题/编号仍由生成块按标题骨架派生，保存只写声�
                          (caret (api:view-state-caret state))
                          (path (eikonal.document:document-position-path caret)))
                     (when (and (plusp (length path)) (= index (aref path 0)))
-                      (setf (api:view-state-caret state)
-                            (api:make-document-position-path (vector index) 0))))
+                      (base:session-set-caret
+                       session
+                       (base:document-block-start-position
+                        document
+                        (api:make-document-position-path (vector index) 0)))))
                   (api:refresh-current-pane clim:*application-frame*)
                   (mini:display-message "已卸载：~a" (getf chapter :title)))))))
     (error (condition)
@@ -612,8 +621,11 @@ book 2），标题/编号仍由生成块按标题骨架派生，保存只写声�
                  (caret (api:view-state-caret state))
                  (path (eikonal.document:document-position-path caret)))
             (when (plusp (length path))
-              (setf (api:view-state-caret state)
-                    (api:make-document-position-path (vector 0) 0))))
+              (base:session-set-caret
+               session
+               (base:document-block-start-position
+                document
+                (api:make-document-position-path (vector 0) 0)))))
           (api:refresh-current-pane clim:*application-frame*)
           (mini:display-message "已卸载 ~d 章。" count)))
     (error (condition)

@@ -52,6 +52,7 @@
                 #:session-mode
                 #:session-backend
                 #:session-view-state
+                #:session-set-caret
                 #:session-read-only-p
                 #:session-edit
                 #:session-undo
@@ -482,6 +483,7 @@
    #:session-mode
    #:session-backend
    #:session-view-state
+   #:session-set-caret
    #:session-read-only-p
    #:session-edit
    #:session-undo

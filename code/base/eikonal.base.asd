@@ -51,7 +51,9 @@
                ;; DOCUMENT-SESSION.LISP）。排在 MODE（要读能力）之后。
                (:file "document-session")
                (:file "document-session-positions")
+               (:file "document-session-inline-slice")
                (:file "document-session-tree")
+               (:file "document-session-range")
                (:file "document-session-edit")
                (:file "document-session-undo")
                ;; FM2 S4b/S4c CE1：位置派生 scope（表格在 base 注册；公式在

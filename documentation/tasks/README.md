@@ -10,6 +10,13 @@
 
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
+| [ME3 数学输入的光标单值与叶内编辑地址](ME3-math-input-caret-edit-address.md) | design | 2026-12-28 立案：作者实测数学模式输入连报 13 条 bug，审查归为三个设计根因（光标是 5 份状态 / 编辑地址是焦点格而非叶内偏移 / 光标几何与间距逐符号打补丁）；规划 ME3.1 光标单值、ME3.2 公式级统一行高盒并取消 document 侧第二种 caret、ME3.3 按叶内偏移切分叶；C-S-BS 删行与粗体数学字母两条另属相邻口径。生产代码未改。 |
+| [CR1 条件恢复债务与吞错审计收口](CR1-condition-restart-debt.md) | design | 2026-12-28 立案：处理 51 个 `swallow-debt` 与 70 个未标注 `ignore-errors` 的审计口径；A 组自修改/安全/证据、B 组包与会话回滚、C 组编辑/公式主路径、D 组派生显示分组收口；不把已批准吞错一律改掉，安全/证据路径 fail-closed。 |
+| [RG1 自修改注册表的快照与回滚](RG1-registry-state-rollback.md) | design | 2026-12-28 立案：给 selfmod 增加注册表 state provider，先把 mode/hook/command/keybinding 纳入 repair-attempt 失败回滚；类布局、ASDF unload、已打开缓冲区不在承诺内。 |
+| [PD1 泛型协议与多参数方法发现](PD1-protocol-method-discovery.md) | design | 2026-12-28 立案：修正 `lisp-methods` 把类对象当实例的 class-compatible 语义，支持多参数特化器，补泛型契约摘要与 core 协议目录；不实现 EX6 导出协议。 |
+| [HN1 eikonal.harness 原生 Lisp 演进](HN1-harness-native-lisp.md) | design | 2026-12-28 立案：把 harness 从 dsh 保真移植转向原生 Lisp 内核；待确认执行模型/API/会话格式/配置校验/错误分类/组合方式六项决定；切片覆盖 API 加厚、condition/restart 控制平面、单一内部表示、原生组合与配置、执行模型、会话格式和审计口径；不一次性重写，不把配置变成可执行代码。 |
+| [HA1 eikonal.harness AI 工程化与评测](HA1-harness-ai-engineering.md) | design | 2026-12-28 立案：先修复 A/B 预算口径并重建本轮 harness 基线，再扩任务集/重复试验/安全对抗，分析并优化模型侧 token/步数；待确认模型/provider 策略、并发、长期记忆归属和遥测；不为了通过率改断言，不与 HN1 重复记账。 |
+| [IO1 行内对象内部端点的裁剪协议](IO1-inline-object-internal-trim.md) | completed（待效果确认） | 2026-12-28 实现：document 层 `INLINE-OBJECT-SLICE`、唯一 internal resolver 与同事务端点片段收口；同容器/同块跨子容器/跨块删除替换接入，同对象闭合范围 fail-closed；公式字符/复合 slice 与 copy 适配。新探针 22/0、`make test` 388/0、`make smoke` 25/0；真实窗口手试待作者确认，详见任务页 §11。 |
 | [CF1 聊天失败面与工具反馈优化](CF1-chat-failure-feedback.md) | completed（待效果确认） | 2026-12-28 CF1.0–CF1.9 实现完成：source-outline/editor-state、page-set-node 页面块、命令/按键发现、读桥 FIFO/BUSY trace、符号/包失败下一步、相对源码路径与未打开缓冲、RESTART_REQUIRED 工具结果、中断回合黄色恢复与副作用结果即落盘、委派服务注入与能力预检；各探针通过（16/10/17/13/8/4/14/8/10 等），`make test` 388/0、`make smoke` 25/0；真实聊天快照与真窗/真模型手试待作者确认。 |
 | [APP1 顶层 Chat / Editor App](APP1-chat-editor-apps.md) | completed（待效果确认） | 2026-12-27 完成：frame 内 Chat / Editor 各一个单例 app，状态由各自 app 拥有、frame 兼容访问器委托；两类可同时显示，标签/分窗/多会话只在 app 内；三个新探针 52/0，`make test` 388/0、`make smoke` 25/0；真实窗口手试待作者确认。 |
 | [ME2 数学编辑的原子/子环境边界](ME2-math-atom-container-boundary.md) | completed（待效果确认） | 2026-12-27 完成单切片：角色表 authority、TEXT/UPRIGHT/LDELIM 包装叶、显式虚拟/已物化 gap、统一塌缩/物化与消费者收口；新探针 56/0，数学/排版/全量无新增失败；真实窗口手试待作者确认，详见任务页 §5。 |
@@ -20,7 +27,7 @@
 任务页从本目录删除、从索引移除；历史见 git 提交历史。
 `MF1-mnsymbol-usage.json` 和 `MF1-mnsymbol-cm-map.json` 仍被 `dev/tools/` 引用，保留在本目录。
 
-当前队列：CF1、APP1、ME2、RD8、TB1（均 completed，待效果确认）。
+当前队列：IO1、CF1、APP1、ME2、RD8、TB1（均 completed，待效果确认）。
 2026-12-23：REL1、MC1、RD6、CL3、CL2、CL1、MD1、RD5 已确认完成，按规则从本目录
 删除并从索引移除；历史见 git 提交历史。
 
@@ -126,6 +133,71 @@ frame 只留共享服务与 Chat/Editor 两个 app 引用；Chat/Editor 状态�
 发现（约 10）、编辑器读取桥超时/忙（45）；P1 为符号/包可发现性（62）、缓冲区未打开
 （18）、`RESTART_REQUIRED`（19）、会话持久性、子代理/服务预检。生产代码未改；详见
 [CF1 聊天失败面与工具反馈优化](CF1-chat-failure-feedback.md)。
+
+2026-12-28：新建 IO1（design）并登记。作者要求把 inline-object internal 端点的跨块删除/
+替换协议写进 tasks；主方向定为 document 层唯一的 `INLINE-OBJECT-SLICE`（返回结构化
+inline-object 片段 + 可选文本，显式 unsupported），`INLINE-OBJECT-COPY-OBJECT` 保留
+kill-ring 契约、内部显式坐标路径退化为切片适配器；范围计划先预检两端，再扩到端点对象
+节点边界，用“存活前缀 + 用户替换节点 + 存活后缀”交给现有 plan。字符/复合子式按公式
+编辑器删格语义切片，同对象闭合范围另议 `SPLICE`。生产代码未改；详见
+[IO1 行内对象内部端点的裁剪协议](IO1-inline-object-internal-trim.md)。
+
+2026-12-28：审查 IO1。复跑 `check-cross-block-delete` 25/0、
+`check-cross-block-replace` 5/0；另用一次性离屏 tree 探针确认：同容器 internal
+端点不报错但会删整对象或静默无操作，同块跨子容器 internal 端点也会错误收口，
+只有跨块入口保留了明确报错；并指出 §4.1“前缀+替换+后缀交给现有 plan”与
+`%TREE-DOCUMENT-REPLACE` 的单点插入不兼容，copy 的单对象返回契约也容纳不了多片段
+`OBJECTS`。已写入任务页 §1.4/§4.1/§6/§8/§9；状态仍 design，生产代码未改。
+
+2026-12-28：IO1 实现与验证完成，标 completed（待效果确认）。`eikonal.document`
+新增 `INLINE-OBJECT-SLICE`/unsupported 与 `document-resolve-internal-range`；
+document delete/replace 与 tree 跨容器入口共享同一 staging；公式新增字符/复合
+slice 与 copy 适配；同容器、同块跨子容器、跨块 internal 端点删除/替换接入，
+同对象闭合范围继续 fail-closed；修正 nested range 的 end-boundary 注解位置映射。
+新探针 `check-inline-object-internal-range` 22/0，`make test` 388/0、`make smoke`
+25/0、`make test-fast`（document 515/0、typesetting 6465/0、focus 539/0）、
+`make doc-refs` 0；真实窗口手试待作者确认。详见
+[IO1 行内对象内部端点的裁剪协议](IO1-inline-object-internal-trim.md) §11。
+
+2026-12-28：新建 CR1、RG1、PD1（design）并登记，来源是当天的 Lisp 特性利用审查。
+CR1 收口条件/restart 债务与吞错审计：当前工作树审计为
+`total=953 approved=832 debt=51 unannotated=70`，与 `error-policy.md` 的旧基线不同，
+开工先重跑并分开生产/测试口径；A 组自修改/安全/证据优先，要求安全边界 fail-closed。
+RG1 把 selfmod 的定义快照扩到注册表：先做 state provider 与
+mode/hook/command/keybinding，再按需扩到 file-type/document/page/object；明确不承诺
+类布局热替换、ASDF unload、已打开缓冲区随注册表一起卸载。PD1 修正
+`lisp-methods` 把 class 对象传给 `compute-applicable-methods` 的语义错误，改成
+class-compatible 候选查询、支持多参数特化器、补泛型契约摘要和一个小型协议目录；
+不实现 roadmap EX6 的导出协议。生产代码未改；三页分别见
+[CR1 条件恢复债务与吞错审计收口](CR1-condition-restart-debt.md)、
+[RG1 自修改注册表的快照与回滚](RG1-registry-state-rollback.md)、
+[PD1 泛型协议与多参数方法发现](PD1-protocol-method-discovery.md)。
+
+2026-12-28：新建 HN1（design）并登记，来源是当天对同级 `eikonal.harness` 的 Lisp
+特性利用审查。结论：按该仓自定 I1–I7 已到“Lisp 化完成态”，但内部 plist 双表示、
+restart 覆盖、同步移植补偿、上游行树/schema 与仅 10 个入口的公开 API 仍偏保真
+移植；规划待确认的六项决定与 HN1.0–1.7 切片，先立原生契约，再推进 API 加厚、
+condition/restart 控制平面、事件对象迁移、原生组合与配置、执行模型、会话格式和
+审计口径。eikonal 侧集成另按相应切片记账；生产代码未改；详见
+[HN1 eikonal.harness 原生 Lisp 演进](HN1-harness-native-lisp.md)。
+
+2026-12-28：新建 HA1（design）并登记，来源是同日从 AI 工程师视角对
+`eikonal.harness` 的评估。强项是上下文工程、工具协议、会话恢复、安全与评测骨架；
+立案时发现 2026-12-15 A/B 的单次失败由 `:max-steps 12` 对 DSH 无上限造成，且样本
+小、单次运行、两边都以 `danger-full-access` 跑；因此 HA1 先修 A/B 同口径并在当前
+HEAD 重建基线（HA1.0），再扩任务集/重复试验/安全对抗（HA1.1），分析模型侧
+token/步数（HA1.2），随后按作者决定处理 provider、并发、长期记忆和遥测。eikonal
+侧集成另按切片记账；生产代码未改；详见
+[HA1 eikonal.harness AI 工程化与评测](HA1-harness-ai-engineering.md)。
+
+2026-12-28：新建 ME3（design）并登记，来源是作者当天在 `derivations.eikon` 上实测数学
+模式输入，一次会话里连报 13 条现象（都留了 bug ticket：双光标、盖字、`=` 两侧光标变矮、
+右键打转、BS 残留 hat、DEL 未绑定、undo 跳位、节点后 BS 误删、C-e 不重绘、`-` 插错位、
+M-f 吞 `+`、`=`/`t` 多空格）。审查结论是它们不是 13 个独立 bug 而是三个设计根因的投影：
+光标是 5 份要手工同步的状态（`path+offset` + gap/gap-side/at-start-p/typing*）、编辑地址是
+"焦点格 + 邻居启发式"而不是叶内偏移、光标几何与算符间距按符号特判打补丁。规划 ME3.1/3.2/3.3
+三个切片，C-S-BS 删行（document 层）与粗体数学字母（字体映射）另记相邻口径。生产代码未改；
+详见 [ME3 数学输入的光标单值与叶内编辑地址](ME3-math-input-caret-edit-address.md)。
 
 ## 规则
 

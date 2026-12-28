@@ -1,6 +1,6 @@
 # 光标设计（Carets）
 
-> 状态：current；最后核对：2026-12-21。本文是光标的入口页：光标是什么、不变量、所有权、验收。位置规范
+> 状态：current；最后核对：2026-12-28。本文是光标的入口页：光标是什么、不变量、所有权、验收。位置规范
 > 在 `code/document/protocol*.lisp`，叙述版见 [document-model.md](document-model.md)；
 > 行边界见 [typesetting.md](typesetting.md)（§11 软换行）；焦点与 Esc 见
 > interaction-state.md。**本文拥有 document caret cell（缝隙 + side）、移动总函数和
@@ -16,16 +16,27 @@
 ### 1.1 位置（document 层，规范在 protocol）
 
 - 光标位置是 `(path . offset)` 的**缝隙**：文字 run 的每个字符位、对象/换行节点、
-  容器尾隙、根尾隙。块节点自己的位置是合法选区端点，但**不是** caret 停点。
+  容器尾隙、根尾隙。块节点自己的位置是合法选区端点。作为 GUI 光标停点，它只在
+  **块前缝隙就是上一行行尾**时保存（块前没有显式换行，前一个顶层节点是文字/
+  行内对象）；块自己的行首（文档起点、显式 `:LINE-BREAK` 后）仍折到块内第一叶。
 - 规范拼法：`(run, len)` 折成下一个缝隙；GUI 写入前必须折
   （`CANONICAL-DOCUMENT-POSITION` → `DOCUMENT-POSITION-CANONICAL`）。`POSITION=`
   按拼法比较（文档内部热路径），语义比较用 `POSITION-SAME-GAP-P`；所有写入路径
   （`GOTO-POSITION`/`SET-CARET`/`SESSION-SET-CARET`）都折规范拼法。
-- 左/右是 `DOCUMENT-GAP-PREV` / `DOCUMENT-GAP-NEXT`；块路径折到块内第一叶
-  （`FOLD-BLOCK-GAP`，判几何之前）。`DOCUMENT-GAP-PREV` 返回**严格不同**的前一
-  缝隙：run-end 若折成当前缝隙会再退一格。
+- 左/右是 `DOCUMENT-GAP-PREV` / `DOCUMENT-GAP-NEXT`；块路径默认折到块内第一叶
+  （`FOLD-BLOCK-GAP`）。GUI 写入前用 `DOCUMENT-SURFACE-FOLD-BLOCK-GAP`：有版面时
+  走 `LAYOUT-FOLD-BLOCK-GAP`，只有折叠后的叶子与块前缝隙同一显示行，或块前是
+  显式 `:LINE-BREAK` / 文档起点时才折；前一个顶层节点是文字、行内对象或块时，
+  块前缝隙保留为上一行行尾 / 块间边界。`DOCUMENT-GAP-PREV` 返回**严格不同**的
+  前一缝隙：run-end 若折成当前缝隙会再退一格。
+  程序化“跳到这个块”的目标先经 `DOCUMENT-BLOCK-START-POSITION` 折到块内第一叶；
+  只有版面行尾目标才保留块前缝隙。
 - 空文本 run 在 document 构造/插入时**递归**删除；空单元格会得到一条空内容行，
   所以单元格尾隙有几何。
+- **internal 端点选区**（IO1）：删除/替换范围端点可落在行内对象内部，由对象的
+  `INLINE-OBJECT-SLICE` 解释前缀/后缀；编辑后删除光标停在存活前缀之后（首尾块
+  合并时是前后缀拼接处），替换光标在替换节点之后、后缀之前。同对象内部闭合范围
+  仍 fail-closed；见 [document-model.md](document-model.md) §2.4。
 
 ### 1.2 光标格（typesetting 层）
 
@@ -95,8 +106,15 @@ caret、不得盖在 active 光标上；模态隐藏底层 active caret；选中
 | 写入 | `DOCUMENT-SURFACE-APPLY-CARET` → `SET-CARET` | 导航代码直接写 view-state |
 | 绘制线程 | frame 线程画；worker 只排队 CLIM damage 队列 | worker 在锁外直接画 |
 
-`SET-CARET` 一处清 side / goal / prefix（任何按位置移动都经过它），命令再把新的
-side/prefix 写回。
+`SET-CARET` 一处清 side / goal / prefix（任何按位置移动都经过它）。编辑、撤销/
+重做和结构命令也会移动光标但不是经 `SET-CARET` 写入，收尾处必须调
+`DOCUMENT-SURFACE-CLEAR-CARET-PRESENTATION` 清同一组呈现状态；命令再把新的
+side/prefix 写回。`SESSION-SET-CARET` 写入后会发出 `SESSION-CARET-CHANGED`，
+GUI 显示侧据此对显示该 session 的窗格清同一组状态。
+
+Math 结构编辑的公式内坐标写入（focus / insert / exit / delete / focus 导航）也走
+同一入口：有 live session 时经 `%WRITE-VIEW-CARET` 调 `SESSION-SET-CARET`；没有
+session 或 view-state 不属于当前 session 时回退直接写，供 headless 公式审计。
 
 ## 4. 移动语义
 

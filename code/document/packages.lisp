@@ -316,6 +316,13 @@
    #:document-boundary-error-position
    #:document-immutable-error
    #:document-immutable-error-operation
+   #:inline-object-slice
+   #:inline-object-slice-unsupported
+   #:inline-object-slice-unsupported-object
+   #:inline-object-slice-unsupported-start
+   #:inline-object-slice-unsupported-end
+   #:inline-object-slice-unsupported-reason
+   #:document-resolve-internal-range
    ;; The concrete in-memory document (tests, fragments assembled by callers).
    #:simple-document
    #:make-simple-document

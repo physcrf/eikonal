@@ -48,6 +48,7 @@
    #:layout-canonical-position
    #:layout-gap-at-pixel
    #:fold-block-gap
+   #:layout-fold-block-gap
    #:+caret-cell-y-tolerance+
    #:caret-cell
    #:caret-cell-p

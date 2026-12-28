@@ -40,6 +40,16 @@
    "`.eikon` 的内容真相：TREE-DOCUMENT 的节点/事务/撤销，加上 eikon 页面 codec、
 页头字段与 style 解释（BK1）。"))
 
+(defmethod eikonal.editor.surface:document-surface-document-measure-cap-p
+    ((document eikon-document))
+  "`.eikon` 页面按窗格宽度排，不吃 60em 阅读版心。
+
+用户 2026-12-28：打开的 `.eikon` 文档内容宽度看起来被固定了，应随页面宽度调整。
+这里是页面文档（公式、图表、代码块占满页宽），不是连续阅读栏；保留 :prose
+比例字体，只取消封顶/居中的阅读版心。"
+  (declare (ignore document))
+  nil)
+
 (defun eikon-document-field (document name &optional default)
   "DOCUMENT 的导言字段 NAME（大小写不敏感）的值；没有给 DEFAULT。
 

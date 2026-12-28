@@ -90,7 +90,8 @@ serializer、form-function、`define-file-type ("eikon")`。打开/保存按后�
 :block.quote :block.code :block.table :block.edit :code.execute`。编辑走 `session-edit` / document 事务；不允许的操作在开事务前
 拒绝。主编辑区用 `:tree` backend 的 document surface；`C-x C-v` 在 line view（只读源码）
 与 surface 之间切换，回 surface 复用同一棵树；每个窗格独立 session / view state / 撤销
-归属。
+归属。`.eikon` 页面按窗格可用宽度排版，保留 `:prose` 比例字体但不套 60em 阅读
+版心；窗口宽窄变化时正文、公式块和图表跟着铺满或收窄。
 
 ## 4. 命令与键位
 

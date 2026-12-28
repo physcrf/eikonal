@@ -128,7 +128,9 @@
                           (> (+ current advance) width))
                  (let ((piece (%make-text-box
                                metrics (text-box-style box)
-                               start index (subseq string start index)
+                               (+ (text-box-start box) start)
+                               (+ (text-box-start box) index)
+                               (subseq string start index)
                                (text-box-node-index box)
                                (text-box-context box))))
                    ;; D2：宽词按宽度切开时同样保留块内路径。
@@ -139,7 +141,9 @@
       (when (< start (length string))
         (let ((piece (%make-text-box
                       metrics (text-box-style box)
-                      start (length string) (subseq string start)
+                      (+ (text-box-start box) start)
+                      (+ (text-box-start box) (length string))
+                      (subseq string start)
                       (text-box-node-index box)
                       (text-box-context box))))
           (setf (text-box-path piece) (text-box-path box))

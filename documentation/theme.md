@@ -75,6 +75,9 @@ style → 更新已开窗口 → 画一遍，所以字体/字号对已打开的�
 `:panel-separator-width`；`:body-padding`；`:info-bar-segments` / `:ai-status-segments`；
 `:prose-line-leading` / `:prose-paragraph-gap` / `:measure-doc-em`。
 
+`:measure-doc-em` 只收连续阅读面（帮助、普通文档）；`.eikon` 页面是页面文档，
+按窗格可用宽度排版，不吃这层阅读版心。
+
 ### 2.2 字体
 
 主题里的字体项是「一套字体角色」的唯一真源：

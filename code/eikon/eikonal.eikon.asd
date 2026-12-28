@@ -9,6 +9,9 @@
   :description "eikonal 全量文档模式（.eikon）"
   :depends-on ("eikonal.api"
                "eikonal.editor.api"
+               ;; `.eikon` pages opt out of the prose reading measure; the
+               ;; decision lives beside the document class.
+               "eikonal.editor/surface"
                ;; 源码直接引用 document/CLIM/editor 包；eikonal.base 由
                ;; eikonal.api 的传递依赖带出，不再单独声明（EC1 §2.3）。
                "eikonal.document"

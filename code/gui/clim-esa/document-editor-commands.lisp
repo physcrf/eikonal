@@ -44,6 +44,9 @@
           (and (gethash pane eikonal.editor.surface::*document-surface-painted-selection*) t)))
     (when (typep frame 'eikonal)
       (setf (frame-chat-caret-activity-at frame) (get-internal-real-time)))
+    ;; 编辑已经移动/改写了光标所在的文档内容：旧的软换行侧、goal 列和前缀停靠位
+    ;; 都不能再沿用（打字/删除后会重新排版，旧侧可能指向另一行）。
+    (document-surface-clear-caret-presentation pane)
     (setf (document-surface-mark pane) nil)
     (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
     ;; 2026-12-24：一次文本编辑只改了被编辑那一段——局域重画变了的行带（从版面画，不重录
@@ -124,19 +127,29 @@
                     (progn
                       (%document-editor-apply-structural-edit session document merge)
                       (%document-editor-after-edit pane))
-                    ;; 其余块首的结构命令：空标题块首的退格删掉这个空标题块，后面的
-                    ;; 小节由树 codec 自动上提一级（用户 2026-12-24）。
-                    (let ((block-range
-                            (document-surface-backspace-block-range document position)))
-                      (if block-range
+                    ;; 同类可合并文字块的块边界：退格删掉这条边界（合上两段），和
+                    ;; 跨块选区删除的混合策略一致。标题/代码块等不可合并的边界仍走
+                    ;; 下面的空标题/左移回落。
+                    (let ((block-merge
+                            (base:document-block-merge-boundary-range
+                             document position :backward)))
+                      (if block-merge
                           (progn
-                            (base:session-edit session :delete-text :range block-range)
-                            (%document-editor-after-edit pane)
-                            (display-message "已删除空标题块；下面的小节上提一级。"))
-                          ;; 没有可删字符也没有可删空标题块：退格等同左键（光标左移一格，
-                          ;; 不删除）。用户 2026-12-25：非空标题块最前 / 不可写对象上按退格
-                          ;; 应左移光标。
-                          (document-surface-move-caret-with-object pane :left)))))))))))
+                            (base:session-edit session :delete-text :range block-merge)
+                            (%document-editor-after-edit pane))
+                          ;; 其余块首的结构命令：空标题块首的退格删掉这个空标题块，后面的
+                          ;; 小节由树 codec 自动上提一级（用户 2026-12-24）。
+                          (let ((block-range
+                                  (document-surface-backspace-block-range document position)))
+                            (if block-range
+                                (progn
+                                  (base:session-edit session :delete-text :range block-range)
+                                  (%document-editor-after-edit pane)
+                                  (display-message "已删除空标题块；下面的小节上提一级。"))
+                                ;; 没有可删字符也没有可删空标题块：退格等同左键（光标左移一格，
+                                ;; 不删除）。用户 2026-12-25：非空标题块最前 / 不可写对象上按退格
+                                ;; 应左移光标。
+                                (document-surface-move-caret-with-object pane :left)))))))))))))
 
 (define-internal-command (com-document-editor-delete
                           :name "Delete in document"
@@ -157,7 +170,15 @@
               (progn
                 (base:session-edit session :delete-text :range range)
                 (%document-editor-after-edit pane))
-              (display-message "光标已在文档或块末尾，没有可删的字符")))))))
+              ;; 在同类可合并文字块的末尾（块边界）按 Delete：删掉边界，与下一个块合并。
+              (let ((block-merge
+                      (base:document-block-merge-boundary-range
+                       document position :forward)))
+                (if block-merge
+                    (progn
+                      (base:session-edit session :delete-text :range block-merge)
+                      (%document-editor-after-edit pane))
+                    (display-message "光标已在文档或块末尾，没有可删的字符")))))))))
 
 ;; 左/右：编辑区、聊天输入框、帮助页共用 TEXT-EDITING-TABLE 的那两条绑定
 ;; （TEXT-EDITING-COMMANDS.LISP 的 :LEFT/:RIGHT）。55f27e42（CM1.5 重写 Delete）
@@ -189,6 +210,7 @@
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (base:session-undo session))
+      (document-surface-clear-caret-presentation pane)
       (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
       (eikonal.editor.surface:document-surface-request-refresh pane))))
 
@@ -200,6 +222,7 @@
       (%document-editor-session-and-pane)
     (declare (ignore frame))
     (when (and pane session (base:session-redo session))
+      (document-surface-clear-caret-presentation pane)
       (eikonal.editor.surface:document-surface-ensure-caret-visible pane)
       (eikonal.editor.surface:document-surface-request-refresh pane))))
 
@@ -364,13 +387,36 @@ document-editor 时连 frame 的 session 槽一起换；命令表由
   (let* ((old-document (base:session-document session))
          (targets (or (document-view-panes old-document frame)
                       (and pane (list pane))))
+         ;; 自动重读（FORCE 为 NIL）不该把读者扔回文件开头：换 session 前记下每块
+         ;; 窗格的 caret 与滚动，换完放回去。C-x C-r 的 FORCE 分支语义仍是「回到
+         ;; 开头」，那时不记。
+         (views (unless force
+                  (mapcar (lambda (target)
+                            (let* ((target-session
+                                     (and (typep target 'document-surface-pane)
+                                          (document-surface-session target)))
+                                   (state (and target-session
+                                               (base:session-view-state target-session))))
+                              (list target
+                                    (and state (base:view-state-caret state))
+                                    (and state (base:view-state-scroll state)))))
+                          targets)))
          (fresh (document-reload-from-disk session :force force)))
     (when (and (typep frame 'document-editor)
                (eq (document-editor-session frame) session))
       (setf (document-editor-session frame) fresh))
     (dolist (target targets)
       (when (typep target 'document-surface-pane)
-        (document-surface-set-session target fresh)))
+        (let* ((view (assoc target views))
+               ;; 旧位置折到新 document 上：折不成合法位置就退回 NIL（光标回开头），
+               ;; 绝不让恢复动作本身把重读搞失败。
+               (caret (and (second view)
+                           (ignore-errors
+                             (canonical-document-position
+                              (base:session-document fresh) (second view))))))
+          (document-surface-set-session target fresh
+                                        :caret caret
+                                        :scroll (third view)))))
     (document-surface-refresh frame)
     fresh))
 

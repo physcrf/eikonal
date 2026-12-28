@@ -521,6 +521,29 @@ formulas because it compares full document paths."
               (values path offset t)))
         (error () nil)))))
 
+(defun %write-view-caret (view-state position &optional session)
+  "Write POSITION to VIEW-STATE; prefer SESSION-SET-CARET when VIEW-STATE is live.
+
+Math structural editing writes the document caret directly for
+formula-internal positions.  When the view belongs to the current session,
+going through SESSION-SET-CARET also lets the surface clear its presentation
+state; detached/background view states keep the direct write so headless
+formula audits remain valid."
+  (when view-state
+    (let* ((session (or session
+                        (let ((current (ignore-errors
+                                         (api:current-document-session))))
+                          (and current
+                               (eq view-state (api:session-view-state current))
+                               current))))
+           (session (and session
+                         (ignore-errors
+                           (eq view-state (api:session-view-state session)))
+                         session)))
+      (if session
+          (api:session-set-caret session position)
+          (setf (api:view-state-caret view-state) position)))))
+
 (defun formula-edit-state-sync-view-caret (state &key force)
   "Make STATE's document caret carry the formula's INTERNAL coordinate.
 
@@ -544,10 +567,11 @@ when present, so a formula inside a block gets a block-internal path too."
       (let ((internal (formula-internal-coordinate
                        (formula-edit-state-path-slot state)
                        (formula-edit-state-offset-slot state))))
-        (setf (api:view-state-caret view-state)
-              (if node-path
-                  (api:make-document-position-path node-path 0 internal)
-                  (api:make-document-position index 0 internal)))))))
+        (%write-view-caret
+         view-state
+         (if node-path
+             (api:make-document-position-path node-path 0 internal)
+             (api:make-document-position index 0 internal)))))))
 
 (defun formula-edit-state-clear-view-caret-internal (state)
   "Drop the formula INTERNAL coordinate from the caret, keeping its node.
@@ -561,10 +585,11 @@ leave a caret that still claims a subexpression position."
     (when (and view-state (or node-path index) caret
                (formula-edit-state-caret-at-node-p state caret)
                (api:document-position-internal caret))
-      (setf (api:view-state-caret view-state)
-            (if node-path
-                (api:make-document-position-path node-path 0)
-                (api:make-document-position index 0))))))
+      (%write-view-caret
+       view-state
+       (if node-path
+           (api:make-document-position-path node-path 0)
+           (api:make-document-position index 0))))))
 
 ;; Focus lives in two places by necessity: the typed run/selection state is
 ;; math-specific, while the document caret is what scrolling, selections and the

@@ -72,9 +72,12 @@
                                      :test #'string-equal))))
               (if entry
                   (progn
-                    (setf (api:view-state-caret (api:session-view-state session))
-                          (api:make-document-position-path
-                           (coerce (getf entry :path) 'vector) 0))
+                    (base:session-set-caret
+                     session
+                     (base:document-block-start-position
+                      document
+                      (api:make-document-position-path
+                       (coerce (getf entry :path) 'vector) 0)))
                     (api:refresh-current-pane clim:*application-frame*)
                     (mini:display-message "~a" (or (getf entry :text) "")))
                   (mini:display-message "没有这个标题：~a" input)))))
@@ -97,10 +100,11 @@
     (and chapter (eikon-chapter-position chapter))))
 
 (defun eikon-goto-position (session position)
-  (let ((state (api:session-view-state session)))
-    (setf (api:view-state-caret state) position)
-    (api:refresh-current-pane clim:*application-frame*)
-    position))
+  (base:session-set-caret
+   session
+   (base:document-block-start-position (api:session-document session) position))
+  (api:refresh-current-pane clim:*application-frame*)
+  position)
 
 (api:define-user-command (eikon-next-chapter
                           :name "Next chapter"

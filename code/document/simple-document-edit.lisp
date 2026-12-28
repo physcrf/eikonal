@@ -423,15 +423,11 @@ no transaction, so it neither pollutes undo nor clears redo."
         (t
          (%simple-insert-resolved document index offset new))))))
 
-(defmethod document-delete ((document simple-document) range)
-  "Delete the nodes and text-run slices covered by RANGE.
-
-The endpoints may point inside text runs.  A whole-node range keeps the plain
-node delete; a range that touches a run's interior replaces the affected nodes
-with the surviving prefix/suffix and remaps annotations with the run-aware rule.
-An empty range is a no-op: no transaction, no revision, no undo step."
+(defun %simple-document-delete-range (document range)
+  "Delete RANGE from DOCUMENT; any internal endpoints are already staged."
   (when (%nested-range-p range)
-    (return-from document-delete (%nested-replace document range '())))
+    (return-from %simple-document-delete-range
+      (%nested-replace document range '())))
   (multiple-value-bind (start-index start-offset)
       (%edit-position document (document-range-start range))
     (multiple-value-bind (end-index end-offset)
@@ -458,20 +454,23 @@ An empty range is a no-op: no transaction, no revision, no undo step."
          (%simple-delete-span document start-index start-offset
                               end-index end-offset))))))
 
-(defmethod document-replace ((document simple-document) range nodes)
-  "Replace RANGE with NODES; the endpoints may point inside text runs.
+(defmethod document-delete ((document simple-document) range)
+  "Delete the nodes and text-run slices covered by RANGE.
 
-The nodes are spliced with the document-layer primitives (never by re-entering
-the public INSERT/DELETE generics: a TEXT-DOCUMENT's INSERT turns object
-insertion into a replace, which would recurse).  Annotations map through the
-deletion and then through the insertion -- the same order a region replacement
-in the buffer applies them -- and both edits land in one transaction, so undo is
-one step.
+The endpoints may point inside text runs.  A whole-node range keeps the plain
+node delete; a range that touches a run's interior replaces the affected nodes
+with the surviving prefix/suffix and remaps annotations with the run-aware rule.
+An empty range is a no-op: no transaction, no revision, no undo step."
+  (if (%document-internal-staging-range-p document range)
+      (with-document-edit (document)
+        (%simple-document-delete-range
+         document (document-resolve-internal-range document range)))
+      (%simple-document-delete-range document range)))
 
-Replacing an empty range with no nodes is a no-op, with no transaction and no
-history."
+(defun %simple-document-replace-range (document range nodes)
+  "Replace RANGE with NODES; any internal endpoints are already staged."
   (when (%nested-range-p range)
-    (return-from document-replace
+    (return-from %simple-document-replace-range
       (%nested-replace document range (normalize-document-nodes nodes))))
   (multiple-value-bind (start-index start-offset)
       (%edit-position document (document-range-start range))
@@ -511,6 +510,24 @@ history."
                    (multiple-value-bind (index offset)
                        (%edit-position document position)
                      (%simple-insert-resolved document index offset new)))))))))))
+
+(defmethod document-replace ((document simple-document) range nodes)
+  "Replace RANGE with NODES; the endpoints may point inside text runs.
+
+The nodes are spliced with the document-layer primitives (never by re-entering
+the public INSERT/DELETE generics: a TEXT-DOCUMENT's INSERT turns object
+insertion into a replace, which would recurse).  Annotations map through the
+deletion and then through the insertion -- the same order a region replacement
+in the buffer applies them -- and both edits land in one transaction, so undo is
+one step.
+
+Replacing an empty range with no nodes is a no-op, with no transaction and no
+history."
+  (if (%document-internal-staging-range-p document range)
+      (with-document-edit (document)
+        (%simple-document-replace-range
+         document (document-resolve-internal-range document range) nodes))
+      (%simple-document-replace-range document range nodes)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; CM3 T4: nested replace (any depth, same container)
@@ -563,7 +580,7 @@ history."
 
 (defun %map-nested-direct-child (position parent-path parent-length from to
                                  start-offset end-offset insert-slot delta
-                                 prefix-p suffix-p replacement-count)
+                                 prefix-p replacement-count)
   "Map a position that names a child of the edited container (path P ++ [slot])."
   (let ((path (document-position-path position))
         (slot (aref (document-position-path position) parent-length))
@@ -571,7 +588,10 @@ history."
     (cond
       ((< slot from) position)
       ((and prefix-p (= slot from) (< offset start-offset)) position)
-      ((and suffix-p (= slot to) (>= offset end-offset))
+      ((and (= slot to) (>= offset end-offset))
+       ;; A position at/after the end boundary is outside the removed range even
+       ;; when the end was a node boundary (SUFFIX-P false); the next child is
+       ;; preserved and moves past any replacement nodes.
        (let ((new-path (copy-seq path)))
          (setf (aref new-path (1- (length new-path)))
                (+ insert-slot replacement-count))
@@ -597,7 +617,9 @@ history."
       ((< slot to)
        (eikonal.document:make-document-position-path
         (concatenate 'simple-vector parent-path (vector insert-slot)) 0))
-      ((> slot to)
+      ((>= slot to)
+       ;; Descendants of the first preserved child after the range move with it.
+       ;; An end boundary inside a run cannot have descendants (runs are leaves).
        (let ((new-path (copy-seq path)))
          (incf (aref new-path parent-length) delta)
          (eikonal.document:make-document-position-path
@@ -631,7 +653,7 @@ interior adds an offset.  Local delete-then-insert rules:
           ((= depth (1+ parent-length))
            (%map-nested-direct-child position parent-path parent-length from to
                                      start-offset end-offset insert-slot delta
-                                     prefix-p suffix-p replacement-count))
+                                     prefix-p replacement-count))
           (t
            (%map-nested-descendant position parent-path parent-length from to
                                    insert-slot delta)))))))

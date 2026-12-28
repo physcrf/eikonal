@@ -234,7 +234,10 @@ TARGET 是 URL 字符串或 cross-reference 等对象；hyperlink / cross-refere
                                            targets))))))
     (when target
       (base:session-set-caret
-       session (doc:make-document-position (getf target :index) 0))
+       session
+       (base:document-block-start-position
+        (base:session-document session)
+        (doc:make-document-position (getf target :index) 0)))
       (eb:refresh-current-pane clim:*application-frame*)
       (getf target :target))))
 

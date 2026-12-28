@@ -673,7 +673,27 @@ content box (the line end).
             position))
       position))
 
-(defun %layout-fold-block-gap (layout position)
+(defun %root-block-gap-is-block-start-p (document position)
+  "顶层块前缝隙是否应折成块首（而不是上一行行尾）。
+
+块前有显式 :LINE-BREAK，或者在文档起点时，块路径就是块自己那一行的行首。前一个
+顶层节点是文字/行内对象时，块前缝隙才是上一行的行尾；前一个节点是块时保持版面
+的行尾判断（紧邻的两个块之间没有显式换行，删除后光标可能正停在那里）。
+"
+  (let ((path (eikonal.document:document-position-path position)))
+    (and (= (length path) 1)
+         (zerop (eikonal.document:document-position-offset position))
+         (< (aref path 0) (eikonal.document:document-node-count document))
+         (let ((node (eikonal.document:document-node-at document (aref path 0))))
+           (and (eq (eikonal.document:node-kind node) :block)
+                (let ((index (aref path 0)))
+                  (or (zerop index)
+                      (let ((previous (eikonal.document:document-node-at
+                                       document (1- index))))
+                        (eq (eikonal.document:node-kind previous)
+                            :line-break)))))))))
+
+(defun layout-fold-block-gap (layout position)
   "Fold a block gap forward only when the folded gap sits on the same content line.
 
 顶层块边界缝隙属于**上一行**的行尾（光标就画在上一节正文末尾）；无条件折成块内第一行
@@ -686,7 +706,11 @@ content box (the line end).
              (not (eikonal.document:position= folded position))
              (let ((line (layout-line-index layout position))
                    (folded-line (layout-line-index layout folded)))
-               (or (null line) (null folded-line) (eq line folded-line))))
+               (or (null line) (null folded-line) (eq line folded-line)
+                   ;; 版面行索引可能把文件起点/LINE-BREAK/块后面的块前缝隙算在
+                   ;; 上一行；文档结构说它是块自己的行首，仍要折进去。
+                   (%root-block-gap-is-block-start-p
+                    (layout-document layout) position))))
         folded
         position)))
 
@@ -731,7 +755,7 @@ content box (the line end).
 格就是右边界位（见 `%OBJECT-AFTER-STOP-P`）。布局没有 document 时（手工版面）只做
 位置搬运，不做语义折叠。"
   (let* ((position (if layout
-                       (%layout-fold-block-gap
+                       (layout-fold-block-gap
                         layout (layout-canonical-position layout position))
                        position))
          (boundary (and layout position
@@ -854,7 +878,7 @@ content box (the line end).
   (let* ((hit (layout-gap-at-pixel layout x (+ target-y 1.0)))
          (hit-position (and hit (if (consp hit) (second hit) hit))))
     (when hit-position
-      (let* ((hit-position (%layout-fold-block-gap layout hit-position))
+      (let* ((hit-position (layout-fold-block-gap layout hit-position))
              (side (and (eikonal.document:position=
                          hit-position
                          (line-box-start-position (content-line-line target)))

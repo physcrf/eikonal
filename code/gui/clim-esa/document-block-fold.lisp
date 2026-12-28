@@ -30,10 +30,15 @@
     (let ((folded (block-fold-toggle session block)))
       ;; 折叠后光标不能留在被隐藏的正文里：把它放到块开头。
       (when folded
-        (let ((index (eikonal.editor.surface:top-level-block-index (base:session-document session) block)))
+        (let* ((document (base:session-document session))
+               (index (eikonal.editor.surface:top-level-block-index document block)))
           (when index
+            ;; 块路径本身现在可能是上一行行尾（块前面的缝隙），折叠后要的是块内
+            ;; 第一行，不是那个行尾；走 GAP-NEXT 进入块内容。
             (eikonal.editor.surface:document-surface-set-caret
-             pane (doc:make-document-position index 0)))))
+             pane (or (doc:document-gap-next
+                       document (doc:make-document-position index 0))
+                      (doc:make-document-position index 0))))))
       (eikonal.editor.surface:document-surface-invalidate-layout pane)
       (eikonal.editor.surface:document-surface-refresh pane)
       (block-fold-message session block folded)

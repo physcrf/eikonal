@@ -232,7 +232,7 @@ FORMULA-EDITOR-MOVE 执行同一套显式规则；没有可走的归属层返回
                (view-state (formula-edit-state-view-state state)))
           ;; 把内部坐标写回 document caret；position 是唯一真相。
           (when (and view-state (%formula-position-p new-position state))
-            (setf (api:view-state-caret view-state) new-position))
+            (%write-view-caret view-state new-position))
           (eikonal.focus:make-focus-move
            :location (eikonal.focus:make-location
                       :navigable navigable

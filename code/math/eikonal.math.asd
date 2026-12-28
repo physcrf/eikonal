@@ -98,6 +98,8 @@
                (:file "latex-commands")
                ;; P4 第一步：插入空公式、Tab 空槽、退出（见 tests/check-formula-input.lisp）。
                (:file "input-mode")
+               ;; IO1：显式 internal 坐标的公式 slice 与 copy 适配。
+               (:file "formula-slice")
                ;; MI1：部分结构、自动配对、选区 wrap、M-f/M-s 与 Esc（见
                ;; tests/check-formula-partial-input.lisp）。
                (:file "typed-input")

@@ -3,6 +3,13 @@
 ;;; DOCUMENT-SESSION-POSITIONS.LISP。
 (cl:in-package #:eikonal.base)
 
+(declaim (ftype (function (t t) t)
+                %tree-document-delete-across-containers)
+         (ftype (function (t t t) t)
+                %tree-delete-cross-container-in-block)
+         (ftype (function (t t t) t)
+                %tree-common-container-path))
+
 ;;; ---------------------------------------------------------------------------
 ;;; tree backend：SIMPLE-DOCUMENT 的写路径
 ;;;
@@ -473,8 +480,24 @@ text / line-break 的扁平表。表格的跨格编辑仍走 `%TREE-TABLE-EDIT-S
                            do (incf column-number)
                               (when (<= start-column column-number end-column)
                                 (push (vector block-index row-child cell-child)
-                                      paths))))))
+                                  paths))))))
     (nreverse paths)))
+
+(defun %tree-table-cell-at (block row-index column-index)
+  "表格过滤后的第 ROW-INDEX 行、第 COLUMN-INDEX 列单元格；越界给 NIL。"
+  (let* ((rows (remove-if-not
+                (lambda (child)
+                  (and (eq (doc:node-kind child) :block)
+                       (eq (doc:node-block-kind child) :table-row)))
+                (doc:node-children block)))
+         (row (nth row-index rows)))
+    (and row
+         (nth column-index
+              (remove-if-not
+               (lambda (child)
+                 (and (eq (doc:node-kind child) :block)
+                      (eq (doc:node-block-kind child) :table-cell)))
+               (doc:node-children row))))))
 
 (defun %tree-table-edit-span (document block block-index start end nodes)
   "表格块里跨单元格的替换：保留表格结构，把选中范围的文字清掉/换掉。
@@ -488,8 +511,27 @@ NODES 只接文字，接在起点格后面。
          (start-column (aref start-path 2))
          (end-row (aref end-path 1))
          (end-column (aref end-path 2))
-         (start-offset (doc:document-position-offset start))
-         (end-offset (doc:document-position-offset end))
+         (start-cell (%tree-table-cell-at block start-row start-column))
+         (end-cell (%tree-table-cell-at block end-row end-column))
+         ;; 规范拼法把单元格最后一个文字叶的末尾写成单元的尾隙
+         ;; `#(表 行 格 孩子数):0`。表格编辑按 offset 切片，若把尾隙当 0，会把
+         ;; 整个末格留下（或起点格从头删）。尾隙在这里解释为格内容的末尾。
+         (start-offset
+           (let ((offset (doc:document-position-offset start)))
+             (if (and start-cell
+                      (= (length start-path) 4)
+                      (= (aref start-path 3)
+                         (length (doc:node-children start-cell))))
+                 (length (%cell-run-text start-cell))
+                 offset)))
+         (end-offset
+           (let ((offset (doc:document-position-offset end)))
+             (if (and end-cell
+                      (= (length end-path) 4)
+                      (= (aref end-path 3)
+                         (length (doc:node-children end-cell))))
+                 (length (%cell-run-text end-cell))
+                 offset)))
          (inserted (with-output-to-string (out)
                      (dolist (node nodes)
                        (unless (eq (doc:node-kind node) :text)
@@ -536,8 +578,13 @@ NODES 只接文字，接在起点格后面。
                                         start-column end-column))))
       (%replace-top-node document block-index new-block
                          :remap-annotations remap)
+      ;; 新单元格被 %TABLE-CELL-WITH-TEXT 压成一个文字孩子（空文本则没有
+      ;; 孩子）。旧代码把光标拼回 START-PATH；起点在单元格尾隙或原格有多个文字
+      ;; 孩子时，这个路径既不指向新格也不是合法缝隙。按编辑后的起点格位置回报，
+      ;; 空格的 0 下标尾隙仍合法。
       (doc:make-document-position-path
-       start-path (+ start-offset (length inserted))))))
+       (vector block-index start-row start-column 0)
+       (+ start-offset (length inserted))))))
 
 (defun %tree-block-edit (document start end nodes)
   "块内编辑：同一个 run 内替换，或代码块里跨行替换/插入。"
@@ -618,24 +665,46 @@ NODES 只接文字，接在起点格后面。
   (doc:document-insert document (%canonical-document-position document position) nodes))
 
 (defun %tree-document-delete (document range)
-  "删除 RANGE 覆盖的节点与 run 片段，返回删除发生的位置。"
-  (when (or (%nested-position-p (doc:document-range-start range))
-            (%nested-position-p (doc:document-range-end range)))
-    (let* ((range (%canonical-document-range document range)))
-      (when (%same-container-node-range-p (doc:document-range-start range)
-                                          (doc:document-range-end range))
-        (return-from %tree-document-delete (doc:document-delete document range)))
-      (return-from %tree-document-delete
-        (%tree-block-edit document
-                          (doc:document-range-start range)
-                          (doc:document-range-end range)
-                          nil))))
-  ;; 端点规范化后交给 document：整节点删除与 run 内删除走同一条路径
-  ;; （见 SIMPLE-DOCUMENT 的 %SIMPLE-DELETE-SPAN），这里不再自己算注解。
-  ;; 顶层删除可能删掉标题块：删完把下面的小节上提一级。
-  (let ((before-nodes (copy-list (doc:document-nodes document))))
-    (prog1 (doc:document-delete document (%canonical-document-range document range))
-      (%tree-promote-headings-after-delete document before-nodes))))
+  "删除 RANGE 覆盖的节点与 run 片段，返回删除发生的位置。
+
+同一个容器（含块内 run 偏移）的编辑交给 document 层：它用一套规则切片、
+重建容器、映射注解。端点落在行内对象/换行前的合法缝隙不会再被
+%TREE-BLOCK-EDIT-SPAN 的文字端点检查拒绝。
+
+跨容器的范围交给 `%TREE-DOCUMENT-DELETE-ACROSS-CONTAINERS` 的范围计划：
+整块删除、删除首尾残余，必要时合并同类型的可合并文字块。这里的 `%TREE-BLOCK-EDIT`
+只保留给**同一个顶层块内、跨不同子容器**的回落（表格跨格、代码块、以及端点
+正好落在块边界的少数情况）；普通嵌套块先按最深公共块容器逐层收口。
+"
+  (let* ((raw-range (%canonical-document-range document range))
+         (range (%canonical-document-range
+                 document
+                 (%tree-resolve-internal-range document raw-range)))
+         (start (doc:document-range-start range))
+         (end (doc:document-range-end range))
+         (start-nested (%nested-position-p start))
+         (end-nested (%nested-position-p end))
+         (same-top-block
+           (and start-nested end-nested
+                (= (doc:document-position-index start)
+                   (doc:document-position-index end)))))
+    (cond
+      ;; 顶层范围：document 层负责 run 内/整节点删除与注解映射；删掉标题块后
+      ;; 仍按原有约定上提后续小节。
+      ((and (not start-nested) (not end-nested))
+       (let ((before-nodes (copy-list (doc:document-nodes document))))
+         (prog1 (doc:document-delete document range)
+           (%tree-promote-headings-after-delete document before-nodes))))
+      ;; 同一个顶层块内：同容器交给 document（含 run 偏移）；跨容器才需要
+      ;; tree 自己的块/表格/代码 codec。
+      (same-top-block
+       (if (doc:document-position-same-container-p start end)
+           (doc:document-delete document range)
+           (or (%tree-delete-cross-container-in-block document start end)
+               (%tree-block-edit document start end nil))))
+      ;; 跨块、顶层缝隙进入块、块内到顶层缝隙：统一范围计划。
+      (t
+       (%tree-document-delete-across-containers document range)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 标题删除的自动升级
@@ -678,10 +747,13 @@ NODES 只接文字，接在起点格后面。
                      (eq (aref before (- before-count suffix 1))
                          (aref after (- after-count suffix 1))))
           do (incf suffix))
-    (let ((removed-level
-            (loop for i from prefix below (- before-count suffix)
-                  for level = (%tree-heading-level (aref before i))
-                  when level minimize level)))
+    ;; 空 LOOP 的 MINIMIZE 返回 0，不是 NIL：没有删掉任何标题时会把后面所有
+    ;; 标题误上提成 0 级。先用 collects 得到空表再 REDUCE。
+    (let* ((removed-levels
+             (loop for i from prefix below (- before-count suffix)
+                   for level = (%tree-heading-level (aref before i))
+                   when level collect level))
+           (removed-level (and removed-levels (reduce #'min removed-levels))))
       (when removed-level
         (loop for i from prefix below after-count
               for node = (aref after i)
@@ -694,19 +766,36 @@ NODES 只接文字，接在起点格后面。
 
 (defun %tree-document-replace (document range nodes)
   "用 NODES 替换 RANGE；先删后插，两步在同一个外层事务里。"
-  (when (or (%nested-position-p (doc:document-range-start range))
-            (%nested-position-p (doc:document-range-end range)))
-    (let* ((range (%canonical-document-range document range)))
-      (when (%same-container-node-range-p (doc:document-range-start range)
-                                          (doc:document-range-end range))
-        (return-from %tree-document-replace
-          (doc:document-replace document range nodes)))
-      (return-from %tree-document-replace
-        (%tree-block-edit document
-                          (doc:document-range-start range)
-                          (doc:document-range-end range)
-                          nodes))))
-  (let ((position (%tree-document-delete document range)))
-    (if (null nodes)
-        position
-        (%tree-document-insert document position nodes))))
+  (let* ((raw-range (%canonical-document-range document range))
+         (range (%canonical-document-range
+                 document
+                 (%tree-resolve-internal-range document raw-range)))
+         (start (doc:document-range-start range))
+         (end (doc:document-range-end range))
+         (start-nested (%nested-position-p start))
+         (end-nested (%nested-position-p end)))
+    (when (or start-nested end-nested)
+      (let ((same-container (doc:document-position-same-container-p start end))
+            (same-top-block (and start-nested end-nested
+                                 (= (doc:document-position-index start)
+                                    (doc:document-position-index end)))))
+        (cond
+          ;; 同容器的整节点区间：document REPLACE 负责切片、重建与注解。
+          ((and same-container (%same-container-node-range-p start end))
+           (return-from %tree-document-replace
+             (doc:document-replace document range nodes)))
+          ;; 同容器的 run 内部 / 代码行 / 表格格：保留 tree 专用 codec。
+          (same-container
+           (return-from %tree-document-replace
+             (%tree-block-edit document start end nodes)))
+          ;; 同一个顶层块内，但表格/边界情况不走新的范围计划，仍交旧规则。
+          ((and same-top-block
+                (null (%tree-common-container-path document start end)))
+           (return-from %tree-document-replace
+             (%tree-block-edit document start end nodes))))))
+    ;; 跨容器（含跨顶层块）的替换 = 同一个删除范围计划 + 插入；
+    ;; 与 :DELETE-TEXT 共用合并、注解和 LCA 收口规则。
+    (let ((position (%tree-document-delete document range)))
+      (if (null nodes)
+          position
+          (%tree-document-insert document position nodes)))))

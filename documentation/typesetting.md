@@ -1,6 +1,6 @@
 # typesetting：文本排版内核
 
-> 状态：current；最后核对：2026-12-21。系统：`eikonal.typesetting`；实现：[`code/typesetting/`](../code/typesetting/)。
+> 状态：current；最后核对：2026-12-28。系统：`eikonal.typesetting`；实现：[`code/typesetting/`](../code/typesetting/)。
 > 内核只认识 `eikonal.document` 的节点协议，不依赖 CLIM 或 buffer；GUI 通过
 > `clim-metrics` 提供度量、通过 `paint-box` 提供绘制。
 
@@ -109,6 +109,7 @@ layout-line-at-y       ; 页级行索引定位（滚动用）
 layout-boxes-in        ; 页级行索引范围，只取视口
 layout-line-edge-path-at        ; 视觉行首/尾 → (values path offset)；块内也按这一折
 layout-line-next-row-start-path ; 下一折行首 → (values path offset)；块内不跨块
+layout-fold-block-gap           ; 块前缝隙 → 块内第一叶；同一显示行/显式换行/文档起点才折
 layout-path-text-box-at ; 路径 + 偏移 → 文本盒/行
 layout-innermost-block-at-path ; 路径 → 最内层块盒
 layout-selection-rects ; 选区矩形（支持 :y-min/:y-max）
@@ -221,6 +222,8 @@ document 存储、位置与事务。
 - document：每个源码行投影成一个 `line-break` 节点收尾；长行仍是一个 TEXT-RUN。
 - 排版：`typeset-document` 按节点切段，段内按宽度断行（`:greedy` / `:optimal`），
   几何落在 `line-box`。
+- 超宽词按字符拆成多个 `text-box` 时，切片保留原盒的 `START/END` 绝对字符区间；
+  否则题注/窄列续行的文档位置会从 0 重新开始，鼠标、C-a 和编辑落点都会错。
 - view：每窗 `*document-surface-line-break*`（默认 `:greedy`）与滚动/光标；
   `layout-line-break` 槽只是版面缓存指纹。视觉行映射（上下移动、行首行尾、C-k）
   在 surface 里按 layout 行算。

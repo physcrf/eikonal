@@ -4,7 +4,7 @@
 > （§1 是叙述性规范）。跨主题词汇/所有权/不变量见
 > [model-and-interaction.md](model-and-interaction.md)；表格/公式/光标见
 > [tables.md](tables.md)、[math-mode.md](math-mode.md)、[caret.md](caret.md)。
-> 状态：current；最后核对：2026-12-21。节点树仍是唯一存储；`.md` / `.eikon` / 聊天 / 编辑区是同一套
+> 状态：current；最后核对：2026-12-28。节点树仍是唯一存储；`.md` / `.eikon` / 聊天 / 编辑区是同一套
 > document 模型的实例与投影。
 
 ## 0. 一句话
@@ -76,7 +76,10 @@
 不能放块；`tree-document` / `simple-document` 能。块页面插进 text-buffer 报
 `DOCUMENT-PAGE-INCOMPATIBLE`，在插入前拒绝，缓冲区不动。tree 支持同一容器内的嵌套
 路径与嵌套 annotation；text-buffer 没有块，嵌套路径与嵌套 annotation 显式拒
-（`DOCUMENT-BOUNDARY-ERROR`）。跨容器文本编辑原语拒绝，由结构命令按块重建。
+（`DOCUMENT-BOUNDARY-ERROR`）。document 层的跨容器插入/替换原语仍拒绝，由结构
+命令按块重建。`:DELETE-TEXT` 在 tree 会话层多了一条范围删除计划（见 §2.4 与
+`code/base/document-session-range.lisp`）：跨块选区会删除整块与首尾残余，首尾
+是同类可合并文字块时合并，否则保留边界；它不扩展 document 插入/替换原语的边界。
 fragment：text-buffer 只有根级；tree 支持根级与单块内嵌套，根级整块 fragment 丢弃
 块内注解。页面元素 ↔ 节点用 `DOCUMENT-NODE-FROM-PAGE-ELEMENT` /
 `DOCUMENT-NODE-PAGE-ELEMENTS`；形状比较用 `DOCUMENT-SHAPE`（合并相邻 text-run、
@@ -134,6 +137,14 @@ core 不按包名探测。语法包把 `$...$` / 图片 / 链接的 payload 交�
 - **对象内部坐标**：位置可带可选的 `internal`（非负整数向量）。core 只把它纳入
   相等/排序，不解释每段含义；公式用它表达子式内部位置。带 `internal` 的
   inline-object 位置合法，不再一律报 boundary error。
+- **显式 internal 端点裁剪（IO1）**：对象侧实现 `INLINE-OBJECT-SLICE`。半开区间
+  `[start, end)` 的 `NIL` 端点表示对象首/尾；返回 `(values OBJECTS TEXT)`，前者是
+  保留/切出的结构化值，后者只供 copy。`document-delete` / `-replace` 和 tree 跨容器
+  入口在任何写入前先调用 `document-resolve-internal-range` 预检两端，把起点前缀、
+  终点后缀写回同一事务，再走原同容器/跨容器范围计划。未支持坐标 signal
+  `INLINE-OBJECT-SLICE-UNSUPPORTED`；同一 inline object 内部起止的闭合范围仍
+  fail-closed，等 `INLINE-OBJECT-SPLICE`。保留 wrapper 复制原 node attributes；
+  公式 slice 保留 label/编号但使用新的逻辑 identity，纯字符 copy 仍返回字符串。
 - 编辑后位置/区间的平移由 `map-position-after-insertion` 等处理。
 - **路径 + offset**：路径从根到容器逐层取 child index；扁平 `(index . offset)` 只作
   构造兼容，长度 1 的路径保持兼容。GUI 查询按路径（`layout-line-edge-path-at`、
@@ -148,6 +159,14 @@ core 不按包名探测。语法包把 `$...$` / 图片 / 链接的 payload 交�
   fragment 切该块的孩子序列，注解重定基；根级整块 fragment 丢弃块内注解（测试
   `root-block-fragment-drops-inner-annotations`）。`TEXT-BUFFER` 的
   `DOCUMENT-ADD-ANNOTATION` 只接受根级（投影到行/列）。
+  **tree 会话的删除计划**（2026-12-28）：`SESSION-EDIT :DELETE-TEXT` 遇到跨容器
+  范围时不直接进 `%TREE-BLOCK-EDIT`，而是用 `document-session-range.lisp` 拆成
+  「首块残余 + 中间整块 + 尾块残余」；首尾同为 `:PARAGRAPH` / `:LIST-ITEM` 且子
+  节点都是行内内容时合并。首尾残余按「每层只删同容器孩子」递归收口，所以表格
+  跨格、嵌套列表项也不会被扁平块端点规则拒绝；同一顶层块内跨子容器则按最深
+  公共块容器删中间孩子。它仍受 mode 能力门约束，仍是同一个会话事务/撤销。
+  `:REPLACE-TEXT` 遇到跨容器范围也复用这套删除计划，再在删除结果位置插入替换
+  节点。
 
 **缝隙代数**：位置合法性只有一个判定 `DOCUMENT-POSITION-VALID-P`（任意深度），
 其它检查（`DOCUMENT-POSITION-FROM-PATH`、`CHECK-ANNOTATION-SPAN`、fragment 的
@@ -159,7 +178,8 @@ core 不按包名探测。语法包把 `$...$` / 图片 / 链接的 payload 交�
   `POSITION-SAME-GAP-P`（两边都 canonical）。写入入口只存规范拼法。
 - `DOCUMENT-GAP-PREV` / `-NEXT` 按文档顺序在 **caret 缝隙**之间走：文字 run 的每个
   字符位、对象/换行节点、容器尾隙、根尾隙；块节点自己的位置是合法选区/命令端点，
-  但**不是** caret 缝隙（规范写法把它折进第一个叶子缝隙）。`DOCUMENT-GAP-PREV`
+  字符移动不把它当普通停点（折进第一个叶子缝隙）。但版面行尾可以以块前缝隙的
+  规范拼法保存 GUI 光标（见 caret.md 的块前缝隙规则）。`DOCUMENT-GAP-PREV`
   返回严格不同的前一缝隙（run-end 折成当前缝隙时再退一格）。空文本 run 在
   document 构造/插入时递归删除。
 - `DOCUMENT-GAP-ATOMS`：缝隙左右最近的内容原子（`:text` 带 path/offset/character、

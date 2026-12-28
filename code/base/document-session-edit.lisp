@@ -68,6 +68,14 @@
 ;;; buffer 的 document point。GUI 命令读当前光标一律走 CURRENT-CURSOR；buffer
 ;;; point 只在没有 session 的 headless/后台路径使用。
 
+(defgeneric session-caret-changed (session position)
+  (:documentation
+   "SESSION 的 caret 已写入 POSITION。GUI 可以据此清理显示侧的每窗呈现状态
+（软换行侧/goal/前缀）；base 默认什么都不做。")
+  (:method ((session document-session) position)
+    (declare (ignore session position))
+    nil))
+
 (defun %session-note-caret (session position)
   "写 caret 并同步 buffer point；返回规范化的 POSITION。
 
@@ -98,7 +106,11 @@ DOCUMENT-BOUNDARY-ERROR here instead of being stored."
          (position (if document
                        (doc:document-position-canonical document position)
                        position)))
-    (%session-note-caret session position)))
+    (prog1 (%session-note-caret session position)
+      ;; SESSION-SET-CARET 是跳转/恢复的外部入口；每次文本编辑也会走
+      ;; %SESSION-NOTE-CARET，但编辑命令自己已经清过呈现状态，不能在这里对每个
+      ;; 按键都遍历 frame 的窗格树。
+      (session-caret-changed session position))))
 
 (defun session-preview-caret (session position)
   "把 SESSION 的 caret 预览到 POSITION（不改文档）；第一次预览开 cursor 事务。

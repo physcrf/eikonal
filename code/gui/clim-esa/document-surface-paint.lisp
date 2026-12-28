@@ -1543,9 +1543,8 @@ REGION 裁剪），不重录；还没录过时才走旧的 `:record nil` display
                   'eikonal.editor.surface::%cancel-code-cell-document)
                  (base:session-document old-session)))))
   (let ((state (and session (base:session-view-state session))))
+    (document-surface-clear-caret-presentation pane)
     (setf (document-surface-session pane) session
-          (document-surface-caret-affinity pane) nil
-          (document-surface-caret-goal pane) nil
           ;; CG4.1：换 session 必须丢 retained content，否则 revision 恰好相同
           ;; 时会 replay 上一个文档的历史。
           (document-surface-content-record-p pane) nil

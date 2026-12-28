@@ -587,6 +587,17 @@ node.  Keeping the distinction here lets delete/clear code use one cell path."
                   (member (string-upcase (symbol-name head))
                           '("TEXT" "UPRIGHT") :test #'string=))))))
 
+(defun %formula-text-cell-path-in-node (node path)
+  "Return the replaceable cell path for PATH inside NODE."
+  (let* ((value (formula-path-value node path))
+         (parent-path (and (consp path) (butlast path)))
+         (parent (and parent-path (formula-path-value node parent-path))))
+    (if (and (stringp value)
+             parent
+             (formula-text-wrapper-p parent))
+        parent-path
+        path)))
+
 (defun formula-text-cell-path (formula path)
   "Return the replaceable cell path for PATH.
 
@@ -595,15 +606,7 @@ PATH may point at the editable string argument of a TEXT/UPRIGHT wrapper
 is the wrapper node itself; clearing or rebuilding the raw string slot used to
 put an EMPTY node or a plain string where the wrapper expected its string.
 Every other path is returned unchanged."
-  (let* ((node (formula-node formula))
-         (value (formula-path-value node path))
-         (parent-path (and (consp path) (butlast path)))
-         (parent (and parent-path (formula-path-value node parent-path))))
-    (if (and (stringp value)
-             parent
-             (formula-text-wrapper-p parent))
-        parent-path
-        path)))
+  (%formula-text-cell-path-in-node (formula-node formula) path))
 
 (defun formula-expression-package (formula path)
   "The package to intern new form heads in: the root form's head package."
@@ -1164,7 +1167,7 @@ copied as one (LIST ...) sequence."
     (setf (gethash path table)
           (if (or (eq old :clear) (eq kind :clear)) :clear kind))))
 
-(defun formula-selection-delete-plan (formula paths)
+(defun %formula-deletion-plan-for-node (node paths)
   "How to delete the marked cell PATHS while keeping the ME1 §3.1.1 contract.
 
 Each action is `(path . :clear|:remove)`.  A text leaf's string path is folded
@@ -1174,8 +1177,7 @@ of a variadic LIST; all other cells keep a slot.  Descendants of an action are
 dropped, so the replacement pass never writes through a removed parent."
   (let ((table (make-hash-table :test #'equal)))
     (dolist (path paths)
-      (let* ((node (formula-node formula))
-             (cell-path (formula-text-cell-path formula path)))
+      (let* ((cell-path (%formula-text-cell-path-in-node node path)))
         (multiple-value-bind (operator parent parent-path big-seq-p)
             (formula-operator-head-cell node cell-path)
           (cond
@@ -1207,6 +1209,10 @@ dropped, so the replacement pass never writes through a removed parent."
                       kept)
           (push action kept)))
       (sort (nreverse kept) #'formula-path-less-p :key #'car))))
+
+(defun formula-selection-delete-plan (formula paths)
+  "How to delete the marked cell PATHS while keeping the ME1 §3.1.1 contract."
+  (%formula-deletion-plan-for-node (formula-node formula) paths))
 
 (defun %formula-delete-marker-cleanup (node marker empty)
   "Remove MARKER cells from variadic LISTs and collapse the result.
@@ -1577,7 +1583,7 @@ removes the math object itself and leaves the document caret where it was.
         (when start
           (deactivate-structure-formula state formula)
           (when view-state
-            (setf (api:view-state-caret view-state) start))
+            (%write-view-caret view-state start session))
           (formula-refresh-session-pane
            (or session
                ; swallow-debt: 刷新 pane 的 session 探测失败只是少一次重画，需报告
@@ -3095,7 +3101,7 @@ formula (user 2026-11-24).  C-Backspace/kill still deletes the item wholesale."
                (when start
                  (let ((view-state (api:current-view-state)))
                    (when view-state
-                     (setf (api:view-state-caret view-state) start)))
+                     (%write-view-caret view-state start)))
                  (formula-refresh-session-pane
                   ; swallow-ok: 刷新 pane 的 session 探测失败只是少一次重画
                   (ignore-errors (api:current-document-session)))
@@ -3149,18 +3155,6 @@ formula as a one-node fragment."
           (when (and text (eq object formula))
             (subseq text start end)))
         (formula-selection-copy-object state object)))))
-
-(defmethod api:inline-object-copy-object ((object formula)
-                                           &optional internal-start internal-end)
-  "A copy value for OBJECT's selection, or NIL.
-
-Without internal coordinates it uses the current view's structural selection.
-With them (document selection inside the formula), it clips the range directly;
-a character range returns a string, a cell range is left to the current state
-until the range model grows a formula expression constructor."
-  (if (or internal-start internal-end)
-      (formula-copy-value-for-internal object internal-start internal-end)
-      (formula-selection-copy-value (current-formula-edit-state) object)))
 
 (defmethod api:inline-object-undo ((object formula))
   "Undo the focused formula's last in-place edit; NIL lets buffer undo run."

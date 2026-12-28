@@ -1,0 +1,215 @@
+# CR1 条件恢复债务与吞错审计收口
+
+> 状态：`design`（未开工）（2026-12-28 立案）。
+> 来源：2026-12-28 对 eikonal 的 Lisp 特性利用审查。结论是条件分类、错误表面和
+> restart 协议已经成形，但生产路径上仍有一批显式 `swallow-debt`，且当前审计口径
+> 与 [error-policy.md](../error-policy.md) 的记录已经不一致。
+> 范围：既有 `swallow-debt` 的逐点收口；未标注 `ignore-errors` 的审计和归类；修正
+> 审计脚本/文档基线；在需要恢复的生产者处补 `handler-case` 报告或命名 restart。
+> 不做：把已批准的清理/元数据吞错一律改掉；给每个错误都造 restart；重写条件分类；
+> 把审计改成 CI 门禁；在没有恢复语义的地方用 restart 掩盖失败。
+> 相关：[error-policy.md](../error-policy.md)、[error-surface.md](../error-surface.md)、
+> [command-layer.md](../command-layer.md)、
+> [error-policy.lisp](../../code/conditions/error-policy.lisp)、
+> [self-modification.md](../self-modification.md)、
+> [harness-tool-registration-platform.lisp](../../code/chat/harness/harness-tool-registration-platform.lisp)、
+> [eval-agent.lisp](../../code/gui/clim-esa/eval-agent.lisp)、
+> [math/structure.lisp](../../code/math/structure.lisp)。
+
+## 0. 一句话
+
+条件系统缺的不是第四种条件类，而是让每个失败点明确回答：谁能恢复、恢复后还能不能
+留下证据、恢复不了时由谁报告。
+
+## 1. 现状与基线
+
+### 1.1 2026-12-28 的审计输出
+
+在当前工作树运行：
+
+```sh
+python3 dev/tools/count-swallows.py --debt-list
+```
+
+得到：
+
+```text
+SWALLOWS total=953 approved=832 debt=51 unannotated=70
+```
+
+`--debt-list` 列出 51 个显式债务；70 个未标注点不在这个列表里。
+[error-policy.md](../error-policy.md) 仍记录
+`approved=835, debt=50, unannotated=0`（`total=885`）。这是本次立案时看到的
+文档/工作树差异，不把任何一个数字当成永久基线；开工先重跑并记录新结果。
+
+审计脚本是手动探针，不是门禁。它的作用是让“哪里还在吞错、为什么吞”可见，
+不是把数字压到零。
+
+### 1.2 51 个显式债务的分组
+
+按代码位置和风险分组如下；数字是 2026-12-28 工作树的静态计数。
+
+| 组 | 数量 | 位置 | 主要风险 |
+| :--- | ---: | :--- | :--- |
+| A 自修改、安全与证据 | 18 | `harness-deployment` 4、`harness-platform-query` 3、`harness-tool-registration-platform` 7、`eval-child` 2、`eval` 2 | 权限收敛、保护路径识别、pending-restart/loop log、provenance 失败后留下不安全或不可信的现场 |
+| B 包与会话回滚 | 16 | `eval-agent` 14、`package/installed` 1、`package/transaction` 1 | checkpoint/恢复目录、回滚扫描、revert 后缓冲区恢复失败会留下半成品 |
+| C 编辑与公式主路径 | 15 | `editor-edit-apply` 1、`math/structure` 5、`math/eikon-formula-commands` 2、`math/formula-nodes` 3、`math/input-engine` 3、`math/input-mode` 1 | 漏插入/漏替换/漏删、丢撤销、光标或提交状态与文档不一致 |
+| D 派生显示数据 | 2 | `eikon/display` 1、`eikon/image/dsl-data` 1 | 刷新失败后目录、编号或绘图数据陈旧 |
+
+合计 51。每个位置的原注释已经写明“失败会留下什么”，这是本任务的输入，不是
+重新猜测的依据。
+
+### 1.3 70 个未标注点
+
+它们包括生产代码和测试代码；例如 `restart-lifecycle.lisp`、`api/editor/frame.lisp`、
+`math/formula.lisp`、`code-cell-commands.lisp`、`tabs.lisp`，以及若干测试文件。
+审计脚本目前只排除名为 `test` 的路径部件，不排除名为 `tests` 的目录；这会直接影响
+“生产点”和“测试点”的读数。
+
+处理原则是先分开生产/测试口径，再决定测试中的 `ignore-errors` 是批准、补标注还是
+保留为测试专用容忍。不能通过修改过滤规则来让生产债务看起来变少。
+
+### 1.4 已经成立的部分
+
+- 条件根 `eikonal.error`、`eikonal-bug`、`eikonal-user-error`、
+  `eikonal-environment-error` 已独立成低层系统；
+- 命令边界会把条件、`:code` 和命名 restart 收进 `COMMAND-OUTCOME`，GUI 与 agent
+  都能选恢复项；
+- `noted-error` 有去重、错误 inbox 和 backtrace 开关，适合“报告一次，不打断主流程”；
+- `:swallow-ok` / `:swallow-debt` 两类注释已经形成可审计的约定。
+
+本任务只是补齐最后一公里，不重写这些框架。
+
+## 2. 目标与非目标
+
+### 2.1 目标
+
+1. 对 A–D 四组的每个债务点做出明确决定，而不是继续让它只带一个“以后处理”注释。
+2. 安全、证据和主写路径的失败有可见报告或可选择的恢复，不把失败写成成功。
+3. 保留 `ignore-errors` 的合法位置：清理、可选探测、显示降级、缓存失效；这些位置
+   必须有理由和标注。
+4. 未标注点被归类为生产/测试，并给出决定；不新增未标注吞错。
+5. 每个真正改成 restart 的位置，都有失败注入探针证明恢复项和失败现场都存在。
+
+### 2.2 非目标
+
+- 不把 832 个已批准点改成 restart；它们中的大多数是清理或探针。
+- 不为消除债务而改变业务行为，例如把可以继续显示的内容强制失败。
+- 不把条件统一转成字符串或 `COMMAND-OUTCOME` 里的摘要；条件对象仍是边界协议。
+- 不让 `eikonal-bug` 被 restart 或 `ignore-errors` 静默吞掉。
+- 不把审计脚本接入 CI；验证仍按项目的按需探针/no-gates 规则执行。
+
+## 3. 每个点的处理原则
+
+| 现场 | 选择 | 约束 |
+| :--- | :--- | :--- |
+| 请求合法但当前不可接受 | `eikonal-user-error` | 一行摘要，不默认附 backtrace |
+| 外部环境拒绝，调用方可以换策略 | `eikonal-environment-error` | 生产者在能命名恢复点时提供 restart |
+| 可选元数据、清理、显示降级 | 带 `swallow-ok` 理由的 `ignore-errors` | 只说清“为什么可以吞”，不写空泛理由 |
+| 需要观察但不想展开栈 | `handler-bind` + 记录/报告 | 不把控制流交给未经验证的恢复 |
+| 需要转成项目条件或用户可见失败 | 带 `:report` 的 `handler-case` | 保留原条件作为 cause 时不得丢 context |
+| 调用方能重试/跳过/改用备选 | 生产者的 `restart-case` | restart 名稳定、`:report` 清楚；对外沿用命令边界的恢复选择 |
+
+补充规则：
+
+- **恢复位置由失败点决定，不按调用方便决定。** 内层知道哪些状态还完整，就在内层
+  建立 restart；命令边界只收拢和呈现，不替生产者猜恢复语义。
+- **恢复成功不抹掉现场。** `COMMAND-OUTCOME` 可以按策略重置成功，但错误 inbox、
+  自修改审计或证据记录保留原始失败，避免“恢复一次出现两条失败”或“恢复后看不出
+  曾失败”。
+- **安全/证据路径 fail-closed。** 权限收敛、保护路径识别、pending-restart、loop-log、
+  provenance/source-hash 的吞错不能只是换成日志；无法继续时应明确拒绝或请求重启。
+- **显示刷新可以降级，但必须留下陈旧标记。** 显示失败若只影响重绘，可以保留，
+  但下次刷新/打开应有机会重算；现在无法判断是否陈旧的路径优先报告。
+- **测试点单独处理。** 测试中的吞错若用于故意构造失败，标为测试范围并说明；不要
+  把测试豁免混进生产 `swallow-ok` 数字。
+
+## 4. 切片
+
+### CR1.0 审计口径与基线
+
+- 重跑 `count-swallows.py`，记录 total/approved/debt/unannotated；
+- 明确 `tests` 目录是否属于测试豁免；如果调整脚本，同时输出调整前后的生产/测试
+  计数，保证不是靠过滤制造“零债务”；
+- 更新 `error-policy.md` 的基线数字和口径；
+- 把“文档里写 0 未标注、工作树实际 70”作为开工事实处理，不先争论数字。
+
+出口：基线可复现，债务和未标注都能按生产/测试分开看。
+
+### CR1.1 A 组：自修改、安全与证据（18）
+
+先做，因为失败会留下错误权限、缺失证据或漏重启。重点位置：
+
+- `harness-deployment` 的会话权限收敛；
+- `harness-platform-query` 的保护路径/受保护命令识别；
+- `harness-tool-registration-platform` 的定义快照、pending-restart、loop-log、finish
+  verdict；
+- `eval-child` 的 provenance/source-hash；
+- `eval.lisp` 的 worker 超时/中止后的继续状态。
+
+对于保护路径识别和权限收敛，优先 fail-closed 或带 report 的拒绝；对于可以重读
+服务/会话查询的点，才建立查找/设置 restart。不得把安全边界上的 `ignore-errors`
+简单改成 `handler-case` 后继续执行。
+
+### CR1.2 B 组：包与会话回滚（16）
+
+处理 `eval-agent` 的包目录 checkpoint/恢复、revert 后缓冲区恢复、回滚目录扫描，以及
+`package/installed` 的启动发现和 `package/transaction` 的 promote/rename。
+
+这些位置有些会与 RG1 的注册表快照相邻，但本任务只负责失败的报告/恢复选择；注册表
+状态本身的快照与还原归 RG1。先约定两者不重复吞掉同一个失败。
+
+### CR1.3 C 组：编辑与公式主路径（15）
+
+处理编辑应用和公式插入/替换/删除/提交路径中的 session/document 探测失败。
+
+典型问题不是“可以继续”，而是“继续后用户看到成功但文档没改”。这些路径优先在
+命令边界给出用户可见失败；只有调用方具有明确重试/换目标/放弃语义时才加 restart。
+
+### CR1.4 D 组：派生显示数据（2）
+
+处理生成块和图片绘图数据刷新。这里允许显示降级，但要记录过期，不能把陈旧数据当作
+新数据继续传播。预计这两个点可以经过作者确认后保留为带理由的 `swallow-ok`，而不是
+强行改成可重试操作。
+
+### CR1.5 未标注点（70）
+
+- 先分开生产/测试；
+- 生产点按第 3 节四选一，不能只补一句模糊标注；
+- 测试点决定是测试专用豁免还是同样补标注；
+- 如有新债务，登记到本页而非只留在注释里。
+
+本切片的目标不是减少所有 `ignore-errors` 的数量，而是让每个点都有明确归属。
+
+建议顺序：CR1.0 → CR1.1 → CR1.2 → CR1.3 → CR1.4 → CR1.5。A、B 两组不能因为
+“暂时不影响显示”而跳过。
+
+## 5. 实现与验证记录
+
+未开工。
+
+开工后每个切片写回：改动文件、每个点的归类（条件 / 报告 / restart / 批准吞错）、
+失败注入探针、改前/改后审计计数和遗留点。不要只写“改成 handler-case”。
+
+建议的记录格式：
+
+| 切片 | 点 | 原行为 | 选择 | 探针/证据 | 剩余 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+
+## 6. 验收口径
+
+- `count-swallows.py` 的显式债务清零，或每个剩余点都由作者明确改判为批准并写明理由；
+- 未标注点为 0，且生产/测试口径分开；
+- A 组的安全/证据路径在失败注入时不会 fail-open，也不会把处理结果写成成功；
+- B/C 组的关键失败在命令边界可见，或由生产者提供了实际可选的 restart；
+- 错误 inbox、`noted-error` 去重、`COMMAND-OUTCOME` 的恢复项和原有命令语义不回归；
+- 相关探针和 `make test` 通过；GUI/交互路径按项目规则另做真实窗口或离屏 frame 证据；
+- 文档中的审计基线更新，任务页留下每点的决定和验证记录。
+
+## 7. 待确认
+
+- `tests` 目录是否算测试范围，还是测试代码也要逐个标注？
+- D 组的派生显示刷新是否允许“报告一次并标记陈旧”，还是应该直接拒绝继续？
+- 70 个未标注若包含大量近期改动，是并入 CR1，还是拆成一个独立审计任务？
+- 对“恢复成功后仍保留失败证据”的粒度：错误 inbox、selfmod 审计、证据文件各保留到
+  哪一层？按现有 policy 先执行，遇到重复记录再收口。

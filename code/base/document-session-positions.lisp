@@ -46,6 +46,27 @@ surface 的点击先经过这里，再决定交给 `INLINE-OBJECT-CLICK` 还是�
       (error 'doc:document-boundary-error :document document :position start))
     (doc:make-document-range start end)))
 
+(defun document-block-start-position (document position)
+  "Programmatic block-start target: a block-node gap folds to the block's first leaf.
+
+`SESSION-SET-CARET` keeps an exact caret (tab/page snapshots may legitimately store
+the block-front gap as the previous line's end).  Commands that mean “jump to this
+block” must use this helper first; otherwise a block path can render at the end of
+the previous line.  Every other position is returned canonicalized.
+"
+  (let ((canonical (if document
+                       (%canonical-document-position document position)
+                       position)))
+    (if (null document)
+        canonical
+        (let* ((path (doc:document-position-path canonical))
+               (node (and path (doc:document-node-at-path document path))))
+          (if (and node
+                   (eq (doc:node-kind node) :block)
+                   (zerop (doc:document-position-offset canonical)))
+              (or (doc:document-gap-next document canonical) canonical)
+              canonical)))))
+
 (defun %coerce-session-nodes (nodes)
   "把 NODES 化成 document 节点表。
 
@@ -90,20 +111,36 @@ surface 的点击先经过这里，再决定交给 `INLINE-OBJECT-CLICK` 还是�
            :node node
            :capability (document-node-capability node))))
 
+(defun %touched-top-level-nodes (document start end)
+  "START..END 顶层根区间有交的节点（供跨容器能力门检查）。
+
+跨容器范围不经 DOCUMENT-FRAGMENT（它只接受同容器）；这里按顶层根区间判断
+哪些节点会被范围计划碰到。端点落在块内时，块节点本身会出现在结果里，于是块
+的 mode 能力不会被漏掉。"
+  (let* ((count (doc:document-node-count document))
+         (first (max 0 (min (doc:document-position-index start)
+                            (doc:document-position-index end))))
+         (last (min (1- count)
+                    (max (doc:document-position-index start)
+                         (doc:document-position-index end)))))
+    (when (and (plusp count) (<= first last))
+      (loop for index from first to last
+            for node = (doc:document-node-at document index)
+            for root-start = (doc:make-document-position index 0)
+            for root-end = (doc:make-document-position (1+ index) 0)
+            when (and (doc:position< root-start end)
+                      (doc:position< start root-end))
+              collect node))))
+
 (defun %ensure-text-range (session operation range)
-  "RANGE 覆盖的节点只能含文本 run / line-break；否则报操作不允许。
+  "RANGE 覆盖的节点必须由 MODE 允许本次操作；否则报操作不允许。
 
 RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offset 为 0，那个节点不
-算被删除，也不该被检查。"
+算被删除，也不该被检查。同一容器走 fragment 的节点序列；跨容器（删除计划）按
+顶层根区间检查碰到的块/对象。"
   (let* ((document (session-document session))
-         (count (doc:document-node-count document))
          (start (doc:document-range-start range))
-         (end (doc:document-range-end range))
-         (first (doc:document-position-index start))
-         (last (doc:document-position-index end))
-         (last-included (if (plusp (doc:document-position-offset end))
-                            last
-                            (1- last))))
+         (end (doc:document-range-end range)))
     (cond
       ;; 同一容器内的范围（顶层或某个块内）统一用 document fragment 的节点序列；
       ;; 它已经处理了尾隙、end offset=0 不属于范围、以及首尾文本的截断。
@@ -111,20 +148,15 @@ RANGE 已经规范化过，所以「end 在某个节点之前」就是 end offse
        (dolist (node (doc:document-fragment-nodes
                       (doc:document-fragment document range)))
          (%ensure-editable-node session operation node)))
-      ;; 跨容器的历史兼容路径：端点分属不同块/层级时，顶层范围按块节点检查，
-      ;; 块内起点/终点用 owner 检查。保留这条路径是因为 word-range/跨块删除的
-      ;; 端点本就可落在不同 parent；新增的同容器快路径不会改变它们的语义。
-      ((> (length (doc:document-position-path start)) 1)
-       (let* ((start-node (doc:document-position-owner document start))
-              (end-node (and (plusp (doc:document-position-offset end))
-                             (doc:document-position-owner document end))))
-         (%ensure-editable-node session operation start-node)
-         (unless (eq start-node end-node)
-           (%ensure-editable-node session operation end-node))))
       (t
-       (loop for index from first to last-included
-             when (and (>= index 0) (< index count))
-               do (let ((node (doc:document-node-at document index)))
-                    ;; 整块删除（选区跨过代码块/表格）是允许的，只要模式对**那个节点**
-                    ;; 允许这个操作；文本以外的节点才需要额外能力检查。
-                    (%ensure-editable-node session operation node)))))))
+       ;; 跨容器：顶层根区间有交的节点都要过能力门；两个端点落在对象/块里时
+       ;; 再查一次 owner，内层对象能力也不漏。
+       (dolist (node (%touched-top-level-nodes document start end))
+         (%ensure-editable-node session operation node))
+       (when (> (length (doc:document-position-path start)) 1)
+         (%ensure-editable-node session operation
+                                (doc:document-position-owner document start)))
+       (when (and (> (length (doc:document-position-path end)) 1)
+                  (plusp (doc:document-position-offset end)))
+         (%ensure-editable-node session operation
+                                (doc:document-position-owner document end)))))))

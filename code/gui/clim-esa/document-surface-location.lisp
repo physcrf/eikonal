@@ -50,15 +50,31 @@ LAYOUT-LOCATION，转换用 SURFACE-LOCATION-TO-PANE / -TO-LAYOUT。"
     (declare (ignore pane))
     t))
 
+(defgeneric eikonal.editor.surface:document-surface-document-measure-cap-p
+    (document)
+  (:documentation
+   "Whether DOCUMENT wants the prose reading measure (cap + centering).
+
+Most prose surfaces do; paged/layout documents such as `.eikon` can opt out
+without giving up a proportional prose font.")
+  (:method ((document t))
+    (declare (ignore document))
+    t))
+
 (defun document-surface-prose-p (pane)
   "PANE 是不是比例正文的阅读面（document/help，不是 chat、不是 source）。"
-  (and (typep pane 'document-surface-pane)
-       (eikonal.editor.surface:document-surface-measure-cap-p pane)
-       (eq (document-surface-paragraph-style pane)
-           'eikonal.editor.surface:document-surface-default-paragraph-style)
-       (let* ((session (document-surface-session pane))
-              (profile (and session
-                            (eikonal.editor.surface:document-surface-font-profile-name pane session))))
+  (let* ((session (and (typep pane 'document-surface-pane)
+                       (document-surface-session pane)))
+         (document (and session (base:session-document session)))
+         (profile (and session
+                       (eikonal.editor.surface:document-surface-font-profile-name
+                        pane session))))
+    (and (typep pane 'document-surface-pane)
+         (eikonal.editor.surface:document-surface-measure-cap-p pane)
+         (eikonal.editor.surface:document-surface-document-measure-cap-p
+          document)
+         (eq (document-surface-paragraph-style pane)
+             'eikonal.editor.surface:document-surface-default-paragraph-style)
          (eikonal.editor.surface:document-surface-proportional-profile-p profile))))
 
 (defun document-surface-measure-offset (pane)

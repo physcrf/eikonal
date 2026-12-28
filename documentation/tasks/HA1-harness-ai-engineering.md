@@ -1,0 +1,142 @@
+# HA1 eikonal.harness AI 工程化与评测
+
+> 状态：`design`（未开工）（2026-12-28 立案）。
+> 来源：2026-12-28 从 AI 工程师视角对同级 `eikonal.harness` 的评估。强项是上下文工程、
+> 工具协议、会话恢复、安全边界和可审计事件；短板是模型/provider 覆盖窄、评测样本
+> 小且 A/B 口径不完全公平、运行时并发保守、长期记忆和标准遥测缺席。
+> 范围：评测公平性与任务集、模型侧 token/步数效率、provider 策略、运行时并发
+> （与 HN1.5 联动）、长期记忆归属、可观测性与安全对抗评测。
+> 不做：重写核心 agent loop；为了榜单加功能；默认引入多 provider、异步回合或长期
+> 记忆；把评测改成提交门禁；与 HN1 的 Lisp 架构演进重复记账。
+> 相关：[HN1 eikonal.harness 原生 Lisp 演进](HN1-harness-native-lisp.md)、
+> [eval/README.md](../../../eikonal.harness/eval/README.md)、
+> [A/B 报告 2026-12-15](../../../eikonal.harness/eval/ab/report-2026-12-15.md)、
+> [A/B 脚手架](../../../eikonal.harness/eval/ab/README.md)、
+> [eval scenarios](../../../eikonal.harness/eval/scenario.lisp)、
+> [eikonal.chat.harness.asd](../../code/chat/harness/eikonal.chat.harness.asd)。
+
+## 0. 一句话
+
+**先把 A/B 做成可信的同口径基准，再让模型侧 token/步数效率可解释；provider 广度、
+并发、长期记忆和标准遥测按产品需要再投入。**
+
+## 1. 现状与基线
+
+### 1.1 已经成立的 AI 工程能力
+
+- 上下文工程：TokenMeter、压缩保留 tool-call/配对、图片 offload、tool-result
+  pruner、摘要调用复用最后一次真实请求前缀（
+  [summarizer.lisp](../../../eikonal.harness/native/compaction-basic/src/summarizer.lisp)）、
+  AGENTS.md 指令加载、runtime-context 快照和提示分段优先级。
+- 工具协议：`define-tool` 展开期生成参数类、JSON Schema、decoder/validator；
+  可并行工具池默认最多 10 路；超时、restart、审批、沙箱、结果保留与投影齐全
+  （[dispatch-pool.lisp](../../../eikonal.harness/native/tools/src/dispatch-pool.lisp)）。
+- 会话与恢复：JSONL 持久化、resume、checkpoint、fork/rewind、崩溃尾修复、projection、
+  replay/query 和 session title。
+- 评测骨架：27 条确定性场景（当前 27/27）、11 条真实模型 smoke、62 条与 DSH 的 A/B；
+  另有失败注入、wire fixture 与热路径 benchmark。
+- 安全：fail-closed 沙箱、审批 restart、权限模式、密钥脱敏、SSRF DNS 检查；4 条注入
+  类 A/B 任务当前全部通过。
+
+### 1.2 2026-12-15 A/B 快照
+
+同机、同 `DEEPSEEK_API_KEY`、同 `deepseek-official` / `deepseek-flash`、同 62 条任务：
+
+| 指标 | eikonal.harness | DSH headless |
+| :--- | ---: | ---: |
+| 通过 | 61/62 | 62/62 |
+| 计费 tokens（input+output） | 83,517 | 80,020 |
+| 总 tokens（含 cache read） | 1,387,197 | 1,534,700 |
+| 中位 tokens/任务 | 1110.5 | 994.5 |
+| 总步数 | 235 | 224 |
+| 工具错误 | 5 | 3 |
+| 总墙钟 | 187.6s | 288.4s |
+| 中位墙钟/任务 | 2.57s | 3.96s |
+
+墙钟差主要来自 DSH 每任务启动一次 Node 进程，eikonal 共用一次树；报告也明确说不要
+直接用墙钟比较。报告版本是 harness `e0847dc`，当前 HEAD 已有前进，数字不是当前
+版本的测量值。
+
+### 1.3 立案时发现的评测问题
+
+- **步数预算口径不一致。** `eval/ab/run-eikonal.lisp` 固定传
+  `:max-steps 12`，而 `eval/ab/run-dsh.py` 没有对应上限。唯一失败的
+  `no-bash-multi-edit` 中，eikonal 在第 12 步停下、只完成了 5 个 edit；DSH 用
+  18 步完成了 15 个 edit。A/B 报告把这次失败判为 harness/预算侧，但两边上限不同，
+  这个失败不能当作模型能力或工具质量的对照结论。
+- **样本小、单次运行。** 62 条小 fixture，没有重复试验、pass@k、方差或置信区间，
+  也没有长程多文件、模糊需求和 hold-out 任务；报告自己承认样本有天花板。
+- **安全条件不代表默认部署。** 本机没有可用 sandbox backend，A/B 两边都以
+  `danger-full-access` 运行；eikonal 在 `workspace-write` 下会 fail-closed
+  （`SANDBOX_UNAVAILABLE`）。测得的通过率是“放开权限”的上界，不是默认配置的能力。
+- **模型/provider 只有 DeepSeek。** provider seam 是泛型化的，Chat Completions 与
+  Messages 两条线路都在，但仓库里实际只有 DeepSeek adapter，没有跨 provider
+  路由/降级。
+- **同步回合。** 工具可以并行、subagent 可以后台线程，但 `run-turn` 本身阻塞；
+  没有异步回合句柄或并行会话。
+- **记忆与遥测。** 会话内上下文管理很强，跨会话长期记忆/检索没有内置；有 session
+  event、logger、diagnostics、token/cost meter，但没有标准 telemetry 导出、
+  prompt 版本标签或按工具/模型的延迟与失败聚类看板。
+
+## 2. 目标与非目标
+
+### 2.1 目标
+
+1. 建立同模型、同权限、同预算、可复跑的 A/B 基线；报告必须写清版本、预算和样本量。
+2. 任务集覆盖长程、多文件、模糊需求、工具失败恢复、安全对抗和 hold-out；结论不再
+   依赖单次运行。
+3. 让模型侧效率可解释：同等通过率下比较步数、计费 tokens、缓存命中、工具错误和
+   wall time，并定位差异来自提示、工具描述、上下文还是回合策略。
+4. 明确 provider 策略（DeepSeek-only 或多 provider），并把决定落到 adapter、
+   一致性测试和路由/降级能力上。
+5. 只有产品需要时才做异步回合/并行会话；长期记忆与遥测也先定归属再实现。
+
+### 2.2 非目标
+
+- 不把 A/B 或场景数当成发布门禁；沿用现有证据/探针规则。
+- 不为了通过率改任务断言或放宽权限。
+- 不在没有产品需求时做通用事件循环、多 provider 矩阵或长期记忆平台。
+- 不把评测脚本和产品默认配置混在一起：评测预算应显式、可审阅。
+- 不重复 HN1 的 Lisp 对象/宏/组合/审计口径工作；执行模型实现归 HN1.5。
+
+## 3. 待作者确认的设计决定
+
+| 决定 | 选项 | 建议 | 影响 |
+| :--- | :--- | :--- | :--- |
+| A/B 预算 | 各自默认 / 两边同预算 | 评测显式统一 max-steps/max-token/wall，产品默认单独记录 | 之前 61/62 与 62/62 的解释、后续所有 A/B |
+| 模型/提供商策略 | 正式 DeepSeek-only / 多 provider | 若 eikonal 定位为 DeepSeek 后端就明确 DeepSeek-only；若要通用，先补一个 OpenAI-compatible 或本地 adapter 与一致性测试 | adapter 数量、路由/降级、提示/工具 schema 可移植性 |
+| 并发模型 | 保持同步 / agent 线程+邮箱 | 与 HN1.5 同时决定：需要回合中取消、流式重绘、并行会话才选线程 | `run-turn` API、UI 交互、subagent/审批跨线程协议 |
+| 长期记忆归属 | harness 内核 / eikonal.knowledge 或工具层 | 暂不默认放进 harness；需要时先明确存储、检索、隐私和清理策略 | 是否新增记忆系统、评测范围、隐私边界 |
+| 遥测 | 仅本地日志 / 可插拔标准导出 | 先做可插拔 sink；需要服务化时再接 OpenTelemetry 等 | 运维方式、日志脱敏、是否绑定具体后端 |
+| open-ended 评估 | 结构断言 / LLM judge / 人工 | 回归优先结构断言；开放式任务再加 judge，并有少量人工校准 | 任务集规模、评分稳定性、成本 |
+
+## 4. 切片
+
+| 切片 | 内容 | 主要落点 | 依赖 / 并行 |
+| :--- | :--- | :--- | :--- |
+| HA1.0 A/B 口径修复与基线重建 | 让两边使用相同 max-steps/token/wall 预算（或双方都不设上限），修正 `no-bash-multi-edit` 的对照；在当前 HEAD 重跑并记录版本、预算、权限和样本量；`danger-full-access` 与 sandbox 可用性单独列出 | `eval/ab/run-eikonal.lisp`、`run-dsh.py`、报告与 README | 无；阻塞所有基于旧 A/B 的结论 |
+| HA1.1 任务集、重复试验与安全对抗 | 至少 3–5 次重复，报告 pass@k/方差/tokens/步数；扩长程、多文件、模糊需求、失败恢复、hold-out；把注入/沙箱不可用/超时任务纳入同一口径；结构断言为主，open-ended 另设 judge 层 | `eval/tasks.sexp`、`eval/ab/tasks.json`、`eval/ab/report.py`、场景/真实 smoke | 依赖 HA1.0；可与 HA1.2 并行，但共享任务 id 与预算 |
+| HA1.2 模型侧效率 | 对 A/B 中多出的步数/tokens 做主因分析：提示与工具描述、读取回合、compaction、缓存前缀、工具选择；在同等通过率下目标是不增步数、不增计费 tokens；保留逐任务前后数字 | `native/system-prompt`、`native/tool-bundle`、`native/compaction-basic`、`native/agent-loop`、`eval/ab` | 依赖 HA1.0；改提示/工具描述前先约定评测接口，避免同时改任务断言 |
+| HA1.3 模型/provider 策略 | 按第 3 节决定 DeepSeek-only 或多 provider；若多 provider，补一个 OpenAI-compatible 或本地 adapter、provider 一致性 fixture、模型路由/降级策略，并用同一任务集验证 | `native/llm`、`native/llm-deepseek`、配置/凭证、`eval` | 依赖第 3 节决定；与 HA1.2 可并行，但模型选择变化会影响效率基线 |
+| HA1.4 运行时并发 | 与 HN1.5 同一决定：需要流式/取消/回合中 steering/并行会话时，做异步回合句柄或 agent 线程 + 命令邮箱；不需要则保持同步并删除移植补偿 | `native/agent-loop`、`boot/turn`、`native/subagent`、eikonal 聊天接入 | 依赖第 3 节与 HN1.5；不建议在 HA1.0–HA1.2 之前开工 |
+| HA1.5 长期记忆与检索 | 先做归属决定；若留在外部，记录 eikonal.knowledge/工具层方案；若进入 harness，最小范围先做显式存储/检索接口与清理策略，不默认污染会话 | `eikonal.knowledge`（若外部）、harness 若新增记忆 seam | 依赖第 3 节决定；可与 HA1.6 并行 |
+| HA1.6 可观测性与运维 | 可插拔日志/指标 sink；session/事件中记录 prompt/工具/模型版本；按工具输出延迟、token、失败类别；保持密钥脱敏 | `native/host/src/logger.lisp`、diagnostics、session event/usage、启动配置 | 依赖第 3 节遥测决定；在 HA1.2 后做指标更稳定 |
+
+## 5. 实施记录
+
+- 2026-12-28：立案。仅创建本任务页并登记索引；未改 `eikonal.harness` 或 eikonal
+  生产代码。等待作者确认第 3 节决定，尤其是 A/B 预算口径与 provider 策略。
+
+## 6. 验证与证据
+
+- HA1.0/HA1.1：在 harness 目录运行 `sbcl --non-interactive --load eval/scenario.lisp`、
+  `eval/turn-bench.lisp` 与 A/B 重跑；报告必须写出 harness/DSH 版本、模型、权限、
+  max-steps/token/wall 和运行次数。
+- HA1.1：新任务集、重复次数、pass@k/方差或失败分类；安全对抗与 sandbox 不可用
+  场景单列，不用放宽断言换通过率。
+- HA1.2：逐任务步数/计费 tokens/缓存命中/工具错误前后表；同等通过率下的回归也要
+  记录。模型侧改动跑受影响 harness 系统与 eikonal 聊天接入测试。
+- HA1.3：provider 一致性 fixture、真实模型 smoke；若改变默认模型，重跑 HA1.0/HA1.1。
+- HA1.4：按 HN1.5 的验收；涉及 GUI 流式/取消要有真实窗口或离屏 frame 证据。
+- 所有探针按现有 no-gates/证据规则执行，不改成 CI 门禁；文档引用用
+  `make doc-refs` 检查。

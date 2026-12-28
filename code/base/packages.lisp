@@ -689,6 +689,9 @@
    #:session-mode
    #:session-backend
    #:session-set-caret
+   #:document-block-merge-boundary-range
+   #:document-block-start-position
+   #:session-caret-changed
    #:session-view-state
    #:session-focus-cursor
    #:session-document-site

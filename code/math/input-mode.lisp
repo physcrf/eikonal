@@ -970,7 +970,7 @@ character go to the document instead of back into the formula."
                           (eikonal.document:document-gap-next
                            document (api:make-document-position index 0)))))))
           (when after
-            (setf (api:view-state-caret view-state) after))))
+            (%write-view-caret view-state after))))
       ;; RD8.2：退出只改焦点/对象内光标，重画这条公式的盒即可。
       (formula-refresh-focus-object formula)
       t)))
@@ -1026,8 +1026,8 @@ inline-object node."
         ;; caret, and the formula only receives it when it is that object.
         (let ((index (formula-node-index-in document formula)))
           (when index
-            (setf (api:view-state-caret view-state)
-                  (api:make-document-position index 0))))
+            (%write-view-caret
+             view-state (api:make-document-position index 0) session)))
         (let ((state (ensure-formula-edit-state view-state)))
           ;; 新公式是干净的一轮输入：状态按节点下标重对对象，同一个下标上的新公式会被
           ;; 认成「还是那一个」，上一轮的键入串就会接上去（用户 2026-11-22）。

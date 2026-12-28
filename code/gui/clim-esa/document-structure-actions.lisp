@@ -78,6 +78,8 @@
 
 (defun refresh-after-structure-edit (pane)
   (when pane
+    ;; 结构命令已经移动/改写了光标位置；呈现侧（软换行侧、goal、前缀）必须作废。
+    (document-surface-clear-caret-presentation pane)
     (eikonal.editor.surface:document-surface-refresh pane)))
 
 (defun structure-edit-target ()

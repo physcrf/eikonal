@@ -87,6 +87,23 @@
       (is (eikonal.document:position< (annotation-start stored)
                          (annotation-end stored))))))
 
+(test nested-replace-shifts-position-at-end-boundary
+  "A position at the first preserved child after a replacement moves past it."
+  (let* ((document (nested-edit-document))
+         (annotation (make-annotation (nested-path 0 0)
+                                      (nested-path 1 0)
+                                      '(:test t))))
+    (document-add-annotation document annotation)
+    (document-replace document (nested-range 0 1 1 0)
+                      (list (make-text-run "Q")
+                            (make-text-run "R")))
+    (let ((stored (first (document-annotations document))))
+      (is (equalp (document-position-path
+                   (annotation-end stored))
+                  #(0 3)))
+      (is (zerop (document-position-offset
+                  (annotation-end stored)))))))
+
 (test nested-replace-cross-container-is-an-error
   "Different containers are structural commands, not text edits."
   (let ((document (nested-edit-document)))

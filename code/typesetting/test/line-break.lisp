@@ -185,17 +185,31 @@
         (is (< x0 x2))))))
 
 (test wide-split-boxes-keep-block-path
-  (let* ((document (eikonal.document:make-simple-document
+  (let* ((text "abcdefghijklmnopqrstuvwxyz")
+         (document (eikonal.document:make-simple-document
                     :nodes (list (eikonal.document:make-block
                                   :quote
                                   (list (eikonal.document:make-text-run
-                                         "abcdefghijklmnopqrstuvwxyz"))))))
+                                         text))))))
          (layout (typeset-document document (make-fixed-metrics) :width 10))
          (boxes (layout-text-boxes layout)))
     (is (>= (length boxes) 2))
     (is (every (lambda (box)
                  (equalp #(0 0) (eikonal.typesetting:text-box-path box)))
-               boxes))))
+               boxes))
+    ;; 按字符拆出来的碎片仍要覆盖原来的文档字符区间；以前每一行都从 0 重新
+    ;; 开始，窄列里的续行光标/命中会落到错误位置。
+    (is (zerop (text-box-start (first boxes))))
+    (is (= (length text) (text-box-end (car (last boxes)))))
+    (is (every (lambda (box)
+                 (string= (text-box-string box)
+                          (subseq text
+                                  (text-box-start box)
+                                  (text-box-end box))))
+               boxes))
+    (is (loop for (first second) on boxes
+              while second
+              always (= (text-box-end first) (text-box-start second))))))
 
 (test list-item-marker-budgeted-into-width
   "列表项的行（含行首圆点）不超过可用宽。

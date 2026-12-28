@@ -88,8 +88,10 @@
   "在当前 SESSION 的 DOCUMENT 里跳到 ANCHOR；找不到给 NIL。"
   (let ((entry (eikon-anchor-entry document anchor)))
     (when entry
-      (setf (api:view-state-caret (api:session-view-state session))
-            (eikon-anchor-position entry))
+      (base:session-set-caret
+       session
+       (base:document-block-start-position
+        document (eikon-anchor-position entry)))
       t)))
 
 (defun eikon-resolve-anchor-path (document path)

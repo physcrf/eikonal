@@ -144,30 +144,6 @@ index, matching document order."
          (offset (aref vector (1+ zero))))
     (values path offset)))
 
-(defun formula-copy-value-for-internal (object start end)
-  "The copy value for the internal coordinate range START..END on OBJECT.
-
-START or END may be NIL for an open side (a mixed selection that begins or ends
-inside the formula).  Only a text leaf is clipped here; a compound path returns
-NIL and the caller falls back to the whole node."
-  (when (or start end)
-    (multiple-value-bind (start-path start-offset)
-        (if start (formula-internal-decode start) (values nil 0))
-      (multiple-value-bind (end-path end-offset)
-          (if end (formula-internal-decode end) (values nil 0))
-        (let ((path (or start-path end-path)))
-          (when (or (null start) (null end)
-                    (equal start-path end-path))
-            (let ((text (nth-value 0
-                                  (formula-text-leaf-value
-                                   (formula-path-value (formula-node object)
-                                                       path)))))
-              (when text
-                (let ((from (if start start-offset 0))
-                      (to (if end end-offset (length text))))
-                  (when (/= from to)
-                    (subseq text (min from to) (max from to))))))))))))
-
 (defun formula-document-range (state &optional (document (formula-edit-document)))
   "STATE's structural selection as a document range, or NIL.
 
@@ -353,8 +329,8 @@ BEFORE/AFTER 是节点（不是 quoted-list）；AFTER 不给就取公式对象�
           (let ((view-state (and session (ignore-errors
                                            (api:session-view-state session)))))
             (when (and view-state index)
-              (setf (api:view-state-caret view-state)
-                    (api:make-document-position index 0))
+              (%write-view-caret
+               view-state (api:make-document-position index 0) session)
               ;; Keep the document position's INTERNAL coordinate: the commit
               ;; replaced the node, not the subexpression the caret is in.
               (formula-edit-state-sync-view-caret state)))

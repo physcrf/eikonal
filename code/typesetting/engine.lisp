@@ -763,7 +763,9 @@ decoration boxes with no document position."
       ;; 列表项的 :INDENT 是源码里的缩进**列数**（嵌套），不是像素；先按一个空格的
       ;; 宽度换算，再叠在块的基础横向缩进上。以前直接当像素用，`  - nested` 只多 2px，
       ;; 嵌套层级在版面上看不出来（2026-11-16 GUI 审查 §2.1）。
-      (when (eq kind :list-item)
+      ;; 任何块（不止 :LIST-ITEM）都会消费 :INDENT（列的缩进），以前段落/引用上的
+      ;; :INDENT 被静默忽略，列表项后的续段没法对齐到项的文字列。
+      (when (or (eq kind :list-item) (getf attributes :indent))
         (let* ((columns (or (getf attributes :indent) 0))
                (space (or (nth-value
                            0 (measure-run (typeset-context-metrics context) nil " "))

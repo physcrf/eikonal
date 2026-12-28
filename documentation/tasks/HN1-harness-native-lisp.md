@@ -1,0 +1,168 @@
+# HN1 eikonal.harness 原生 Lisp 演进
+
+> 状态：`design`（未开工）（2026-12-28 立案）。
+> 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
+> 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
+> 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
+> 同步移植补偿）换成原生 Lisp agent 内核，而不是继续提高与 dsh 的一致性。
+> 范围：同级 `eikonal.harness/` 的架构演进及对应文档/测试；eikonal 侧只做接入
+> （公开 API、restart 交互、行/树与配置切换）。不并入 eikonal 的编辑、数学、自修改任务。
+> 不做：一次性重写；为形式增加宏/CLOS；把不可信配置或会话内容变成可执行 Lisp；
+> 删除现有资产（展开期校验的宏定义面、condition 协议、类型/benchmark、image 部署）；
+> 继续承诺与 dsh 的错误名/格式逐项一致。
+> 相关：同一审查来源的 eikonal 侧任务 [CR1](CR1-condition-restart-debt.md)、
+> [RG1](RG1-registry-state-rollback.md)、[PD1](PD1-protocol-method-discovery.md)；
+> AI 工程化与评测的后续见 [HA1](HA1-harness-ai-engineering.md)；
+> 集成文档 [chat.md](../chat.md)、[restart-recipe.md](../restart-recipe.md)、
+> [runbook.md](../runbook.md)；harness 侧
+> [native-architecture.md](../../../eikonal.harness/docs/native-architecture.md)、
+> [getf-boundary.md](../../../eikonal.harness/docs/getf-boundary.md)、
+> [condition-protocol.md](../../../eikonal.harness/docs/condition-protocol.md)、
+> [recovery-policies.md](../../../eikonal.harness/docs/recovery-policies.md)、
+> [image-deployment.md](../../../eikonal.harness/docs/image-deployment.md)。
+
+## 0. 一句话
+
+从“能跑且高保真的 CL 移植”转为“为 eikonal 长期生长的原生 Lisp agent 内核”：
+**控制流交给 condition/restart，内部状态用对象，扩展点用泛型与宏，宿主直接共享
+image；dsh 只保留为评测参照和旧会话导入源。**
+
+## 1. 现状与基线
+
+### 1.1 已经成立的部分
+
+- **定义面是真正的 Lisp 优势。** 生产代码 24 个 `defmacro`，集中在
+  `define-tool` / `define-service` / `defconfig` / `define-event` /
+  `define-harness-error` 等定义宏；`define-tool` 在宏展开期编译参数规格，生成
+  args/tool 类、decoder、validator 和 `execute-tool` 方法
+  （[tool.lisp](../../../eikonal.harness/native/tools/src/tool.lisp)）；定义宏有
+  `macroexpand-1` 负例（[definition-checks.md](../../../eikonal.harness/docs/definition-checks.md)）。
+- **对象与生命周期成型。** 332 个 `defgeneric` / 643 个 `defmethod` / 138 个
+  `defclass`，服务依赖走构造注入，`activate` / `deactivate` /
+  `migrate-state` / `reload-service` 是泛型函数；配置 schema 是
+  `closer-mop:funcallable-standard-class` 对象
+  （[schema.lisp](../../../eikonal.harness/native/config/src/schema.lisp)）。
+- **条件系统已经是协议。** 691 个 `define-condition` 直接定义；619 个
+  `handler-case`、11 个 `restart-case` 形式、21 个具名 restart；80+ 处 `signal`
+  用于可恢复通知；条件按模块归属，带 `:code`、cause 链与 report
+  （[condition-protocol.md](../../../eikonal.harness/docs/condition-protocol.md)、
+  [recovery-policies.md](../../../eikonal.harness/docs/recovery-policies.md)）。
+- **部署与性能用到实现能力。** prod/dev image 用 `save-lisp-and-die`，启动不读
+  ASDF、不编译；dev image 带 Slynk 与 debugger hook；热重载有状态迁移；热路径有
+  `ftype` / `check-type` / 类型声明和 13 个 benchmark
+  （[image-deployment.md](../../../eikonal.harness/docs/image-deployment.md)、
+  [type-conventions.md](../../../eikonal.harness/docs/type-conventions.md)）。
+- **eikonal 已在同一 image 中调用。** `eikonal.harness.api` 已有 10 个入口，
+  eikonal 聊天后端直接使用 `boot.turn` 等系统；这是下一步加厚公开 API 的基础。
+
+### 1.2 立案时看到的未完成面
+
+静态盘点（2026-12-28；harness HEAD `247344a`；`tools/audit-native.py` 报
+57 systems / 724 files / 166,980 lines）：
+
+- I1 的 `getf` 在 allowlist 之外仍有 **4,556 处 / 691 文件**；
+  [getf-boundary.md](../../../eikonal.harness/docs/getf-boundary.md) 承认
+  `agent-preset-registry`、`agent-loop`、`commands`、`skill` 中的内部 plist
+  仍可对象化。
+- 619 个 `handler-case` 对 11 个 `restart-case` 形式；22 个可恢复 site、
+  21 个具名 restart 中，大多数没有默认生产 handler；17 个 handler-case site
+  仍在 review 桶。
+- 332 个泛型中 209 个只有一个方法；生产代码没有 `define-method-combination`
+  和 `:around`；MOP 基本只在配置 schema；以 condition 类型为特化器的泛型方法
+  只有个位数。
+- session event 类已存在，但 reader 仍保留 `(defmethod ... ((event cons)))`
+  的 plist 回退；`runtime-context` 的 commit/input 仍是 plist；内部存在
+  “对象 + plist”双表示。
+- [agent-loop/src/index.lisp](../../../eikonal.harness/native/agent-loop/src/index.lisp)
+  的同步实现带着删除 `await` 后的补偿形状（延迟 disposal、构造器内联启动等）；
+  `nothing is awaited` 成为生命周期设计的前提。
+- standard/minimal driver 的树仍按上游 bundle 的行/id/inject 形状组织；
+  harness 配置仍扩同一种 JS schema 式组合器。
+- eikonal 的
+  [eikonal.chat.harness.asd](../../code/chat/harness/eikonal.chat.harness.asd)
+  除 `api` 外还直接依赖 `boot.minimal`、`boot.standard-driver`、`boot.turn`、
+  `native.session-persistence` 等内部系统。
+- 文档与代码头仍大量以“与上游的差异”作为维护口径
+  （`docs/PORT-DIFF.md`、模块头的 “Differences from the original”）。
+
+数字是本次立案快照；开工先重跑，不把任何单一数字当成永久基线。
+
+### 1.3 判断
+
+按 harness 自定的 I1–I7，它已到“Lisp 化完成态”；按“充分利用 Lisp”看，则是
+**定义面和部署面强、运行时数据表示与恢复协议深度偏弱、并发模型未利用**。
+HN1 补的是后者，不回头重写前者。
+
+## 2. 目标与非目标
+
+### 2.1 目标
+
+1. 先写一页原生契约：域对象、失败决策归属、执行模型、信任边界、公开 API 和
+   仍需互操作的格式。
+2. 把 condition/restart 从“错误分类 + 少数策略接缝”升级为宿主可参与的控制平面：
+   模型请求失败、上下文超限、turn 预算耗尽等都能 signal，并由宿主选择 restart；
+   默认仍是 fail-fast，决策被记录。
+3. 内部只保留一种表示：对象在内部流动，plist/JSON 只出现在 wire codec；事件、
+   commit/input、工具结果逐步收口。
+4. 组合与配置回归 Lisp：可信组合在源码里编译，运行时只保留动态加载所需的树层；
+   harness 配置由 CLOS/`defconfig` 驱动，schema 系统只为 LLM 工具参数保留 JSON
+   Schema 生成职责。
+5. eikonal 只依赖公开 API；编辑器可以直接操作对象、读取 restart、在失败现场恢复，
+   并利用 live image 重定义定义面。
+6. 审计和评测从“与 dsh 的差异”转为“原生不变量 + 能力/成本/恢复体验”；dsh
+   继续作为对照和 importer。
+
+### 2.2 非目标
+
+- 不一次性重写 691 个条件类或 4,556 处 getf；按切片和模块收口。
+- 不为“更 Lisp”而新增宏、CLOS、MOP 或方法组合。
+- 不让不可信输入进入可执行 Lisp；保留配置读取的 `*read-eval* nil` 与
+  “不 load、只 read”的边界。
+- 不追求 Common Lisp 可移植性；SBCL + Linux + image 仍是明确范围。
+- 不为没有并发需求的场景引入通用事件循环；执行模型按 3 节确认后再做。
+- 不把 eikonal 侧的 CR1/RG1/PD1 或编辑/数学任务揉进 HN1；只在 HN1.1/HN1.2
+  的接入边界上协调。
+
+## 3. 待作者确认的设计决定
+
+| 决定 | 选项 | 建议 | 影响 |
+| :--- | :--- | :--- | :--- |
+| 执行模型 | 保持同步 / agent 线程 + 命令邮箱 | 先确认 eikonal 是否需要回合中取消、流式重绘、多会话并行：需要则选线程；不需要则保持同步并删除等待移植补偿 | agent 生命周期、disposal、subagent、审批/恢复跨线程协议 |
+| 公开 API | 继续让 eikonal 依赖 boot/native / 加厚 `api` 为唯一入口 | 加厚 [api](../../../eikonal.harness/api/src/index.lisp)，eikonal 只依赖 API | 聊天后端依赖面、版本稳定、未来替换实现 |
+| 会话格式 | 继续演进 dsh JSONL / 原生版本化格式 | dsh JSONL 降为 importer/exporter；原生格式记录 typed event 与 restart 决策 | 持久化、迁移、是否还有外部消费者 |
+| 配置校验 | 继续扩展 schema 组合器 / CLOS slot + `defconfig` | 工具参数 JSON Schema 保留；harness 自身配置由 CLOS/`defconfig` 生成校验 | `schema.lisp` 是否继续增长、配置契约 |
+| 错误分类 | 每个上游错误 code 一个条件类 / 语义条件 + code 数据 | 只有处理或外部投影确实不同的失败才建类 | 条件类数量、错误投影与测试 |
+| 组合方式 | 保留上游行树 / `defpreset`/`defharness` 宏 | 组合在源码编译期生成；行树只保留动态加载和 reload 所需部分，依赖顺序从服务元数据推导 | standard/minimal driver、loader、reload 测试 |
+
+## 4. 切片
+
+| 切片 | 内容 | 主要落点 | 依赖 / 并行 |
+| :--- | :--- | :--- | :--- |
+| HN1.0 原生契约与基线 | 写一页原生契约并记录本次 audit/静态计数；确认上表六项决定；冻结新的“上游一致性”需求 | harness `docs/`、本页 | 无；阻塞 HN1.5/HN1.6，以及 HN1.2 跨线程部分 |
+| HN1.1 公开 API 加厚 | eikonal 聊天后端从 boot/native 收敛到 `api`；补 agent/session/tool/event/approval/recovery 对象级入口；HTTP host 只是适配层 | `api/src/index.lisp`、eikonal [eikonal.chat.harness.asd](../../code/chat/harness/eikonal.chat.harness.asd) 及其调用点 | 依赖 HN1.0 的 API 范围；可与 HN1.3 并行，API 不暴露临时 plist |
+| HN1.2 条件/restart 控制平面 | 先做模型请求失败与 turn 预算耗尽：`restart-case` 建选项，`handler-bind` 由宿主装策略；eikonal 用 `compute-restarts` 展示选择；选中项写入 session 事件；默认 fail-fast | `native/llm`、`native/agent-loop`、`boot/turn`、`native/tools/src/recovery-policy.lisp`、eikonal 聊天交互 | 若 HN1.5 选线程，先约定 handler 所在线程与 UI 通信协议；与 HN1.3 在 agent-loop 约定文件边界 |
+| HN1.3 单一内部表示 | 完成 event 对象化：移除 reader 的 cons 回退（decode 边界保留 raw）；为事件类特化 `handle-event`；runtime-context commit/input 对象化；优先降低 `agent-preset-registry`/`agent-loop`/`commands`/`skill` 的 getf | `native/session/src/event.lisp`、`native/agent-loop/src/runtime-context.lisp`、`native/session-persistence-jsonl` 等 | 依赖 HN1.0 的“对象内部、codec 边界”决定；可与 HN1.1 并行 |
+| HN1.4 原生组合与配置 | standard/minimal driver 的上游行树改为原生组合宏/函数；依赖顺序从服务类元数据推导，避免类与行双声明；harness 配置改为 CLOS/`defconfig` 生成校验；保留工具参数 JSON Schema 与 reload 所需树层 | `boot/standard-driver/src/tree*.lisp`、`native/config`、`native/service`、`native/host/src/loader.lisp` | 依赖 HN1.0 的组合/信任决定；先定配置协议，避免与 HN1.2 同时改 loader |
+| HN1.5 执行模型 | 按 HN1.0 决定：需要流式/可取消/多会话则改为 agent 线程 + 命令邮箱、subagent 子树、条件 handler 与 UI 跨线程对话；保持同步则删除等待移植补偿并写清同步契约 | `native/agent-loop/src/agent.lisp`、`index.lisp`、`native/host/src/fiber.lisp`、`boot/turn`、`native/subagent` | HN1.0 决定；大切片，建议 HN1.1–HN1.3 稳定后开 |
+| HN1.6 会话格式 | dsh JSONL 降为 importer/exporter；定义原生版本化格式（s-expr 或保留 JSONL，按消费者决定），记录 typed event 与 restart 决策；旧 v3→v4 codec 只服务导入 | `session/session-format-*`、`native/session-persistence-jsonl`、`docs/` | 依赖 HN1.0 的格式/消费者决定；HN1.3 对象化后开工 |
+| HN1.7 审计与评测 | `audit-native.py` 的 I1–I7 更新为原生不变量（双表示残留、restart 覆盖、配置 schema 范围、API 边界、reload/live-redefinition）；`PORT-DIFF` 与模块头“Differences from the original”停止作为日常约束；A/B 预算、任务集与重复试验归 HA1，本切片只处理 harness 内部审计与文档口径 | `tools/audit-native.py`、`docs/PORT-DIFF.md`、模块头 | 随各切片更新；不要求一次性清理全部旧头；与 HA1.0/HA1.1 协调 |
+
+## 5. 实施记录
+
+- 2026-12-28：立案。仅创建本任务页并登记索引；未改 `eikonal.harness` 或 eikonal
+  生产代码。等待作者确认第 3 节的六项决定。
+
+## 6. 验证与证据
+
+- 每个 harness 切片：跑受影响的 `/tests` 系统（`cd ../eikonal.harness &&
+  ./run-tests.sh <systems>`），并重跑 `python3 tools/audit-native.py` 记录 I1–I7
+  的变化；涉及启动/重载的切片跑 image 探针。
+- HN1.1 / HN1.2 的 eikonal 接入：跑 eikonal `make test`、`make smoke`；GUI 交互变化
+  要有真实窗口或离屏 frame 证据。
+- HN1.2 必须有失败注入用例，证明“无 handler 时默认行为不变”和“有 handler 时
+  可选用 restart，且决策留在 session/审计里”。
+- HN1.4 必须验证 standard/minimal driver 启动、状态迁移与 reload；工具 JSON Schema
+  输出不变。
+- HN1.6 必须验证 dsh 会话导入、原生格式 roundtrip/resume、旧格式导出与版本迁移。
+- 按各仓现有 no-gates / 证据规则执行，不把这些探针改成 CI 门禁；文档引用用
+  `make doc-refs` 检查。

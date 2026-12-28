@@ -23,8 +23,10 @@
   :components ((:file "packages")
                (:file "protocol")
                (:file "protocol-nodes")
+               (:file "protocol-inline-object-slice")
                (:file "protocol-position")
                (:file "protocol-document")
+               (:file "document-inline-slice")
                ;; UD3：表格/代码基础块的纯操作（GUI 与 eikonal.eikon 共用）。
                (:file "block-operations")
                ;; 列表组件：:list-item 段、自动编号序号（Eikonal 自己的列表语义）。

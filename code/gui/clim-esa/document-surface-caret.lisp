@@ -158,12 +158,61 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），只重画 INFO 那一小条比整帧便�
       (setf (base:view-state-selection (base:session-view-state session)) range)
       range)))
 
-(defun document-surface-fold-block-gap (document position)
+(defun document-surface-fold-block-gap (document position &optional layout)
   "把「块路径上的缝隙」折成块内第一个叶子缝隙；其它位置原样返回。
 
 实现在排版层（`EIKONAL.TYPESETTING:FOLD-BLOCK-GAP`），因为纵向移动的细胞函数也要
-用它：判断的位置必须是 `SET-CARET` 最终写入的位置。"
-  (eikonal.typesetting:fold-block-gap document position))
+用它：判断的位置必须是 `SET-CARET` 最终写入的位置。
+
+有版面时改走 `LAYOUT-FOLD-BLOCK-GAP`：块前面的缝隙如果坐在上一行行尾，就不能折进
+块内第一行（否则按 End/C-e、点击行尾或按上/下会把光标跳进下一个块）。这个判断和
+布局几何共用同一条规则，界面存储不再另立一套「块路径一律折」的规则。"
+  (if layout
+      (eikonal.typesetting:layout-fold-block-gap layout position)
+      (eikonal.typesetting:fold-block-gap document position)))
+
+(defun document-surface-clear-caret-presentation (pane)
+  "清掉只属于上一个光标位置的呈现状态：软换行侧、goal 列、行首前缀停靠位。
+
+位置写入和内容编辑（会改变光标位置）都要调它。以前只有 SET-CARET 清；编辑走
+SESSION-EDIT 直接改 cursor，软换行侧/goal/prefix 会留到下一键，导致后续上下或
+删行按旧状态判断。"
+  (setf (eikonal.editor.surface:document-surface-caret-affinity pane) nil
+        (eikonal.editor.surface:document-surface-caret-goal pane) nil
+        (eikonal.editor.surface:document-surface-caret-prefix pane) nil)
+  pane)
+
+(defmethod eikonal.base:session-caret-changed
+    ((session base:document-session) position)
+  "SESSION 的光标写入后，清掉同一 frame 里显示 SESSION 的窗格呈现状态。
+
+`SESSION-SET-CARET` 的调用方（链接、标签页、标题/章节跳转、舞台恢复）有的只拿
+session、不经过 `DOCUMENT-SURFACE-SET-CARET`；软换行侧、goal、前缀停靠位如果不
+在这里清，下一次导航仍按旧位置判断。"
+  (declare (ignore position))
+  (let ((document (base:session-document session))
+        (frame (and (boundp 'eikonal.clim:*application-frame*)
+                    eikonal.clim:*application-frame*)))
+    (when (and document frame)
+      (with-noted-errors ()
+        (flet ((clear-pane (pane)
+                 (when (and (typep pane 'document-surface-pane)
+                            (eq (document-surface-session pane) session))
+                   (document-surface-clear-caret-presentation pane))))
+          (if (typep frame 'eikonal)
+              (dolist (pane (eikonal.editor.base:document-view-panes
+                             document frame))
+                (clear-pane pane))
+              ;; document-editor 等独立 frame 没有 EIKONAL 的主窗格访问器；
+              ;; FRAME-PANES 给的是顶层 vrack，必须递归走 sheet 树。
+              (labels ((walk (pane)
+                         (clear-pane pane)
+                         (dolist (child (with-noted-errors ()
+                                          (eikonal.clim:sheet-children pane)))
+                           (walk child))))
+                (let ((all (eikonal.clim:frame-panes frame)))
+                  (dolist (top (if (listp all) all (list all)))
+                    (walk top))))))))))
 
 (defun document-surface-set-caret (pane position)
   "移动光标；有 mark 时把选区更新为 mark..POSITION，否则清掉选区。
@@ -185,12 +234,15 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），只重画 INFO 那一小条比整帧便�
       ;; 光标由任何路径挪动：旧的软换行侧与旧 goal column 都作废，行首前缀里的
       ;; 停止位也一样（前缀不是文档位置，移动位置就等于离开前缀）。放在这里，
       ;; 点击/搜索/撤销/翻页不需要各自记着清。
-      ;; CM3 §1.1：光标永远不落在块路径上；块路径折到第一个叶子缝隙。
-      (setf position (document-surface-fold-block-gap document position))
-      (setf (eikonal.editor.surface:document-surface-caret-affinity pane) nil
-            (eikonal.editor.surface:document-surface-caret-goal pane) nil
-            (eikonal.editor.surface:document-surface-caret-prefix pane) nil
-            (base:view-state-caret state) position)
+      ;; 块路径只有在它就是该行行尾时才是合法的光标停点（排版层行尾位置就是块前
+      ;; 缝隙）；在块自己的第一行则仍折进第一个叶子。用版面判断，而不是无条件折。
+      (setf position
+            (document-surface-fold-block-gap
+             document position
+             (and (typep pane 'document-surface-pane)
+                  (document-surface-pane-layout pane))))
+      (document-surface-clear-caret-presentation pane)
+      (setf (base:view-state-caret state) position)
       ;; UC1.4：选区由 cursor 的 ANCHOR..location 派生。mark 存在时移动 caret
       ;; 就重新激活选区（旧 pane mark 的语义）；mark 为 NIL 时没有选区。
       (let ((cursor (base:session-focus-cursor session)))
@@ -432,4 +484,3 @@ mixed selection never silently loses content."
         (let ((value (document-copy-fragment-for-range document normalized)))
           (base:kill-ring-push value)
           value)))))
-

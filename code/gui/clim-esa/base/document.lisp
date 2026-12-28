@@ -175,16 +175,20 @@ from, and a split layout can show the same buffer in more than one.
 从开窗起就是 document surface，但它在 rack 里，`FRAME-PANES` 只回那块 rack 本身，见
 THEME-FRAME-PANES 的注释）；`FRAME-PANES` 再兜住别的窗口布局。
 "
-  (let ((panes '()))
-    (dolist (candidate (list (with-noted-errors () (editor-window frame))
-                             (with-noted-errors () (frame-main-surface-pane frame))))
-      (when candidate (pushnew candidate panes :test #'eq)))
-    (dolist (pane (with-noted-errors () (frame-main-surface-extra-panes frame)))
-      (when pane (pushnew pane panes :test #'eq)))
+  (let ((panes '())
+        (eikonal-frame-p (typep frame 'eikonal)))
+    (when eikonal-frame-p
+      (dolist (candidate (list (with-noted-errors () (editor-window frame))
+                               (with-noted-errors () (frame-main-surface-pane frame))))
+        (when candidate (pushnew candidate panes :test #'eq)))
+      (dolist (pane (with-noted-errors () (frame-main-surface-extra-panes frame)))
+        (when pane (pushnew pane panes :test #'eq))))
     (dolist (pane (let ((all (with-noted-errors () (eikonal.clim:frame-panes frame))))
-                    (if (listp all)
-                        (loop for one in all append (%pane-tree one))
-                        (list all))))
+                    ;; FRAME-PANES 可能回一个顶层窗格（document-editor 的 vrack），
+                    ;; 也可能回窗格表；单个窗格也必须走 PANE-TREE 找子窗格。
+                    (cond ((null all) nil)
+                          ((listp all) (loop for one in all append (%pane-tree one)))
+                          (t (%pane-tree all)))))
       (when pane (pushnew pane panes :test #'eq)))
     panes))
 
