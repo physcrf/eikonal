@@ -10,7 +10,7 @@
 
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
-| [ME3 数学输入的光标单值与叶内编辑地址](ME3-math-input-caret-edit-address.md) | in-progress | 2026-12-28 开工并第二轮收口：已落地 DEL 绑定、accent/wide 空壳塌缩、M-f、C-e 重绘、脚本格光标对齐、undo 光标快照、统一行高盒（取消算符特判与最小常量、script level em）、文本/符号叶首 offset 插入；双光标场景由 GUI 探针验证。`check-me3-math-input` 11/0、`check-me3-double-caret` 3/0、`check-formula-caret-selection` 24/0、`check-formula-undo` 17/0、`check-math-cell-boundary` 56/0、`make test` 388/0。余：formula-caret 值类型收口、节点后 BS（与 2026-11-24 不整删公式的约束冲突）、block [119,0] 的 `-`（缺复现）、`=` 间距（实测为 TeX thickmuskip）。 |
+| [ME3 数学输入的光标单值与叶内编辑地址](ME3-math-input-caret-edit-address.md) | in-progress | 2026-12-28 开工并多轮收口：已落地 DEL 绑定、accent/wide 空壳塌缩、M-f、C-e 重绘、脚本格光标对齐、undo 光标快照、统一行高盒（取消算符特判与最小常量、script level em）、文本/符号叶首 offset 插入；作者 2026-12-29 确认“叶内算符按 offset 切开叶”并已落地 ASCII 结构算符；双光标场景由 GUI 探针验证。`check-me3-math-input` 16/0、`check-me3-double-caret` 3/0、`check-formula-caret-selection` 24/0、`check-formula-undo` 17/0、`check-math-cell-boundary` 56/0、`make test` 388/0。作者确认 document 边界 BS 保持现状（旧票据不采纳）。余：formula-caret 值类型收口、`/` 与 Unicode 关系的字面路径尚未扩到叶内 offset、`=` 间距实测为 TeX thickmuskip、`expr` 键表未找到。 |
 | [CR1 条件恢复债务与吞错审计收口](CR1-condition-restart-debt.md) | completed（待效果确认） | 2026-12-28 实现：审计脚本分生产/测试口径；A 组权限/保护路径/证据 fail-closed 或报告，B 组回滚失败收集到 `:failed`/`:partial`，C 组公式与编辑主路径失败上抛/回滚，D 组派生显示报告并重试；生产 `SWALLOWS 849/849 debt=0 unannotated=0`、`TESTS 35/35`，探针 8/10/2/21/24/42 件全绿，`make test` 388/0。 |
 | [RG1 自修改注册表的快照与回滚](RG1-registry-state-rollback.md) | completed（待效果确认） | 2026-12-28 实现：selfmod state provider 框架（顺序快照/逆序恢复/失败聚合）+ 7 个真实注册表 provider（mode/hook/file-type/document-format/page/document-object/command-keybinding），repair-attempt 失败时独立恢复并报告 REGISTRY COVERAGE；探针 23/0、既有 repair/self-mod 探针通过、`make test` 388/0。 |
 | [PD1 泛型协议与多参数方法发现](PD1-protocol-method-discovery.md) | completed（待效果确认） | 2026-12-28 实现：`lisp-methods` 改为 class-compatible 候选（`specializers`/`class`，eql 为 unknown），补泛型 lambda list/文档/方法组合，新增 17 项 core 协议目录与 `extension-points :protocols`；探针 29/0、`make test` 388/0、`make tool-surface-check` 通过。 |
@@ -238,11 +238,15 @@ D 组生成块/绘图刷新失败报告并让下一轮 sweep 重试；剩余 54 
 2026-12-28：ME3 第二轮收口（仍 in-progress）。已落地 DEL 绑定、accent/wide 空壳
 塌缩、M-f、C-e 重绘，以及脚本格光标对齐、undo 光标快照、统一行高盒（去掉算符特判
 与两处最小常量、复合格按 script level 取 em）、文本/符号叶首 offset 插入；双光标
-场景由新 GUI 探针验证。`check-me3-math-input` 11/0、`check-me3-double-caret` 3/0、
+场景由新 GUI 探针验证。
+
+2026-12-29：作者确认“叶内算符按 offset 切开叶、插在光标处”；已落地 ASCII 结构算符
+（关系在平坦序列拼接、焦点落后缀），并确认 document 边界 Backspace 保持现状（旧票据
+不采纳）。`check-me3-math-input` 16/0、`check-me3-double-caret` 3/0、
 `check-formula-caret-selection` 24/0、`check-formula-undo` 17/0、
 `check-math-cell-boundary` 56/0，`make test` 388/0、`make doc-refs` 0。
-余：formula-caret 值类型收口、节点后 BS（与 2026-11-24 约束冲突）、block [119,0]
-的 `-`（缺复现）、`=` 间距（实测 TeX thickmuskip）。
+余：formula-caret 值类型收口、`/` 与 Unicode 关系的字面路径尚未扩到叶内 offset、
+`=` 间距（实测 TeX thickmuskip）、`expr` 键表未找到。
 
 ## 规则
 

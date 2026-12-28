@@ -200,6 +200,72 @@
            (and (string-equal "ac" text) (eq kind :symbol))
            (format nil "~s kind=~s" text kind))))
 
+;; Author decision 2026-12-29: an operator typed inside a character leaf splits
+;; the leaf at the caret and inserts the operator there, instead of wrapping
+;; the whole leaf as its left operand.
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:seq (eikonal.math:var "a") #\+
+                                   (eikonal.math:var "bc"))))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula '(2) 1)
+  (eikonal.math:formula-editor-type-character state #\-)
+  (check "叶内 offset 键入二元算符：在光标处切开叶"
+         (and (equal (expression-of state) '(list a + (- b c)))
+              (equal (eikonal.math:formula-edit-state-path state) '(2 1))
+              (zerop (eikonal.math:formula-edit-state-offset state)))
+         (format nil "~s path=~s"
+                 (expression-of state)
+                 (eikonal.math:formula-edit-state-path state))))
+
+(let* ((formula (eikonal.math:make-math-formula (eikonal.math:var "bc")))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil 0)
+  (eikonal.math:formula-editor-type-character state #\-)
+  (check "叶首键入算符：空左槽保留整叶后缀"
+         (and (equal (expression-of state) '(- (empty) bc))
+              (equal (eikonal.math:formula-edit-state-path state) '(1)))
+         (format nil "~s path=~s"
+                 (expression-of state)
+                 (eikonal.math:formula-edit-state-path state))))
+
+(let* ((formula (eikonal.math:make-math-formula (eikonal.math:var "bc")))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil 2)
+  (eikonal.math:formula-editor-type-character state #\-)
+  (check "叶尾键入算符：仍按左操作数包裹"
+         (and (equal (expression-of state) '(- bc (empty)))
+              (equal (eikonal.math:formula-edit-state-path state) '(1)))
+         (format nil "~s" (expression-of state))))
+
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:seq (eikonal.math:var "a") #\+
+                                   (eikonal.math:var "bc"))))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula '(2) 1)
+  (eikonal.math:formula-editor-type-character state #\=)
+  (check "叶内 offset 键入关系：平坦序列插在光标处"
+         (and (equal (expression-of state) '(list a + b = c))
+              (equal (eikonal.math:formula-edit-state-path state) '(4)))
+         (format nil "~s path=~s"
+                 (expression-of state)
+                 (eikonal.math:formula-edit-state-path state))))
+
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:seq (eikonal.math:var "a") #\+
+                                   (eikonal.math:var "bc"))))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula '(2) 1)
+  (eikonal.math:formula-editor-type-character state #\-)
+  (eikonal.math:formula-editor-undo state)
+  (check "undo 叶内算符编辑恢复原叶与光标"
+         (and (equal (expression-of state) '(list a + bc))
+              (equal (eikonal.math:formula-edit-state-path state) '(2))
+              (= 1 (eikonal.math:formula-edit-state-offset state)))
+         (format nil "~s path=~s offset=~s"
+                 (expression-of state)
+                 (eikonal.math:formula-edit-state-path state)
+                 (eikonal.math:formula-edit-state-offset state))))
+
 (format t "~&@@@ ME3 ~d/~d 通过~%" (- *checks* *failures*) *checks*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

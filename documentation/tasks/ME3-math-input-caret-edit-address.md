@@ -1,7 +1,8 @@
 # ME3 数学输入的光标单值与叶内编辑地址
 
 > 状态：`in-progress`（2026-12-28 开工；小组 A/B 的症状修复、DEL/壳塌/行高盒/undo 光标
-> 与 offset 键入口已落地，值类型收口和两条需复现的 B 组票据待续）。
+> 与 offset 键入口已落地；2026-12-29 作者裁决 document 边界 BS 保持现状、叶内算符按
+> offset 切开。值类型收口与 `/` / Unicode 关系字符的叶内地址扩展待续）。
 > 来源：作者 2026-12-28 在 `derivations.eikon` 上实测数学模式输入，一次会话里连报 13 个
 > 现象（bug ticket，见 §1）；随后要求"检查一下代码设计，我感觉设计上有问题"。审查结论是
 > 这些不是 13 个独立 bug，而是 3 个设计根因的投影。
@@ -165,8 +166,16 @@
     原因已定位并避开。
   - 相应更新 `check-math-cell-boundary`（offset 0 现在是叶首插入）、
     `check-formula-input`（undo 恢复编辑前 offset=1；offset 0 插入成 `(TEXT "zabc")`）。
-  - 新增 `dev/probes/check-me3-double-caret.lisp`；`check-me3-math-input` 扩到 11/11：
-    叶首/符号叶 offset 插入、脚本格对齐、同层行高一致、script level、undo 光标。
+  - 2026-12-29 作者确认“算符按叶内 offset 切开叶、插在光标处”。新增
+    `formula-editor-split-leaf-at-caret` /
+    `formula-editor-apply-operator-at-leaf-address`：焦点在字符叶内部（或
+    `at-start-p` 的左缘）时，ASCII 结构算符 `+ - * ^ _ = < >` 在叶内切开
+    前缀/后缀；二元算符生成 `(OP prefix suffix)`，关系在平坦序列里拼成
+    `prefix = suffix`；焦点落到后缀（即刚插入的算符右边）。叶尾仍走原
+    `wrap-target`。`-` 在 `bc` 中间得到 `b - c`，叶首得到 `(- (EMPTY) bc)`。
+  - 新增 `dev/probes/check-me3-double-caret.lisp`；`check-me3-math-input` 扩到 16/16：
+    叶首/符号叶 offset 插入、脚本格对齐、同层行高一致、script level、undo 光标、
+    叶内算符/关系插入与叶尾旧行为。
 - 回归：`make test` 388/0、`make doc-refs` 0；`check-formula-caret-selection` 24/0、
   `check-formula-undo` 17/0、`check-formula-cell-delete` 12/0、
   `check-math-cell-boundary` 56/0。`check-formula-typing-engine` 53/2 与
@@ -177,15 +186,19 @@
 
 - ME3.1 的值类型本身还没收成单个 `formula-caret`：现在仍是 path/offset + gap /
   at-start-p / typing* 等槽；本轮修掉的是其中会产生症状的几条路径。
-- ME3.3 剩余两条需要具体复现/作者裁决：
-  - ticket 20261228-210332：光标在 document 层公式节点右侧、下一文字节点 offset 0
-    按 BS，当前走 `:backward-enter` 进入公式并删末叶字符。它和 2026-11-24 的
-    “普通 Backspace 不能整删公式”要求冲突；更改前要确认期望是“删除整节点”还是
-    “先进入、不删”。
-  - ticket 20261228-210540：block [119,0] 的 `-` 插入错位，缺当时光标路径；已确认
-    算符键当前忽略叶内 offset、按 `wrap-target` 包左操作数，但还没有可复现的最小输入。
+- 2026-12-29 作者裁决 ticket 20261228-210332：**保持现状**（document 边界按
+  Backspace 进入公式并删末格，延续 2026-11-24 “普通 Backspace 不整删公式”的约定），
+  旧票据不采纳、不再阻塞 ME3。
+- 2026-12-29 作者裁决 ticket 20261228-210540：按叶内 offset 切开叶、算符插在
+  光标处，已在 §5.2 落地 ASCII 结构算符。尚未按同一原则覆盖：
+  - `/` 在输入引擎里是字面符号（`formula-editor-insert-literal-symbol`），
+    不走 `formula-editor-type-binary-character`；
+  - Unicode 关系字符在字符叶里会先被 `formula-editor-text-leaf-insert-p` 的
+    字面路径接住，所以 `×`/`÷` 这类映射字符也到不了算符分支。
+  这两项目前保留原路径；若要把“键入按 offset”扩到全部字符，需要再定它们在新叶里的
+  节点形态（字面符号/关系原子）与测试口径。
 - 组 C 间距：实测 `d t = δ t` 的 `=` 两侧间隙均为 182040 TeX 单位 =
   0.2778em，正是 TeX 的 thickmuskip；没有发现 formula.lisp 里另有一层算符间距分支。
-  若作者要求非标准的 `=` 间距，需要给目标值；否则按 TeX 规则不动。
+  本轮按 TeX 规则不动；若作者要求非标准间距，需要给目标值。
 - `expr` 键位表在代码里没有找到独立表；公式模式键表 `+formula-key-bindings+`
   已绑 DEL。若作者指另一个键表，请给出名字。

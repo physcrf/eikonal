@@ -107,6 +107,9 @@ key that changes nothing (typing `a` over `a`) leaves the flag for the next key.
       (ensure-formula-node (intern (string-upcase name)
                                    (formula-expression-package formula path)))))
 
+(declaim (ftype (function (t t &key (:relation-name t)) t)
+                formula-editor-apply-operator-at-leaf-address))
+
 (defun formula-editor-insert-relation-atom (state name &key expression
                                                       (path nil path-p))
   "Insert relation NAME as a flat atom after the left operand.
@@ -116,6 +119,10 @@ key that changes nothing (typing `a` over `a`) leaves the flag for the next key.
 之后（爬过优先级更高的算符，但不跨过同一个平坦序列里更早的关系原子），后面跟一个
 空槽，下一个操作数填进去。
 "
+  (unless (or expression path-p)
+    (when (formula-editor-apply-operator-at-leaf-address
+           state #\= :relation-name name)
+      (return-from formula-editor-insert-relation-atom t)))
   (let* ((formula (formula-edit-state-formula-or-error state))
          (expression (or expression (formula-node formula)))
          (path (if path-p path (formula-edit-state-path state)))
@@ -689,6 +696,96 @@ MC1c：EXPRESSION 是节点树；LIST 段的参数按节点路径参数取，重
     (#\_ "SUB")
     (t (string character))))
 
+(defun formula-editor-split-leaf-at-caret (state)
+  "Split the focused character leaf at the caret offset.
+
+Returns (values PREFIX SUFFIX PACKAGE PATH) when the caret is at a real
+character address inside the leaf.  A missing prefix is `(EMPTY)`.  The right
+edge of a leaf and composite cells return NIL: those keep the normal
+left-operand wrap behavior."
+  (let* ((formula (formula-edit-state-formula-or-error state))
+         (path (formula-edit-state-path state))
+         (current (formula-path-value (formula-node formula) path))
+         (offset (formula-edit-state-offset state)))
+    (multiple-value-bind (text kind) (formula-text-leaf-value current)
+      (when (and text
+                 (< offset (length text))
+                 ;; A symbol/number leaf's offset 0 is the right edge unless
+                 ;; AT-START-P says it is the left edge.  TEXT/UPRIGHT has no
+                 ;; such ambiguity.
+                 (or (plusp offset)
+                     (member kind '(:text :string))
+                     (formula-edit-state-atom-caret-start-p state)))
+        (values
+         (if (zerop offset)
+             (empty)
+             (formula-rebuild-text-leaf current (subseq text 0 offset)))
+         (if (zerop offset)
+             current
+             (formula-rebuild-text-leaf current (subseq text offset)))
+         (formula-expression-package formula path)
+         path)))))
+
+(defun formula-editor-apply-operator-at-leaf-address
+    (state character &key relation-name)
+  "Insert CHARACTER at STATE's character-leaf address; true when handled.
+
+Typing an operator, or a relation when RELATION-NAME is given, at a leaf's
+internal address splits the leaf into prefix and suffix and puts the operator
+between them.  The caret lands at the start of the suffix, which is the
+position right after the inserted operator.  At a leaf's right edge this
+returns NIL so the usual left-operand wrap still applies."
+  (multiple-value-bind (prefix suffix package path)
+      (formula-editor-split-leaf-at-caret state)
+    (when prefix
+      (let* ((formula (formula-edit-state-formula-or-error state))
+             (expression (formula-node formula))
+             (relation (or relation-name
+                           (and (member character '(#\= #\< #\>))
+                                (string character))))
+             (new nil)
+             (focus-path nil))
+        (if relation
+            (let* ((atom (formula-editor-relation-atom relation formula path))
+                   (parent-path (and path (butlast path)))
+                   (parent (and path
+                                (formula-path-value expression parent-path))))
+              (cond
+                ((null path)
+                 (setf new (seq prefix atom suffix)
+                       focus-path '(2)))
+                ((formula-sequence-node-p parent)
+                 ;; Keep the flat sequence flat: splice prefix, relation atom
+                 ;; and suffix into the leaf's old slot.
+                 (let* ((index (first (last path)))
+                        (arguments (copy-seq (node-arguments parent))))
+                   (setf new (formula-path-replace
+                              expression parent-path
+                              (node-from-arguments
+                               parent
+                               (append (subseq arguments 0 index)
+                                       (list prefix atom suffix)
+                                       (subseq arguments (1+ index)))))
+                         focus-path (append parent-path (list (+ index 2))))))
+                (t
+                 (setf new (formula-path-replace expression path
+                                                 (seq prefix atom suffix))
+                       focus-path (append path (list 2))))))
+            (let* ((head (formula-editor-operator-head character package))
+                   (node (formula-node-for-head
+                          (intern head package)
+                          (list prefix suffix))))
+              (setf new (formula-path-replace expression path node)
+                    focus-path (append path (list 1)))))
+        (with-input-edit (state)
+          (formula-edit-set-expression state new))
+        (formula-editor-reset-run state)
+        (formula-editor-focus state
+                              (formula-edit-state-formula-or-error state)
+                              focus-path)
+        (formula-editor-clear-factor-context state)
+        t))))
+
 (defun formula-editor-operator-precedence (character)
   (case character
     ((#\= #\< #\>) +formula-precedence-relation+)
@@ -764,6 +861,8 @@ MC1c：EXPRESSION 是节点树；LIST 段的参数按节点路径参数取，重
                              (formula-big-operator-script-path state character))
        (setf (formula-edit-state-typing state) ""
              (formula-edit-state-typing-path state) nil)
+       t)
+      ((formula-editor-apply-operator-at-leaf-address state character)
        t)
       ((formula-empty-value-p current)
        (case character
