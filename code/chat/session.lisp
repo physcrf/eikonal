@@ -191,6 +191,24 @@ MAKE-CHAT-SESSION 这条不登记的路，是给审计和临时会话用的（�
   (bt:with-lock-held ((chat-session-message-lock session))
     (%chat-message-count session)))
 
+(defparameter +chat-side-effect-tool-names+
+  '("editor-act" "editor-call-command" "editor-edit" "editor-undo" "editor-redo"
+    "editor-input" "editor-snapshot" "lisp-eval" "eval-batch" "lisp-load"
+    "lisp-source" "lisp-compile" "lisp-source-replace-form" "lisp-source-write-file"
+    "run-probe" "run-test" "repair-verify" "bug" "bash" "write" "edit"
+    "apply-patch" "apply_patch" "subagent" "send-message" "interrupt-agent")
+  "Tools whose result should be durable before the next throttled chat save.
+
+A side-effecting call can have completed when the process dies.  Keep its result
+on disk as soon as it arrives (read-only results still use the normal throttle).")
+
+(defun chat-side-effect-tool-result-p (message)
+  (and (eq (chat-message-kind message) :tool-result)
+       (let ((name (chat-message-tool-name message)))
+         (and (stringp name)
+              (member (string-downcase name)
+                      +chat-side-effect-tool-names+ :test #'string=)))))
+
 (defun chat-append (session message)
   "把已经造好的 MESSAGE 追到 SESSION 末尾，返回它。
 
@@ -216,6 +234,12 @@ CHAT-STORE-SAVE 会反过来问 CHAT-SESSION-MESSAGES，锁不可重入，持锁
           (setf (%chat-message-list session) cell))))
   (setf (chat-session-last-active-at session) (get-universal-time))
   (chat-store-note-change session)
+  ;; A side-effecting tool may have already changed the world.  Do not wait for
+  ;; the normal 0.5s throttle: if the editor exits now, the result must survive.
+  (when (chat-side-effect-tool-result-p message)
+    (handler-case (chat-store-save)
+      (error (condition)
+        (warn "立即落盘工具结果失败（消息仍在内存里）：~a" condition))))
   message)
 
 (defun chat-append-message (session role text &key (kind :text) error-p

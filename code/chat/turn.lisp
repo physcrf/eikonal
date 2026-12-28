@@ -341,6 +341,39 @@ NIL，也就是**不起**（照 dsh web：卡住的请求交给传输层的 stre
       (chat-session-note-awaiting-user session nil)
       (chat-store-save))))
 
+(defparameter +chat-interrupted-turn-guidance+
+  "已落盘的消息和工具结果保留；没有结果记录的工具操作可能已经发生，继续前先核验外部状态——只读或幂等操作可重试，有副作用的写操作不要盲目重试。"
+  "Editor exit / cancelled turn must not look like an ordinary failed command.")
+
+(defun chat-mark-turn-interrupted (session &key
+                                             (reason "上一次回合在编辑器退出时被打断，没有跑完。")
+                                             (save t))
+  "Mark SESSION's in-memory running turn as interrupted, not as an ordinary error.
+
+Used by store load, editor shutdown and stale-turn repair: one state transition,
+one CLEAR of live projections, one yellow :interrupt note with the recovery
+guidance.  The backend is not asked to do anything (it may already be gone), and
+an already-idle session is left unchanged."
+  (when (eq (chat-session-state session) :running)
+    (let ((started (chat-session-turn-started-at session)))
+      (when started
+        (setf (chat-session-turn-duration session) (chat-seconds-since started)
+              (chat-session-turn-ended-at session)
+              (or (chat-session-turn-ended-at session) (get-universal-time)))))
+    (setf (chat-session-state session) :idle
+          (chat-session-turn-thread session) nil)
+    (chat-session-clear-live-reasoning session)
+    (chat-session-clear-live-answer session)
+    (chat-session-clear-tool-wait session)
+    (chat-session-note-awaiting-user session nil)
+    (chat-append-message session :assistant
+                         (format nil "~a ~a" reason
+                                 +chat-interrupted-turn-guidance+)
+                         :kind :interrupt :error-p nil)
+    (when save
+      (chat-store-save)))
+  session)
+
 (defun chat-abort-turn (session condition)
   "把 SESSION 从「回合跑着」复位到空闲，并落一条出错说明。
 
@@ -382,13 +415,13 @@ CHAT-REPAIR-STALE-TURNS resets them explicitly."
 (defun chat-repair-stale-turns (&key (reason "回合线程不在了"))
   "Reset every stale session (see CHAT-STALE-TURN-SESSIONS); answer how many.
 
-Each repair appends an explicit error message and moves the session back to
-:idle, so it is visible rather than silent.  The model/backend is not asked
+Each repair appends the same recoverable :INTERRUPT note as an editor-exit
+recovery and moves the session back to :idle, so a dead turn thread is not
+painted as an ordinary failed command.  The model/backend is not asked
 anything: the thread it would have talked to is already gone."
   (let ((count 0))
     (dolist (session (chat-stale-turn-sessions) count)
-      (chat-abort-turn session reason)
-      (setf (chat-session-turn-thread session) nil)
+      (chat-mark-turn-interrupted session :reason reason)
       (incf count))))
 
 (defparameter *stop-supervisor-grace-seconds* 3

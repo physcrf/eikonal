@@ -141,7 +141,8 @@ DSH-CHAT-BACKEND-RECLAIM-IDLE）；别的后端没有这种资源就返回 0。�
 
 退出前先**请求打断**还在跑的回合，最多等两秒让它们收尾，再关后端、拆树。以前直接
 close/shutdown：回合线程还在用那棵树，后端却在拆，最后几条消息与收尾记录都可能丢在
-拆到一半的 ctx 上。"
+拆到一半的 ctx 上。等不到收尾的回合在最后统一标成 :interrupt、落盘后再关后端——退出和
+重开走同一条可恢复路径，不把退出当成普通失败。"
   (chat-store-save)
   ;; 摘要线程不在会话/后端结构里，单独退出并 join；不然进程退出会留一条等队列的线程。
   ; swallow-ok: 退出收尾的尽力而为步骤；会话已先落盘，单个后端/线程收尾失败不影响主保存
@@ -166,6 +167,12 @@ close/shutdown：回合线程还在用那棵树，后端却在拆，最后几条
         (unless (bt:thread-alive-p thread)
           ; swallow-ok: 退出收尾的尽力而为步骤；会话已先落盘，单个后端/线程收尾失败不影响主保存
           (ignore-errors (bt:join-thread thread))))))
+  ;; Any turn that did not finish within the bounded wait is cancelled, not
+  ;; failed: persist the same yellow INTERRUPT note the next startup would add.
+  (dolist (session (all-chat-sessions))
+    (when (eq (chat-session-state session) :running)
+      (chat-mark-turn-interrupted session :save nil)))
+  (chat-store-save)
   (dolist (session (all-chat-sessions))
     ; swallow-ok: 退出收尾的尽力而为步骤；会话已先落盘，单个后端/线程收尾失败不影响主保存
     (ignore-errors (chat-backend-close (chat-session-backend session) session)))

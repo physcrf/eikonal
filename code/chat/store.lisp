@@ -138,7 +138,8 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
 
 后端按记录里的名字找回；那个后端这一趟没加载（比如上次用 dsh、这次没接）就退回默认
 后端，聊天框不至于指着一个空的。`:state` 是 `:running` 的按「上次被打断」处理：状态回
-`:idle`，并补一条说明消息 —— 否则面板会永远停在「思考中」。
+`:idle`，并补一条可恢复的 `:interrupt` 说明（不是红色普通失败）—— 否则面板会永远停在
+「思考中」。
 
 **不恢复 `%last-context`**：新进程里模型侧的上下文是空的，下一次该重新把当前页面附上；
 把这个记号带过来会让 CHAT-ATTACH-CONTEXT 以为「这段正文已经附过了」，反而不再传。"
@@ -169,10 +170,10 @@ MAKE-CHAT-MESSAGE 的默认）—— 旧会话里没有「中间叙述」这个�
           (chat-session-turn-context session) (getf plist :turn-context))
     (if (eq (getf plist :state) :running)
         (progn
-          (setf (chat-session-state session) :idle)
-          (chat-append-message session :assistant
-                               "上一次回合在编辑器退出时被打断，没有跑完。"
-                               :kind :error :error-p t))
+          (setf (chat-session-state session) :running)
+          ;; Same transition the shutdown/stale-repair paths use: a cancelled
+          ;; turn is recoverable, not an ordinary failed command.
+          (chat-mark-turn-interrupted session))
         (setf (chat-session-state session) :idle))
     ;; 旧记录没有 :CREATED-AT / :LAST-ACTIVE-AT：拿消息时间兜底，别让十几条老对话
     ;; 全显示成「今天刚建」。一条消息都没有就保持 MAKE-CHAT-SESSION 给的值。
