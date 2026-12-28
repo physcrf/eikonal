@@ -699,7 +699,11 @@ source; it is cheap (no whole-tree hash), so every result can carry it."
 (defun %eval-condition-plist (condition)
   (list :class (string-downcase
                 (symbol-name (class-name (class-of condition))))
-        :message (princ-to-string condition)
+        :message (let* ((message (princ-to-string condition))
+                        (diagnostic (%eval-diagnostic-text condition)))
+                   (if diagnostic
+                       (concatenate 'string message diagnostic)
+                       message))
         :code (%eval-condition-code condition)
         :position (and (typep condition 'eval-read-error)
                        (eval-read-error-position condition))

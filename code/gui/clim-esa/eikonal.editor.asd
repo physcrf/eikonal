@@ -455,6 +455,7 @@
                (:file "image-transaction")
                ;; RP1 A2：失败结果的 (:index :function :source ...) 帧；EVAL 用。
                (:file "eval-backtrace")
+               (:file "eval-diagnostics")
                (:file "eval")
                ;; 子镜像求值 / 审计 / 测试运行器；依赖 EVAL 的 helper。
                (:file "eval-child")

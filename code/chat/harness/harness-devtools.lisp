@@ -493,7 +493,9 @@ thread,timeout) or batch(forms,package,timeout); op may be omitted for a single
 form. thread=frame is for second-level buffer/CLIM probes; worker (default) is
 pure Lisp.  frame is capped at 10s and the form is interrupted at the cap.
 Every form must be delimiter-balanced; an unbalanced form is rejected before
-evaluation. Keep eval forms short; write large code to a source file and load it."
+evaluation. Keep eval forms short; write large code to a source file and load it.
+Do not guess internal/unexported symbols: use lisp-inspect {op:\"apropos\"} or
+{op:\"describe\"} first; read errors list nearest exported alternatives."
    +lisp-eval-parameter-spec+ +lisp-eval-ops+ definitions :default-op "eval"))
 
 (defun %lisp-load-definition (definitions)
@@ -598,7 +600,8 @@ debug-report(), session(session), transcript(session), checkpoint(), stale(),
 source-outline(path), source-form(path,index|name), git(query,rev,file,path,limit),
 capabilities(), extension-points(), self().
 Use this instead of reading source when the answer is live image state; it is
-read-only and needs no approval."
+read-only and needs no approval. Discover public names with apropos/describe
+instead of guessing package-internal symbols."
    +lisp-inspect-parameter-spec+ +lisp-inspect-ops+ definitions))
 
 ;;; ---------------------------------------------------------------------------

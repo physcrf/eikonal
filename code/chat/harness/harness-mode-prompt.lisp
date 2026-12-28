@@ -42,6 +42,9 @@ repository process."
   names a list has): read/grep/glob first.
 - Runtime state (registered or visible tools, current values, class/instance state,
   buffer/document contents, behaviour): lisp-inspect, then lisp-eval.
+- Symbols/packages: do not guess internal or unexported names; ask lisp-inspect
+  {op:\"apropos\"} / {op:\"describe\"} first. Reader errors name the nearest
+  exported alternative.
 - Source edits: lisp-source {op:\"replace-form\", save:true, load:true} for one
   top-level form; prefer replace-form/patch-form over write-file for Lisp source.
   Build a large definition as a balanced skeleton, then fill it with small patches;
@@ -136,6 +139,8 @@ the evidence you already have."
   "Route by question type; do not rediscover the tool surface.
 - Static facts (where a definition lives, what the source/doc/table says): read/grep/glob first.
 - Runtime state: lisp-inspect, then lisp-eval for a one-form probe.
+- Symbols/packages: discover public names with lisp-inspect {op:\"apropos\"} /
+  {op:\"describe\"} instead of guessing package-internal symbols.
 - Source edits: lisp-source {op:\"replace-form\", save:true, load:true} for one
   top-level form (or patch-form); prefer these over write-file for Lisp source.
   Build a large definition as a balanced skeleton, then fill it with small patches;
