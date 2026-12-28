@@ -106,15 +106,6 @@ C-c C-w 因此复制整条消息，而不是光标所在的那一个 run。"
                       (position (eikonal.chat:message-node-message node)
                                 (eikonal.chat:chat-session-messages chat-session)))
                      (t (eikonal.editor.chat:chat-surface-message-at-caret pane)))))
-        ;; C-, 引用的小块是行内对象折叠头：光标在它上面时 Tab 也能翻。
-        (when (and (eq (doc:node-kind node) :inline-object)
-                   (eikonal.chat:chat-reference-toggle-p
-                    (doc:node-object node)))
-          (eikonal.editor.base:block-fold-toggle session node)
-          (eikonal.editor.surface:document-surface-invalidate-layout pane)
-          (eikonal.editor.surface:document-surface-refresh pane)
-          (eikonal.clim.esa.minibuffer:display-message "已切换引用折叠")
-          (return-from chat-surface-toggle-fold 0))
         ;; 实时思考是**不进会话**的块（没有 :MESSAGE 下标）：直接翻它自己，折叠键
         ;; 固定到 :LIVE-REASONING，刷新后状态还在（见 CHAT-MESSAGE-FOLD-KEY）。
         (when (and (typep node 'eikonal.chat:message-node)

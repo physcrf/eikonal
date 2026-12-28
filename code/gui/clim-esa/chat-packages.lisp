@@ -20,11 +20,7 @@
                 ;; 即崩（2026-12-08 用户重启后输入框不显示、方向键闪退）。
                 #:draw-inline-object
                 #:inline-object-metrics
-                #:inline-object-p
                 #:inline-object-presentation-type
-                #:inline-object-mouse-p
-                #:inline-object-mouse-down
-                #:inline-object-mouse-up
                 #:animated-inline-object-p
                 #:animated-inline-object-frame-token
                 #:animated-inline-object-next-delay

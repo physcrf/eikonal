@@ -115,41 +115,6 @@
              state (eikonal.editor.base:block-fold-key block))
             folded))))
 
-;;; ---------------------------------------------------------------------------
-;;; C-, 引用折叠：聊天投影是摊平的，引用 toggle 是顶层行内对象
-;;; ---------------------------------------------------------------------------
-
-(defun chat-reference-seen-table (session)
-  "SESSION 的 view-state 里「已经初始化过折叠状态」的引用表。"
-  (let* ((view-state (base:session-view-state session))
-         (table (base:view-state-package-state
-                 view-state :chat-reference-seen)))
-    (or table
-        (setf (base:view-state-package-state
-               view-state :chat-reference-seen)
-              (make-hash-table :test #'equal)))))
-
-(defun sync-chat-reference-folds (document editor-session)
-  "首次见到 DOCUMENT 里的引用 toggle 时，把它的折叠状态设成折着。
-
-和过程组一样，只初始化一次：用户点开引用后，重建投影不能把它重新折上。
-"
-  (when (and document editor-session)
-    (let ((state (eikonal.editor.base:block-fold-state editor-session))
-          (seen (chat-reference-seen-table editor-session)))
-      (loop for node across (coerce (doc:document-nodes document) 'vector)
-            when (and (eq (doc:node-kind node) :inline-object)
-                      (eikonal.chat:chat-reference-toggle-p
-                       (doc:node-object node)))
-              do (let* ((object (doc:node-object node))
-                        (id (eikonal.chat:chat-reference-toggle-id object)))
-                   (unless (gethash id seen)
-                     (setf (gethash id seen) t)
-                     (setf (eikonal.fold:fold-expanded-p
-                            state (eikonal.chat:chat-reference-fold-key id))
-                           t))))))
-  document)
-
 (defun toggle-all-chat-fold-state (chat-session editor-session document)
   "C-x t：消息与过程组一体地「都展开 / 都收起」，返回操作后是否全展开。
 

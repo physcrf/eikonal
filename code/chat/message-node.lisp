@@ -209,13 +209,8 @@ dsh 主题不要正文的角色行，也不要内联时间（时间画在右侧�
             (list (eikonal.document:make-line-break)
                   (eikonal.document:make-line-break))))
        (t
-        (append (let ((nodes (chat-markdown-document-nodes
-                              (chat-message-markdown-blocks message))))
-                  ;; C-, 引用：定位行末的 toggle 会把后面的 `> 原文` 折起来；正文节点
-                  ;; 仍是文档内容（模型输入/复制都照旧）。只对用户正文做。
-                  (if (and (eq role :user) (eq kind :text))
-                      (chat-reference-nodes message nodes :role role)
-                      nodes))
+        (append (chat-markdown-document-nodes
+                 (chat-message-markdown-blocks message))
                 (list (eikonal.document:make-line-break))))))))
 
 (defvar *message-node-cache*
