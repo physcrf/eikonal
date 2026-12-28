@@ -463,6 +463,7 @@
    #:editor-call-on-frame
    #:%run-pending-editor-read
    #:com-editor-bridge-read
+   #:editor-bridge-trace
    #:editor-call-command-in-frame
    #:editor-edit-in-frame
    #:%definition-name

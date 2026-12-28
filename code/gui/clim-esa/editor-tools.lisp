@@ -21,6 +21,12 @@
 (defstruct (pending-editor-read
              (:constructor %make-pending-editor-read (thunk)))
   thunk
+  ;; 观测元数据：谁在等、等多久、当时 frame 线程在跑哪条命令。
+  label
+  frame
+  request-id
+  (created-at nil)
+  (started-at nil)
   (lock (eikonal.clim.sys:make-lock "eikonal editor read") :read-only t)
   (done-p nil)
   (result nil)
@@ -35,6 +41,46 @@
 pending 自己的锁只负责发布 result/error/done，不该用来决定谁拥有 frame 的唯一读槽。
 把检查和设置放进同一把锁，才不会让两个非 frame 调用方同时通过「忙」检查（2026-11-21）。
 ")
+
+(defparameter *editor-bridge-trace-limit* 200
+  "每个 frame 保留的最新读桥事件条数；只在内存里，供 debug-report/探针取证。")
+
+(defvar *editor-bridge-trace-lock* (eikonal.clim.sys:make-lock "eikonal editor bridge trace")
+  "保护 FRAME-EDITOR-BRIDGE-TRACE 的 push/裁剪。")
+
+(defvar *editor-bridge-request-counter* 0
+  "读桥请求的单调编号；只在 *EDITOR-HANDOFF-LOCK* 下递增。")
+
+(defun %editor-bridge-now ()
+  (float (/ (get-internal-real-time) internal-time-units-per-second)))
+
+(defun %editor-bridge-frame-command (frame)
+  "Frame 线程当前命令名（或 NIL）和已运行秒数；只用于读桥观测。"
+  (when (and frame (typep frame 'eikonal))
+    (let ((command (eikonal.editor.base::frame-current-command frame))
+          (started (eikonal.editor.base::frame-current-command-started frame)))
+      (list :frame-command command
+            :frame-command-elapsed
+            (and started (max 0 (- (%editor-bridge-now) started)))))))
+
+(defun %editor-bridge-trace-event (frame event)
+  "把 EVENT 记到 FRAME 的有界读桥事件环里；不改变请求语义。"
+  (when (and frame (typep frame 'eikonal))
+    (let ((entry (append (list :at (%editor-bridge-now)) event
+                         (%editor-bridge-frame-command frame))))
+      (eikonal.clim.sys:with-lock-held (*editor-bridge-trace-lock*)
+        (let ((trace (cons entry
+                           (eikonal.editor.base::frame-editor-bridge-trace frame))))
+          (when (> (length trace) *editor-bridge-trace-limit*)
+            (setf trace (subseq trace 0 *editor-bridge-trace-limit*)))
+          (setf (eikonal.editor.base::frame-editor-bridge-trace frame) trace))))))
+
+(defun editor-bridge-trace (&optional frame &key (limit *editor-bridge-trace-limit*))
+  "FRAME 的最新读桥事件（最新在前）；无 frame 时回 NIL。"
+  (let ((trace (and frame (typep frame 'eikonal)
+                    (eikonal.clim.sys:with-lock-held (*editor-bridge-trace-lock*)
+                      (eikonal.editor.base::frame-editor-bridge-trace frame)))))
+    (and trace (subseq trace 0 (min limit (length trace))))))
 
 (defun %map-after-replacement
     (line column end-line end-column start-line new-line-count new-last-column
@@ -298,14 +344,30 @@ every primitive edit.
 
 deadline 用 INTERNAL-REAL-TIME 算，不用循环次数：frame 线程可能忙任意长时间，
 它 thunk 持锁时更不能把这次调用变成无限等待（2026-11-21）。"
-  (let ((deadline (+ (get-internal-real-time)
-                     (round (* seconds internal-time-units-per-second)))))
+  (let* ((started (get-internal-real-time))
+         (deadline (+ started
+                      (round (* seconds internal-time-units-per-second)))))
     (loop
       (when (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
               (pending-editor-read-done-p pending))
         (return))
       (when (>= (get-internal-real-time) deadline)
-        (error "编辑器在 ~a 秒内没有完成这次读取。" seconds))
+        (let* ((waited (/ (- (get-internal-real-time) started)
+                          (float internal-time-units-per-second)))
+               (frame (pending-editor-read-frame pending))
+               (command (and frame
+                             (eikonal.editor.base::frame-current-command frame))))
+          (%editor-bridge-trace-event
+           frame
+           (list :event :timeout
+                 :id (pending-editor-read-request-id pending)
+                 :label (pending-editor-read-label pending)
+                 :seconds seconds
+                 :waited waited))
+          (editor-edit-fail
+           "PLATFORM_BUSY"
+           "编辑器读取在 ~,2f 秒内没有完成（已等待 ~,2f 秒，frame 正在执行 ~a）；请求已排队，建议 2 秒后重试。"
+           seconds waited (or command "idle"))))
       (sleep 0.02))
     (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
       (let ((error (pending-editor-read-error pending)))
@@ -326,26 +388,51 @@ mistake a live frame for one without a thread and run THUNK on its own thread.
             do (sleep 0.05))))
 
 (defun %claim-editor-read (frame pending)
-  "把 PENDING 装成 FRAME 的唯一读请求；已有请求在飞就拒绝。
+  "把 PENDING 放进 FRAME 的读请求队列（头部当前请求，其余 FIFO 等待）。
 
-检查和设置共用 *EDITOR-HANDOFF-LOCK*：两个非 frame 调用方不能都看到空槽，
-再互相覆盖对方的 pending（2026-11-21）。
+检查和入队共用 *EDITOR-HANDOFF-LOCK*：两个非 frame 调用方不能都看到空槽，
+再互相覆盖对方的 pending（2026-11-21）。可共享的读不再用“编辑器正忙”拒绝——
+可恢复的等待不该变成 agent 的失败。
 "
+  (let ((depth 1))
   (eikonal.clim.sys:with-lock-held (*editor-handoff-lock*)
-    (when (eikonal.editor.base::frame-editor-read frame)
-      (error "编辑器正忙（另一条读取/命令还没完成），稍后再试。"))
-    (setf (eikonal.editor.base::frame-editor-read frame) pending))
-  pending)
+    (setf (pending-editor-read-frame pending) frame
+          (pending-editor-read-created-at pending)
+          (%editor-bridge-now)
+          (pending-editor-read-request-id pending)
+          (incf *editor-bridge-request-counter*))
+    (if (eikonal.editor.base::frame-editor-read frame)
+        (let ((queue (eikonal.editor.base::frame-editor-read-queue frame)))
+          ;; 槽里有队头；新请求是队列里的下一条，所以总深度是队头 + 队列 + 自己。
+          (setf depth (+ 2 (length queue))
+                (eikonal.editor.base::frame-editor-read-queue frame)
+                (append queue (list pending))))
+        (setf (eikonal.editor.base::frame-editor-read frame) pending)))
+  (%editor-bridge-trace-event
+   frame
+   (list :event :enqueue
+         :id (pending-editor-read-request-id pending)
+         :label (pending-editor-read-label pending)
+         :depth depth))
+  pending))
 
 (defun %release-editor-read (frame pending)
-  "只在槽还属于 PENDING 时清空它。
+  "移除 PENDING：头部则晋升队列里的下一条，排队中则只摘掉自己。
 
 超时的调用方不能把后来者的 pending 一起清掉。"
   (eikonal.clim.sys:with-lock-held (*editor-handoff-lock*)
-    (when (eq (eikonal.editor.base::frame-editor-read frame) pending)
-      (setf (eikonal.editor.base::frame-editor-read frame) nil))))
+    (let ((queue (eikonal.editor.base::frame-editor-read-queue frame)))
+      (cond
+        ((eq (eikonal.editor.base::frame-editor-read frame) pending)
+         (if queue
+             (setf (eikonal.editor.base::frame-editor-read frame) (first queue)
+                   (eikonal.editor.base::frame-editor-read-queue frame) (rest queue))
+             (setf (eikonal.editor.base::frame-editor-read frame) nil)))
+        (t
+         (setf (eikonal.editor.base::frame-editor-read-queue frame)
+               (remove pending queue :test #'eq)))))))
 
-(defun editor-call-on-frame (frame thunk &key (seconds 5))
+(defun editor-call-on-frame (frame thunk &key (seconds 5) (label "read"))
   "在 FRAME 的线程里跑 THUNK，返回它的值。
 
 聊天后端从回合/工具线程调编辑器桥；`eikonal.clim.esa.frame:buffers` 与缓冲区读取必须留在 frame
@@ -360,6 +447,7 @@ mistake a live frame for one without a thread and run THUNK on its own thread.
         (funcall thunk)
         (let ((pending (%make-pending-editor-read thunk))
               (completed nil))
+          (setf (pending-editor-read-label pending) label)
           (%claim-editor-read frame pending)
           (unwind-protect
                (prog1 (progn
@@ -384,28 +472,62 @@ long); only the check and the result publication take PENDING's lock.  A caller
 that timed out marks CANCELLED-P under the same lock, so either the frame thread
 sees the flag before starting, or the thunk already started and the caller can
 only abandon its result (B4: cancel the queued thunk, not just the waiter)."
-  (unless (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
-            (pending-editor-read-cancelled-p pending))
-    (let ((value nil) (failure nil) (ok nil))
-      (handler-case
-          (progn
-            (setf value (funcall (pending-editor-read-thunk pending))
-                  ok t))
-        (error (condition)
-          (setf failure condition)))
-      (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
-        (if ok
-            (setf (pending-editor-read-result pending) value)
-            (setf (pending-editor-read-error pending) failure))
-        (setf (pending-editor-read-done-p pending) t)))))
+  (let ((frame (pending-editor-read-frame pending)))
+    (unless (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
+              (pending-editor-read-cancelled-p pending))
+      (let ((value nil) (failure nil) (ok nil))
+        (setf (pending-editor-read-started-at pending)
+              (%editor-bridge-now))
+        (%editor-bridge-trace-event
+         frame
+         (list :event :start
+               :id (pending-editor-read-request-id pending)
+               :label (pending-editor-read-label pending)
+               :queue-wait
+               (let ((created
+                       (pending-editor-read-created-at pending)))
+                 (and created
+                      (max 0 (- (%editor-bridge-now) created))))))
+        (handler-case
+            (progn
+              (setf value (funcall (pending-editor-read-thunk pending))
+                    ok t))
+          (error (condition)
+            (setf failure condition)))
+        (%editor-bridge-trace-event
+         frame
+         (list :event :finish
+               :id (pending-editor-read-request-id pending)
+               :label (pending-editor-read-label pending)
+               :status (if ok :ok :error)
+               :elapsed
+               (let ((started
+                       (pending-editor-read-started-at pending)))
+                 (and started (max 0 (- (%editor-bridge-now) started))))))
+        (eikonal.clim.sys:with-lock-held ((pending-editor-read-lock pending))
+          (if ok
+              (setf (pending-editor-read-result pending) value)
+              (setf (pending-editor-read-error pending) failure))
+          (setf (pending-editor-read-done-p pending) t))))))
 
 (eikonal.editor.base:define-internal-command (com-editor-bridge-read
                                                :name "Run a pending editor read"
                                                :command-table global-table) ()
   (let* ((frame eikonal.clim:*application-frame*)
-         (pending (and (typep frame 'eikonal)
-                       (eikonal.clim.sys:with-lock-held (*editor-handoff-lock*)
-                         (eikonal.editor.base::frame-editor-read frame)))))
+         (pending
+           (and (typep frame 'eikonal)
+                (eikonal.clim.sys:with-lock-held (*editor-handoff-lock*)
+                  (let ((head (eikonal.editor.base::frame-editor-read frame)))
+                    (when head
+                      (let ((queue
+                              (eikonal.editor.base::frame-editor-read-queue frame)))
+                        (if queue
+                            (setf (eikonal.editor.base::frame-editor-read frame)
+                                  (first queue)
+                                  (eikonal.editor.base::frame-editor-read-queue frame)
+                                  (rest queue))
+                            (setf (eikonal.editor.base::frame-editor-read frame) nil))))
+                    head)))))
     (when pending
       (%run-pending-editor-read pending))))
 
@@ -425,7 +547,7 @@ commands and reads share one queue and one busy check."
    frame
    (lambda ()
      (execute-command frame command :args args :recovery recovery))
-   :seconds 15))
+   :seconds 15 :label "call-command"))
 
 (defun editor-edit-in-frame (designator expect-revision ops
                              &optional (frame eikonal.clim:*application-frame*))
@@ -449,11 +571,12 @@ still gets exactly its own target-document transaction.
     (unwind-protect
          (progn
            (handler-case
-               (editor-call-on-frame
+              (editor-call-on-frame
                 frame
                 (lambda ()
                   (let ((eikonal.clim:*application-frame* frame))
-                    (com-editor-apply-edit))))
+                    (com-editor-apply-edit)))
+                :label "edit")
              (error (condition)
                (eikonal.clim.sys:with-lock-held ((pending-editor-edit-lock pending))
                  (setf (pending-editor-edit-error pending) condition)

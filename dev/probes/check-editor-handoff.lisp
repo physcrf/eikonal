@@ -18,31 +18,31 @@
 
 ;; 1) 已取消：thunk 不跑。
 (let* ((ran nil)
-       (pending (eikonal.editor.base::%make-pending-editor-read
+       (pending (eikonal.editor.platform::%make-pending-editor-read
                  (lambda () (setf ran t)))))
-  (setf (eikonal.editor.base::pending-editor-read-cancelled-p pending) t
-        (eikonal.editor.base::pending-editor-read-done-p pending) t)
+  (setf (eikonal.editor.platform::pending-editor-read-cancelled-p pending) t
+        (eikonal.editor.platform::pending-editor-read-done-p pending) t)
   (eikonal.editor.platform:%run-pending-editor-read pending)
   (check "cancelled thunk 不执行" (null ran))
   (check "cancelled thunk 不发布结果"
-         (null (eikonal.editor.base::pending-editor-read-result pending))))
+         (null (eikonal.editor.platform::pending-editor-read-result pending))))
 
 ;; 2) 正常：thunk 跑，结果发布，done=T。
-(let* ((pending (eikonal.editor.base::%make-pending-editor-read
+(let* ((pending (eikonal.editor.platform::%make-pending-editor-read
                  (lambda () :ok))))
   (eikonal.editor.platform:%run-pending-editor-read pending)
   (check "正常 thunk 发布结果"
-         (and (eq :ok (eikonal.editor.base::pending-editor-read-result pending))
-              (eikonal.editor.base::pending-editor-read-done-p pending))))
+         (and (eq :ok (eikonal.editor.platform::pending-editor-read-result pending))
+              (eikonal.editor.platform::pending-editor-read-done-p pending))))
 
 ;; 3) 出错：错误发布，done=T。
-(let* ((pending (eikonal.editor.base::%make-pending-editor-read
+(let* ((pending (eikonal.editor.platform::%make-pending-editor-read
                  (lambda () (error "boom")))))
   (eikonal.editor.platform:%run-pending-editor-read pending)
   (check "出错 thunk 发布 error"
-         (and (typep (eikonal.editor.base::pending-editor-read-error pending)
+         (and (typep (eikonal.editor.platform::pending-editor-read-error pending)
                      'simple-error)
-              (eikonal.editor.base::pending-editor-read-done-p pending))))
+              (eikonal.editor.platform::pending-editor-read-done-p pending))))
 
 (format t "~&@@@ B4-HANDOFF checks=~d failures=~d~%" *checks* *failures*)
 (uiop:quit (if (zerop *failures*) 0 1))

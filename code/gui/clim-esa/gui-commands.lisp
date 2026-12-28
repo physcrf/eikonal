@@ -255,7 +255,16 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
           (*command-restart-chooser*
             (or *command-restart-chooser*
                 (and *command-restart-prompt-p* :prompt))))
-      (unwind-protect
+      ;; 读桥观测要能回答“超时时 frame 线程正在跑哪条命令”。:AROUND
+      ;; 覆盖所有键盘/脚本/agent 命令，所以放在命令边界的最外层；嵌套的
+      ;; 执行（retry/repeat）恢复前一个值，不把内层名字漏到外层。
+      (let ((previous-command (frame-current-command frame))
+            (previous-command-start (frame-current-command-started frame)))
+        (setf (frame-current-command frame) (first command)
+              (frame-current-command-started frame)
+              (float (/ (get-internal-real-time)
+                        internal-time-units-per-second)))
+        (unwind-protect
            (let ((value
                    (handler-case
                        (handler-bind ((error (lambda (condition)
@@ -323,9 +332,11 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
                                (typep condition 'base:eikonal.error))
                            (display-message "~a" condition)
                            (error condition))))))
-             (when (eq (command-outcome-status outcome) :ok)
-               (setf (command-outcome-value outcome) value))
-             value)
+            (when (eq (command-outcome-status outcome) :ok)
+              (setf (command-outcome-value outcome) value))
+            value)
+          (setf (frame-current-command frame) previous-command
+                (frame-current-command-started frame) previous-command-start)
         ;; 每条命令之后给扩展一个观察点；钩子出错不能把命令循环带崩。
         (let ((name (first command)))
           ;; kill ring 的「连续 kill 才接上」靠这一条：命令执行时读到的
@@ -343,7 +354,7 @@ NIL` 把整列从窗格树上摘掉）之后，任何「刷新输入框/对话�
         (unless (or external
                     (member (first command) +command-handoff-command-names+
                             :test #'eq))
-          (setf (frame-last-command-outcome frame) outcome))))))))
+          (setf (frame-last-command-outcome frame) outcome)))))))))
 
 (defmethod eikonal.clim.esa.frame:find-applicable-command-table ((frame eikonal))
   ;; 按键查哪张表：**唯一答案是 FOCUS-TARGET 的 COMMAND-TABLE**（见 FOCUS-TARGET.LISP）。

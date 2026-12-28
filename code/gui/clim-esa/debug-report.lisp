@@ -111,7 +111,7 @@ Counts are O(1) except annotations, which is a list length."
                              (length (doc:document-annotations document))))))))
 
 (defun %debug-command-outcome (&optional frame)
-  (or *command-outcome*
+  (or (and (boundp '*command-outcome*) *command-outcome*)
       (and frame (with-noted-errors () (frame-last-command-outcome frame)))))
 
 (defun %debug-outcome-plist (outcome)
@@ -146,6 +146,12 @@ Counts are O(1) except annotations, which is a list length."
   (and frame
        (with-noted-errors ()
          (eikonal.editor.surface:input-trace-entries-plist frame :limit limit))))
+
+(defun %debug-editor-bridge-trace (&optional frame &key (limit 20))
+  "最新在前的读桥事件：请求/进入 frame/结束/超时与当时正在执行的命令。"
+  (and frame
+       (with-noted-errors ()
+         (eikonal.editor.platform:editor-bridge-trace frame :limit limit))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; The report
@@ -187,6 +193,7 @@ command outcome."
                                 (and outcome (command-outcome-backtrace outcome)))
                  :command (%debug-outcome-plist outcome)
                  :input (%debug-input-trace frame :limit input-limit)
+                 :editor-bridge (%debug-editor-bridge-trace frame)
                  :document (%debug-document-state)
                  :noted-errors (%debug-noted-errors)
                  :evals (%debug-recent-evals :limit eval-limit)

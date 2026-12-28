@@ -143,7 +143,20 @@ history。懒建；active pane 是唯一 active context。")
    ;; 编辑器桥的只读查询（列缓冲区 / 读正文 / 当前缓冲区）在 frame 线程上跑；
    ;; 回合线程填它、排队、等 done（见 EDITOR-TOOLS.LISP）。
    (editor-read :accessor frame-editor-read :initform nil
-                :documentation "PENDING-EDITOR-READ，或 NIL。"))
+                :documentation "PENDING-EDITOR-READ，或 NIL。")
+   ;; 读取请求排队：FRAME-EDITOR-READ 是正在等 frame 线程处理/正在跑的那个，
+   ;; 这里按 FIFO 放下一条。以前第二个请求直接报“编辑器正忙”，
+   ;; 让可恢复的等待变成 agent 的失败。
+   (editor-read-queue :accessor frame-editor-read-queue :initform '()
+                      :documentation "等待的 PENDING-EDITOR-READ 队列（FIFO）。")
+   ;; 读桥的观测环：请求、进入 frame 线程、thunk 结束、超时/取消，以及当时的
+   ;; frame 命令。只在内存里保留有界条数，供 debug-report 和探针取证。
+   (editor-bridge-trace :accessor frame-editor-bridge-trace :initform '()
+                        :documentation "最新在前（有界）的编辑器读桥事件。")
+   (current-command :accessor frame-current-command :initform nil
+                    :documentation "frame 线程正在执行的命令符号，或 NIL。")
+   (current-command-started :accessor frame-current-command-started :initform nil
+                            :documentation "CURRENT-COMMAND 开始的 internal real time。"))
   ;; 应用名（窗口标题、窗口管理器里的名字）：默认取 frame 类名 EIKONAL → "Eikonal"，
   ;; 这里显式写成 Eikonal。标题不再带 git hash；要确认跑的是哪份源码，看
   ;; `M-x eikonal.editor.platform:image-status` 或进程命令行，不要靠窗口标题。
