@@ -666,6 +666,7 @@
    #:document-surface-refresh-pending-p
    #:document-surface-reset-refresh-counts
       #:document-surface-session
+   #:document-surface-tab-views
    #:document-surface-whole-lines-p
    #:document-surface-wrap-width
    #:layout-annotation-count

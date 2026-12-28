@@ -1,6 +1,6 @@
 # 命令层：用户命令、内部命令与公共函数
 
-> 状态：current；最后核对：2026-12-21。核心命令迁移完成（`DEFINE-COMMAND` 默认
+> 状态：current；最后核对：2026-12-27。核心命令迁移完成（`DEFINE-COMMAND` 默认
 > `:internal`）；其余包按同一约定迁移。相关实现：
 > [command-source.lisp](../code/gui/clim-esa/base/command-source.lisp)、
 > [smex.lisp](../code/smex/smex.lisp)、[help.lisp](../code/gui/clim-esa/help.lisp)。
@@ -45,6 +45,8 @@ M-x 的函数名是符号名；新用户键绑定用 `BIND-USER-KEY`（只接受
 | 用户命令 | 按键 |
 | :--- | :--- |
 | `find-file` / `save-buffer` / `write-file` | `C-x C-f` / `C-x C-s` / `C-x C-w` |
+| `new-tab` / `close-tab` / `next-tab` / `previous-tab` | `C-M-N` / `C-M-W` / `C-TAB` / `C-S-TAB` |
+| `switch-tab` / `list-tabs` | `C-x b` / `C-x C-b`（`M-x list-tabs` 同义） |
 | `undo` / `redo` | `C-_`/`C-/`/`C-x u` / `C-?` |
 | `describe-function` … `view-lossage` / `help-for-help` | `C-h` 家族（见 help-system.md） |
 | `isearch-forward` / `isearch-backward` / `query-replace` / `query-replace-regexp` | `C-s` / `C-r` / `M-r` / `M-q` |
@@ -70,6 +72,11 @@ M-x 的函数名是符号名；新用户键绑定用 `BIND-USER-KEY`（只接受
 session，`.md`/`.eikon` tree document 与普通缓冲区同一条；显式给 `:buffer` 只作用于该
 缓冲区。`toggle-read-only` 无参数、总是作用于当前页面；`C-x C-q` 同时翻 session 与 tree
 document / buffer 的只读标志。旧 `com-*` 仍在镜像里但标为 `:internal`。
+
+`C-x C-f` 开文件走标签槽：文件已有标签就切回、不重读，否则新建标签；`C-x b` 的补全和
+`C-x C-b` 清单覆盖所有标签（buffer / tree / builder 页面），`C-M-W` 关闭当前标签
+（最后一张以新 scratch 接替）。标签条策略由 `M-x cycle-tab-bar-visibility` 切换
+（默认始终显示）；标签模型与视图快照见 [architecture.md](architecture.md) §3.1.1。
 
 ## 3. 边界与 M-x 参数选择
 

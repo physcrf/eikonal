@@ -153,8 +153,8 @@ history。懒建；active pane 是唯一 active context。")
   ;; 不要再给 BUFFER-MENU 之类填菜单。缓冲区切换仍有 C-x b、C-M-N / C-M-W、C-x C-f
   ;; 这些键，不依赖那条菜单。
   (:menu-bar nil)
-  ;; 顶部的浏览器式标签栏也去掉了：缓冲区名由底部 info 那条 mode line 承担（Emacs 惯例）。
-  ;; 切缓冲区走 C-x b / C-M-N / C-M-W / C-x C-f / C-M-O 这些命令（见 BUFFER-SWITCH.LISP）。
+  ;; TB1 恢复了编辑区顶部的标签条（默认始终显示，一张也显示）；它是 frame 标签表的
+  ;; 投影，见 TABS.LISP / TAB-BAR.LISP。切页仍走 C-x b / C-TAB / C-x C-f 等命令。
   (:panes
    ;; AI 状态栏（身份 / 模式 / 模型 / 子代理 / 后台 / 回合状态）。它**只属于左边的
    ;; 聊天列**：宽度跟聊天面板一样，编辑区头顶没有这一条，所以编辑区从窗口顶开始。
@@ -222,16 +222,22 @@ history。懒建；active pane 是唯一 active context。")
                   :display-time nil)))
       (setf (frame-panel-separator eikonal.clim:*application-frame*) pane)
       pane))
+   (tab-bar
+    (let ((pane (eikonal.clim:make-pane 'tab-bar-pane)))
+      (setf (frame-tab-bar eikonal.clim:*application-frame*) pane)
+      pane))
    (editor-column
-    ;; 编辑区那一列：现在只装 split rack（dired 临时页会把下半的摘要窗格也挂进来）。
-    ;; 留着这一层是因为 windows-tree / dired 都按它拆接树；编辑区顶部那条路径面包屑
-    ;; 已经删了（用户 2026-12-06：「编辑面板上面那行路径没必要」），所以 rack 从 y=0
-    ;; 开始，不用 PLACE-WINDOWS 再给谁让出顶上一行。
+    ;; 编辑区那一列：标签条 + split rack（dired 临时页会把下半的摘要窗格也挂进来）。
+    ;; 留着这一层是因为 windows-tree / dired 都按它拆接树；标签条只在需要时占高度，
+    ;; 几何在 WINDOWS-LAYOUT.LISP 里按 TAB-BAR-HEIGHT-FOR-FRAME 算。
     ;;
     ;; **不能引用 WINDOW 这个名字**：:PANES 的各条之间没有词法绑定
     ;; （实测 UNBOUND-VARIABLE）。这里从 frame 槽里取（前面的条目已经设好）。
     (let ((column (eikonal.clim:make-pane 'vrack-pane))
+          (tab-bar (frame-tab-bar eikonal.clim:*application-frame*))
           (rack (frame-split-rack eikonal.clim:*application-frame*)))
+      (when tab-bar
+        (eikonal.clim:sheet-adopt-child column tab-bar))
       (eikonal.clim:sheet-adopt-child column rack)
       (let ((frame eikonal.clim:*application-frame*))
         (setf (frame-editor-column frame) column

@@ -64,7 +64,7 @@
 (define-delete-command com-append-next-kill ()
   (setf base:*kill-ring-append-next* t)
   (display-message "下一次 kill 会接到环顶"))
-;; Emacs 把它绑在 C-M-w；这里那个手势已经是 COM-CLOSE-BUFFER（见 BUFFER-SWITCH.LISP），
+;; Emacs 把它绑在 C-M-w；这里那个手势已经是 CLOSE-TAB（见 TABS.LISP），
 ;; 所以只留 M-x 能选到，不抢用户现有的键。
 
 ;;; ---------------------------------------------------------------------------

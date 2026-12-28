@@ -76,7 +76,10 @@
   ;; 和 frame 去 REMHASH 快照表，两个键都不存在，清理等于没做。
   (let* ((input (frame-chat-input-buffer frame))
          (buffers (remove-duplicates
-                   (append (copy-list (frame-buffer-order frame))
+                   (append (if (fboundp 'eikonal.editor.base:frame-tab-buffers)
+                               (copy-list (eikonal.editor.base:frame-tab-buffers frame))
+                               '())
+                           (copy-list (frame-buffer-order frame))
                            (and input (list input)))
                    :test #'eq)))
     (dolist (buffer buffers)

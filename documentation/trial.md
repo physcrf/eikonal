@@ -1,6 +1,6 @@
 # 第一次试用
 
-> 状态：current；最后核对：2026-12-21。目标：用 10 分钟走一遍最常用的路。发现问题
+> 状态：current；最后核对：2026-12-27。目标：用 10 分钟走一遍最常用的路。发现问题
 > 带「文件、按键、期望/实际」三样即可，不需要先读架构文档。
 
 ## 1. 启动
@@ -18,11 +18,16 @@ frame 起来了，`timeout` 退出码 124 是预期的。
 
 1. **打开文本**：`C-x C-f` 打开 `.txt` 或 `.md`，改几行，`C-x C-s` 保存，重开确认。
 2. **打开页面**：`C-x C-f` 打开 `.eikon` 页面；它按 tree document 打开，不是纯文本。
-3. **关闭确认**：改一块缓冲区，`C-M-W` 关闭：Cancel 留下、Discard 丢弃、Save 先写盘
-   再关；只读/未修改缓冲区不问。
-4. **自动保存**：改一个**有文件路径**的 `.md`/`.eikon`，等约 30 秒，再正常关闭；快照
+3. **标签页**：`C-M-N` 开新 scratch、`C-x b` 按标题/路径切换、`C-TAB` / `C-S-TAB`
+   轮转、`C-M-W` 关闭；`C-x C-f` 总是开新标签（文件已打开则切回），`C-x C-b` 列出全部
+   标签。编辑区打开时顶部就有标签条，一张标签也显示：点标签切、悬停点 `×` 关、中键关、
+   点 `+` 新建；`M-x cycle-tab-bar-visibility` 可切始终显示 / 自动（≥2 张）/ 始终隐藏。
+   关最后一个标签会得到新 scratch。
+4. **关闭确认**：改一张标签（buffer 或 tree 页面），`C-M-W` 关闭：Cancel 留下、Discard
+   丢弃、Save 先写盘再关；只读/未修改页面不问。
+5. **自动保存**：改一个**有文件路径**的 `.md`/`.eikon`，等约 30 秒，再正常关闭；快照
    在 `$XDG_CACHE_HOME/eikonal/autosave/`（通常 `~/.cache/eikonal/autosave/`）。
-5. **恢复**：`M-x recover-autosave`：文本快照装成 `<文件名> [autosave]` 缓冲区；tree
+6. **恢复**：`M-x recover-autosave`：文本快照装成 `<文件名> [autosave]` 缓冲区；tree
    快照写成 `autosave/recovered/…` sidecar，再开独立 document frame；原文件不动。
 
 ## 3. 已知边界

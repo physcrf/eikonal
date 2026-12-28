@@ -411,6 +411,9 @@ binding（FM1.3 后续），在那之前这是“点哪块编辑器，键就去�
         (eikonal.editor.base:apply-focus-target-port-focus frame)
         ;; FM2 S2：manager 记 pane 切换/history；恢复 pane 上次的 caret。
         (with-noted-errors () (frame-focus-activate-pane frame pane))
+        ;; TB1：标签条/history 的「当前」是活动编辑窗格的页面；换活动窗格也要跟。
+        (when (fboundp 'eikonal.editor.base:note-tab-focus-changed)
+          (eikonal.editor.base:note-tab-focus-changed frame))
         t))))
 
 (defun document-surface-click (pane x y &key shift)

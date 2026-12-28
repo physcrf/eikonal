@@ -287,14 +287,54 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
                :detail (format nil "~a：~a" (namestring path) condition)))
           nil))))))
 
+(defun autosave-tab (tab)
+  "给一张标签的 tree/builder 页面拍快照；buffer 标签走 AUTOSAVE-BUFFER。
+后台标签没有活 session，也必须能被下一次定时拍下——否则未保存的 tree 页一关显示
+就只剩盘上旧内容。只读/无文件/未修改的照 AUTOSAVE-SESSION 的门跳过。"
+  (let* ((document (tab-page tab))
+         (path (and (not (typep document 'base:buffer))
+                    (base:document-saveable-p document)
+                    (tab-page-path tab))))
+    (when (and path
+               (not (tab-read-only-p tab))
+               (base:document-modified-p document)
+               (/= (doc:document-revision document)
+                   (gethash (namestring path) *autosave-revisions* 0)))
+      (handler-case
+          (progn
+            (autosave-write-snapshot
+             (base:mode-serialize-document (tab-page-mode tab)
+                                           document :path path)
+             :document path
+             (doc:document-revision document))
+            (remhash (namestring path) *autosave-reported-errors*)
+            t)
+        (error (condition)
+          (unless (gethash (namestring path) *autosave-reported-errors*)
+            (setf (gethash (namestring path) *autosave-reported-errors*) t)
+            (with-noted-errors ()
+              (base:present-user-error
+               :autosave
+               :detail (format nil "~a：~a" (namestring path) condition)))
+          nil))))))
+
 (defun autosave-now (frame)
   "给 FRAME 里所有该保存的缓冲区、主 surface 与独立 document-editor 的 tree session
 拍一次快照。"
   (let ((count 0)
-        (sessions '()))
+        (sessions '())
+        (tab-documents (make-hash-table :test #'eq)))
     (dolist (buffer (with-noted-errors () (eikonal.clim.esa.frame:buffers frame)) count)
       (when (autosave-buffer buffer)
         (incf count)))
+    ;; TB1：后台标签不在任何可见窗格里，仍要有快照。tree/builder 页按标签持有的
+    ;; 页面模板落盘；buffer 标签已经在 FRAME:BUFFERS 的 buffer 投影里拍过。
+    (when (typep frame 'eikonal)
+      (dolist (tab (frame-tabs frame))
+        (setf (gethash (tab-page tab) tab-documents) t)
+        (when (and (not (typep (tab-page tab) 'base:buffer))
+                   (autosave-tab tab))
+          (incf count))))
     (if (typep frame 'document-editor)
         (push (with-noted-errors ()
                 (document-editor-session frame))
@@ -319,7 +359,10 @@ AUTOSAVE-FORGET-SAVED-BUFFER 删。"
               sessions)))
     (dolist (session (remove-duplicates (remove nil sessions) :test #'eq)
              count)
-      (when (autosave-session session)
+      ;; 已经在标签表里的页面由上一步拍过；只给不在标签里的临时/独立 session 兜底，
+      ;; 避免同一份未保存内容同拍写两次。
+      (when (and (not (gethash (base:session-document session) tab-documents))
+                 (autosave-session session))
         (incf count)))))
 
 (defun autosave-forget-saved-buffer (buffer path)

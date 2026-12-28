@@ -20,7 +20,8 @@ eikonal 是一个以 document 为中心的编辑器：document 是一串 Lisp �
 图片、公式、链接和块），GUI 是这份 document 的投影。`.eikon` 文件与 Markdown
 共用同一套底层 document 模型。
 
-编辑器包含富文本与 Markdown 渲染、表格、行内数学、图片、链接和可折叠块。聊天/agent
+编辑器包含富文本与 Markdown 渲染、表格、行内数学、图片、链接、可折叠块，以及覆盖缓冲区与
+文档页面的 frame 级标签页。聊天/agent
 界面由独立的 `eikonal.harness` checkout 提供。eikonal 也被设计成能够开发自身：默认
 运行时，它会在同一个 Lisp 镜像里托管来自该 checkout 的 agent，agent 可以在受保护的
 自开发回路中检查、编辑、编译、加载并测试编辑器自己的源码。因此 `eikonal.harness`

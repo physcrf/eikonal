@@ -147,6 +147,8 @@ operation all-or-nothing (2026-11-30 LR7)."
     (when (fboundp 'eikonal.editor.surface:note-input-trace-transition)
       (eikonal.editor.surface:note-input-trace-transition frame :surface
                                    :detail (list :chat-visible visible)))
+    (when (fboundp 'refresh-tab-bar)
+      (funcall (symbol-function 'refresh-tab-bar) frame))
      visible)))
 
 (defun set-editor-visible (frame visible &key (refresh-panes t))
@@ -188,6 +190,8 @@ CARET-SHOWN-P），于是字继续被面板吞掉。"
   (when (fboundp 'eikonal.editor.surface:note-input-trace-transition)
     (eikonal.editor.surface:note-input-trace-transition frame :surface
                                  :detail (list :editor-visible visible)))
+  (when (fboundp 'refresh-tab-bar)
+    (funcall (symbol-function 'refresh-tab-bar) frame))
   visible)
 
 (defun relayout-frame (frame &key (refresh-panes t) (reflow-p t) layout)
@@ -225,4 +229,3 @@ PANE-NEEDS-REDISPLAY 不看它们）。框架给这类窗格准备的路是 `UPD
   ;; 用背景把先画的窗格擦掉，看起来就像「某一块窗格不绘制」（追踪里它明明画了：
   ;; @@@DRAW pane-dx=12 和 pane-dx=812 都在，但 12 那块看不见）。
   (eikonal.clim:redisplay-frame-panes frame :force-p t))
-

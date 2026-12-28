@@ -230,6 +230,8 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
           (frame-main-surface-line-view-p frame) nil
           (frame-main-surface-original-session frame) nil)
     (eikonal.clim:redisplay-frame-pane frame window :force-p t)
+    (when (fboundp 'eikonal.editor.base:register-session-tab)
+      (eikonal.editor.base:register-session-tab frame session))
     (return-from install-main-document-surface window))
   (let ((scroller (eikonal.clim:sheet-parent window)))
     (unless scroller
@@ -252,6 +254,8 @@ T8d：WINDOW 可能**已经**是 document surface（主编区从开窗起就是�
             (frame-main-surface-fallback-buffer frame) fallback-buffer
             (frame-main-surface-tree-document frame) tree-document)
       (eikonal.clim:redisplay-frame-pane frame surface :force-p t)
+      (when (fboundp 'eikonal.editor.base:register-session-tab)
+        (eikonal.editor.base:register-session-tab frame session))
       surface)))
 
 ;;; ---------------------------------------------------------------------------
@@ -285,9 +289,13 @@ here gives packages one exported entry point (E5) without exposing the slots."
       (pane
        (eikonal.editor.surface:document-surface-set-session pane session :caret caret :scroll scroll)
        (eikonal.editor.surface:document-surface-sync-command-table frame)
+       (when (fboundp 'eikonal.editor.base:register-session-tab)
+         (eikonal.editor.base:register-session-tab frame session))
        pane)
       ((install-main-document-surface frame (editor-window frame) session)
        (eikonal.editor.surface:document-surface-sync-command-table frame)
+       (when (fboundp 'eikonal.editor.base:register-session-tab)
+         (eikonal.editor.base:register-session-tab frame session))
        (frame-main-surface-pane frame)))))
 
 (defun main-surface-show-buffer (frame buffer)
@@ -387,6 +395,20 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
              ;; T8d：主编区从开窗起就是 document surface；tree 文档直接装进它。
              (typep (editor-window frame) 'eikonal.editor.surface:document-surface-pane))
         (progn
+          ;; TB1：同一个 tree 页面已经在标签表里（哪怕不在当前窗格）就切回那张标签，
+          ;; 不重新读盘，也不覆盖它的未保存修改。标签持有页面对象，show-tab 从它重建
+          ;; session。
+          (let ((existing-tab (eikonal.editor.base:find-tab-by-path path frame :backend :tree)))
+            (when existing-tab
+              (eikonal.editor.base:show-tab existing-tab frame :ensure-editor-visible t)
+              (display-message "~a 已经打开；切回原标签，没有重读。"
+                               (file-namestring path))
+              (return-from open-tree-main-surface
+                (base:make-object path :kind :file))))
+          ;; 新开 tree 页面之前，先记下当前页的窗格视图与页面位置。标签表负责切回时
+          ;; 的独立视图，PAGE-POSITION 负责下次重新打开该文件时的位置。
+          (eikonal.editor.base:remember-tab-view frame (main-surface-current-pane frame))
+          (eikonal.editor.base:note-page-position-before-switch frame)
           ;; 载入去重：同一个文件已经显示在主窗格就是切回去，不再整份重读
           ;; （重读会丢掉未保存改动，也白付一次解析成本）。
           (let* ((pane (main-surface-current-pane frame))
@@ -462,6 +484,12 @@ T8d 之后主窗格从开窗起就是 surface，所以多数情况下这里只�
                      frame surface :force-p t)))))
             (if surface
                 (progn
+                  ;; install 已在主 surface 入口登记标签；这里补最近使用并按新标签数
+                  ;; 刷新标签条（时间点在新页确实显示之后）。
+                  (eikonal.editor.base:note-tab-for-page document frame)
+                  (when (fboundp 'refresh-tab-bar)
+                    (funcall (symbol-function 'refresh-tab-bar) frame))
+                  (ignore-errors (%chat-call "REFRESH-CHAT-PANEL" frame))
                   (display-message
                    "打开 ~a：document surface；C-c C-r 回 line view（Esc 开/收聊天面板）"
                    (file-namestring path))

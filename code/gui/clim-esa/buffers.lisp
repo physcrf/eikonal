@@ -1,23 +1,14 @@
-;;; 按名字切缓冲区（C-x b）：迷你缓冲上读一个名字（TAB 补全），空输入取「上一个缓冲区」，
-;;; 名字不认识就开一块同名的 —— 三条都是 Emacs 的行为（下面各自写明了理由）。
+;;; C-x b：按标题/路径切标签，TAB 补全全部标签，空输入取最近用过的另一张；名字
+;;; 不认识就开一块同名 scratch 标签。这三条沿用 Emacs 的 C-x b 行为。
 ;;;
 ;;; 为什么单独一个文件、又排在 CHAT.LISP 之后：读那一行用的是 CHAT.LISP 的
 ;;; READ-MINIBUFFER-LINE（本树读自由文本的公共入口，CLIM accept 的薄包装），所以
-;;; 这个文件必须在它之后加载。切缓冲区本身（SHOW-BUFFER、
-;;; 缓冲区历史、OTHER-BUFFER）在 BUFFER-SWITCH.LISP。
+;;; 这个文件必须在它之后加载。标签模型与切页在 TABS.LISP。
 (cl:in-package #:eikonal.editor.base)
 
 ;;; ---------------------------------------------------------------------------
 ;;; 名字 → 缓冲区
 ;;; ---------------------------------------------------------------------------
-
-(defun buffer-names (frame)
-  "FRAME 里能当标签页的缓冲区名字（聊天输入框那块不算 —— FRAME:BUFFERS 已经把它滤掉了，
-见 BUFFER-SWITCH.LISP）。"
-  (loop for buffer in (eikonal.clim.esa.frame:buffers frame)
-        for name = (with-noted-errors () (eikonal.clim.esa.utils:name buffer))
-        when (stringp name)
-          collect name))
 
 (defun buffer-for-name (name buffers)
   "BUFFERS 里名字正好等于 NAME 的那一块；没有就给 NIL（调用方决定是新开还是别的）。
@@ -27,51 +18,39 @@
         :key (lambda (buffer) (with-noted-errors () (eikonal.clim.esa.utils:name buffer)))
         :test #'string=))
 
-(defun switch-to-buffer-by-name (frame name)
-  "把 FRAME 的编辑区切到 NAME 那块缓冲区；没有这个缓冲区就用这个名字新开一块。
-
-**新开一条是 Emacs 的行为**（`C-x b 新名字 RET` 就是开一块新缓冲区），所以打错一个字不会
-只得到一句报错。名字撞车由 MAKE-NEW-BUFFER → UNIQUE-BUFFER-NAME 处理（同名会带 `<2>`）。
-
-编辑区收着时先把它开出来（SET-EDITOR-VISIBLE）：C-x b 的意思是「我要去编辑那块」，
-不把编辑区开出来就什么也看不见；它顺带会把字从聊天输入框交回编辑器（见 WINDOWS.LISP）。"
-  (when (or (null name) (zerop (length name)))
-    (return-from switch-to-buffer-by-name nil))
-  (let ((target (or (buffer-for-name name (eikonal.clim.esa.frame:buffers frame))
-                    (make-new-buffer frame name))))
-    (unless (frame-editor-visible-p frame)
-      (set-editor-visible frame t))
-    (show-buffer target frame)
-    target))
-
 ;;; ---------------------------------------------------------------------------
 ;;; 命令
 ;;; ---------------------------------------------------------------------------
 
-(eikonal.editor.base:define-command (com-switch-to-buffer-by-name
-                              :name "Switch buffer (C-x b)"
-                              :command-table eikonal) ()
-  "C-x b：迷你缓冲上读一个缓冲区名字（TAB 补全到最长公共前缀）。
-
-空输入 = 上一个缓冲区（Emacs 的 other-buffer，见 BUFFER-SWITCH.LISP 的 OTHER-BUFFER）；
-Escape = 取消；名字不认识就开一块同名的（见 SWITCH-TO-BUFFER-BY-NAME）。"
+(eikonal.editor.base:define-user-command (switch-tab
+                                          :name "Switch tab (C-x b)"
+                                          :command-table global-table
+                                          :safety :read :approval :never
+                                          :agent-callable :no)
+    ()
+  "C-x b：在迷你缓冲读一个标签标题/路径（TAB 补全）；空输入取最近用过的另一张。
+Escape = 取消；不认识的标题开一张同名 scratch 标签。"
   (let* ((frame eikonal.clim:*application-frame*)
-         (default (other-buffer frame))
-         (prompt (if default
-                     (format nil "切到缓冲区（默认 ~a，TAB 补全）：" (eikonal.clim.esa.utils:name default))
-                     "切到缓冲区（TAB 补全）：")))
+         (current (frame-current-tab frame))
+         (default (tab-other-than current frame))
+         (default-name (and default (tab-title default)))
+         (prompt (if default-name
+                     (format nil "切到标签（默认 ~a，TAB 补全）：" default-name)
+                     "切到标签（TAB 补全）：")))
     (multiple-value-bind (line cancelled-p)
-        (eikonal.editor.chat:read-minibuffer-line (eikonal.clim:frame-standard-input frame) prompt
-                              :default (and default (eikonal.clim.esa.utils:name default))
-                              :completions (buffer-names frame))
+        (eikonal.editor.chat:read-minibuffer-line
+         (eikonal.clim:frame-standard-input frame) prompt
+         :default default-name
+         :completions (tab-names frame))
       (if cancelled-p
           (display-message "取消。")
           (let* ((line (string-trim '(#\Space #\Tab) (or line "")))
-                 (name (if (plusp (length line)) line (and default (eikonal.clim.esa.utils:name default)))))
+                 (name (if (plusp (length line)) line default-name)))
             (if (null name)
-                (display-message "只有一块标签，没有别的可切。")
-                (let ((target (switch-to-buffer-by-name frame name)))
-                  (display-message "~a" (eikonal.clim.esa.utils:name target)))))))))
+                (display-message "只有一张标签，没有别的可切。")
+                (let ((target (switch-to-tab-by-name name frame)))
+                  (when target
+                    (display-message "~a" (tab-title target))))))))))
 
 ;;; C-x b 是 Emacs 的老位置（C-x 一族在 FILES.LISP / WINDOWS.LISP 里各占一条）。
-(set-key 'com-switch-to-buffer-by-name 'global-table '((#\x :control) (#\b)))
+(set-key 'switch-tab 'global-table '((#\x :control) (#\b)))

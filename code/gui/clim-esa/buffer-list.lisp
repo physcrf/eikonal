@@ -1,5 +1,5 @@
-;;; 缓冲区清单（M-x list-buffers / C-x C-b）：一次性整页窗口，列出当前 frame 的
-;;; 全部缓冲区，RET 切过去，g 刷新，q 关闭。
+;;; 标签清单（M-x list-tabs / C-x C-b）：一次性整页窗口，列出当前 frame 的全部标签
+;;; （buffer 与 tree/builder 页面），RET 切过去，g 刷新，q 关闭。
 ;;;
 ;;; 和 `*Chats*` 一样是「临时窗口」：打开时把聊天列收起来，关掉还原布局并销毁这份
 ;;; 缓冲区；光标用方向键移，不靠鼠标。清单本身只读。
@@ -12,10 +12,10 @@
 (defparameter buffer-list-table 'buffer-list-table)
 
 (base:define-mode buffer-list-mode
-    (:description "Buffer list"
+    (:description "Tab list"
      :documentation
-     "缓冲区清单：RET 切到光标那条 · g 刷新 · q 关闭。只读，一次性整页窗口。"
-     :lighter "Buffers"
+     "标签清单：RET 切到光标那条 · g 刷新 · q 关闭。只读，一次性整页窗口。"
+     :lighter "Tabs"
      :priority 10
      :command-table buffer-list-table)
   nil)
@@ -29,30 +29,31 @@
        (find-if #'buffer-list-buffer-p (eikonal.clim.esa.frame:buffers frame))))
 
 (defun ensure-buffer-list-buffer (&optional (frame eikonal.clim:*application-frame*))
-  "拿 `*Buffers*` 缓冲区（没有就造一个）：只读、`buffer-list-mode`。"
+  "拿 `*Tabs*` 缓冲区（没有就造一个）：只读、`buffer-list-mode`。"
   (or (find-buffer-list-buffer frame)
       (let ((buffer (base:make-text-buffer-from-string "")))
         (setf (eikonal.clim.esa.utils:name buffer)
-              (unique-buffer-name frame "*Buffers*"))
+              (unique-buffer-name frame "*Tabs*"))
         (set-buffer-mode buffer buffer-list-mode nil)
         (base:enable-minor-mode buffer base:read-only-mode)
         buffer)))
 
 (defun buffer-list-entries (frame)
-  "清单条目：`(行文本 . 缓冲区)`；排除聊天输入框和清单自己。"
-  (let ((current (with-noted-errors () (eikonal.editor.chat:editor-page-buffer frame))))
-    (loop for buffer in (eikonal.clim.esa.frame:buffers frame)
-          for name = (with-noted-errors () (eikonal.clim.esa.utils:name buffer))
-          for path = (with-noted-errors () (buffer-filepath buffer))
-          for modified = (with-noted-errors () (base:buffer-modified-p buffer))
-          unless (or (eq buffer (frame-chat-input-buffer frame))
-                     (buffer-list-buffer-p buffer))
-            collect (cons (format nil "~c ~a~@[  ~a~]~:[~;  (modified)~]"
-                                  (if (eq buffer current) #\* #\Space)
-                                  (or name "(unnamed)")
-                                  (and path (namestring path))
-                                  modified)
-                          buffer))))
+  "清单条目：`(行文本 . 标签)`，按 frame 标签表顺序；临时页不是标签。"
+  ;; 清单自己显示成临时页，活动 session 已不是标签；当前标记退到标签历史第一项
+  ;; （打开清单前的那张），不会把清单自己当当前页。
+  (let ((current (or (frame-current-tab frame)
+                     (first (frame-tab-history frame)))))
+    (loop for tab in (frame-tabs frame)
+          for index from 1
+          collect (cons (format nil "~c ~2d  ~a  [~a]~@[  ~a~]~:[~;  (modified)~]"
+                                (if (eq tab current) #\* #\Space)
+                                index
+                                (tab-title tab)
+                                (tab-kind-label tab)
+                                (tab-path-for-display tab)
+                                (tab-modified-p tab))
+                        tab))))
 
 (defun buffer-list-render (buffer frame)
   "按当前 frame 重画 BUFFER；光标尽量留在原来的行。"
@@ -64,7 +65,7 @@
                    (terpri out)))))
     (let ((base:*allow-read-only-edit* t))
       (eikonal.editor.chat:replace-buffer-text buffer text :record-undo-p nil))
-    (setf (base:buffer-local-value buffer :buffer-list-entries)
+    (setf (base:buffer-local-value buffer :tab-list-entries)
           (mapcar #'cdr entries))
     (let ((point (edit:point buffer)))
       (edit:move-cursor-to-line point
@@ -73,19 +74,19 @@
     buffer))
 
 (defun buffer-list-entry-at-point (buffer)
-  "光标那一行对应的缓冲区；表头/空行给 NIL。"
+  "光标那一行对应的标签；表头/空行给 NIL。"
   (let* ((line (max 0 (or (current-line-number buffer) 0)))
-         (entries (base:buffer-local-value buffer :buffer-list-entries)))
+         (entries (base:buffer-local-value buffer :tab-list-entries)))
     (nth line entries)))
 
 (defun buffer-list-show (&optional (frame eikonal.clim:*application-frame*))
-  "打开缓冲区清单；返回清单缓冲区，frame 不对给 NIL。"
+  "打开标签清单；返回清单缓冲区，frame 不对给 NIL。"
   (unless (typep frame 'eikonal)
     (return-from buffer-list-show nil))
   (let ((buffer (ensure-buffer-list-buffer frame)))
     (buffer-list-render buffer frame)
     (open-temporary-window buffer frame)
-    (display-message "缓冲区清单：RET 切换 · g 刷新 · q 关闭")
+    (display-message "标签清单：RET 切换 · g 刷新 · q 关闭")
     buffer))
 
 ;;; ---------------------------------------------------------------------------
@@ -93,10 +94,10 @@
 ;;; ---------------------------------------------------------------------------
 
 (define-internal-command (com-buffer-list-open
-                          :name "Open buffer at point"
+                          :name "Open tab at point"
                           :command-table buffer-list-table)
     ()
-  "RET：切到光标那条缓冲区，并关掉清单窗口。"
+  "RET：切到光标那条标签，并关掉清单窗口。"
   (let* ((frame eikonal.clim:*application-frame*)
          ;; 用主 surface 的页面，不用 CURRENT-BUFFER：后者跟焦点走，临时窗口刚开时
          ;; 焦点/动态实例未必已经落到清单上。
@@ -104,14 +105,14 @@
          (target (and list-buffer (buffer-list-entry-at-point list-buffer))))
     (cond
       ((null target)
-       (display-message "这一行不是缓冲区。"))
+       (display-message "这一行不是标签。"))
       (t
-       (close-temporary-window list-buffer frame)
-       (show-buffer target frame)
-       (display-message "~a" (eikonal.clim.esa.utils:name target))))))
+       ;; SHOW-TAB 会先走临时页的关闭/还原路径，再把目标标签装回活动编辑窗格。
+       (show-tab target frame :ensure-editor-visible t)
+       (display-message "~a" (tab-title target))))))
 
 (define-internal-command (com-buffer-list-refresh
-                          :name "Refresh buffer list"
+                          :name "Refresh tab list"
                           :command-table buffer-list-table)
     ()
   "g：按当前 frame 重画清单。"
@@ -122,7 +123,7 @@
       (buffer-list-render buffer frame))))
 
 (define-internal-command (com-buffer-list-quit
-                          :name "Quit buffer list"
+                          :name "Quit tab list"
                           :command-table buffer-list-table)
     ()
   "q：关掉清单窗口并销毁这份缓冲区。"
@@ -132,22 +133,22 @@
     (when buffer
       (close-temporary-window buffer frame))))
 
-(define-internal-command (com-list-buffers
-                          :name "List all buffers"
+(define-internal-command (com-list-tabs
+                          :name "List tabs"
                           :command-table global-table)
     ()
-  "打开缓冲区清单（M-x list-buffers / C-x C-b）。"
+  "打开标签清单（M-x list-tabs / C-x C-b）。"
   (unless (buffer-list-show)
-    (display-message "现在没有可列的缓冲区。")))
+    (display-message "现在没有可列的标签。")))
 
-(define-user-command (list-buffers :from com-list-buffers
-                                   :name "List all buffers"
+(define-user-command (list-tabs :from com-list-tabs
+                                   :name "List tabs"
                                    :command-table global-table)
     ()
-  "用户入口：列出当前 frame 的全部缓冲区。")
+  "用户入口：列出当前 frame 的全部标签。")
 
-;;; C-x C-b 是 Emacs 的老位置；C-x b 已经是按名字切缓冲区（buffers.lisp）。
-(set-key 'list-buffers 'global-table '((#\x :control) (#\b :control)))
+;;; C-x C-b 是 Emacs 的老位置；C-x b 已经按名字切标签（buffers.lisp）。
+(set-key 'list-tabs 'global-table '((#\x :control) (#\b :control)))
 
 (bind-key 'buffer-list-table '(#\Return) 'com-buffer-list-open)
 (bind-key 'buffer-list-table '(:return) 'com-buffer-list-open)

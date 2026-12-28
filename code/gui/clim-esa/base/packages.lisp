@@ -910,7 +910,17 @@
    #:parse-command-argument
    #:command-required-args
    #:split-window-in-frame
-   #:show-buffer)
+   #:show-buffer
+   ;; TB1：surface 显示页面时登记标签；chat 清理按标签表里的 buffer 集合走。
+   #:register-session-tab
+   #:frame-tab-buffers
+   #:find-tab-by-path
+   #:show-tab
+   #:remember-tab-view
+   #:note-page-position-before-switch
+   #:note-tab-for-page
+   #:note-tab-focus-changed
+   #:*tab-bar-policy*)
   ;; GP1.1 拆分后 chat / platform / surface 仍在用的 base 入口。2026-12-08 补齐：
   ;; 这些名字原来只在 base 内部，消费包写出来会读到各自包里的同名符号，运行时
   ;; 报 undefined function；导出后才能 :import-from 到消费包。

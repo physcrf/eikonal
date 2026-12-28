@@ -40,19 +40,25 @@
    :test #'eq))
 
 (defmethod eikonal.clim.esa.frame:buffers ((frame eikonal))
-  ;; :FROM-END T 保留**第一次**出现，标签顺序因此是稳定的——默认保留最后一次，
-  ;; 于是每切一次缓冲区，那个标签就跳到最前面（浏览器不这样）。
+  ;; TB1：普通 buffer 标签按 frame 标签表回答；临时窗口的一次性页面（buffer list /
+  ;; chats list 等）仍留在 BUFFER-ORDER 里作为辅助 buffer，不能因为不是标签就从
+  ;; frame 的 buffer 视图消失。两者去重后保持首次出现顺序（:FROM-END T 保留第一次）。
   ;;
   ;; **输入框那块要排掉**：它是面板的一部分，不是标签页、没有对象、也不该被存盘。
   ;;
-  ;; 当前编辑页缓冲区即使还没进 buffer-order 也要出现：启动时的 *scratch* 就是
-  ;; 这样（gui.lisp 造了它，show-buffer 之前 order 还是空）。不补这一条，
+  ;; 当前编辑页缓冲区即使还没进标签表/辅助顺序也要出现：启动时的 *scratch* 就是
+  ;; 这样（gui.lisp 造了它，show-buffer 之前表还是空）。不补这一条，
   ;; editor-buffers 返回 NIL，聊天 surface 会误报“没有编辑器桥”。
   (let* ((current (handler-case (%chat-call "EDITOR-PAGE-BUFFER" frame) (error () nil)))
-         (order (frame-buffer-order frame))
-         (order (if (and current (not (member current order :test #'eq)))
-                    (cons current order)
-                    order)))
+         (tab-buffers (if (fboundp 'frame-tab-buffers)
+                          (frame-tab-buffers frame)
+                          '()))
+         (extra (remove-if (lambda (buffer)
+                             (or (member buffer tab-buffers :test #'eq)
+                                 (eq buffer (frame-chat-input-buffer frame))))
+                           (frame-buffer-order frame)))
+         (order (append tab-buffers extra
+                        (and current (list current)))))
     (remove-duplicates
      (remove-if (lambda (buffer)
                   (eq buffer (frame-chat-input-buffer frame)))
@@ -156,4 +162,3 @@ Both keep buffer/frame state on FRAME's thread.
                 (eikonal.editor.platform:editor-call-on-frame
                  frame (lambda () (eikonal.editor.platform:platform-query op args frame)))
                 (eikonal.editor.platform:platform-query op args frame)))))
-

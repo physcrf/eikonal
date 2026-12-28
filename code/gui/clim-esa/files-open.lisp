@@ -268,7 +268,7 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
                             (file-namestring path)))
     object))
 
-(defun open-path (input)
+(defun %open-path (input)
   "按用户敲的路径 INPUT 打开一条路径：目录进 dired（dired 未加载时退回目录锚点
 标签页）、文件把正文读进来。
 
@@ -287,10 +287,16 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
                      (t nil))))
     (unless path
       (display-message "没有这个路径：~a" input)
-      (return-from open-path nil))
+      (return-from %open-path nil))
     ;; 打开/切到另一个页面之前，先把当前页的光标与滚动记下来；重新打开这个文件时
     ;; 直接回到这里（见 PAGE-POSITION.LISP）。
     (note-current-page-position frame)
+    ;; 临时窗口（*Tabs* / *Chats*）盖在编辑窗格上时，打开路径也是新的页面动作：先退
+    ;; 出临时窗口，否则新页会顶掉临时内容但恢复层还挂着，新页也不会入标签表。
+    (when (and (fboundp '%temporary-window-of-frame)
+               (%temporary-window-of-frame frame)
+               (fboundp 'close-temporary-window))
+      (close-temporary-window (%temporary-window-of-frame frame) frame))
     ;; 从 dired/临时页打开一个**文件**：先关掉临时页，恢复原来的 session 和布局，
     ;; 否则文件会顶掉临时页，但临时页状态还挂着，下一次 Esc 又把文件换回去。
     ;;
@@ -311,7 +317,7 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
                        (base:document-format-for-path path))))
       (when (and format
                  (eikonal.file-io:document-format-source-text-p format path))
-        (return-from open-path
+        (return-from %open-path
           (open-source-text-file path format frame))))
     ;; 已注册的 tree 文档内容真相是 document tree：先走 document surface，
     ;; 不造普通文本标签页。核心不知道具体后缀；`.eikon` 由 eikon 包注册。
@@ -324,10 +330,10 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
                               (unless (find-restart :open-source condition)
                                 (display-message "打不开 ~a：~a"
                                                       (namestring path) condition)
-                                (return-from open-path nil)))))
+                                (return-from %open-path nil)))))
         (let ((result (eikonal.editor.surface:open-tree-main-surface path)))
           (refresh-info-panes frame)
-          (return-from open-path result))))
+          (return-from %open-path result))))
     ;; 目录进 dired（设计见 documentation/dired.md）：dired 未加载时保留旧的目录
     ;; 锚点标签页路径。
     (when (base:directory-pathname-p path)
@@ -340,7 +346,7 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
         (when open
           (let ((result (funcall open path)))
             (refresh-info-panes frame)
-            (return-from open-path result)))))
+            (return-from %open-path result)))))
     (let* ((kind (if (base:directory-pathname-p path) :directory :file))
            (object (base:make-object path :kind kind))
            (buffer (or (find-buffer-for-object object)
@@ -352,11 +358,22 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
                            (display-message "打不开 ~a：~a"
                                                  (namestring path) condition))))))
       (unless buffer
-        (return-from open-path nil))
+        (return-from %open-path nil))
       (show-buffer buffer)
       (refresh-info-panes frame)
       (display-message "打开：~a（~a）" (base:object-name object) (namestring path))
       object)))
+
+(defun open-path (input)
+  "打开 INPUT；若活动页原本是一张未改动的空 *scratch* 标签，成功后把它丢掉。
+真正的路径分派在 %OPEN-PATH；这里只做“打开文件时不留空白 scratch”的收尾。"
+  (let* ((frame eikonal.clim:*application-frame*)
+         (scratch-tab (and (typep frame 'eikonal)
+                           (let ((tab (frame-current-tab frame)))
+                             (and tab (pristine-scratch-tab-p tab) tab)))))
+    (multiple-value-prog1 (%open-path input)
+      (when scratch-tab
+        (discard-pristine-scratch-after-open scratch-tab frame)))))
 
 ;;; `eikonal FILE`：run.sh 把绝对路径放进 EIKONAL_OPEN_FILE。不存在的文件由
 ;;; GUI-LAYOUT 一开始就建成主窗格的未保存缓冲区；已存在/异常文件的兜底打开由

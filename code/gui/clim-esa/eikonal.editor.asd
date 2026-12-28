@@ -174,9 +174,12 @@
                ;; 顶上那条 AI 状态栏（原菜单栏那一行）：身份 / 模式 / 模型 / 子代理 /
                ;; 后台 / 回合状态，见 ai-status-bar.lisp
                (:file "ai-status-bar")
-               ;; 缓冲区切换（顶部标签栏已去掉，切缓冲区走 C-x b 等命令）：见
-               ;; buffer-switch.lisp
-               (:file "buffer-switch")))
+               ;; 页面切换；TB1 的 frame 标签表与标签条在它之后装载。
+               (:file "buffer-switch")
+               ;; TB1：frame 级标签表、切页/关闭与标签条。标签是页面的索引，不是
+               ;; 内容或布局；bar 只画表，不拥有页面状态。
+               (:file "tabs")
+               (:file "tab-bar")))
 
 
 (defsystem "eikonal.editor/windows"

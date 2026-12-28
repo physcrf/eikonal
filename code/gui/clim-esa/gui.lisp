@@ -23,9 +23,9 @@
 
 (defparameter *window-width* (round (* +window-base-width+ *ui-scale*)))
 
-;;; 1300 是文本区 + info + minibuffer 的总高。窗口顶部那条浏览器式标签栏已经去掉，
-;;; 所以窗口高度就是这份内容的高度：开窗比带标签栏时矮一条，文本区像素高度不变。
-;;; 缓冲区名现在由底部 info 窗格那条 mode line 承担（Emacs 惯例，见 DISPLAY-INFO）。
+;;; 1300 是文本区 + info + minibuffer 的基准总高。顶部标签条在需要时从编辑区里
+;;; 让出自己的高度（见 TAB-BAR.LISP / WINDOWS-LAYOUT.LISP），不改变这个基准。
+;;; 缓冲区名同时由底部 info 的 mode line 承担（Emacs 惯例，见 DISPLAY-INFO）。
 (defparameter *window-height* (round (* +window-base-height+ *ui-scale*)))
 
 ;;; 一行的高度，给**面板内部**的状态行用（见 *CHAT-STATUS-HEIGHT*）。写死数字的话，
@@ -797,9 +797,28 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部�
    :max-height (ui-bottom-bar-height)
    :min-height (ui-bottom-bar-height)))
 
+;;; 标签条：frame 标签表的投影，不是页面本身（见 TABS.LISP / TAB-BAR.LISP）。
+;;; 类放在这里是为了 GUI-LAYOUT 建窗格树时已经存在；显示函数和鼠标命中在
+;;; TAB-BAR.LISP 里定义（那两个文件比 GUI-LAYOUT 晚装载，运行时才调）。
+(defclass tab-bar-pane (eikonal.clim:application-pane)
+  ((hover-tab :initform nil :accessor tab-bar-hover-tab)
+   (hover-close-p :initform nil :accessor tab-bar-hover-close-p)
+   (signature :initform :unset :accessor tab-bar-signature))
+  (:default-initargs
+   :height 0
+   :min-height 0
+   :max-height 0
+   :min-width 0
+   :text-style *info-pane-text-style*
+   :end-of-line-action :allow
+   :end-of-page-action :allow
+   :display-function 'display-tab-bar
+   :display-time t))
+
 ;;; T8d-3：MAKE-GUTTER-PANE / MAKE-EIKONAL-PANE / ATTACH-VIEW 与整个语法视图层已删除
-;;; （渲染器在 T8d-2 删掉了）。主编区与聊天面板都是 document surface，按 session 显示；
-;;; frame 的标签表来自 FRAME-BUFFER-ORDER（见 FRAME:BUFFERS）。
+;;; （渲染器在 T8d-2 删掉了）。主编区与聊天面板都是 document surface，按 session 显示。
+;;; TB1：frame 的标签表来自 FRAME-TABS（见 TABS.LISP）；FRAME:BUFFERS 是它的 buffer
+;;; 投影加临时辅助 buffer。
 
 ;;; 我们给 CLIM 提供的 HRACK-PANE 定一个自己的子类，为的是能把
 ;;; eikonal.clim:NOTE-SHEET-TRANSFORMATION-CHANGED 的 :AFTER 方法特化到这个
@@ -813,9 +832,9 @@ COMMAND-INHIBITS-FRAME-REDISPLAY-P），命令自己只重画 surface，底部�
 ;;; 文本窗格的可视区高度。scroller 的高度必须给具体值：eikonal.clim:+FILL+ 到后端会变成
 ;;; 10^18 像素，MAKE-IMAGE 不接受。这个值也决定窗口开多高（见 *WINDOW-HEIGHT*）。
 ;;;
-;;; 顶部标签栏去掉之后，窗口高度就是内容高度：这里减掉底下两条（info + minibuffer，
-;;; 见 *BOTTOM-BAR-HEIGHT*）。这两条 2026-10-19 从 36 改成 47 —— 26pt 的字行高
-;;; 39.648，写在 36 的窗格里会把最下面那行字裁掉；文本区跟着矮一截（1228 → 1206）。
+;;; 这里减掉底下两条（info + minibuffer）的基准高度；顶部标签条的高度在摆位时从
+;;; 编辑区再减（见 WINDOWS-LAYOUT.LISP）。底下两条 2026-10-19 从 36 改成 47 ——
+;;; 26pt 的字行高 39.648，写在 36 的窗格里会把最下面那行字裁掉。
 (defun window-scroll-height ()
   (- *window-height* (* 2 (ui-bottom-bar-height)) +ai-status-bar-height+))
 

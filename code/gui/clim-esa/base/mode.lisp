@@ -76,7 +76,7 @@
 ;;; ---------------------------------------------------------------------------
 
 (defun default-scratch-mode ()
-  "新临时缓冲区（开窗的 `*scratch*`、`C-M-N` / `M-x new buffer`）的主模式。
+  "新临时缓冲区（开窗的 `*scratch*`、`C-M-N` / `M-x new-tab`）的主模式。
 
 `MAKE-SCRATCH-BUFFER` 把外部表示记成 `:DOCUMENT`（eikon 页面），模式跟着它走：运行时的
 eikon 包登记了 `eikon-mode` 就用它；没登记（只跑核心、审计、`EIKONAL_PACKAGES=0`）

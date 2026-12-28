@@ -282,6 +282,9 @@ EVAL-LOG。"
       (setf (frame-main-surface-pane frame) pane
             (frame-main-surface-session frame)
             (eikonal.editor.surface:document-surface-session pane))))
+  ;; TB1：启动窗口里的第一页也是标签（*scratch* 或 EIKONAL_OPEN_FILE 打开的页）。
+  (when (fboundp 'note-current-page-tab)
+    (with-noted-errors () (funcall (symbol-function 'note-current-page-tab) frame)))
   ;; UC2：主编辑焦点从开窗起就是 FM4 active path 的叶子。没有这一步时，manager
   ;; 只有注册过的 pane context、active-id 仍是 NIL，CURRENT-BINDING 也就没有叶子；
   ;; 点击/C-x o 之后才“突然”出现。放在 adopt-frame 的末尾，pane/session 已就位。
@@ -289,7 +292,7 @@ EVAL-LOG。"
     (when (typep main 'eikonal.editor.surface:document-surface-pane)
       (with-noted-errors ()
         (eikonal.editor.surface:frame-focus-activate-pane frame main))))
-  ;; T8d-3：语法视图层已删；窗格不再需要登记 view（标签表来自 FRAME-BUFFER-ORDER）。
+  ;; T8d-3：语法视图层已删；窗格不再需要登记 view（TB1 的标签表来自 FRAME-TABS）。
   ;; 主题已经落到窗格上了，但**屏幕上那一帧可能还是主题之前的**：窗口在 ADOPT 之前就
   ;; 已经上一次屏，逐窗格的 `redisplay-frame-pane :force-p t` 只要有一块还没 graft（启动
   ;; 早期常见，2026-12-13 崩溃日志里就是 CHAT-TRANSCRIPT-SURFACE-PANE not grafted），
@@ -703,6 +706,8 @@ EIKONAL_UI_SCALE 显式指定），桌面缩放只是用来按比值跟随系统
 
 (defmethod eikonal.clim:frame-exit :after ((frame eikonal))
   "frame 退出后从多 frame 焦点 registry 摘掉。"
+  (when (fboundp 'forget-frame-tab-watchers)
+    (ignore-errors (funcall (symbol-function 'forget-frame-tab-watchers) frame)))
   (setf *eikonal-frames* (remove frame *eikonal-frames* :test #'eq)))
 
 (defun caret-shown-p (pane)

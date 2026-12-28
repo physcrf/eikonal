@@ -18,7 +18,8 @@
 - **`:document` 树文档**：`.md` 树文档、`.eikon` 页面；快照走 mode 的
   `MODE-SERIALIZE-DOCUMENT`，保住 Markdown canonical 内容与页面对象（source 模式直接
   存文本）。树文档是 document session（不在 `FRAME:BUFFERS`），所以 `AUTOSAVE-NOW`
-  同时遍历主 surface / 额外分窗的 session。
+  同时遍历主 surface / 额外分窗的 session，以及 frame 标签表里的后台 tree/builder
+  页面；同一页面不会被可见 session 再拍一次。
 
 目录标签页、聊天输入框、无文件草稿、只读投影不拍。
 
@@ -92,4 +93,6 @@ text 快照只是原文，不读也不执行；document 快照是页面源码，
 headless 往返探针 `dev/checks/check-autosave-roundtrip.lisp`（不在 `make test` 里）覆盖
 text/tree 快照写出/读回/恢复/保存后删除、sidecar 与 format 头、未修改/无文件不拍、
 `EIKONAL_AUTOSAVE=0`、定时事件为 `TIMER-EVENT`。关闭确认（Cancel/Discard/Save、只读
-不问、程序化关闭不弹确认；`CLOSE-BUFFER` 的 `:CONFIRM` 只由 `C-M-W` 打开）按手工验。
+不问、程序化关闭不弹确认；用户关标签 `C-M-W` 走确认，帮助/清单等收尾不弹）按手工验。
+标签（含 tree 页面）的 Save / Discard / Cancel 另由
+`dev/probes/check-tabs-frame.lisp` 覆盖。

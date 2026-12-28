@@ -144,6 +144,30 @@ sp 定点几何、SVG）；工具（`eikonal.project`，首次查询才加载）
   `DOCUMENT-SURFACE-MOVE`（unit + direction）与唯一写入口
   `DOCUMENT-SURFACE-APPLY-CARET`；dired/chats 只注册 `:entry` / `:heading`。
 
+### 3.1.1 标签页与窗格视图
+
+- frame 的 `FRAME-TABS` 是打开页面的稳定表；每一项 `EDITOR-TAB` 只引用页面
+  （buffer、tree document 或 builder document），另存非 buffer 页面的 mode / backend /
+  read-only。正文、undo、光标不复制进标签。
+- 当前标签由**活动编辑窗格的 session** 反查页面得到，不另存一份“当前标签”。标签历史
+  （`FRAME-TAB-HISTORY`）单独记最近激活，供 `C-x b` 默认值和关闭后的替换；新标签追加
+  表尾，切页不改表顺序。
+- 每个 document surface 窗格按 `(pane, tab)` 保存视图快照（caret / selection / scroll /
+  font profile）。切标签先存旧页再装新页并恢复快照；分窗里同一页面仍是一份 document、
+  多份 session。关标签会摘掉它在所有窗格的显示与快照。
+- `FRAME:BUFFERS` 仍是 buffer-only 投影（标签表里的 buffer 页面 + 非标签辅助 buffer）；
+  tree/builder 页面不混入类型契约。临时整页（`*Tabs*`、`*Chats*`、dired 等）不是标签，
+  标签条在临时页上隐藏、关闭后恢复原标签视图。关掉最后一张标签会创建新的 scratch 页。
+- 用户入口是 `C-M-N` new tab、`C-M-W` close tab、`C-TAB` / `C-S-TAB` 轮转、
+  `C-x b` switch tab、`C-x C-b` / `M-x list-tabs` 清单、`C-x C-f` 新标签（已有标签则
+  切回、不重读）。编辑区顶部的标签条默认始终显示（编辑区可见时，一张标签也显示），
+  支持鼠标切换、关闭、中键关闭、新建和溢出入口；`M-x cycle-tab-bar-visibility` 在
+  始终显示 / 自动（≥2 张）/ 始终隐藏之间切换。后台 tree 页面由自动保存按标签表遍历；
+  聊天仍只随回合发送活动页正文。
+  实现见 [tabs.lisp](../code/gui/clim-esa/tabs.lisp)、
+  [tab-bar.lisp](../code/gui/clim-esa/tab-bar.lisp)，设计与验证记录见
+  [tasks/TB1-tab-system.md](tasks/TB1-tab-system.md)。
+
 ### 3.1.2 顶层 app：Chat / Editor
 
 - frame 内恰有两个单例顶层 app 类型：一个 `chat-app`、一个 `editor-app`。两者是

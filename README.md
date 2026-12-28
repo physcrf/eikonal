@@ -23,7 +23,8 @@ of that document. `.eikon` files and Markdown share the same underlying document
 model.
 
 The editor includes rich-text and Markdown rendering, tables, inline
-mathematics, images, links, and collapsible blocks. Its chat/agent surface is
+mathematics, images, links, collapsible blocks, and frame-level tabs for
+buffers and document pages. Its chat/agent surface is
 provided by the separate `eikonal.harness` checkout. eikonal is also built to
 develop itself: in the default run it hosts an agent from that checkout in the
 same Lisp image, and the agent can inspect, edit, compile, load, and test the

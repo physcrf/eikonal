@@ -155,6 +155,10 @@ UC1.4：goal 是 session cursor 的状态（`focus:cursor-goal`），pane 只投
 (defclass eikonal.editor.surface:document-surface-pane
     (eikonal.clim:projection-pane-mixin eikonal.clim:application-pane)
   ((session :initarg :session :initform nil :accessor eikonal.editor.surface:document-surface-session)
+   ;; TB1：本窗格显示过的标签→视图快照（光标/选区/滚动/字体）。快照属于窗格，
+   ;; 不写回标签或 document；切标签时保存、装回来时恢复。
+   (tab-views :initform (make-hash-table :test #'eq)
+              :accessor eikonal.editor.surface:document-surface-tab-views)
    ;; UC1.6：每 pane 一个投影适配器（缓存的是 view 对象，不是第二份几何）。
    (focus-view :initform nil :accessor eikonal.editor.surface:document-surface-pane-focus-view)
    ;; 最近一次量出的版面；布局原点固定在内容左上角，滚动只影响绘制原点。
