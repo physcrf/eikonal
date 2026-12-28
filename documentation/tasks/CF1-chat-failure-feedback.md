@@ -581,6 +581,31 @@ CF1.6（2026-12-28）
 - 遗留/风险：没有自动打开；如果用户明确希望 agent 只读打开源码到新标签，需另开切片并
   确认标签/焦点策略。
 
+CF1.7（2026-12-28）
+- 文件/提交：`7ea57960`。`harness-tool-registration-platform.lisp` 把
+  `lisp-load-file` 捕获的 `LOAD-RESTART-REQUIRED` 渲染为
+  `RESTART_REQUIRED`（工具结果成功，不再是红色装载失败）：含受影响文件、pending 文件
+  清单、待验证项、禁止继续验证该结构定义和重启后的下一步；`lisp-source`
+  replace-form/write-file 的 `:restart-required` 文案复用同一渲染。`eval-agent.lisp`
+  在 source save/load 结果中带入 restart condition 与 pending 快照。
+  顺带修复 headless 工具读不到平台查询的问题：`%platform-query-without-bridge` 先前
+  只在 `EIKONAL.EDITOR.BASE` 找 `PLATFORM-QUERY`（实际在
+  `EIKONAL.EDITOR.PLATFORM`），导致没有 editor bridge 的探针/会话报“没有平台查询”。
+- 命令与结果：新探针 `check-chat-restart-required` 14/0。lisp-load-file 加载含顶层
+  `DEFSTRUCT` 的文件返回 RESTART_REQUIRED（不是 RUNTIME_COMPILE_REFUSED），
+  文件前的 defun 没装入，pending-restart 记下文件与冷启动验证；同文件重复装载 target
+  仍 1 项；缺失文件仍失败。离屏 frame 中 `lisp-source replace-form` 写入/保存含
+  `DEFSTRUCT` 的文本返回 `:load-status :restart-required`，盘上有新文本、image 没装，
+  渲染为 RESTART_REQUIRED。`make test` 388/0、`make smoke` 25/0、
+  `check-image-semantics` 14/0。
+- 聊天失败计数：2026-12-28 快照里 19 条运行时装载拒绝中的 11 条文件级不安全
+  （以及 14 条文档 op 之外的相关红色结果）待下一次快照验证。
+- 遗留/风险：历史 condition report（socket/旧探针）仍是
+  `RUNTIME_COMPILE_REFUSED`；agent 工具结果改为 RESTART_REQUIRED，未改 socket 契约。
+  只区分“写入已发生、当前 image 待重启”的确定路径；路径限制/找不到文件仍是真失败。
+  没有自动重启，仍由用户决定。`lisp-load` 的 compile-load/系统装载不走文件级白名单
+  的同类 pending 检测（本次未扩大）。
+
 建议记录格式：
 
 ```text
