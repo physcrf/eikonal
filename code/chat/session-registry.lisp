@@ -185,19 +185,22 @@ FIND-CHAT-SESSION 给的那条。
        session))))
 
 (defun inherit-chat-anchor (directory)
-  "文件对象该挂哪个锚点：DIRECTORY 以及它的各级祖先里**最靠根**那个已有会话的目录；
-一个都没有就返回 DIRECTORY 自己。"
-  (let ((found nil))
-    (dolist (dir (base:directory-ancestors directory)
-                 (or found (uiop:ensure-directory-pathname directory)))
-      (when (find-chat-session dir) (setf found dir)))))
+  "文件对象该挂哪个锚点：DIRECTORY 以及它的各级祖先里**最靠 DIR**（最具体）那个已有
+会话的目录；一个都没有就返回 DIRECTORY 自己。
+
+取最靠根那条会在 `~` 有过会话时把 `~` 下面所有文件都收进家目录那个工作区 —— 哪怕
+每个文件所在的目录自己就是工作区（checks/、local-projects/ 各自都有），于是打开两份
+同名文档看到的是同一条对话（用户 2026-12-28）。"
+  (or (find-if #'find-chat-session (base:directory-ancestors directory))
+      (uiop:ensure-directory-pathname directory)))
 
 (defun chat-anchor-for-path (path kind)
   "PATH（KIND 是 :DIRECTORY 或 :FILE）这个对象该接哪条会话的锚点目录。
 
 目录对象管它自己，所以锚点就是它。文件对象管它所在的目录，但**先看有没有上级已经开了
-会话** —— 有就继承最靠根的那一条（「打开某目录的 AI 之后，再打开它下面（或子目录下面）
-的文件，聊天框继承最上级那个 AI」），没有就挂在它自己的目录下。"
+会话** —— 有就继承最近的那一条（「打开某目录的 AI 之后，再打开它下面（或子目录下面）
+的文件，聊天框继承那个工作区」；多个祖先各有会话时取最具体的那个），没有就挂在它自己
+的目录下。"
   (ecase kind
     (:directory (uiop:ensure-directory-pathname path))
     (:file (inherit-chat-anchor (uiop:pathname-directory-pathname path)))))
