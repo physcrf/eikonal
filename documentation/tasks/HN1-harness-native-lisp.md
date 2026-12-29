@@ -5,7 +5,8 @@
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
 > 依赖聚合已改为节点表，standard driver 行树已无 `:inject`；HN1.3 完成 event
-> 单一表示、`handle-event` 分派、runtime-context 对象化与 getf 收口）。
+> 单一表示、`handle-event` 分派、runtime-context 对象化与 getf 收口；模块配置
+> 开始从 schema 迁到 `defconfig`（shell-env））。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -441,6 +442,18 @@ HN1 补的是后者，不回头重写前者。
     getf 6,047 / plist 2,395。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；公开配置对象边界；组合宏；
     动态加载/reload 树层。
+- 2026-12-29：HN1.4 开始把模块配置迁到 `defconfig`（shell-env）：
+  - `shell-env` 的可选 `:dsh-home` 配置改由 `defconfig` 生成
+    `shell-env-config`/`make-shell-env-config` 校验；服务构造器只接受配置对象，
+    standard driver 的 host/agent 节点在组合层把行 plist 转成对象。
+  - 删除 `+config-schema+`/`validate-config`；shell-env 测试新增非法类型与未知
+    字段的拒绝断言，shell-env 与 tool-bash fixture 改为传配置对象。
+  - 验证：`native.shell/shell-env/tests`、`native.tool-bundle/tool-bash/tests`、
+    `boot.standard-driver` 与全量 harness `119/119` 系统通过；audit 57 systems /
+    726 files / 168,096 lines，I1 getf 5,979（outside 4,381 sites / 693 files）；
+    stats 770 prod files / 170,148 prod lines / getf 6,046 / plist 2,394。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 
 ## 6. 验证与证据
 
