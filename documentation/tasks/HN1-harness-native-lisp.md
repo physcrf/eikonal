@@ -3,7 +3,8 @@
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.4
 > 完成，HN1.5 进行中：HN1.5.1–HN1.5.4 完成（agent 线程与命令邮箱、同步
 > run-turn/取消/eikonal 流式接入、run-turn 自动建 runner、有 runner 的 agent
-> 跨线程 send/维护任务走邮箱）；HN1.5.5 subagent 投递/结算异步化待续；HN1.4 的
+> 跨线程 send/维护任务走邮箱）；HN1.7 完成（原生不变量审计口径、退役 RH3.5
+> 预算棘轮）；HN1.5.5 subagent 投递/结算异步化与 HN1.6 会话格式待续；HN1.4 的
 > 依赖顺序已从行注入移到服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
@@ -1309,6 +1310,28 @@ HN1 补的是后者，不回头重写前者。
     systems 38 / driver rows 91；stats 772 prod files / 171,506 prod lines /
     getf 5,957 / plist 2,282 / json-object-field 283。
   - 余：HN1.5.5 subagent 投递/结算异步化与子 agent 独立 runner；HN1.6 会话格式。
+- 2026-12-29：**HN1.7**（原生不变量审计口径）：
+  - `tools/audit-native.py` 在 I1–I7 上增加原生观察面：I2 的 `restart-case` /
+    `decide-*-recovery` / `:turn/recovery` 站点，I3 的 `:requires`，I4 的
+    `defconfig`，I5 的 `defharness`/`defpreset`；新增 `API boundary` 行（api 导出
+    数 + eikonal 聊天后端在 api/api.values/util 之外的 ASDF 依赖与源码引用）和
+    `reload/live` 行（reload 测试数、矩阵行、`smoke-reload` 是否存在、
+    `migrate-state` 方法数）。修正 `exported_symbols` 把注释词计入导出数的问题
+    （当前 api 导出 25）。
+  - 退役 RH3.5 的 `tools/audit-budget.txt` 预算棘轮：它跟踪的 `api_exports`、
+    `handler_case` 等数字按 HN1.1/HN1.2/HN1.5 的设计增长或已回不到旧值；
+    `tools/nightly.sh` 的 audit 步骤改为只报告。审计脚本现在是纯报告（无
+    `--budget`、无阈值）。
+  - 口径文档：`docs/native-architecture.md` §1.2 记录上述观察面、预算退役与上游
+    兼容新需求的入口；`docs/PORT-DIFF.md` 头注明它与模块头 “Differences from the
+    original” 是语义出处/历史记录，不是每次变更的对齐约束，新增上游兼容按
+    native-contract §6 处理。
+  - 验证：`python3 tools/audit-native.py` 输出 57 systems / 728 files /
+    169,420 lines，I1 getf 5,890（outside 4,293 sites / 695 files），API boundary：
+    api exports=25、eikonal 越界依赖 0 / 源码引用 0，reload/live：reload tests=8、
+    matrix rows=18、smoke-reload=present；本切片只改工具与文档，Lisp 代码未动，
+    复跑全量 harness `119/119`、eikonal `make test` 388/0。
+  - 余：HN1.5.5 subagent 异步化；HN1.6 会话格式。
 
 ## 6. 验证与证据
 
