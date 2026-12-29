@@ -13,7 +13,7 @@
 > tool-workflow-sequential、user-approval、sandbox-policy、workflow-ptc、
 > sandbox-policy-local、bash-sandbox、session-projection-cache、web-fetch-http、
 > attachment-local、tool-fs、tool-web、tool-fs-search、tool-bash-persistent、
-> tool-result-pruner、tool-jobs、skill-filesystem、token-meter）。
+> tool-result-pruner、tool-jobs、skill-filesystem、token-meter、system-prompt）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -838,6 +838,18 @@ HN1 补的是后者，不回头重写前者。
   `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0 通过。audit
   57 systems / 726 files / 167,793 lines，I1 getf 5,889（outside 4,291 sites /
   693 files）；stats 770 prod files / 169,862 prod lines / getf 5,956 / plist 2,362。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`system-prompt` 的
+  `:include-harness-identity`/`:include-runtime-context`/`:persona-prefix`/
+  `:persona-suffix`/`:tool-order` 改由 `defconfig` 生成 `system-prompt-config`
+  校验（两个开关保留默认 t 与显式 nil 语义，tool-order 接受 list/vector 或 nil）；
+  `resolve-configuration` 读配置对象并返回构造用的 plist，删除旧的
+  `+config-schema+`/`validate-config`。standard/minimal driver 的节点、测试夹具与
+  testkit 在组合层构造对象，直接构造 system-prompt 的测试改为先经 maker；全量
+  harness `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0 通过。
+  audit 57 systems / 726 files / 167,798 lines，I1 getf 5,889（outside 4,291 sites /
+  693 files）；stats 770 prod files / 169,869 prod lines / getf 5,956 / plist 2,363。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 
