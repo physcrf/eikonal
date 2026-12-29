@@ -6,7 +6,8 @@
 > 跨线程 send/维护任务走邮箱）；HN1.7 完成（原生不变量审计口径、退役 RH3.5
 > 预算棘轮）；HN1.6.1–HN1.6.3 完成（会话格式设计决定、已知事件词表修复、原生
 > v5 codec / v4→v5 migration / catalog，persistence 写 v5，以及 dsh v4 显式
-> 导入/导出与迁移探针）；HN1.5.5 subagent 投递/结算异步化待续；HN1.4 的依赖顺序已从行注入移到
+> 导入/导出与迁移探针）；HN1.5.5 进行中（one-shot 子 agent 独立 runner 已落地，
+> continuable 异步投递/结算待续）；HN1.4 的依赖顺序已从行注入移到
 > 服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
@@ -26,8 +27,8 @@
 > session-persistence-jsonl、tool-subagent-model-selection、subagent、agent-loop、
 > terminal-bash、goal、agent-preset-registry）。
 > 配置视图已公开返回 CLOS 实例；`defharness`/`defpreset` 组合宏已覆盖 minimal、
-> standard host/agent face 与 preset 包装。HN1.5 执行模型余项（subagent 异步化）
-> 待续；HN1.6 会话格式完成。
+> standard host/agent face 与 preset 包装。HN1.5 执行模型余项（continuable
+> subagent 异步化）待续；HN1.6 会话格式完成。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -1402,6 +1403,25 @@ HN1 补的是后者，不回头重写前者。
     getf 5,975 / plist 2,285 / json-object-field 283；doc-drift、asd-coverage、
     umbrellas、reference、port-shape 与 eikonal doc-refs 均通过。
   - 余：HN1.5.5 subagent 异步化。
+- 2026-12-29：**HN1.5.5（第一段）**（one-shot 子 agent 独立 runner）：
+  - `start-in-process-run` 在子 agent 发布后调用 `ensure-agent-runner`；
+    `drive-published-run` 仍同步等待结果，但子回合在子 agent 的 runner 线程上执行，
+    父线程不再写子会话日志。父回合的动态 turn 预算经子消息的 turn options
+    显式传播；recovery handler / turn wrapper 不跨线程继承。subagent 系统新增对
+    `native.agent-loop` 的依赖。
+  - 测试：spawn provider 套件新增用例，脚本化 adapter 记录回答模型调用的线程，
+    断言该线程等于子 agent 的 runner 线程；另一个用例断言父的 max-steps 预算会
+    阻止子回合打开 step；现有 subagent 测试通过，one-shot run 测试补上 dispose。
+  - 余项：continuable 子 agent 仍无独立 runner。给它们加 runner 会改变
+    settlement/通知时序，subagent 测试里的动态 cancel trace、维护期通知与同步结算
+    断言需要与异步契约一起改造，留作 HN1.5.5 余项。one-shot 子回合不继承父的
+    recovery handler / turn wrapper；是否为子回合提供独立 recovery policy 待定。
+  - 验证：全量 harness `119/119`；eikonal `make test` 388/0、`make smoke` 25/0、
+    标准树探针 10/0；check-warnings project=0；audit 57 systems / 731 files /
+    170,083 lines，I1 getf 5,909（outside 4,312 sites / 698 files）；stats 775
+    prod files / 172,169 prod lines / getf 5,976 / plist 2,286 /
+    json-object-field 283；doc-drift、asd-coverage、umbrellas、port-shape 通过。
+  - 下一步：HN1.5.5 余项（continuable 异步投递/结算与跨线程 steering）。
 
 ## 6. 验证与证据
 
