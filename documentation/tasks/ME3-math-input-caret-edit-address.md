@@ -1,8 +1,8 @@
 # ME3 数学输入的光标单值与叶内编辑地址
 
-> 状态：`in-progress`（2026-12-28 开工；小组 A/B 的症状修复、DEL/壳塌/行高盒/undo 光标
-> 与 offset 键入口已落地；2026-12-29 作者裁决 document 边界 BS 保持现状、叶内算符按
-> offset 切开。值类型收口与 `/` / Unicode 关系字符的叶内地址扩展待续）。
+> 状态：`completed`（待效果确认；2026-12-28 开工，2026-12-29 收尾：小组 A/B 的症状
+> 修复、DEL/壳塌/行高盒/undo 光标、文档边界与叶内算符决策已落地；`formula-caret`
+> 值类型、`/` 与 Unicode 关系/算符的叶内 offset 切开已完成）。
 > 来源：作者 2026-12-28 在 `derivations.eikon` 上实测数学模式输入，一次会话里连报 13 个
 > 现象（bug ticket，见 §1）；随后要求"检查一下代码设计，我感觉设计上有问题"。审查结论是
 > 这些不是 13 个独立 bug，而是 3 个设计根因的投影。
@@ -182,23 +182,30 @@
   `check-token-escape` 14/1 仍是早先记录的名字期望类旧失败；`check-formula-input`
   的旧名字失败与末尾 pre-existing `SIMPLE-ERROR` 仍在（HEAD 同样失败）。
 
-### 5.3 尚未完成
+### 5.3 收尾（2026-12-29）
 
-- ME3.1 的值类型本身还没收成单个 `formula-caret`：现在仍是 path/offset + gap /
-  at-start-p / typing* 等槽；本轮修掉的是其中会产生症状的几条路径。
-- 2026-12-29 作者裁决 ticket 20261228-210332：**保持现状**（document 边界按
-  Backspace 进入公式并删末格，延续 2026-11-24 “普通 Backspace 不整删公式”的约定），
-  旧票据不采纳、不再阻塞 ME3。
-- 2026-12-29 作者裁决 ticket 20261228-210540：按叶内 offset 切开叶、算符插在
-  光标处，已在 §5.2 落地 ASCII 结构算符。尚未按同一原则覆盖：
-  - `/` 在输入引擎里是字面符号（`formula-editor-insert-literal-symbol`），
-    不走 `formula-editor-type-binary-character`；
-  - Unicode 关系字符在字符叶里会先被 `formula-editor-text-leaf-insert-p` 的
-    字面路径接住，所以 `×`/`÷` 这类映射字符也到不了算符分支。
-  这两项目前保留原路径；若要把“键入按 offset”扩到全部字符，需要再定它们在新叶里的
-  节点形态（字面符号/关系原子）与测试口径。
-- 组 C 间距：实测 `d t = δ t` 的 `=` 两侧间隙均为 182040 TeX 单位 =
-  0.2778em，正是 TeX 的 thickmuskip；没有发现 formula.lisp 里另有一层算符间距分支。
-  本轮按 TeX 规则不动；若作者要求非标准间距，需要给目标值。
-- `expr` 键位表在代码里没有找到独立表；公式模式键表 `+formula-key-bindings+`
-  已绑 DEL。若作者指另一个键表，请给出名字。
+- ME3.1 值类型：`formula-edit-state` 现在只有一个 `%caret` 槽，保存单个
+  `formula-caret`（`path`/`offset`/`at-start-p`/可选 `gap`）；原来的
+  `formula-edit-state-path-slot` / `-offset-slot` / `-gap` /
+  `-atom-caret-start-p` 访问器都改成这个值的视图。文档光标在公式上时仍是权威坐标，
+  无文档的 headless 状态使用该值的缓存。undo/redo 的历史项和 focus 快照共用同一个
+  `formula-caret`；undo 恢复 path/offset/at-start，临时 gap 不随历史恢复，避免在
+  表达式已经换掉后复活 stale gap。
+- 叶内地址覆盖：`/` 按 D10.3 仍是字面字符；叶内 offset 时先切叶，再插入
+  `math-symbol`，叶尾保持原来的相邻符号路径。Unicode 关系字符（`≤`/`≥`/`≠`/箭头等）
+  不再被 TEXT 字面路径吞掉，按同一原则切成关系原子；映射到 ASCII 的 `×`/`÷`/`−`
+  分别走 `*`/FRAC/`-` 的算符切叶，叶尾仍按左操作数包裹。节点形态共三种：字面符号、
+  关系原子、ASCII 算符对应的节点。
+- 组 C 间距：`d t = δ t` 的 `=` 两侧实测均为 TeX thickmuskip
+  （182040 TeX 单位 = 0.2778em）；按 TeX 规则不动，不再作为 ME3 的剩余项。若作者
+  要求非标准间距，另给目标值。
+- `expr` 键位表：代码里没有找到独立表；公式模式键表 `+formula-key-bindings+`
+  已绑 DEL，不再作为剩余项。若作者指另一个键表，请给出名字。
+- 验证：`check-me3-math-input` 28/0、`check-me3-double-caret` 3/0、
+  `check-formula-caret-selection` 24/0、`check-formula-undo` 17/0、
+  `check-formula-cell-delete` 12/0、`check-math-cell-boundary` 56/0、
+  `make test` 388/0、`make doc-refs` 0。旧有失败未变：`check-formula-typing-engine`
+  53/2、`check-token-escape` 14/1、`check-formula-input` 末尾 pre-existing
+  `SIMPLE-ERROR`；`check-formula-navigable` 的 capabilities 断言（期望
+  `(:token :subexpression)`，HEAD 返回含 `:script`）是 HEAD 已有差异（12/1），与本次
+  改动无关。

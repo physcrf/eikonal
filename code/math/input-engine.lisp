@@ -568,16 +568,27 @@ character starts an adjacent factor instead of replacing it.  That is what keeps
                  (formula-edit-state-space-pending state) t)
            t))))))
 
+(defun formula-editor-unicode-operator-character (character)
+  "Map visually equivalent Unicode operator spellings to their ASCII key."
+  (cond
+    ((member character '(#\× #\· #\⋅ #\∗)) #\*)
+    ((member character '(#\÷ #\∕)) #\/)
+    ((char= character #\−) #\-)
+    (t nil)))
+
 (defun formula-text-literal-character-p (character)
   "True when CHARACTER belongs inside an existing literal TEXT leaf.
 
 TEXT is the engine's literal path (`\alpha`): letters, digits, CJK and spaces
 extend it.  Syntax characters end the leaf and take their structural meaning,
 so `\alpha+1` keeps `+1` as editable math instead of swallowing it into TEXT
-(D10.3)."
-  (not (member character '(#\+ #\- #\* #\/ #\^ #\_ #\= #\< #\>
-                           #\! #\' #\′ #\° #\| #\( #\) #\[ #\] #\{ #\}
-                           #\, #\; #\: #\?) :test #'char=)))
+(D10.3).  Unicode relation/operator spellings behave like their ASCII keys: a
+`×` inside a TEXT leaf starts a multiplication, not a literal text character."
+  (not (or (member character '(#\+ #\- #\* #\/ #\^ #\_ #\= #\< #\>
+                               #\! #\' #\′ #\° #\| #\( #\) #\[ #\] #\{ #\}
+                               #\, #\; #\: #\?) :test #'char=)
+           (formula-typed-unicode-relation-head (string character))
+           (formula-editor-unicode-operator-character character))))
 
 (defun formula-editor-start-factor (state text)
   "Start a new adjacent atom carrying TEXT after the current term."
@@ -727,14 +738,18 @@ left-operand wrap behavior."
          path)))))
 
 (defun formula-editor-apply-operator-at-leaf-address
-    (state character &key relation-name)
+    (state character &key relation-name flat-atom)
   "Insert CHARACTER at STATE's character-leaf address; true when handled.
 
 Typing an operator, or a relation when RELATION-NAME is given, at a leaf's
 internal address splits the leaf into prefix and suffix and puts the operator
 between them.  The caret lands at the start of the suffix, which is the
 position right after the inserted operator.  At a leaf's right edge this
-returns NIL so the usual left-operand wrap still applies."
+returns NIL so the usual left-operand wrap still applies.
+
+FLAT-ATOM inserts an already-built atom (a literal `/` symbol, for example)
+between the split prefix and suffix instead of forming an operator node.  It
+uses the same flat-sequence splicing as a relation atom."
   (multiple-value-bind (prefix suffix package path)
       (formula-editor-split-leaf-at-caret state)
     (when prefix
@@ -743,11 +758,14 @@ returns NIL so the usual left-operand wrap still applies."
              (relation (or relation-name
                            (and (member character '(#\= #\< #\>))
                                 (string character))))
+             (atom (or flat-atom
+                       (and relation
+                            (formula-editor-relation-atom relation
+                                                          formula path))))
              (new nil)
              (focus-path nil))
-        (if relation
-            (let* ((atom (formula-editor-relation-atom relation formula path))
-                   (parent-path (and path (butlast path)))
+        (if atom
+            (let* ((parent-path (and path (butlast path)))
                    (parent (and path
                                 (formula-path-value expression parent-path))))
               (cond
@@ -755,7 +773,7 @@ returns NIL so the usual left-operand wrap still applies."
                  (setf new (seq prefix atom suffix)
                        focus-path '(2)))
                 ((formula-sequence-node-p parent)
-                 ;; Keep the flat sequence flat: splice prefix, relation atom
+                 ;; Keep the flat sequence flat: splice prefix, flat atom
                  ;; and suffix into the leaf's old slot.
                  (let* ((index (first (last path)))
                         (arguments (copy-seq (node-arguments parent))))
@@ -1363,13 +1381,7 @@ caller interns it in the formula's package."
            (declare (ignore sign))
            (formula-editor-apply-fixed-script
             state (if (eq kind :sign) :sup kind) value)))
-       t))))(defun formula-editor-unicode-operator-character (character)
-  "Map visually equivalent Unicode operator spellings to their ASCII key."
-  (cond
-    ((member character '(#\× #\· #\⋅ #\∗)) #\*)
-    ((member character '(#\÷ #\∕)) #\/)
-    ((char= character #\−) #\-)
-    (t nil)))
+       t))))
 
 (defun formula-editor-symbol-atom-character-p (character)
   "True when CHARACTER names a Unicode math symbol the tables know."
@@ -1819,8 +1831,12 @@ wraps one explicit subexpression; no branch reparses the formula from text.
       (formula-editor-insert-literal-character state character)))
   (when (char= character #\/)
     (formula-editor-open-insertion-gap state)
-    (return-from formula-editor-type-character-body
-      (formula-editor-insert-literal-symbol state character)))
+    (unless (formula-editor-apply-operator-at-leaf-address
+             state character
+             :flat-atom (make-instance 'math-symbol
+                                       :arguments (list (string character))))
+      (formula-editor-insert-literal-symbol state character))
+    (return-from formula-editor-type-character-body t))
   (let ((character (formula-canonical-delimiter character)))
     (cond
       ;; `1e-` / `2e+`: the sign belongs to the pending exponent, not to a
@@ -1905,9 +1921,11 @@ wraps one explicit subexpression; no branch reparses the formula from text.
       ;; Direct Unicode relation/operator spellings.
       ((formula-typed-unicode-relation-head (string character))
        (commit-formula-token state)
-       (formula-editor-insert-relation-atom
-        state (string-downcase
-               (formula-typed-unicode-relation-head (string character))))
+       (let ((name (string-downcase
+                    (formula-typed-unicode-relation-head (string character)))))
+         (unless (formula-editor-apply-operator-at-leaf-address
+                  state #\= :relation-name name)
+           (formula-editor-insert-relation-atom state name)))
        t)
       ((formula-editor-unicode-operator-character character)
        (commit-formula-token state)

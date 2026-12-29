@@ -208,8 +208,6 @@ document undo coalesces object edits by EQ key, so a new run gets a new cons.")
              :documentation "Empty text leaf just created by text/upright.")
    (%text-run :initform nil :accessor formula-input-text-run
              :documentation "One continuous insert in a text leaf.")
-   (%atom-caret-start-p :initform nil :accessor formula-input-atom-caret-start-p
-             :documentation "offset 0 means word start (T) or right edge (NIL).")
    (%completion-prefix :initform nil :accessor formula-input-completion-prefix
              :documentation "Symbol-name prefix being completed.")
    (%completion-candidates :initform '() :accessor formula-input-completion-candidates
@@ -265,7 +263,6 @@ FORMULA-EDITOR-RESET-INPUT-SUBSTATE / RECOVER."))
   formula-edit-state-pending-double-bar-close formula-input-pending-double-bar-close
   formula-edit-state-text-entry formula-input-text-entry
   formula-edit-state-text-run formula-input-text-run
-  formula-edit-state-atom-caret-start-p formula-input-atom-caret-start-p
   formula-edit-state-completion-prefix formula-input-completion-prefix
   formula-edit-state-completion-candidates formula-input-completion-candidates
   formula-edit-state-completion-index formula-input-completion-index
@@ -296,6 +293,19 @@ that LIST."))
                  :index index
                  :virtual-p virtual-p))
 
+(defstruct formula-caret
+  "ME3.1: the math editor's caret as one value.
+
+PATH and OFFSET are the character-leaf address (NIL is the whole formula).
+AT-START-P is the left-edge affinity for glyph cells whose offset cannot say
+which side of the glyph the caret is on.  GAP, when present, is a transient
+deletion gap (ME2) attached to the same address.  History entries and focus
+snapshots carry this value instead of copying its fields separately."
+  (path nil)
+  (offset 0)
+  (at-start-p nil)
+  (gap nil))
+
 (defclass formula-edit-state ()
   ((%formula :initform nil :accessor formula-edit-state-formula-slot
              :documentation "这个编辑状态拥有的公式对象（槽；读它请用
@@ -321,13 +331,16 @@ document position，而不是回落成只能服务顶层的 node-index。")
 焦点是否仍在公式上要靠它判断：状态挂在 view 上，但文档光标可以移到公式外。
 没有这个引用时，公式编辑状态会在光标离开后继续“活着”，画结构光标、抢命令表
 （用户 2026-11-23 报的“光标已经走了公式还挂着”）。")
-   (%path :initform nil :accessor formula-edit-state-path-slot
-          :documentation "Cache/fallback for the focused subexpression path.
+   (%caret :initform (make-formula-caret)
+           :accessor formula-edit-state-caret-value
+           :documentation "ME3.1: one FORMULA-CARET value for the focused path,
+offset, left-edge affinity and optional deletion gap.
 
 When the state belongs to a view whose document caret is on the formula, the
-path is read from the caret's INTERNAL coordinate; this slot is the fallback
-for headless states and the value written by the setters before the document
-caret is updated.  NIL is the whole formula; (0) is its first argument.")
+path/offset are read from the caret's INTERNAL coordinate; this value is the
+fallback for headless states and the value written by the setters before the
+document caret is updated.  NIL path is the whole formula; (0) is its first
+argument.")
    (%extra-selections :initform nil :accessor formula-edit-state-extra-selections
                       :documentation "已加入的附加选区路径列表；与当前 anchor/focus 选区合并。")
    (%anchor :initform nil :accessor formula-edit-state-anchor
@@ -336,15 +349,6 @@ caret is updated.  NIL is the whole formula; (0) is its first argument.")
                    :documentation "锚点所在叶的字符偏移（text/符号/数字叶）。")
    (%clipboard :initform nil :accessor formula-edit-state-clipboard
                :documentation "结构剪贴板：最近一次 copy/cut 的公式子式（每个 view 独立）。")
-   (%offset :initform 0 :accessor formula-edit-state-offset-slot
-             :documentation "字符偏移的缓存/回落值；有文档光标时从它的 INTERNAL
-坐标读取。左/右在 (TEXT \"...\") 里按字符走，键入/退格也只改这个叶子的字符串。")
-   (%gap :initform nil :accessor formula-edit-state-gap
-         :documentation "The transient deletion gap, or NIL.  A gap is a position
-between cells, not a cell: %PATH/%OFFSET stay on the adjacent anchor cell for
-the document caret, while this slot records the virtual/materialized sequence
-layer and insertion slot.  It is cleared by focus/navigation/typing at the gap
-and is never written to the page.")
    (%undo :initform '() :accessor formula-edit-state-undo-stack
           :documentation "Expressions before the structural editor's in-place
 edits, newest first; C-_ inside the formula restores one.")
@@ -363,8 +367,40 @@ these slots belong to one key sequence and are reset together."))
    "一个 view state 的公式结构编辑状态：目标公式、焦点路径、键入串与本地撤销栈。
 
 它是每窗的：同一个公式在两个窗格里可以各有焦点/键入/撤销历史。状态挂在
-DOCUMENT-VIEW-STATE 的包私有槽里（键 `:formula-edit`），不挂在公式对象上，
-也没有全局“当前公式”。"))
+   DOCUMENT-VIEW-STATE 的包私有槽里（键 `:formula-edit`），不挂在公式对象上，
+   也没有全局“当前公式”。"))
+
+;; ME3.1: the old path/offset/gap/at-start slots are views of the one
+;; FORMULA-CARET value.  These function names stay as the internal spelling so
+;; the input/navigation code keeps addressing the same concepts.
+(defun formula-edit-state-path-slot (state)
+  "Stored focus path (the fallback/cache side of FORMULA-EDIT-STATE-CARET)."
+  (formula-caret-path (formula-edit-state-caret-value state)))
+
+(defun (setf formula-edit-state-path-slot) (value state)
+  (setf (formula-caret-path (formula-edit-state-caret-value state)) value))
+
+(defun formula-edit-state-offset-slot (state)
+  "Stored character offset (the fallback/cache side of the caret value)."
+  (formula-caret-offset (formula-edit-state-caret-value state)))
+
+(defun (setf formula-edit-state-offset-slot) (value state)
+  (setf (formula-caret-offset (formula-edit-state-caret-value state)) value))
+
+(defun formula-edit-state-gap (state)
+  "The transient deletion gap carried by the caret value, or NIL."
+  (formula-caret-gap (formula-edit-state-caret-value state)))
+
+(defun (setf formula-edit-state-gap) (value state)
+  (setf (formula-caret-gap (formula-edit-state-caret-value state)) value))
+
+(defun formula-edit-state-atom-caret-start-p (state)
+  "Left-edge affinity carried by the caret value (ME3.1)."
+  (formula-caret-at-start-p (formula-edit-state-caret-value state)))
+
+(defun (setf formula-edit-state-atom-caret-start-p) (value state)
+  (setf (formula-caret-at-start-p (formula-edit-state-caret-value state))
+        value))
 
 (defparameter +formula-edit-state-key+ :formula-edit
   "View state 的包私有槽里公式编辑状态的键。")
@@ -623,6 +659,24 @@ leave a caret that still claims a subexpression position."
   (setf (formula-edit-state-offset-slot state) value)
   (formula-edit-state-sync-view-caret state)
   value)
+
+(defun formula-edit-state-caret (state)
+  "The current math caret as one FORMULA-CARET value.
+
+The document caret's INTERNAL coordinate wins when it still points into the
+formula; the stored value is the headless/fallback source.  The returned value
+owns a fresh shell, so history entries and snapshots are not changed by later
+typing."
+  (multiple-value-bind (path offset found-p)
+      (formula-edit-state-document-location state)
+    (let ((stored (formula-edit-state-caret-value state)))
+      (if found-p
+          (make-formula-caret
+           :path path
+           :offset offset
+           :at-start-p (formula-caret-at-start-p stored)
+           :gap (formula-caret-gap stored))
+          (copy-formula-caret stored)))))
 
 (defun formula-edit-state-refresh (state)
   "文档变过之后把 STATE 的焦点收敛到文档现状：对象按下标重对，路径失效就清掉。

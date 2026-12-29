@@ -322,6 +322,25 @@ offset is kept when PATH does not change and reset to 0 when it does."
     (formula-edit-state-sync-view-caret state :force t))
   formula)
 
+(defun formula-editor-install-caret (state formula caret)
+  "Install one FORMULA-CARET value on FORMULA; true when the path is valid.
+
+The whole value is restored together: path/offset, the glyph left-edge
+affinity, and the optional deletion gap.  Invalid paths leave the state alone
+so undo/snapshot callers can fall back instead of reviving a stale address."
+  (when (and (formula-caret-p caret)
+             (formula-path-valid-p (formula-node formula)
+                                   (formula-caret-path caret)))
+    (formula-editor-focus state formula
+                          (formula-caret-path caret)
+                          (formula-caret-offset caret))
+    (setf (formula-edit-state-atom-caret-start-p state)
+          (formula-caret-at-start-p caret))
+    (let ((gap (formula-caret-gap caret)))
+      (when (and gap (formula-gap-valid-p formula gap))
+        (setf (formula-edit-state-gap state) gap)))
+    t))
+
 (defun formula-editor-deactivate (state &optional formula)
   (deactivate-structure-formula state formula))
 
@@ -716,25 +735,33 @@ KIND is :FRAC, :SUP, :SUB, :SQRT, :NEG, :ABOVE or :BELOW."
 (defstruct formula-edit-history-entry
   "One local undo/redo step: the expression and the caret that goes with it.
 
-The caret fields are captured at the pre-edit address (ME3.1), so restoring an
-expression through undo also restores where the caret was, instead of falling
-back to the root or to the start of a leaf."
+The caret is one FORMULA-CARET value captured at the pre-edit address (ME3.1),
+so restoring an expression through undo also restores where the caret was,
+including its left-edge affinity and deletion gap, instead of falling back to
+the root or to the start of a leaf."
   (expression nil)
-  (path nil)
-  (offset 0)
-  (at-start-p nil))
+  (caret nil))
 
 (defparameter +formula-undo-limit+ 200
   "How many in-place formula edits one view's structural editor remembers.")
+
+(defun formula-history-caret (state)
+  "The caret value to store in an undo/redo entry.
+
+The transient deletion gap is a position to fill on the *next* key, not part
+of the edit history: reviving it after undo/redo would leave a stale gap on
+an expression that no longer has the corresponding deleted cell (ME2
+check-math-cell-boundary).  Path, offset and left-edge affinity are kept."
+  (let ((caret (formula-edit-state-caret state)))
+    (setf (formula-caret-gap caret) nil)
+    caret))
 
 (defun formula-record-edit (state)
   "Remember the target formula's current expression before an in-place edit."
   (let ((formula (formula-edit-state-formula-or-error state)))
     (push (make-formula-edit-history-entry
            :expression (formula-node formula)
-           :path (copy-list (formula-edit-state-path state))
-           :offset (formula-edit-state-offset state)
-           :at-start-p (formula-edit-state-atom-caret-start-p state))
+           :caret (formula-history-caret state))
           (formula-edit-state-undo-stack state))
     (when (> (length (formula-edit-state-undo-stack state)) +formula-undo-limit+)
       (setf (formula-edit-state-undo-stack state)
@@ -2659,24 +2686,19 @@ address so document undo lands where the edit happened instead of at the root."
         (active (formula-editor-active-p state)))
     (retypeset-formula formula expression)
     (when active
-      (let* ((caret-path (and caret-entry
-                              (formula-edit-history-entry-path caret-entry)))
-             (caret-valid (and caret-entry
-                               (formula-path-valid-p expression caret-path)))
-             (path (cond
-                     (caret-valid caret-path)
-                     ((formula-path-valid-p expression
-                                            (formula-edit-state-path state))
-                      (formula-edit-state-path state))
-                     (t nil)))
-             (offset (if caret-valid
-                         (formula-edit-history-entry-offset caret-entry)
-                         0)))
-        (formula-editor-focus state formula
-                              path offset)
-        (when caret-valid
-          (setf (formula-edit-state-atom-caret-start-p state)
-                (formula-edit-history-entry-at-start-p caret-entry)))
+      (let* ((entry-caret (and caret-entry
+                               (formula-edit-history-entry-caret caret-entry)))
+             (caret-valid
+               (and entry-caret
+                    (formula-path-valid-p
+                     expression (formula-caret-path entry-caret)))))
+        (if caret-valid
+            (formula-editor-install-caret state formula entry-caret)
+            (formula-editor-focus
+             state formula
+             (let ((path (formula-edit-state-path state)))
+               (and (formula-path-valid-p expression path) path))
+             0))
         (setf (formula-edit-state-text-run state) nil
               (formula-edit-state-text-entry state) nil
               (formula-edit-state-delete-run state) nil)
@@ -2694,9 +2716,7 @@ address so document undo lands where the edit happened instead of at the root."
              (entry (pop (formula-edit-state-undo-stack state))))
         (push (make-formula-edit-history-entry
                :expression (formula-node formula)
-               :path (copy-list (formula-edit-state-path state))
-               :offset (formula-edit-state-offset state)
-               :at-start-p (formula-edit-state-atom-caret-start-p state))
+               :caret (formula-history-caret state))
               (formula-edit-state-redo-stack state))
         (formula-restore-expression
          state (formula-edit-history-entry-expression entry)
@@ -2713,9 +2733,7 @@ address so document undo lands where the edit happened instead of at the root."
              (entry (pop (formula-edit-state-redo-stack state))))
         (push (make-formula-edit-history-entry
                :expression (formula-node formula)
-               :path (copy-list (formula-edit-state-path state))
-               :offset (formula-edit-state-offset state)
-               :at-start-p (formula-edit-state-atom-caret-start-p state))
+               :caret (formula-history-caret state))
               (formula-edit-state-undo-stack state))
         (formula-restore-expression
          state (formula-edit-history-entry-expression entry)

@@ -266,6 +266,128 @@
                  (eikonal.math:formula-edit-state-path state)
                  (eikonal.math:formula-edit-state-offset state))))
 
+;; ME3.1: the caret is one FORMULA-CARET value; local history entries carry it
+;; and undo restores its fields together.
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:upright "abcd")))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil 2)
+  (let ((caret (eikonal.math::formula-edit-state-caret state)))
+    (check "状态光标是单个 formula-caret 值"
+           (and (typep caret 'eikonal.math::formula-caret)
+                (null (eikonal.math::formula-caret-path caret))
+                (= 2 (eikonal.math::formula-caret-offset caret)))
+           (format nil "~s" caret)))
+  (eikonal.math:formula-editor-type-character state #\x)
+  (check "历史项携带同一个 formula-caret 值"
+         (typep (eikonal.math::formula-edit-history-entry-caret
+                 (first (eikonal.math::formula-edit-state-undo-stack state)))
+                'eikonal.math::formula-caret)))
+
+(let* ((formula (eikonal.math:make-math-formula (eikonal.math:var "c")))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil 0)
+  (check "符号叶左缘的 at-start 由 caret 值保存"
+         (eikonal.math::formula-edit-state-atom-caret-start-p state))
+  (eikonal.math:formula-editor-type-character state #\a)
+  (eikonal.math:formula-editor-undo state)
+  (check "undo 经 formula-caret 恢复 at-start 与地址"
+         (and (equal (expression-of state) 'c)
+              (null (eikonal.math:formula-edit-state-path state))
+              (= 0 (eikonal.math:formula-edit-state-offset state))
+              (eikonal.math::formula-edit-state-atom-caret-start-p state))
+         (format nil "~s offset=~s"
+                 (expression-of state)
+                 (eikonal.math:formula-edit-state-offset state))))
+
+;; Author decision 2026-12-29: `/` and Unicode operator/relation spellings
+;; follow the same leaf-offset rule.  `/` stays a one-character math symbol.
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:upright "abcd")))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil 2)
+  (eikonal.math:formula-editor-type-character state #\/)
+  (check "/ 在叶内 offset 切开 TEXT 叶并插入字面符号"
+         (and (equal (expression-of state)
+                     '(list (upright "ab") / (upright "cd")))
+              (equal (eikonal.math:formula-edit-state-path state) '(2))
+              (zerop (eikonal.math:formula-edit-state-offset state)))
+         (format nil "~s path=~s"
+                 (expression-of state)
+                 (eikonal.math:formula-edit-state-path state)))
+  (eikonal.math:formula-editor-undo state)
+  (check "undo `/` 叶内编辑恢复原叶与 offset"
+         (and (equal (expression-of state) '(upright "abcd"))
+              (null (eikonal.math:formula-edit-state-path state))
+              (= 2 (eikonal.math:formula-edit-state-offset state)))
+         (format nil "~s offset=~s"
+                 (expression-of state)
+                 (eikonal.math:formula-edit-state-offset state))))
+
+(let* ((formula (eikonal.math:make-math-formula (eikonal.math:var "bc")))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil 0)
+  (eikonal.math:formula-editor-type-character state #\/)
+  (check "/ 在符号叶左缘切成空前缀 + 字面符号 + 原叶"
+         (and (equal (expression-of state) '(list (empty) / bc))
+              (equal (eikonal.math:formula-edit-state-path state) '(2)))
+         (format nil "~s path=~s"
+                 (expression-of state)
+                 (eikonal.math:formula-edit-state-path state))))
+
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:upright "bc")))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil 2)
+  (eikonal.math:formula-editor-type-character state #\/)
+  (check "/ 在叶尾仍走字面符号的相邻路径"
+         (equal (expression-of state) '(list (upright "bc") /))
+         (format nil "~s" (expression-of state))))
+
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:upright "abcd")))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil 2)
+  (eikonal.math:formula-editor-type-character state #\≤)
+  (check "Unicode 关系字符在 TEXT 叶内 offset 切成关系原子"
+         (and (equal (expression-of state)
+                     '(list (upright "ab") ≤ (upright "cd")))
+              (equal (eikonal.math:formula-edit-state-path state) '(2))
+              (zerop (eikonal.math:formula-edit-state-offset state)))
+         (format nil "~s path=~s"
+                 (expression-of state)
+                 (eikonal.math:formula-edit-state-path state))))
+
+(dolist (case (list (list #\× '* "×")
+                    (list #\÷ 'frac "÷")))
+  (let* ((formula (eikonal.math:make-math-formula
+                   (eikonal.math:upright "abcd")))
+         (state (fresh-state))
+         (character (first case))
+         (head (second case))
+         (label (third case)))
+    (eikonal.math:formula-editor-focus state formula nil 2)
+    (eikonal.math:formula-editor-type-character state character)
+    (check (format nil "Unicode 算符 ~a 在 TEXT 叶内 offset 按算符切开" label)
+           (and (equal (expression-of state)
+                       (list head
+                             '(upright "ab")
+                             '(upright "cd")))
+                (equal (eikonal.math:formula-edit-state-path state) '(1))
+                (zerop (eikonal.math:formula-edit-state-offset state)))
+           (format nil "~s path=~s"
+                   (expression-of state)
+                   (eikonal.math:formula-edit-state-path state)))))
+
+(let* ((formula (eikonal.math:make-math-formula
+                 (eikonal.math:upright "ab")))
+       (state (fresh-state)))
+  (eikonal.math:formula-editor-focus state formula nil 2)
+  (eikonal.math:formula-editor-type-character state #\×)
+  (check "Unicode 算符在叶尾仍按左操作数包裹"
+         (equal (expression-of state) '(* (upright "ab") (empty)))
+         (format nil "~s" (expression-of state))))
+
 (format t "~&@@@ ME3 ~d/~d 通过~%" (- *checks* *failures*) *checks*)
 (finish-output)
 (uiop:quit (if (zerop *failures*) 0 1))

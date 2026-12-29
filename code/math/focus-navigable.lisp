@@ -104,24 +104,25 @@ view-state 拿不到 session，这里直接问 document 的只读标志（buffer
 ;;; ---------------------------------------------------------------------------
 
 (defun %formula-snapshot (state)
-  (list :path (formula-edit-state-path-slot state)
-        :offset (formula-edit-state-offset-slot state)
-        :anchor (formula-edit-state-anchor state)
-        :gap (formula-edit-state-gap state)))
+  (list :formula-caret (formula-edit-state-caret state)
+        :anchor (formula-edit-state-anchor state)))
+
+(defun %formula-snapshot-caret (snapshot)
+  "The math caret in SNAPSHOT, including the pre-ME3.1 plist shape."
+  (or (getf snapshot :formula-caret)
+      (make-formula-caret
+       :path (getf snapshot :path)
+       :offset (or (getf snapshot :offset) 0)
+       :gap (getf snapshot :gap))))
 
 (defun %formula-restore (state snapshot)
   ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
   (ignore-errors
-    (formula-editor-focus state (formula-edit-state-formula-or-error state)
-                          (getf snapshot :path)
-                          (getf snapshot :offset)))
+    (formula-editor-install-caret
+     state (formula-edit-state-formula-or-error state)
+     (%formula-snapshot-caret snapshot)))
   ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
   (ignore-errors (setf (formula-edit-state-anchor state) (getf snapshot :anchor)))
-  (let ((gap (getf snapshot :gap)))
-    (when (and gap
-               (formula-gap-valid-p (formula-edit-state-formula-or-error state)
-                                    gap))
-      (setf (formula-edit-state-gap state) gap)))
   state)
 
 (defun %formula-move-token (navigable direction)
@@ -264,13 +265,15 @@ FORMULA-EDITOR-MOVE 执行同一套显式规则；没有可走的归属层返回
                                                 position)
   (declare (ignore position))
   (let* ((state (formula-navigable-state navigable))
-         (view-state (formula-edit-state-view-state state)))
+         (view-state (formula-edit-state-view-state state))
+         (math-caret (formula-edit-state-caret state)))
     (list :formula (formula-identity (formula-navigable-formula navigable))
           :node-path (formula-navigable-path navigable)
-          :path (formula-edit-state-path-slot state)
-          :offset (formula-edit-state-offset-slot state)
+          :formula-caret math-caret
+          :path (formula-caret-path math-caret)
+          :offset (formula-caret-offset math-caret)
           :anchor (formula-edit-state-anchor state)
-          :gap (formula-edit-state-gap state)
+          :gap (formula-caret-gap math-caret)
           :caret (and view-state (api:view-state-caret view-state))
           :revision (eikonal.focus:navigable-revision navigable))))
 
@@ -287,25 +290,20 @@ FORMULA-EDITOR-MOVE 执行同一套显式规则；没有可走的归属层返回
                 (eql (getf snapshot :formula) (formula-identity formula))))
          (same-path
            (equalp (getf snapshot :node-path) (formula-navigable-path navigable)))
+         (math-caret (%formula-snapshot-caret snapshot))
          (valid-path
            (and same-formula
                 ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
                 (ignore-errors
                   (formula-path-valid-p (formula-node formula)
-                                        (getf snapshot :path))))))
+                                        (formula-caret-path math-caret))))))
     (when (and same-formula same-path valid-path)
       ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
       (ignore-errors
-        (formula-editor-focus state formula
-                              (getf snapshot :path)
-                              (getf snapshot :offset)))
+        (formula-editor-install-caret state formula math-caret))
       ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
       (ignore-errors (setf (formula-edit-state-anchor state)
                            (getf snapshot :anchor)))
-      (let ((gap (getf snapshot :gap)))
-        (when (and gap
-                   (formula-gap-valid-p formula gap))
-          (setf (formula-edit-state-gap state) gap)))
       (let ((position (%current-formula-position navigable)))
         (when (and position
                    ; swallow-ok: 公式焦点快照/恢复/退出位置的探测回落；失效快照返回 NIL 让 manager 回退
