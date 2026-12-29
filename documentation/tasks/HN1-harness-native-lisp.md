@@ -3,7 +3,7 @@
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.2
 > 完成，HN1.3 进行中：runtime-context 对象化、typed event reader 的 cons 回退移除
 > 与 `handle-event` 分派已完成，getf 收口进行中：instruction 版本/baseline 与
-> change 记录已对象化）。
+> change 记录已对象化，文件与截断记录本轮完成）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -311,6 +311,19 @@ HN1 补的是后者，不回头重写前者。
     stats 769 prod files / 169,741 prod lines / getf 6,170 / plist 2,425。
   - HN1.3 余项：继续降低 `agent-preset-registry`/`agent-loop`/`commands`/`skill`
     的 getf，优先渲染项、文件记录与 plan-mode 状态记录。
+- 2026-12-29：HN1.3 getf 收口，对象化 instruction 文件记录：
+  - 新增 `InstructionFile`/`LoadedInstructionFile`（绝对/显示路径、target、
+    version、size、chain、content）与 `InstructionTruncation`，accessor 取代
+    discovery、读取、render 与 state 路径上的 getf；发现/探测/加载与渲染输出
+    都返回对象。
+  - 修复 unavailable probe 在可见状态已移除时继续穿透到 nil 文件的问题：该
+    scope 现在直接跳过；`agent-instructions` 测试的 unavailable 用例覆盖此路径。
+  - 验证：`agent-preset-registry/tests` 156 项、全量 harness `119/119` 系统通过
+    （`terminal-bash` 一次偶发失败，单跑与复跑均通过）；audit 57 systems / 725
+    files / 167,809 lines，I1 getf 6,046（outside 4,448 sites / 692 files）；
+    stats 769 prod files / 169,861 prod lines / getf 6,113 / plist 2,414。
+  - HN1.3 余项：继续降低 `agent-preset-registry`/`agent-loop`/`commands`/`skill`
+    的 getf，优先渲染结果/项记录与 plan-mode 状态记录。
 
 ## 6. 验证与证据
 
