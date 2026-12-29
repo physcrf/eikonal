@@ -1,9 +1,10 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.4
-> 完成，HN1.5 进行中：HN1.5.1–HN1.5.3 完成（agent 线程与命令邮箱、同步
-> run-turn/取消/eikonal 流式接入、run-turn 自动建 runner）；HN1.5.4 subagent
-> 子树待续；HN1.4 的依赖顺序已从行注入移到服务实例元数据；
+> 完成，HN1.5 进行中：HN1.5.1–HN1.5.4 完成（agent 线程与命令邮箱、同步
+> run-turn/取消/eikonal 流式接入、run-turn 自动建 runner、有 runner 的 agent
+> 跨线程 send/维护任务走邮箱）；HN1.5.5 subagent 投递/结算异步化待续；HN1.4 的
+> 依赖顺序已从行注入移到服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
 > 依赖聚合、host face 节点依赖已改为服务类元数据，standard driver 行树已无
@@ -1284,6 +1285,30 @@ HN1 补的是后者，不回头重写前者。
   - 余：subagent 子 agent 仍由 run 线程同步驱动（无独立 runner；parent/子跨线程
     steering 与子 agent 接入 runner 是 HN1.5.4）；`agent-followup`/`steer`/`inject`
     的跨线程路由评估。
+- 2026-12-29：**HN1.5.4**（有 runner 的 agent 跨线程 send 与维护任务路由）：
+  - `agent-send` 方法在调用线程不是 agent 的 runner 线程时改走邮箱：新增 `:send`
+    输入命令（payload `(message target wakeup)`），由 pump 在 step 边界或 runner
+    空闲时应用。目标忙（含 maintenance）或非唤醒发送时排队后立即返回；目标空闲
+    且唤醒时提交 `:call` 等这一回合结束再返回，保持同步驱动“醒来即跑完”的
+    契约。
+  - `agent-when-idle` 现在把 runner 邮箱里待处理的命令也算作未空闲；
+    `agent-run-maintenance` 从别的线程调用也走邮箱串行化（agent 不空闲时仍同步报 `agent-busy-error`）。
+  - 取消时被丢弃的输入命令 ticket 按“已完成”结算，`:call` 仍以拒绝结算。
+  - subagent：评估并试做了给每个子 agent 建独立 runner（setup 中 ensure runner、
+    `drive-published-run` 用 `agent-call` 在子线程驱动），但 subagent 的投递/结算
+    契约是同步的（`submit-admitted` 依赖消息返回前已入 inbox、子回合已跑完），
+    其测试还依赖动态 cancel trace 与同步告警；本轮回退这些改动，子 agent 继续由
+    run 线程同步驱动（单写者），父/子跨线程 steering 作为已知限制记录，独立
+    runner 的异步化列为 HN1.5.5。
+  - 测试：runner 套件新增 3 个用例（公开 `agent-steer` 跨线程经邮箱进入运行中
+    回合、空闲时 `agent-followup` 等到回合结束并在 agent 线程执行、
+    `agent-run-maintenance` 在 agent 线程执行）；`:send` 加入输入命令分区测试。
+    全量 harness `119/119` 通过；eikonal `make test` 388/0、`make smoke` 25/0、
+    标准树探针 10/0、`check-recovery-send` 12/0；audit 57 systems / 728 files /
+    169,420 lines，I1 getf 5,890（outside 4,293 sites / 695 files），I5 native
+    systems 38 / driver rows 91；stats 772 prod files / 171,506 prod lines /
+    getf 5,957 / plist 2,282 / json-object-field 283。
+  - 余：HN1.5.5 subagent 投递/结算异步化与子 agent 独立 runner；HN1.6 会话格式。
 
 ## 6. 验证与证据
 
