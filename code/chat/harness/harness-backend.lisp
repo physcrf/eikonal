@@ -448,7 +448,9 @@ eikonal 的默认人设（+EIKONAL-PERSONA-PREFIX+）在这里并进 CONFIG-OVER
 就保留调用方的值，不覆盖。
 
 工作区规则（+STANDING-WRITE-ROOTS+）也在这里并进 `:EXTRA-ROOTS'：标准档把它交给
-sandbox-policy，`workspace-write' 于是除页面所在目录外还允许写这些常驻目录。"
+sandbox-policy，`workspace-write' 于是除页面所在目录外还允许写这些常驻目录。
+
+返回值是 API 的配置对象；字段与组合项都用 `CONFIGURATION-OPTION` 读取。"
   (let* ((options (copy-list options))
          (overrides (copy-list (getf options :config-overrides))))
     (unless (getf overrides :persona-prefix)
@@ -489,7 +491,9 @@ sandbox-policy，`workspace-write' 于是除页面所在目录外还允许写这
                           (harness.chat.backend.config-overrides backend)
                           :action-space
                           (harness.chat.backend.action-space backend)))))
-         (policy (getf config :compaction-policy))
+         (policy
+           (eikonal.harness.api:configuration-option
+            config :compaction-policy))
          (ratio (or (getf policy :threshold-ratio) 0.8)))
     (and (numberp ratio) (plusp ratio)
          (min 100 (round (* 100.0 ratio))))))

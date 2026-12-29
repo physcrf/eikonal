@@ -260,11 +260,13 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
   (let ((value (uiop:getenv "EIKONAL_CHAT_FULL")))
     (and value (member value '("1" "true" "yes") :test #'string-equal))))
 
-(defun install-delegation-rows (config)
-  "把委派行并进 CONFIG，并按 `--full` 决定要不要管理工具与 workflow-plan。
+(defun install-delegation-rows (overrides)
+  "把委派行并进 OVERRIDES，并按 `--full` 决定要不要管理工具与 workflow-plan。
 
-行按 id 去重：宿主（或测试）自己给了就听它的。只改 plist，不装树。"
-  (let* ((existing (getf config :extra-rows))
+OVERRIDES 是传给 `HARNESS.DRIVER.CONFIG` 的 `:CONFIG-OVERRIDES` plist。行按 id
+去重：宿主（或测试）自己给了就听它的。返回新的 plist，不修改入参。"
+  (let* ((overrides (copy-list overrides))
+         (existing (getf overrides :extra-rows))
          (ids (mapcar (lambda (row) (getf row :id)) existing))
          (rows (append +delegation-rows+
                        (when (full-chat-p)
@@ -273,12 +275,12 @@ id 带 `eikonal-' 前缀，避免和宿主自己通过 `:EXTRA-ROWS' 塞进来�
                                (member (getf row :id) ids :test #'equal))
                              rows)))
     (when missing
-      (setf (getf config :extra-rows) (append existing missing)))
-    (let* ((patches (getf config :patches))
+      (setf (getf overrides :extra-rows) (append existing missing)))
+    (let* ((patches (getf overrides :patches))
            (patch-ids (mapcar (lambda (patch) (getf patch :id)) patches))
            (missing-patches (remove-if (lambda (patch)
                                          (member (getf patch :id) patch-ids :test #'equal))
                                        +tree-patches+)))
       (when missing-patches
-        (setf (getf config :patches) (append patches missing-patches))))
-    config))
+        (setf (getf overrides :patches) (append patches missing-patches))))
+    overrides))

@@ -389,13 +389,14 @@ eikonal 建 agent 时只传 provider/model（见 CREATE-AGENT），没显式传 
   "这个后端用的模型的可读名字。
 
 模型来自**解好的驱动配置**（见 DSH-DRIVER-CONFIG）：解一遍配置不装树 —— RESOLVE-CONFIG
-只是拼一个 plist、读几个环境变量，不起任何服务，所以在画面板的时候问它也是安全的。第一次
+只解析一个配置对象、读几个环境变量，不起任何服务，所以在画面板的时候问它也是安全的。第一次
 问过之后记住：配置在同一个后端上不会变。"
   (or (harness.chat.backend.model-name backend)
       (setf (harness.chat.backend.model-name backend)
             (harness.model.display-name
-             (getf (harness.driver.config
-                    (harness.chat.backend.profile backend)
-                    (list :config-overrides (harness.chat.backend.config-overrides backend)
-                          :action-space (harness.chat.backend.action-space backend)))
-                   :model)))))
+             (eikonal.harness.api:configuration-option
+              (harness.driver.config
+               (harness.chat.backend.profile backend)
+               (list :config-overrides (harness.chat.backend.config-overrides backend)
+                     :action-space (harness.chat.backend.action-space backend)))
+              :model)))))

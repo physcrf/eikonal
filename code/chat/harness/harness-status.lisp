@@ -296,7 +296,7 @@ the agent and the persona section could be assembled (2026-12-11)."
 旧档。这里问 SANDBOX-POLICY-RESOLVE —— 它按「显式覆盖 > 会话日志 > 部署缺省」解出真正
 生效的那个，状态栏因此显示的是真的，不是配置里写着、会话却没在用的那个数。
 
-没有 agent（会话还没开）时退回部署配置：RESOLVE-CONFIG 只是拼 plist、读环境变量，和
+没有 agent（会话还没开）时退回部署配置：RESOLVE-CONFIG 只解析配置对象、读环境变量，和
 CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这一项：状态栏不该因为配置里
 一个错字整条不画。"
   ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
@@ -324,13 +324,14 @@ CHAT-BACKEND-MODEL 一样可以安全调用。权限值写错时只当没有这�
                            :mode))
                    ; swallow-ok: 状态栏/后端收尾的尽力而为路径；缺元数据或 join 失败不改变文档/回合结果
                    (ignore-errors
-                     (getf (harness.driver.config
-                            (harness.chat.backend.profile backend)
-                            (list :config-overrides
-                                  (harness.chat.backend.config-overrides backend)
-                                  :action-space
-                                  (harness.chat.backend.action-space backend)))
-                           :permission-mode)))))
+                     (eikonal.harness.api:configuration-option
+                      (harness.driver.config
+                       (harness.chat.backend.profile backend)
+                       (list :config-overrides
+                             (harness.chat.backend.config-overrides backend)
+                             :action-space
+                             (harness.chat.backend.action-space backend)))
+                      :permission-mode)))))
     (typecase mode
       (keyword mode)
       (string (intern (string-upcase (substitute #\- #\_ mode)) :keyword))

@@ -64,12 +64,12 @@
          (format nil "~s" denial)))
 
 ;;; --- 2. 标准树：runtime 的 inject 让 agents factory / continuation manager 就绪。
-(let* ((config (eikonal.chat.harness::harness.driver.config
+(let* ((overrides (eikonal.chat.harness::install-delegation-rows nil))
+       (config (eikonal.chat.harness::harness.driver.config
                 :standard
                 (list :workspace (namestring (uiop:getcwd))
-                      :action-space :runtime-dev)))
-       (config (eikonal.chat.harness::install-delegation-rows config))
-       (config (eikonal.chat.harness::normalize-extra-write-roots config)))
+                      :action-space :runtime-dev
+                      :config-overrides overrides))))
   (multiple-value-bind (ctx path)
       (eikonal.chat.harness::harness.driver.boot-tree :standard config)
     (unwind-protect
