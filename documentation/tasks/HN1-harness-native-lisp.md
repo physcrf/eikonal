@@ -17,7 +17,7 @@
 > tools、fs-local、permission-presets、agent-instructions、tool-subagent、
 > web-search-deepseek、llm-deepseek、session-title、jobs-local、tool-goal、
 > session-persistence-jsonl、tool-subagent-model-selection、subagent、agent-loop、
-> terminal-bash、goal）。
+> terminal-bash、goal、agent-preset-registry）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -1090,6 +1090,25 @@ HN1 补的是后者，不回头重写前者。
     `agent-preset-registry`（service/preset/default-model 三个面）；session-title
     的共享 provider 字段 schema 与 agent-loop 的 settings 子集 schema 保留；
     公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`agent-preset-registry` 的三个配置面改由
+  `defconfig` 校验：`agent-preset-registry-config`（default 必填非空、
+  selected-default 可选）、`agent-preset-config`（preset 行 id/plugins 必填、
+  name/description/order 可选）与 `selection-config`（provider/model 必填、
+  reasoning-effort 不入组合投影）；settings section 继续使用包含
+  reasoning-effort 的 `+settings-schema+`；保留 `validate-config`（preset 行返回
+  校验后 plist 或 AGENT-PRESET-CONFIGURATION-ERROR）与
+  `%assert-config`/`resolve-configuration`（validation-error），删除旧的
+  `+agent-preset-registry-config-schema+`/`+agent-preset-config-schema+`/
+  `+config-schema+` 与 `selection-config-p`。standard driver 的 agent-presets、
+  agent-preset-integration、agent-default-model 节点与 default-model 测试夹具在组合层
+  构造对象；全量 harness `119/119` 系统通过，eikonal `make test` 388/0、`make smoke`
+  25/0 通过。audit 57 systems / 726 files / 168,354 lines，I1 getf 5,891（outside
+  4,295 sites / 693 files）；stats 770 prod files / 170,440 prod lines / getf 5,958 /
+  plist 2,390 / json-object-field 285。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；各模块部署/服务配置 schema 已迁完
+    `defconfig`（session-title 的共享 provider 字段 schema 与 agent-loop/
+    agent-preset-registry 的 settings 子集 schema 保留）；公开配置对象边界；组合宏；
+    动态加载/reload 树层。
 
 ## 6. 验证与证据
 
