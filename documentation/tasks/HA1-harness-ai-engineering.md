@@ -3,7 +3,8 @@
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HA1.0；
 > HA1.1 的重复试验、报告统计与 67 条任务集已落地，真实模型 A/B 重跑待补；
 > HA1.3 以 DeepSeek-only 决策收口，HA1.5 以外部知识/记忆方案记录收口；
-> HA1.6 第一段日志 sink/脱敏、第二段结构化 metrics sink 已落地，版本标签等余项待续）。
+> HA1.6 第一段日志 sink/脱敏、第二段结构化 metrics sink、第三段 prompt/tool/model
+> 版本标签已落地，工具体计时与 OTel 等余项待续）。
 > 来源：2026-12-28 从 AI 工程师视角对同级 `eikonal.harness` 的评估。强项是上下文工程、
 > 工具协议、会话恢复、安全边界和可审计事件；短板是模型/provider 覆盖窄、评测样本
 > 小且 A/B 口径不完全公平、运行时并发保守、长期记忆和标准遥测缺席。
@@ -253,6 +254,22 @@ DeepSeek-only；并发与 HN1.5 同选 agent 线程 + 命令邮箱；长期记�
     `check-doc-drift.py`、`check-asd-coverage.py`、`generate-umbrellas.py --check`、
     `check-port-shape.py`、`git diff --check` 均通过。audit：58 source systems /
     733 files / 170,481 lines。
+- 2026-12-29：**HA1.6 第三段**（可观测性：prompt/tool/model 版本标签）：
+  - 新增原生独有会话事件 `:request/versions`（加入 `+known-session-event-types+`），
+    在 `%build-request` 里当标签变化时追加：`prompt-version`（渲染后 system prompt
+    的 SHA-256 前 16 位）、`tools-version`（规范工具声明的 JSON 摘要前 16 位）、
+    `model-version`（`provider/model`）；agent 记录上次标签，未变化不重复写。
+  - `docs/session-format.md` 的原生独有导出列表加入该事件（dsh 导出时标
+    `ignorable`），dsh 交换基线测试同步更新；事件只扩词表，不升会话格式版本。
+  - `native.metrics` 观察 `:request/versions` 并发出 `:versions` 记录；随后的
+    `:tokens` 记录带上当前 `prompt-version`/`tools-version`，便于按版本聚合 token。
+  - `docs/observability.md` 增第三段：`:versions` 记录、token 版本标签、
+    `:request/versions` 语义与余项；余项只剩工具体自身 wall-clock 与 OTel 等服务化
+    后端。
+  - 验证：定向 `metrics agent-loop session-persistence-jsonl` 3/3；全量 harness
+    120/120；eikonal `make test` 388/0、`make smoke` 25/0、chat 服务标准树探针 10/0；
+    `check-warnings` project=0、errors=0；`check-doc-drift.py`、`check-asd-coverage.py`、
+    `generate-umbrellas.py --check`、`check-port-shape.py`、`git diff --check` 均通过。
 
 ## 6. 验证与证据
 
