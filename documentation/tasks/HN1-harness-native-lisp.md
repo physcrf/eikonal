@@ -7,7 +7,7 @@
 > 依赖聚合已改为节点表，standard driver 行树已无 `:inject`；HN1.3 完成 event
 > 单一表示、`handle-event` 分派、runtime-context 对象化与 getf 收口；模块配置
 > 开始从 schema 迁到 `defconfig`（shell-env、session-log-deepseek、tool-bash、
-> subagent spawn/fork、storage-json、skill-registry）。
+> subagent spawn/fork、storage-json、skill-registry、spill-local）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -453,6 +453,17 @@ HN1 补的是后者，不回头重写前者。
     `boot.standard-driver` 与全量 harness `119/119` 系统通过；audit 57 systems /
     726 files / 168,096 lines，I1 getf 5,979（outside 4,381 sites / 693 files）；
     stats 770 prod files / 170,148 prod lines / getf 6,046 / plist 2,394。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`spill-local` 的 `:root` 与
+  `:cleanup-period-days` 改由 `defconfig` 生成 `local-spill-store-config`
+  校验（root 可选字符串，清理天数非负整数默认 30）；服务 activate 直接读配置
+  对象，standard driver 的 host/agent 节点在组合层把行 plist 转成对象；删除旧的
+  `+config-schema+`/`validate-config`/`resolve-configuration`。spill-local 测试
+  改为配置对象构造并在配置边界断言非法清理天数；全量 harness `119/119` 系统
+  通过。audit 57 systems / 726 files / 167,963 lines，I1 getf 5,971（outside
+  4,373 sites / 693 files）；stats 770 prod files / 170,018 prod lines / getf 6,038 /
+  plist 2,387。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 - 2026-12-29：HN1.4 继续迁模块配置：`skill-registry` 的
