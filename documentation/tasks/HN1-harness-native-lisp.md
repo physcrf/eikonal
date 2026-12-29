@@ -4,8 +4,8 @@
 > 完成，HN1.4 进行中：minimal driver 的依赖顺序已从行注入移到服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
-> 依赖聚合已改为节点表；HN1.3 完成 event 单一表示、`handle-event` 分派、
-> runtime-context 对象化与 getf 收口）。
+> 依赖聚合已改为节点表，standard driver 行树已无 `:inject`；HN1.3 完成 event
+> 单一表示、`handle-event` 分派、runtime-context 对象化与 getf 收口）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -431,6 +431,16 @@ HN1 补的是后者，不回头重写前者。
     170,158 prod lines / getf 6,047 / plist 2,395。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；preset 计算注入与动态加载/
     reload 树层；公开配置对象边界；组合宏。
+- 2026-12-29：HN1.4 收尾 standard driver 的 preset 行计算注入：
+  - `%agent-preset-integration-service` 构造器把 `agent-presets` 服务与
+    `agent-face-dependencies` 的并集写入服务实例依赖；`preset-standard` 行去掉
+    计算出的 `:inject`，standard driver 的 host/agent/preset 行树均无 `:inject`。
+  - standard driver 测试补 preset 行无 `:inject` 的断言；全量 harness `119/119`
+    系统通过。audit 57 systems / 726 files / 168,108 lines，I1 getf 5,980
+    （outside 4,382 sites / 693 files）；stats 770 prod files / 170,160 prod lines /
+    getf 6,047 / plist 2,395。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；公开配置对象边界；组合宏；
+    动态加载/reload 树层。
 
 ## 6. 验证与证据
 
