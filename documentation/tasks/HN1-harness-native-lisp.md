@@ -663,6 +663,19 @@ HN1 补的是后者，不回头重写前者。
   files / 170,124 prod lines / getf 6,045 / plist 2,393。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：修复 HN1.4 配置迁移引出的聊天输入报错：
+  - 症状：聊天界面发送消息后返回
+    `configuration field extra-roots expects absolute-root-list, got #(...)`。
+  - 根因：eikonal 在交给树前把 `:extra-roots` 折成 vector（loader 与
+    sandbox-policy 需要），但建/续 agent 时又把这份 config 交回
+    `eikonal.harness.api:open-session`；`standard-driver` 的 `driver-config`
+    用 `absolute-root-list` 校验，旧定义只接受 list。
+  - 改法：`absolute-root-list` 同时接受 list 或 vector（元素仍必须是非空绝对路径
+    字符串）；standard-driver 测试补 vector 接受与相对路径拒绝用例，eikonal 注释
+    同步；删除旧的 `+config-schema+` 等不变。
+  - 验证：standard-driver 测试通过，harness 全量 `119/119` 系统通过；eikonal
+    `make test`（388 checks / 0 fail）与 `make smoke`（25 / 0）通过；带 vector
+    `:extra-roots` 的 `resolve-config` 直接复核通过。
 
 ## 6. 验证与证据
 

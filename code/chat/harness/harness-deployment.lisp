@@ -41,9 +41,9 @@ list `(路径)' 于是被走成 `(路径 NIL)'；sandbox-policy 的 schema 要 a
 fiber 起不来 —— 依赖它的 shell / bash / 审批全 pending，于是建 agent 或续会话
 都报 `cannot get property ... SHELL ... inactive context'（用户 2026-11-26 报）。
 
-驱动自己的配置接口收 list（`RESOLVE-CONFIG' 的 dos 循环也按 list 验），所以只在
-交给树之前折一次；harness 那边把 tree.lisp 的 `:extra-roots' 直接写成 vector
-之后，这一步就是幂等的。
+驱动自己的配置接口收 list 或 vector（`RESOLVE-CONFIG' 的 defconfig 视图两者都
+验），所以只在交给树之前折一次；harness 那边把 tree.lisp 的 `:extra-roots' 直接
+写成 vector 之后，这一步就是幂等的。
 "
   (let ((extra (getf config :extra-roots)))
     (when (and (consp extra) (every #'stringp extra))
