@@ -2,7 +2,8 @@
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HA1.0；
 > HA1.1 的重复试验、报告统计与 67 条任务集已落地，真实模型 A/B 重跑待补；
-> HA1.3 以 DeepSeek-only 决策收口，HA1.5 以外部知识/记忆方案记录收口）。
+> HA1.3 以 DeepSeek-only 决策收口，HA1.5 以外部知识/记忆方案记录收口；
+> HA1.6 第一段日志 sink/脱敏已落地，结构化 metrics 与版本标签等余项待续）。
 > 来源：2026-12-28 从 AI 工程师视角对同级 `eikonal.harness` 的评估。强项是上下文工程、
 > 工具协议、会话恢复、安全边界和可审计事件；短板是模型/provider 覆盖窄、评测样本
 > 小且 A/B 口径不完全公平、运行时并发保守、长期记忆和标准遥测缺席。
@@ -210,6 +211,25 @@ DeepSeek-only；并发与 HN1.5 同选 agent 线程 + 命令邮箱；长期记�
   - 未在 harness 新增 memory seam，未默认注入会话，未修改 `eikonal.knowledge`；
     方案实现留待后续决定。
   - 验证：`make doc-refs` 通过（扫描 1712 个文件，0 失败）。
+- 2026-12-29：**HA1.6 第一段**（可观测性：日志 sink 与文本脱敏）：
+  - host logger 的 `:log-sink` / `:log-threshold` / `:log-buffer-size` 之前只能由
+    `make-host-context` 直接传，标准/minimal driver 一直用默认值。现由两个 driver
+    的 `:config-overrides` 读取并校验后传入；非法值以 `config-type-error` 指名拒绝。
+  - `native/host/src/logger.lisp` 在渲染文本进入 buffer 与 sink 前应用
+    `eikonal.harness.util.redaction:redact-text`（与会话写端同一规则）；
+    `message-args` 保留原始输入，文档要求外部 sink 读 `message-text` 或自行脱敏。
+  - 新增 `eikonal.harness/docs/observability.md`：sink 配置示例、校验、脱敏边界、
+    现有会话遥测面（`:request/header`、`:request/context`、`:assistant/message`、
+    `:tool/call`/`:tool/result`）与余项（结构化 metrics sink、工具 wall-clock
+    延迟、prompt/tool/model 版本标签、OTel 等服务化后端、metrics 脱敏）；
+    `docs/README.md` 已索引。
+  - 回归：host logger 新增凭据文本脱敏测试；standard/minimal driver 新增 sink 配置、
+    threshold 过滤、脱敏文本与非法配置拒绝测试。
+  - 未做结构化指标 sink、工具延迟聚合、版本标签与 OTel 后端；这些留在 HA1.6 余项。
+  - 验证：定向 `host standard-driver minimal` 套件 4/4；全量 harness 119/119；
+    eikonal `make test` 388/0、`make smoke` 25/0、chat 服务标准树探针 10/0；
+    `check-warnings` project=0、errors=0；`check-doc-drift.py`、`check-asd-coverage.py`、
+    `generate-umbrellas.py --check`、`check-port-shape.py`、`git diff --check` 均通过。
 
 ## 6. 验证与证据
 
