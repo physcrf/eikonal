@@ -4,9 +4,9 @@
 > 完成，HN1.5 进行中：HN1.5.1–HN1.5.4 完成（agent 线程与命令邮箱、同步
 > run-turn/取消/eikonal 流式接入、run-turn 自动建 runner、有 runner 的 agent
 > 跨线程 send/维护任务走邮箱）；HN1.7 完成（原生不变量审计口径、退役 RH3.5
-> 预算棘轮）；HN1.6.1–HN1.6.2 完成（会话格式设计决定、已知事件词表修复、原生
-> v5 codec / v4→v5 migration / catalog，persistence 写 v5）；HN1.5.5
-> subagent 投递/结算异步化与 HN1.6.3 dsh 导出待续；HN1.4 的依赖顺序已从行注入移到
+> 预算棘轮）；HN1.6.1–HN1.6.3 完成（会话格式设计决定、已知事件词表修复、原生
+> v5 codec / v4→v5 migration / catalog，persistence 写 v5，以及 dsh v4 显式
+> 导入/导出与迁移探针）；HN1.5.5 subagent 投递/结算异步化待续；HN1.4 的依赖顺序已从行注入移到
 > 服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
@@ -26,7 +26,8 @@
 > session-persistence-jsonl、tool-subagent-model-selection、subagent、agent-loop、
 > terminal-bash、goal、agent-preset-registry）。
 > 配置视图已公开返回 CLOS 实例；`defharness`/`defpreset` 组合宏已覆盖 minimal、
-> standard host/agent face 与 preset 包装。HN1.5 执行模型与 HN1.6 会话格式待续。
+> standard host/agent face 与 preset 包装。HN1.5 执行模型余项（subagent 异步化）
+> 待续；HN1.6 会话格式完成。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -1374,6 +1375,33 @@ HN1 补的是后者，不回头重写前者。
     getf 5,961 / plist 2,282 / json-object-field 283；doc-drift、asd-coverage、
     umbrellas、reference、port-shape 与 eikonal doc-refs 均通过。
   - 余：HN1.6.3 dsh v4 显式 importer/exporter；HN1.5.5 subagent 异步化。
+- 2026-12-29：**HN1.6.3**（dsh v4 显式导入/导出与迁移探针）：
+  - `native/session-persistence-jsonl` 新增 `dsh-exchange.lisp`：
+    `import-dsh-session` 接受 dsh JSONL 文本或 UTF-8 octets，经 catalog 的
+    strict/current restore 返回当前 v5 artifact 与源版本；`export-dsh-session`
+    把 v5 artifact 写成 dsh v4 JSONL，并报告本 build 声明而 dsh v4 未知的事件。
+    dsh v4 词表取自 `@deepseek-ai/dsh-session` 0.4.0-rc.1
+    `known-event-types.ts`（66 项）；当前原生独有类型为
+    `:action-space/selected`、`:turn/checkpoint`、`:turn/recovery`。
+  - 导出策略：默认 `:native-events :mark-ignorable` 标 `ignorable` 并返回
+    `(:version :event-count :native-events :native-event-types :marked-ignorable)`
+    报告；`:refuse` 抛 `dsh-session-export-error` 并携带全部条目；默认沿用持久化
+    写端的凭据脱敏（`:redact nil` 可关闭）。输入 artifact 在导出前按 v5 校验，且
+    不被修改。
+  - 导入保持严格：本 build 未声明的 dsh 必需事件（例如 `team/mode`）仍按未知必需
+    事件拒绝，不静默降级；dsh v4 已知而本 build 未移植的 4 类事件
+    （`action-cards/decision`、`environment/change`、`team/mode`、
+    `workspace-root/change`）在 `docs/session-format.md` 记录为功能缺口。新增迁移
+    探针 `tools/check-dsh-exchange.lisp`（13 项，0 失败）。
+  - 测试：新增 v0/v2/v4 导入、octets 等价、未知必需事件拒绝、可忽略外部事件保留、
+    dsh v4 词表基线、导出标记/报告/拒绝、无原生独有事件、脱敏与导出再导入
+    roundtrip 用例。
+  - 验证：全量 harness `119/119`；eikonal `make test` 388/0、`make smoke` 25/0、
+    标准树探针 10/0；audit 57 systems / 731 files / 170,058 lines，I1 getf 5,908
+    （outside 4,311 sites / 698 files）；stats 775 prod files / 172,144 prod lines /
+    getf 5,975 / plist 2,285 / json-object-field 283；doc-drift、asd-coverage、
+    umbrellas、reference、port-shape 与 eikonal doc-refs 均通过。
+  - 余：HN1.5.5 subagent 异步化。
 
 ## 6. 验证与证据
 
