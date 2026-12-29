@@ -10,7 +10,7 @@
 > subagent spawn/fork、storage-json、skill-registry、spill-local、tool-skill、
 > tool-present、persona、tool-subagent-control、spill-policy、working-directory、
 > tool-workflow、web、credentials-local、storage-domain、
-> tool-workflow-sequential、user-approval、sandbox-policy）。
+> tool-workflow-sequential、user-approval、sandbox-policy、workflow-ptc）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -676,6 +676,17 @@ HN1 补的是后者，不回头重写前者。
   - 验证：standard-driver 测试通过，harness 全量 `119/119` 系统通过；eikonal
     `make test`（388 checks / 0 fail）与 `make smoke`（25 / 0）通过；带 vector
     `:extra-roots` 的 `resolve-config` 直接复核通过。
+- 2026-12-29：HN1.4 继续迁模块配置：`workflow-ptc` 的 `:provider`/
+  `:max-total-agents`/`:max-items-per-call` 改由 `defconfig` 生成
+  `workflow-ptc-config` 校验（provider 字符串，两个上限为不小于 1 的数值）；
+  service activate 存储配置对象，child runner 与 execute-plan 用 accessor；删除旧
+  的 `+config-schema+`/`resolve-engine-config`。standard driver 的 hosted 节点与
+  workflow-ptc、tool-workflow 测试夹具在组合层转对象；全量 harness `119/119` 系统
+  通过。audit 57 systems / 726 files / 167,818 lines，I1 getf 5,927（outside
+  4,329 sites / 693 files）；stats 770 prod files / 169,887 prod lines / getf 5,994 /
+  plist 2,365。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 
 ## 6. 验证与证据
 
