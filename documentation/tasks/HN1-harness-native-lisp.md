@@ -8,7 +8,7 @@
 > 单一表示、`handle-event` 分派、runtime-context 对象化与 getf 收口；模块配置
 > 开始从 schema 迁到 `defconfig`（shell-env、session-log-deepseek、tool-bash、
 > subagent spawn/fork、storage-json、skill-registry、spill-local、tool-skill、
-> tool-present、persona、tool-subagent-control）。
+> tool-present、persona、tool-subagent-control、spill-policy）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -454,6 +454,17 @@ HN1 补的是后者，不回头重写前者。
     `boot.standard-driver` 与全量 harness `119/119` 系统通过；audit 57 systems /
     726 files / 168,096 lines，I1 getf 5,979（outside 4,381 sites / 693 files）；
     stats 770 prod files / 170,148 prod lines / getf 6,046 / plist 2,394。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`spill-policy` 的 `:max-inline-tokens`
+  改由 `defconfig` 生成 `spill-policy-config` 校验（可选数字，默认 NIL 即禁用
+  保留）；`register-spill-policy` 与服务 activate 读配置对象，非负整数检查仍保留
+  以维持自定义错误；删除旧的 `+config-schema+`/`check-config`/
+  `resolve-spill-policy-config`。standard driver 的 host/agent 节点在组合层把行
+  plist 转成对象，spill-policy 测试 mount helper 改传对象；全量 harness `119/119`
+  系统通过。audit 57 systems / 726 files / 167,896 lines，I1 getf 5,957（outside
+  4,359 sites / 693 files）；stats 770 prod files / 169,955 prod lines / getf 6,024 /
+  plist 2,378。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 - 2026-12-29：HN1.4 继续迁模块配置：`tool-subagent-control` 的
