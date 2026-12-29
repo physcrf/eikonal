@@ -120,13 +120,18 @@ REQUIRES 是 provider 字符串表（会排序，保证同一内容同一字节�
     (format stream "(preamble :version ~d :requires (~{~s~^ ~})"
             +page-format-version+ requires)
     ;; 已知字段按固定顺序；未知字段保持 plist 顺序。
-    (dolist (key +page-preamble-known-fields+)
-      (let ((value (getf fields key)))
-        (when value
-          (format stream " ~s ~s" key value))))
-    (loop for (key value) on fields by #'cddr
-          unless (member key +page-preamble-known-fields+ :test #'eq)
-            do (format stream " ~s ~s" key value))
+    ;; 值走 WRITE-PAGE-FORM：字符写 `#\\σ` 而不是 SBCL 的 `#\\GREEK_SMALL_LETTER_SIGMA`，
+    ;; 与块段同一套 Unicode 写法（:commands 里的命令就是字符表）。
+    (flet ((write-field (key value)
+             (format stream " ~s " key)
+             (write-page-form value stream)))
+      (dolist (key +page-preamble-known-fields+)
+        (let ((value (getf fields key)))
+          (when value
+            (write-field key value))))
+      (loop for (key value) on fields by #'cddr
+            unless (member key +page-preamble-known-fields+ :test #'eq)
+              do (write-field key value)))
     (when read-only-p
       (format stream " :read-only t"))
     (format stream ")~%")

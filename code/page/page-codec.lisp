@@ -315,9 +315,14 @@ SBCL 对有 Unicode 名字的字符一律印名字（`#\\N-ARY_SUMMATION` 18 字
     ((characterp form)
      (write-char #\# stream)
      (write-char #\\ stream)
+     ;; `#\` 前缀已经写了：这里只补名字本身（`#\Space`）。WRITE 会连前缀一起印，
+     ;; 得到 `#\#\Space`，读不回来。
      (if (or (not (graphic-char-p form))
              (member form '(#\Space #\Newline #\Tab #\Return)))
-         (write form :stream stream :escape t)
+         (let ((name (char-name form)))
+           (if name
+               (write-string name stream)
+               (write form :stream stream :escape t)))
          (write-char form stream)))
     ((and (consp form) (eq (first form) 'quote)
           (consp (rest form)) (null (cddr form)))
