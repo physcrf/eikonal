@@ -31,9 +31,13 @@
              (commands (cdr (assoc "commands" fields-out :test #'string=))))
         (check "写回后可读且命令解析成两个 page-command"
                (= 2 (length (eikonal.page:page-preamble-commands preamble))))
-        (check "读回的命令保留字面字符"
-               (and (search "#\\σ" (prin1-to-string commands))
-                    (search "#\\𝒞" (prin1-to-string commands))))
+        (labels ((chars (thing)
+                   (cond ((characterp thing) (list thing))
+                         ((consp thing) (mapcan #'chars thing))
+                         (t nil))))
+          (let ((chars (chars commands)))
+            (check "读回的命令保留字面字符"
+                   (and (member #\σ chars) (member #\𝒞 chars)))))
         (check "读回 title/style 不变"
                (and (equal (cdr (assoc "title" fields-out :test #'string=))
                            "Core derivations")
