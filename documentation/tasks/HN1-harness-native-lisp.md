@@ -2,7 +2,8 @@
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.2
 > 完成，HN1.3 进行中：runtime-context 对象化、typed event reader 的 cons 回退移除
-> 与 `handle-event` 分派已完成，getf 收口进行中）。
+> 与 `handle-event` 分派已完成，getf 收口进行中：instruction 版本/baseline 与
+> change 记录已对象化）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -296,6 +297,20 @@ HN1 补的是后者，不回头重写前者。
     stats 768 prod files / 169,652 prod lines / getf 6,198 / plist 2,428。
   - HN1.3 余项：继续降低 `agent-preset-registry`/`agent-loop`/`commands`/`skill`
     的 getf，优先 change、渲染项、文件记录与 plan-mode 状态记录。
+- 2026-12-29：HN1.3 getf 收口，继续对象化 instruction change：
+  - 新增 `InstructionChange` 类及 action/scope/path/digest accessor；change 与
+    版本/baseline 记录一起移到新的 `instructions-records.lisp`，让记录定义先于
+    render 加载。
+  - baseline 状态、reconcile、可见变更与替换逻辑改用 change 对象；消息源的
+    `:changes` 与渲染输出在边界用 `instruction-change-plist` /
+    `%as-instruction-change` 编解码，`render-instruction-changes` 入口同时接受
+    plist 与对象。
+  - 测试夹具改用对象构造器与 accessor；`agent-preset-registry/tests` 156 项、
+    全量 harness `119/119` 系统通过。验证：audit 57 systems / 725 files /
+    167,689 lines，I1 getf 6,103（outside 4,505 sites / 692 files），其余不变；
+    stats 769 prod files / 169,741 prod lines / getf 6,170 / plist 2,425。
+  - HN1.3 余项：继续降低 `agent-preset-registry`/`agent-loop`/`commands`/`skill`
+    的 getf，优先渲染项、文件记录与 plan-mode 状态记录。
 
 ## 6. 验证与证据
 
