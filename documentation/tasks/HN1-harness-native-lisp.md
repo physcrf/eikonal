@@ -1,8 +1,9 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.3
-> 完成，HN1.4 待开：native 组合与配置；HN1.3 完成 event 单一表示、
-> `handle-event` 分派、runtime-context 对象化与 getf 收口）。
+> 完成，HN1.4 进行中：minimal driver 的依赖顺序已从行注入移到服务实例元数据；
+> HN1.3 完成 event 单一表示、`handle-event` 分派、runtime-context 对象化与
+> getf 收口）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -350,6 +351,20 @@ HN1 补的是后者，不回头重写前者。
     sites / 693 files）；stats 770 prod files / 170,037 prod lines / getf 6,063 /
     plist 2,395。
   - 下一步：HN1.4，native 组合与配置。
+- 2026-12-29：开始 **HN1.4**，先收口 minimal driver 的行注入：
+  - `boot/minimal` 的行树去掉全部 `:inject`，各节点构造器把依赖写入服务实例的
+    `:dependencies`；loader 在依赖未挂载时把行置 pending 并重试。host 新增 bundle
+    行按服务依赖调度的用例，minimal 测试固定行树无 `:inject` 且 agent-registry
+    的依赖为 session-projections。
+  - 记录边界：尝试把依赖提升到 `define-service` 类默认值后，只挂部分服务的单测
+    fixture 全部要求生产 seam（多套系统失败），因此本轮保留驱动节点传入实例元数据；
+    类/组合元数据分离与 standard driver 迁移留待下一步。
+  - 验证：`boot.minimal`、`native.host` 与全量 harness `119/119` 系统通过；audit
+    57 systems / 726 files / 168,000 lines，I1 getf 5,996（outside 4,398 sites /
+    693 files），其余不变；stats 770 prod files / 170,052 prod lines / getf 6,063 /
+    plist 2,395。
+  - HN1.4 余项：standard driver 行树同样去掉 `:inject`；确定类/组合元数据分离；
+    driver 配置迁到 CLOS/`defconfig`；源码级组合面与动态加载/reload 树层。
 
 ## 6. 验证与证据
 
