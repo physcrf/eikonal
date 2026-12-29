@@ -15,7 +15,7 @@
 > attachment-local、tool-fs、tool-web、tool-fs-search、tool-bash-persistent、
 > tool-result-pruner、tool-jobs、skill-filesystem、token-meter、system-prompt、
 > tools、fs-local、permission-presets、agent-instructions、tool-subagent、
-> web-search-deepseek、llm-deepseek、session-title）。
+> web-search-deepseek、llm-deepseek、session-title、jobs-local）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -977,6 +977,21 @@ HN1 补的是后者，不回头重写前者。
     声明配置 schema 的模块（agent-loop、subagent、terminal-bash、jobs-local、
     agent-preset-registry、session-persistence-jsonl、tool-subagent-model-selection、
     tool-goal）继续迁 `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`jobs-local` 的
+  `:id-mode`/`:max-concurrent-jobs-per-owner` 从 `defconfig-view` 改由 `defconfig`
+  生成 `jobs-local-config` 校验；原生投影保留 id 模式的联合与并发上限的
+  step/bounds 默认值，删除旧的 `+config-schema+`/`validate-config`，
+  `resolve-configuration` 读配置对象并保留正整数/NaN 检查与 issue 形状。standard
+  driver 的 jobs-local 节点、测试自带 hosted-service 与 tool-jobs/tool-bash/
+  tool-subagent/jobs-local 夹具在组合层构造对象；全量 harness `119/119` 系统通过，
+  eikonal `make test` 388/0、`make smoke` 25/0 通过。audit 57 systems / 726 files /
+  168,167 lines，I1 getf 5,893（outside 4,295 sites / 693 files）；stats 770 prod
+  files / 170,246 prod lines / getf 5,960 / plist 2,376 / json-object-field 285。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余仍直接或以 `defconfig-view`
+    声明配置 schema 的模块（agent-loop、subagent、terminal-bash、
+    agent-preset-registry、session-persistence-jsonl、
+    tool-subagent-model-selection、tool-goal）继续迁 `defconfig`；公开配置对象边界；
+    组合宏；动态加载/reload 树层。
 
 ## 6. 验证与证据
 
