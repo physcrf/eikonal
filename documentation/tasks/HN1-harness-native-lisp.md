@@ -14,7 +14,7 @@
 > sandbox-policy-local、bash-sandbox、session-projection-cache、web-fetch-http、
 > attachment-local、tool-fs、tool-web、tool-fs-search、tool-bash-persistent、
 > tool-result-pruner、tool-jobs、skill-filesystem、token-meter、system-prompt、
-> tools、fs-local）。
+> tools、fs-local、permission-presets）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -873,6 +873,17 @@ HN1 补的是后者，不回头重写前者。
   `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0 通过。audit
   57 systems / 726 files / 167,800 lines，I1 getf 5,886（outside 4,288 sites /
   693 files）；stats 770 prod files / 169,877 prod lines / getf 5,953 / plist 2,363。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`permission-presets` 的 `:presets`/
+  `:default-preset` 改由 `defconfig` 生成 `permission-presets-config` 校验（preset 表
+  用本包谓词检查名称/沙箱/审批/标签，默认表仍取 +default-presets+）；
+  `%resolve-configuration` 读配置对象并返回构造用的 plist，删除旧的
+  `+config-schema+`/`validate-config` 与预设 spec schema。standard driver 的
+  host/agent 节点与测试夹具在组合层构造对象；全量 harness `119/119` 系统通过，
+  eikonal `make test` 388/0、`make smoke` 25/0 通过。audit 57 systems / 726 files /
+  167,796 lines，I1 getf 5,890（outside 4,292 sites / 693 files）；stats 770 prod
+  files / 169,873 prod lines / getf 5,957 / plist 2,362。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 
