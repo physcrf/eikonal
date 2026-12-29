@@ -2,8 +2,8 @@
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.3
 > 完成，HN1.4 进行中：minimal driver 的依赖顺序已从行注入移到服务实例元数据；
-> HN1.3 完成 event 单一表示、`handle-event` 分派、runtime-context 对象化与
-> getf 收口）。
+> 两个 driver 的配置视图已迁到 `defconfig`；HN1.3 完成 event 单一表示、
+> `handle-event` 分派、runtime-context 对象化与 getf 收口）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -365,6 +365,21 @@ HN1 补的是后者，不回头重写前者。
     plist 2,395。
   - HN1.4 余项：standard driver 行树同样去掉 `:inject`；确定类/组合元数据分离；
     driver 配置迁到 CLOS/`defconfig`；源码级组合面与动态加载/reload 树层。
+- 2026-12-29：HN1.4 配置迁移，两个 driver 的配置视图改为 `defconfig`：
+  - `boot/minimal` 的 `minimal-config` 与 `boot/standard-driver` 的
+    `driver-config` 由 defstruct 改为 `defconfig` 生成的 CLOS 类；非空字符串、
+    可选字符串、端口/权限模式、绝对路径列表等约束用 deftype 表达，
+    `resolve-config` 构造视图即完成校验，删除手写检查与 closed-set 依赖。
+  - 公开 `resolve-config` 仍返回组合用 plist（API/eikonal 边界迁移留待后续）；
+    组合元数据（`:extra-rows`/`:patches`、策略覆盖）由视图过滤掉。
+  - 测试改为断言 `defconfig` 生成的 `config-type-error`；`boot.minimal`、
+    `boot.standard-driver`、API 测试与全量 harness `119/119` 系统通过。audit
+    57 systems / 726 files / 168,007 lines，I1 getf 5,977（outside 4,379 sites /
+    693 files）；stats 770 prod files / 170,059 prod lines / getf 6,044 /
+    plist 2,395。
+  - HN1.4 余项：standard driver 行树同样去掉 `:inject`；确定类/组合元数据分离；
+    评估 `resolve-config` 公开边界是否直接返回 CLOS 配置；源码级组合面与动态
+    加载/reload 树层。
 
 ## 6. 验证与证据
 
