@@ -1,9 +1,8 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
-> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.2
-> 完成，HN1.3 进行中：runtime-context 对象化、typed event reader 的 cons 回退移除
-> 与 `handle-event` 分派已完成，getf 收口进行中：instruction 版本/baseline 与
-> change/文件/截断记录已对象化，skill 文件系统内部记录已对象化）。
+> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.3
+> 完成，HN1.4 待开：native 组合与配置；HN1.3 完成 event 单一表示、
+> `handle-event` 分派、runtime-context 对象化与 getf 收口）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -336,6 +335,21 @@ HN1 补的是后者，不回头重写前者。
   - HN1.3 余项：继续降低 `agent-preset-registry`/`agent-loop`/`commands`/`skill`
     的 getf，优先 `agent-loop`/`commands` 的内部请求与 plan-mode 记录，以及
     `agent-preset-registry` 的渲染结果记录。
+- 2026-12-29：完成 HN1.3 收尾并结束本切片：
+  - 新增 `InstructionRenderItem` 与 `InstructionBaselineSet`；state 构造渲染项、
+    load-baseline 结果改用对象，render 入口保持接受 plist 项，
+    `render-instruction-changes` 内部按对象处理；公开渲染结果仍是 plist 信封。
+  - HN1.3 完成判定：event reader 单一表示、`handle-event` 分派、runtime-context
+    commit/input 对象化，以及 `agent-preset-registry`/instructions 与 skill 的
+    getf 收口完成。`agent-loop` 余下 getf 在 pre-step decision、model
+    prepared-call、request/header、inbox projection state 等跨 seam 或持久 wire
+    形状上；`commands` 的 plan-mode state 是持久 projection state；这些随
+    HN1.4/HN1.5/HN1.6 的协议对象化处理，不在 HN1.3 硬改。
+  - 验证：`agent-preset-registry/tests` 156 项、全量 harness `119/119` 系统通过；
+    audit 57 systems / 726 files / 167,985 lines，I1 getf 5,996（outside 4,398
+    sites / 693 files）；stats 770 prod files / 170,037 prod lines / getf 6,063 /
+    plist 2,395。
+  - 下一步：HN1.4，native 组合与配置。
 
 ## 6. 验证与证据
 
