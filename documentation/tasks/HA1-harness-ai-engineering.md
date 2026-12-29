@@ -2,7 +2,8 @@
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HA1.0；
 > HA1.1 的重复试验、报告统计、67 条任务集与 2026-12-30 真实模型 A/B 重跑
-> （67 条 × 3 次，双方 201/201）已收口；HA1.2 第一段效率分析已落地；
+> （67 条 × 3 次，双方 201/201）已收口；HA1.2 第一段效率分析、第二段工具面匹配
+> 实验已落地并收口；
 > HA1.3 以 DeepSeek-only 决策收口，HA1.5 以外部知识/记忆方案记录收口；
 > HA1.6 第一段日志 sink/脱敏、第二段结构化 metrics sink、第三段 prompt/tool/model
 > 版本标签、第四段工具体计时已落地并收口；OTel 等服务化后端留待后续）。
@@ -320,6 +321,26 @@ DeepSeek-only；并发与 HN1.5 同选 agent 线程 + 命令邮箱；长期记�
     更多重复，再分别验证提示/工具描述改动；当前不能把差异归为模型效率。
   - 验证：`python3 -m py_compile eval/ab/report.py`；`tools/check-doc-drift.py`、
     eikonal `make doc-refs` 通过。
+- 2026-12-30：**HA1.2 第二段 / 收口**（工具面匹配实验）：
+  - 新增 A/B 开关：eikonal `AB_TOOL_DENY`（经 `tool-runtime-restrict` 只在本次 agent
+    作用域禁用工具）与 DSH `--dsh-patch`（把 YAML 安装为
+    `$DSH_HOME/cordis.patch.yml`）；`report.py` 打印 `A/B 配置`，
+    `eval/ab/patches/dsh-no-apply-patch.yml` 关闭 DSH 的 `apply_patch`。顺带修
+    `run-dsh.py` 的 `DSH_HOME` 为绝对路径（子进程 cwd 是任务工作区，相对路径会解析
+    错，补丁因此不可见）。
+  - 匹配实验（`eval/ab/report-2026-12-30-tool-matched.md`）：eikonal 关 `present`、
+    DSH 关 `apply_patch`，双方 67 条 × 3 次都 201/201；eikonal 746 步 / 260,218
+    tokens，DSH 782 步 / 290,505 tokens；两侧实际使用工具集合一致（`present` /
+    `apply_patch` 均 0，工具调用合计 743/739）。按任务配对（n=67）的 eikonal−DSH 差：
+    基线步数 +0.2（SE 0.1，t≈2.81）、计费 tokens −40.4（SE 39.1，t≈−1.03）；匹配后
+    步数 −0.2（SE 0.1，t≈−1.20）、计费 tokens −150.7（SE 37.1，t≈−4.06）。
+  - 结论：基线中 eikonal 多出的步数主要来自工具面差异；匹配后 eikonal 在同等通过率
+    下不再多步且计费 tokens 更低，HA1.2 目标满足。未改产品提示、工具描述、产品
+    工具面、compaction 或任务断言；完整挂载工具集对齐、5+ 重复和提示/工具描述实验
+    留作后续 A/B 改进。
+  - 验证：`eval/ab/check-tasks.py`；`python3 -m py_compile eval/ab/report.py
+    eval/ab/run-dsh.py`；`tools/check-doc-drift.py` 通过；eikonal `make doc-refs`
+    通过。匹配报告与 `report.py` 重新生成后包含 `A/B 配置` 和工具使用节。
 
 ## 6. 验证与证据
 
