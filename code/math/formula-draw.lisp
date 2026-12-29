@@ -190,11 +190,12 @@ math variables are slanted, its digits and punctuation are not."
             (#x03C1 #x1D70C) (#x03C2 #x1D70D) (#x03C3 #x1D70E) (#x03C4 #x1D70F)
             (#x03C5 #x1D710) (#x03C6 #x1D711) (#x03C7 #x1D712) (#x03C8 #x1D713)
             (#x03C9 #x1D714) (#x03D1 #x1D717) (#x03D5 #x1D719) (#x03D6 #x1D71B)
-            ;; µ 是符号表里唯一不在希腊区里的希腊字母（SYMBOLS-UNICODE 把 "mu"
-            ;; 记成 #x00B5 微符号，TeX 的 cmmi 槽位 22 就是它）。漏了这条时它不被
-            ;; 认成希腊字母，落到 LM Math 请求 U+00B5 这个 LM Math 里没有的字形，
-            ;; FreeType 报 "can't load #\MICRO_SIGN"，绘制退回替代字面——用户
-            ;; 2026-12-05 看到的「mnd.eikon 里 µ 显示风格和别的不一样」就是它。
+            ;; µ（U+00B5 微符号）是 "mu" 的旧码点（TeXmacs 旧写法，cmmi 槽位
+            ;; 22）；2026-12-29 起 mu 也登记希腊区的 U+03BC（规范码点，已在上面的
+            ;; 希腊区表里）。这里保留 U+00B5 的映射：漏了它旧文档里的 µ 不会被
+            ;; 认成希腊字母，会落到 LM Math 请求 U+00B5 这个 LM Math 里没有的
+            ;; 字形，FreeType 报 "can't load #\MICRO_SIGN"，绘制退回替代字面——
+            ;; 用户 2026-12-05 看到的「mnd.eikon 里 µ 显示风格和别的不一样」就是它。
             ;; ϱ/ϰ（U+03F1/U+03F0）同理：希腊区里，但数学斜体区在 U+1D71A/U+1D718。
             (#x00B5 #x1D707) (#x03F0 #x1D718) (#x03F1 #x1D71A) (#x03F5 #x1D716))
           do (setf (gethash from table) to))
@@ -1121,10 +1122,11 @@ substituted for (see the section above DRAW-GLYPH-OUTLINE)."
                         (max 1 (round (* base-size *operator-glyph-size-factor*)))
                         base-size))
               (style (eikonal.clim:make-text-style family slope size))
-              ;; 真正要画的字符：希腊字母换到 LM Math 的数学斜体码点（µ 是 U+00B5，
-              ;; 换到 U+1D707；不换的话 LM Math 里没有 U+00B5，字形从替代字体里来，
-              ;; 和旁边的希腊字母不是一套——用户 2026-12-05 报的 mnd.eikon 里 µ 风格
-              ;; 不同就是它）。测宽也得用这个字符：下面按它算居中偏移。
+              ;; 真正要画的字符：希腊字母换到 LM Math 的数学斜体码点（U+03BC 已
+              ;; 在上面的希腊区映射里；旧码点 U+00B5 也换到 U+1D707。不换 U+00B5
+              ;; 的话 LM Math 里没有它，字形从替代字体里来，和旁边的希腊字母不是
+              ;; 一套——用户 2026-12-05 报的 mnd.eikon 里 µ 风格不同就是它）。测宽
+              ;; 也得用这个字符：下面按它算居中偏移。
               (drawn (or greek-italic character)))
         (let ((y (cond
                    ;; A scaled-up prime keeps its ink bottom on the box bottom

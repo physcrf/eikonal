@@ -1,6 +1,6 @@
 # 数学模式（Math mode）
 
-> 状态：current（交互/所有权）；最后核对：2026-12-25。本文是数学模式的可写真相：它和 document 节点、
+> 状态：current（交互/所有权）；最后核对：2026-12-30。本文是数学模式的可写真相：它和 document 节点、
 > 公式树、光标各自拥有什么。跨主题词汇见
 > [model-and-interaction.md](model-and-interaction.md)。
 
@@ -75,6 +75,8 @@
   edit-state。公式树由固定构造器集合构成；缺包/未知公式按原子或占位降级。
 - 无 session 的预览/测试用 math 本地 undo 栈回落；有 session 时以 document undo
   为准。
+- 希腊字母绘制前统一换成 LM Math 的数学斜体码点；`mu` 的两个码点 U+03BC 与
+  U+00B5 都落到 U+1D707。符号码点别名规则见附录 A。
 - **TeXmacs 键位尚未覆盖**：`M-O`（算符）未绑定；`M-f`/`M-s` 之后的 Tab 变体循环
   （`tfrac`/`dfrac`/变体根）未实现，当前 Tab 只循环字母和乘号变体。
 - 探针：`check-formula-nodes`、`check-formula-input`、`check-formula-undo`、
@@ -143,6 +145,13 @@
   膨胀。常用算符是读端别名（`(sin x)` = `(app "sin" x)`，`+function-alias-names+`）。
   写端与读端一一对应，`write → read → write` 逐字相同；页面不登记 `var` /
   `operator` / `operator-limits` / `application`，写它们得到占位。
+- **符号码点别名**：同一符号名可以登记多个码点。`mu` 同时有 U+00B5（微符号，
+  TeXmacs 旧写法）与 U+03BC（希腊小写 mu）；`symbol-name-of-code` 对两者都答
+  `mu`，`symbol-code-of-name` 对 `mu` 答 U+03BC，`#\μ` 与 `#\µ` 都反查到 `mu`。
+  生成器 `dev/tools/generate-symbols.py` 与 `generate-symbols-unicode.py` 为码点不在
+  希腊区的希腊字母名补上希腊区码点，并按 `(name, code)` 排序使希腊区码点成为规范项；
+  旧文档里的 `µ` 仍照排。探针 `code/math/tests/check-greek-italic-codepoints.lisp`
+  锁定这些规则。
 - 标识符：未知多字母名字 intern 成大写普通符号（落 root form 的包，默认
   `CL-USER`），单大写字母用 keyword 保留大小写；该方向待产品取舍。
 - `formula-break-pieces` 把顶层 `seq` 按二元/关系算符切成断点单元（算符留行尾），

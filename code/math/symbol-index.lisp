@@ -8,6 +8,11 @@
 ;;;; `sum` 与 `big-sum` 都是 U+2211）；class / family / slot 从 *SYMBOLS*、
 ;;;; *EXTRA-SYMBOLS*、*BIG-OPERATORS* 里按名字补齐。
 ;;;;
+;;;; 同一名字也可以有多个码点（2026-12-29：`mu` 同时有 U+00B5 旧码点与 U+03BC
+;;;; 希腊区码点）；BY-NAME 按 *SYMBOLS* / *EXTRA-SYMBOLS* / *SYMBOLS-UNICODE* 的
+;;;; 装填顺序后写覆盖先写。生成器把希腊区别名排在后面，所以 `mu` 的规范码点是
+;;;; U+03BC；两个码点仍都在 BY-CODE 里。
+;;;;
 ;;;; 同一码点选哪个名字当规范名：先「在大算符表里」，再「有 class 表项」，再
 ;;;; 不要 `big-` 前缀 / `-1` 后缀 —— 于是 U+2211 的规范名是 `sum`，`(big #\∑ #\k)`
 ;;;; 才能和 `(big :sum #\k)` 建出同一个节点。
