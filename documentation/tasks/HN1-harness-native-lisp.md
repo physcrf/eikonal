@@ -1,7 +1,8 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
-> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0、HN1.1
-> 与 HN1.2 完成，HN1.3 起待续）。
+> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.2
+> 完成，HN1.3 进行中：runtime-context 的 commit/decision input 已对象化，event
+> reader 的 cons 回退待续）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -233,6 +234,24 @@ HN1 补的是后者，不回头重写前者。
     夹具（调用必须带 agent）与 `let*` 作用域、restart 参数，并补上
     `call-with-tool-recovery` 审批 `:continue` 路径缺失的 `request-approval`
     包装函数。该文件现有用例全部通过，`native.tools/tests` 主套件 2,285 项。
+- 2026-12-29：开始 **HN1.3**，先做 `runtime-context` 的 commit/decision input
+  对象化（event reader 的 `cons` 回退尚未移除）：
+  - `native/agent-loop/src/runtime-context.lisp` 新增 `system-prompt-node`、
+    `system-prompt-commit`（message + surface-op + source-event-seqs）、
+    `system-prompt-decision-input`（in-history + starts-series，构造器
+    `make-system-prompt-decision-input`）与 `runtime-context-snapshot`；
+    `system-prompt-projection-project` 返回 commit 对象并读 decision input 对象，
+    `make-runtime-context-projection` / `%context-projection-follow` 用
+    `event-message` 读 typed message，不再解 `event-data` 的 message plist。
+  - `native/agent-loop/src/agent.lisp` 的 driver 改读 accessor；agent-loop 包导出
+    commit/decision-input 类、accessor 与构造器。
+  - `native/agent-loop/tests/system-prompt-projection.lisp` 改用对象与 accessor，
+    并新增接口类型测试；`native.agent-loop` 2,592 项通过，全量 harness 测试
+    `119/119` 系统通过。复跑 audit：57 systems / 724 files / 167,490 lines，
+    I1 getf 6,148（outside 4,550 sites / 691 files），其余不变；stats：768 prod
+    files / 169,542 prod lines / getf 6,215 / plist 2,433。
+  - 这是 HN1.3 的第一段：`event.lisp` 中 typed reader 的 `cons` 回退、
+    `handle-event` 分派特化、其余 getf 收口仍待继续。
 
 ## 6. 验证与证据
 
