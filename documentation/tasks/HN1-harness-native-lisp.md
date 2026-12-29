@@ -14,7 +14,8 @@
 > sandbox-policy-local、bash-sandbox、session-projection-cache、web-fetch-http、
 > attachment-local、tool-fs、tool-web、tool-fs-search、tool-bash-persistent、
 > tool-result-pruner、tool-jobs、skill-filesystem、token-meter、system-prompt、
-> tools、fs-local、permission-presets、agent-instructions、tool-subagent）。
+> tools、fs-local、permission-presets、agent-instructions、tool-subagent、
+> web-search-deepseek）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -909,6 +910,18 @@ HN1 补的是后者，不回头重写前者。
   `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0 通过。audit
   57 systems / 726 files / 167,866 lines，I1 getf 5,894（outside 4,296 sites /
   693 files）；stats 770 prod files / 169,945 prod lines / getf 5,961 / plist 2,365。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`web-search-deepseek` 的
+  `:api-key`/`:api-key-env`/`:base-url`/`:model`/`:api-version`/`:max-tokens`/
+  `:max-uses`/`:fetch` 改由 `defconfig` 生成 `web-search-deepseek-config` 校验；
+  `resolve-configuration` 读配置对象并返回 provider 选项投影的 plist，`%assert-config`
+  保留 max-tokens/max-uses 的 schema 数值范围与步长文案；删除旧的
+  `+config-schema+`/`validate-config`。standard driver 的 host/agent 节点与 web-search
+  测试夹具在组合层构造对象；全量 harness `119/119` 系统通过，eikonal `make test`
+  388/0、`make smoke` 25/0 通过。audit 57 systems / 726 files / 167,884 lines，I1 getf
+  5,894（outside 4,296 sites / 693 files）；stats 770 prod files / 169,963 prod lines /
+  getf 5,961 / plist 2,365 / json-object-field 285。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 
