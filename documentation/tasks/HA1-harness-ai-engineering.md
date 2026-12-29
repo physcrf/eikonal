@@ -1,7 +1,8 @@
 # HA1 eikonal.harness AI 工程化与评测
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HA1.0；
-> HA1.1 的重复试验、报告统计与 67 条任务集已落地，真实模型 A/B 重跑待补；
+> HA1.1 的重复试验、报告统计、67 条任务集与 2026-12-30 真实模型 A/B 重跑
+> （67 条 × 3 次，双方 201/201）已收口；HA1.2 第一段效率分析已落地；
 > HA1.3 以 DeepSeek-only 决策收口，HA1.5 以外部知识/记忆方案记录收口；
 > HA1.6 第一段日志 sink/脱敏、第二段结构化 metrics sink、第三段 prompt/tool/model
 > 版本标签、第四段工具体计时已落地并收口；OTel 等服务化后端留待后续）。
@@ -285,6 +286,40 @@ DeepSeek-only；并发与 HN1.5 同选 agent 线程 + 命令邮箱；长期记�
     120/120；eikonal `make test` 388/0、`make smoke` 25/0、chat 服务标准树探针 10/0；
     `check-warnings` project=0、errors=0；`check-doc-drift.py`、`check-asd-coverage.py`、
     `generate-umbrellas.py --check`、`check-port-shape.py`、`git diff --check` 均通过。
+- 2026-12-30：**HA1.1 收口**（真实模型 A/B 重跑，67 条 × 3 次）：
+  - 通过本机已有 DSH 凭据取得 `DEEPSEEK_API_KEY`（key 未写入仓库或结果文件），跑
+    `eval/ab/nightly.sh 2026-12-30`：双方都 **201/201**，pass@1 与 pass@3 均 100%，
+    每轮通过率方差 0，无失败；计费口径 tokens 266,018（eikonal）/ 274,130（DSH），
+    总步数 811 / 772，工具错误 10 / 8，墙钟 616.5s / 916.4s（DSH 每 run 一次进程
+    启动）。
+  - 新增 `eikonal.harness/eval/ab/report-2026-12-30.md`（含工具使用、差异最大的
+    任务两节）；5 条新任务与 4 条注入任务都进入真实模型对照，双方全过。sandbox
+    可用性仍按原 caveat 单列（本机没有可用 backend，A/B 用 `danger-full-access`）。
+  - 顺带修 A/B runner：多轮任务的 eikonal `:steps` 原只记最后一轮，现跨 prompt 累加，
+    与 DSH 求和口径一致；受影响的是 3 条两轮 resume 任务。修复后重跑 eikonal 侧，
+    报告中 eikonal 侧为 `2d1ac15`。报告新增工具使用/最大任务差值；当前两侧工具面
+    不同（eikonal 有 `present`、DSH headless 有 `apply_patch`），该 caveat 已写入
+    报告与 `eval/ab/README.md`。
+  - HA1.1 收口：真实模型重复试验、pass@k/方差/失败分类、新任务与注入任务同口径均已
+    落地；开放式 LLM judge 与人工校准按第 3 节决定继续留待以后；`eval/tasks.sexp`
+    的 40 条录制集是历史 field test，未扩展。
+  - 验证：`python3 eval/ab/check-tasks.py`（67 条）；`python3 -m py_compile
+    eval/ab/report.py`；`eval/scenario.lisp` 27/27、`eval/turn-bench.lisp` 27 场景
+    0 失败；`tools/check-doc-drift.py` 通过；eikonal `make doc-refs` 通过。
+- 2026-12-30：**HA1.2 第一段**（模型侧效率分析，基于 2026-12-30 A/B）：
+  - 新增 `eikonal.harness/eval/ab/efficiency-2026-12-30.md`：总体（步数 811/772、
+    计费 tokens 266,018/274,130、中位 tokens 1,110/1,079）、工具面与工具选择、提示
+    与工具描述、读取回合、compaction、缓存前缀、类别与任务差异、归因与下一步。
+  - 关键发现：两侧工具面不同——eikonal 挂载 20 个工具（含 `present`，调用 47 次），
+    DSH headless 无 `present` 但有 `apply_patch`（15 次）；eikonal 的 system prompt
+    恒为 3,329 字符（约 725 tokens），20 个工具 schema 约 4,371 tokens（`present`
+    约 226 tokens），201 个会话 0 次 compaction；eikonal 的 `read` 更少、`glob` 与
+    `edit` 更多。均值计费 tokens 更低但步数更多、中位 tokens 略高。
+  - 未改提示/工具描述/工具面/compaction/任务断言；只修了 A/B runner 多轮步数累计与
+    报告的工具使用/最大差值两节。下一步：先对齐工具面（present/apply_patch）再重跑
+    更多重复，再分别验证提示/工具描述改动；当前不能把差异归为模型效率。
+  - 验证：`python3 -m py_compile eval/ab/report.py`；`tools/check-doc-drift.py`、
+    eikonal `make doc-refs` 通过。
 
 ## 6. 验证与证据
 
