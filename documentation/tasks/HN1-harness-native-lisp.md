@@ -11,7 +11,8 @@
 > tool-present、persona、tool-subagent-control、spill-policy、working-directory、
 > tool-workflow、web、credentials-local、storage-domain、
 > tool-workflow-sequential、user-approval、sandbox-policy、workflow-ptc、
-> sandbox-policy-local、bash-sandbox、session-projection-cache、web-fetch-http）。
+> sandbox-policy-local、bash-sandbox、session-projection-cache、web-fetch-http、
+> attachment-local）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -730,6 +731,19 @@ HN1 补的是后者，不回头重写前者。
   harness `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0 通过。
   audit 57 systems / 726 files / 167,805 lines，I1 getf 5,914（outside 4,316 sites /
   693 files）；stats 770 prod files / 169,874 prod lines / getf 5,981 / plist 2,362。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`attachment-local` 的
+  `:dsh-home`/`:max-image-bytes`/`:max-images-per-message`/
+  `:max-message-image-bytes`/`:max-image-pixels`/`:max-image-dimension`/
+  `:normalized-image-max-pixels`/`:normalized-image-max-dimension`/
+  `:normalized-image-max-bytes`/`:image-compression-concurrency` 改由 `defconfig`
+  生成 `attachment-local-config` 校验；`resolve-configuration` 读配置对象并保留
+  concurrency 范围断言。standard driver 的 host/agent 节点与 attachment 测试夹具在
+  组合层构造对象；删除旧的 `+config-schema+`/`validate-config`。全量 harness
+  `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0 通过。audit
+  57 systems / 726 files / 167,811 lines，I1 getf 5,903（outside 4,305 sites /
+  693 files）；stats 770 prod files / 169,880 prod lines / getf 5,970 / plist 2,361。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 
