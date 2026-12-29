@@ -3,7 +3,7 @@
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HA1.0；
 > HA1.1 的重复试验、报告统计与 67 条任务集已落地，真实模型 A/B 重跑待补；
 > HA1.3 以 DeepSeek-only 决策收口，HA1.5 以外部知识/记忆方案记录收口；
-> HA1.6 第一段日志 sink/脱敏已落地，结构化 metrics 与版本标签等余项待续）。
+> HA1.6 第一段日志 sink/脱敏、第二段结构化 metrics sink 已落地，版本标签等余项待续）。
 > 来源：2026-12-28 从 AI 工程师视角对同级 `eikonal.harness` 的评估。强项是上下文工程、
 > 工具协议、会话恢复、安全边界和可审计事件；短板是模型/provider 覆盖窄、评测样本
 > 小且 A/B 口径不完全公平、运行时并发保守、长期记忆和标准遥测缺席。
@@ -230,6 +230,29 @@ DeepSeek-only；并发与 HN1.5 同选 agent 线程 + 命令邮箱；长期记�
     eikonal `make test` 388/0、`make smoke` 25/0、chat 服务标准树探针 10/0；
     `check-warnings` project=0、errors=0；`check-doc-drift.py`、`check-asd-coverage.py`、
     `generate-umbrellas.py --check`、`check-port-shape.py`、`git diff --check` 均通过。
+- 2026-12-29：**HA1.6 第二段**（可观测性：结构化 metrics sink 与派生指标）：
+  - 新增 `eikonal.harness.native.metrics` 系统（`native/metrics/`）：
+    `make-session-metrics :sink` 建折叠器，`session-metrics-observe` 接收 typed/wire
+    `session/event` 并更新状态，`attach-session-metrics context sink` 在 host context
+    上注册 global `session/event` listener 并返回 disposer。记录为 plist：
+    `:tool`（tool/call→tool/result 的 durable 行时间差、error 位与 failure code/name）、
+    `:tokens`（四个 usage 计数、total、provider/model）、`:turn`（duration 与
+    reason-kind）、`:retry`（provider、retry 预算与失败类别）。记录不含工具参数、
+    输出、消息正文或 system prompt。
+  - standard/minimal driver 的 `:config-overrides` 新增 `:metrics-sink`（函数
+    designator 或 NIL），`resolve-config` 以 `config-type-error` 指名拒绝非法值，
+    `boot-tree` 建好 host 后接 listener；未配置时无 listener。
+  - `docs/observability.md` 增第二段：记录形状、global 原因、durable 行时钟与工具体
+    计时的区别、driver 配置示例与余项；`docs/README.md` 索引已在第一段加入。
+  - 未做：prompt/tool/model 版本标签、工具体自身 wall-clock、OTel 等服务化后端。
+  - 验证：定向 `metrics` 1/1、`host standard-driver minimal` 4/4；全量 harness 120/120；
+    eikonal `make test` 388/0、`make smoke` 25/0、chat 服务标准树探针 10/0；
+    `check-warnings` project=0、errors=0；`generate-umbrellas.py` 重生成（core 54 +
+    host 3 = 57）；`tools/report.lisp` 重生成 facts（62 源系统 / 120 测试系统、164 个
+    生产包、7,076 个导出），据此更新 README/architecture/package-api 的模块与计数；
+    `check-doc-drift.py`、`check-asd-coverage.py`、`generate-umbrellas.py --check`、
+    `check-port-shape.py`、`git diff --check` 均通过。audit：58 source systems /
+    733 files / 170,481 lines。
 
 ## 6. 验证与证据
 
