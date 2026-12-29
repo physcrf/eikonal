@@ -9,7 +9,7 @@
 > 开始从 schema 迁到 `defconfig`（shell-env、session-log-deepseek、tool-bash、
 > subagent spawn/fork、storage-json、skill-registry、spill-local、tool-skill、
 > tool-present、persona、tool-subagent-control、spill-policy、working-directory、
-> tool-workflow、web、credentials-local）。
+> tool-workflow、web、credentials-local、storage-domain）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -455,6 +455,18 @@ HN1 补的是后者，不回头重写前者。
     `boot.standard-driver` 与全量 harness `119/119` 系统通过；audit 57 systems /
     726 files / 168,096 lines，I1 getf 5,979（outside 4,381 sites / 693 files）；
     stats 770 prod files / 170,148 prod lines / getf 6,046 / plist 2,394。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`storage-domain` 的必填 `:backend` 与
+  `:routes`（字符串 plist）改由 `defconfig` 生成 `storage-domain-config` 校验；
+  facility 的 `%facility-route` 改读配置对象；删除旧的 `+config-schema+`/
+  `validate-config`/`resolve-config`。standard driver 的 host/agent 节点、
+  storage-domain 与 session-projection 测试夹具在组合层把行 plist 转成对象；
+  storage-domain 的 `build-harness` helper 因 defconfig 重复键后出现者覆盖，
+  改为把默认值放在显式配置之前以保持显式配置优先。全量 harness `119/119` 系统
+  通过。audit 57 systems / 726 files / 167,859 lines，I1 getf 5,944（outside
+  4,346 sites / 693 files）；stats 770 prod files / 169,921 prod lines / getf 6,011 /
+  plist 2,371。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 - 2026-12-29：HN1.4 继续迁模块配置：`credentials-local` 的可选 `:path` 与
