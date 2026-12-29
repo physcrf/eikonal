@@ -12,7 +12,7 @@
 > tool-workflow、web、credentials-local、storage-domain、
 > tool-workflow-sequential、user-approval、sandbox-policy、workflow-ptc、
 > sandbox-policy-local、bash-sandbox、session-projection-cache、web-fetch-http、
-> attachment-local、tool-fs、tool-web）。
+> attachment-local、tool-fs、tool-web、tool-fs-search）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -768,6 +768,19 @@ HN1 补的是后者，不回头重写前者。
   `make test` 388/0、`make smoke` 25/0 通过。audit 57 systems / 726 files /
   167,810 lines，I1 getf 5,901（outside 4,303 sites / 693 files）；stats 770 prod
   files / 169,879 prod lines / getf 5,968 / plist 2,361。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`tool-fs-search` 的
+  `:sample-over-cap-glob-results`/`:glob-max-results`/`:grep-max-matches`/
+  `:grep-max-line-bytes`/`:search-meta-max-bytes`/`:raw-output-max-bytes`/
+  `:grace-ms`/`:stderr-max-bytes`/`:timeout-ms` 改由 `defconfig` 生成
+  `tool-fs-search-config` 校验（required boolean 保留必填语义）；
+  `resolve-tool-fs-search-config` 读配置对象并返回注册用 plist，删除旧的
+  `+config-schema+`/`check-config`。standard driver 的 agent 节点与测试夹具在组合层
+  构造对象；required 测试改为断言 maker 拒绝并验证 resolved plist。全量 harness
+  `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0 通过。audit
+  57 systems / 726 files / 167,823 lines，I1 getf 5,901（outside 4,303 sites /
+  693 files）；stats 770 prod files / 169,892 prod lines / getf 5,968 / plist 2,361。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 
