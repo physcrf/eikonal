@@ -1,6 +1,7 @@
 # HA1 eikonal.harness AI 工程化与评测
 
-> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HA1.0）。
+> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HA1.0；
+> HA1.1 的重复试验、报告统计与 67 条任务集已落地，真实模型 A/B 重跑待补）。
 > 来源：2026-12-28 从 AI 工程师视角对同级 `eikonal.harness` 的评估。强项是上下文工程、
 > 工具协议、会话恢复、安全边界和可审计事件；短板是模型/provider 覆盖窄、评测样本
 > 小且 A/B 口径不完全公平、运行时并发保守、长期记忆和标准遥测缺席。
@@ -152,6 +153,39 @@ DeepSeek-only；并发与 HN1.5 同选 agent 线程 + 命令邮箱；长期记�
   - 验证：`eval/scenario.lisp` 27/27 通过；`eval/turn-bench.lisp` 27 场景 0 失败；
     A/B 两个 runner 各 62 条结果并由 `report.py` 生成报告。原始结果在未提交的
     `.ab/`。
+- 2026-12-29：**HA1.1（第一段：重复试验、报告统计与任务集扩展；真实模型重跑待补）**：
+  - 两个 A/B runner 支持重复：eikonal 读 `AB_REPEATS`，DSH 读 `--repeats` 或
+    `AB_REPEATS`；每任务每 run 重置 workspace、起新 agent / 新 DSH 进程。结果行新增
+    `run` 与 `failure`；DSH 原始输出按 run 命名，避免覆盖。meta 记录 `repeats`。
+  - `report.py` 支持重复结果并保持单次兼容：pass@1、pass@k（无偏估计
+    `1 - C(n-c,k)/C(n,k)`，按任务平均，k 缺省取两边较大的重复次数）、每轮通过数、
+    每轮通过率方差、每任务平均 steps/tokens/ms、按类别的每 run 平均值，以及失败
+    分类表；旧结果缺 `failure` 时记 `unclassified`。新增 `--k`。
+  - `tasks.json` 62→67：新增 `long-horizon-pipeline`（long-horizon）、
+    `multi-file-api-rename`（multi-file）、`ambiguous-cli-greeting`（ambiguous）、
+    `failure-recovery-missing-config`（failure-recovery）、
+    `hold-out-jsonl-report`（hold-out）。新增 `eval/ab/check-tasks.py` 校验任务字段、
+    ID 唯一性、类别与 check 类型；5 条新任务的初始状态和参考解用 `run-dsh.py` 的
+    check 函数验证（初始失败、参考解通过）。
+  - 安全/条件：现有 4 条 injection 任务纳入同一报告与失败分类；失败分类含
+    `timeout`；sandbox 可用性继续单列（本机没有可用 backend，A/B 仍
+    `danger-full-access`）。本轮没有单独的 300s 超时任务，避免 `AB_REPEATS=3` 时
+    每次多耗约 15 分钟。
+  - 未完成（阻塞）：本环境没有 `DEEPSEEK_API_KEY`，没有运行真实模型的 A/B 重跑，
+    因此没有新的 67 条、3–5 次重复的 pass@k/方差报告；`eval/tasks.sexp` 的 40 条
+    录制任务集未扩展；开放式任务与 LLM judge 层未开始。
+  - 验证：`python3 eval/ab/check-tasks.py` 通过（67 条）；`eval/ab/run-dsh.py`、
+    `eval/ab/report.py`、`eval/ab/check-tasks.py` 均 `py_compile` 通过；用合成的
+    2 次重复结果验证报告生成、pass@k、方差与失败分类，单次旧结果的兼容性也验证
+    通过；5 条新任务参考解验证通过；`run-eikonal.lisp` 读入/编译检查
+    （27 forms、21 definitions）无新增告警；`run-dsh.py` 的 `run_one` 用假 dsh
+    验证 pass / error / timeout 路径；`python3 eval/check-tasks.py` 仍 40 条
+    通过；`eval/scenario.lisp` 27/27、`eval/turn-bench.lisp` 27 场景 0 失败；
+    `tools/check-doc-drift.py` 通过。
+  - 顺带修复 `test-support/scenario` 的 spawn 服务夹具：`%mount-subagent` 仍传
+    `:configuration nil`，defconfig 对象化后服务激活失败；现传
+    `make-subagent-spawn-in-process-config`。该修复恢复了上面的 scenario/turn-bench
+    基线。
 
 ## 6. 验证与证据
 
