@@ -19,7 +19,8 @@
 > web-search-deepseek、llm-deepseek、session-title、jobs-local、tool-goal、
 > session-persistence-jsonl、tool-subagent-model-selection、subagent、agent-loop、
 > terminal-bash、goal、agent-preset-registry）。
-> 配置视图已公开返回 CLOS 实例；`defharness` 组合宏已用于 minimal 与 agent face。
+> 配置视图已公开返回 CLOS 实例；`defharness` 组合宏已用于 minimal 与 standard
+> host/agent face。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -1168,6 +1169,19 @@ HN1 补的是后者，不回头重写前者。
   170,847 prod lines / getf 5,957 / plist 2,343 / json-object-field 283。
   - HN1.4 余项：共享 settings/policy schema 保留；standard host face/preset 包装
     仍用 `row` 辅助函数；动态加载/reload 树层。
+- 2026-12-29：HN1.4 host face 组合宏：`defharness` 的 `:row` 构造器扩展为可接受
+  非空符号列表（多服务 bundle，拒绝 nil/空表）。standard driver 的 `host-rows`
+  55 个行迁移到 `defharness`；`:bind` 承载原 `let*` 配置绑定，
+  `command-feedback` 用双构造器与 `:provide` 映射，permission 与 system-prompt
+  等行的注释保留；行 id、构造器与 64 行注释已与旧实现核对一致。`row` 辅助函数
+  现在只供 `preset-rows` 的 `preset-standard`/`persona` 包装使用。新增多服务行与
+  非法构造器（nil/空表/非符号）的宏展开测试。全量 harness `119/119` 系统通过，
+  eikonal `make test` 388/0、`make smoke` 25/0 通过，标准树探针 10/0。audit 57
+  systems / 727 files / 168,729 lines，I1 getf 5,890（outside 4,293 sites / 694
+  files）；stats 771 prod files / 170,815 prod lines / getf 5,957 / plist 2,288 /
+  json-object-field 283。
+  - HN1.4 余项：共享 settings/policy schema 保留；`preset-rows` 包装仍用 `row`
+    辅助函数；动态加载/reload 树层。
 
 ## 6. 验证与证据
 
