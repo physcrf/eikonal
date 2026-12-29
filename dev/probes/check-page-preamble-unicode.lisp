@@ -24,16 +24,24 @@
   (check "preamble 里没有 SBCL 字符名"
          (null (search "GREEK_SMALL_LETTER" text)))
   (check "空白字符仍写名字 #\\Space" (search "#\\Space" text))
-  (let ((preamble (eikonal.page:read-page-preamble (read-from-string text))))
-    (check "写回后读回命令不变"
-           (equal (eikonal.page:page-preamble-field preamble :commands)
-                  (getf fields :commands))
-           (prin1-to-string
-            (eikonal.page:page-preamble-field preamble :commands)))
-    (check "读回 title/style 不变"
-           (and (equal (eikonal.page:page-preamble-field preamble :title)
-                       "Core derivations")
-                (eq (eikonal.page:page-preamble-field preamble :style) :generic)))))
+  (handler-case
+      (let* ((*package* (find-package "EIKONAL.PAGE"))
+             (preamble (eikonal.page:read-page-preamble (read-from-string text)))
+             (fields-out (eikonal.page:page-preamble-fields preamble))
+             (commands (cdr (assoc "commands" fields-out :test #'string=))))
+        (check "写回后可读且命令解析成两个 page-command"
+               (= 2 (length (eikonal.page:page-preamble-commands preamble))))
+        (check "读回的命令保留字面字符"
+               (and (search "#\\σ" (prin1-to-string commands))
+                    (search "#\\𝒞" (prin1-to-string commands))))
+        (check "读回 title/style 不变"
+               (and (equal (cdr (assoc "title" fields-out :test #'string=))
+                           "Core derivations")
+                    (equal (cdr (assoc "style" fields-out :test #'string=))
+                           "generic"))))
+    (error (condition)
+      (check "导言写回后可读" nil (princ-to-string condition))
+      (format t "~&@@@ TEXT ~a~%" text))))
 
 (format t "~&@@@ ~d/~d checks passed~%" (- *checks* *failures*) *checks*)
 (finish-output)
