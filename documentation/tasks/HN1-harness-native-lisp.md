@@ -19,8 +19,8 @@
 > web-search-deepseek、llm-deepseek、session-title、jobs-local、tool-goal、
 > session-persistence-jsonl、tool-subagent-model-selection、subagent、agent-loop、
 > terminal-bash、goal、agent-preset-registry）。
-> 配置视图已公开返回 CLOS 实例；`defharness` 组合宏已用于 minimal 与 standard
-> host/agent face。
+> 配置视图已公开返回 CLOS 实例；`defharness`/`defpreset` 组合宏已覆盖 minimal、
+> standard host/agent face 与 preset 包装。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -1182,6 +1182,19 @@ HN1 补的是后者，不回头重写前者。
   json-object-field 283。
   - HN1.4 余项：共享 settings/policy schema 保留；`preset-rows` 包装仍用 `row`
     辅助函数；动态加载/reload 树层。
+- 2026-12-29：HN1.4 `defpreset` 与 preset 包装：standard-driver 新增并导出
+  `defpreset`，由宏展开期校验单变量 lambda list、`:id`/`:plugins`/
+  `:persona-config` 必填项与 `:row-id`/`:name`/`:description`/`:order` 可选项；
+  它生成 `AGENT-PRESET-INTEGRATION-SERVICE` 的 preset 行、persona 行与
+  persona 在前的 plugin 向量，`:row-id` 默认由 `:id` 导出（现为
+  `preset-standard`）。`preset-rows` 迁移到 `defpreset`，删除 `row` 辅助函数，
+  tree.lisp 只保留 persona 默认文本与 `persona-prefix`。新增 positive preset
+  row 结构测试与 malformed 宏展开反例。全量 harness `119/119` 系统通过，
+  eikonal `make test` 388/0、`make smoke` 25/0 通过，标准树探针 10/0。audit 57
+  systems / 727 files / 168,798 lines，I1 getf 5,890（outside 4,293 sites / 694
+  files），I5 driver rows 91；stats 771 prod files / 170,884 prod lines / getf
+  5,957 / plist 2,283 / json-object-field 283。
+  - HN1.4 余项：共享 settings/policy schema 保留；动态加载/reload 树层。
 
 ## 6. 验证与证据
 
