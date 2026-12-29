@@ -3,7 +3,7 @@
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.2
 > 完成，HN1.3 进行中：runtime-context 对象化、typed event reader 的 cons 回退移除
 > 与 `handle-event` 分派已完成，getf 收口进行中：instruction 版本/baseline 与
-> change 记录已对象化，文件与截断记录本轮完成）。
+> change/文件/截断记录已对象化，skill 文件系统内部记录已对象化）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -324,6 +324,18 @@ HN1 补的是后者，不回头重写前者。
     stats 769 prod files / 169,861 prod lines / getf 6,113 / plist 2,414。
   - HN1.3 余项：继续降低 `agent-preset-registry`/`agent-loop`/`commands`/`skill`
     的 getf，优先渲染结果/项记录与 plan-mode 状态记录。
+- 2026-12-29：HN1.3 getf 收口扩展到 `native/skill`：
+  - skill-filesystem 的 root、directory entry、locator、原始文本、解析文档与
+    已解析 skill 记录改为类，`skill-filesystem-records.lisp` 在 yaml/index 之前
+    加载；provider 扫描与加载路径改用 accessor，`parse-frontmatter` 的公开
+    plist 输出保持不变，只在内部解码为 `frontmatter-document`。
+  - 验证：`native.skill` 与 `native.skill/skill-filesystem` 两套测试、全量
+    harness `119/119` 系统通过；audit 57 systems / 726 files / 167,929 lines，
+    I1 getf 6,009（outside 4,411 sites / 693 files），其余不变；stats 770 prod
+    files / 169,981 prod lines / getf 6,076 / plist 2,401。
+  - HN1.3 余项：继续降低 `agent-preset-registry`/`agent-loop`/`commands`/`skill`
+    的 getf，优先 `agent-loop`/`commands` 的内部请求与 plan-mode 记录，以及
+    `agent-preset-registry` 的渲染结果记录。
 
 ## 6. 验证与证据
 
