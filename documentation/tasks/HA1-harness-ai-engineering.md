@@ -1,13 +1,12 @@
 # HA1 eikonal.harness AI 工程化与评测
 
-> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HA1.0；
-> HA1.1 的重复试验、报告统计、67 条任务集与 2026-12-30 真实模型 A/B 重跑
-> （67 条 × 3 次，双方 201/201）已收口；HA1.2 第一段效率分析、第二段工具面匹配
-> 实验已落地并收口；HA1.4 的 eikonal 侧流式/取消离屏 frame 证据已落地，HN1.5.5
-> 线程安全收口仍待；
-> HA1.3 以 DeepSeek-only 决策收口，HA1.5 以外部知识/记忆方案记录收口；
-> HA1.6 第一段日志 sink/脱敏、第二段结构化 metrics sink、第三段 prompt/tool/model
-> 版本标签、第四段工具体计时已落地并收口；OTel 等服务化后端留待后续）。
+> 状态：`completed（待效果确认）`（2026-12-28 立案；2026-12-29 作者确认全部建议并
+> 开工 HA1.0；HA1.1 的重复试验、报告统计、67 条任务集与 2026-12-30 真实模型 A/B
+> 重跑（67 条 × 3 次，双方 201/201）已收口；HA1.2 第一段效率分析、第二段工具面匹配
+> 实验已落地并收口；HA1.3 以 DeepSeek-only 决策收口，HA1.5 以外部知识/记忆方案
+> 记录收口；HA1.6 四项日志/指标/版本/工具体计时已落地；HA1.4 的 eikonal 侧
+> 流式/取消离屏 frame 证据与 HN1.5.5 线程安全收口已齐（2026-12-30）。OTel 等服务化
+> 后端与进一步 A/B 实验按计划留作后续）。
 > 来源：2026-12-28 从 AI 工程师视角对同级 `eikonal.harness` 的评估。强项是上下文工程、
 > 工具协议、会话恢复、安全边界和可审计事件；短板是模型/provider 覆盖窄、评测样本
 > 小且 A/B 口径不完全公平、运行时并发保守、长期记忆和标准遥测缺席。
@@ -357,12 +356,22 @@ DeepSeek-only；并发与 HN1.5 同选 agent 线程 + 命令邮箱；长期记�
     探针用 `scenario` 脚本 adapter，没有真实模型调用。
   - 这满足 HA1.4 验证里的“涉及 GUI 流式/取消要有真实窗口或离屏 frame 证据”；运行时
     并发模型本身已在 HN1.5.1–HN1.5.4 落地；HN1.5.5 第二段的 continuable 子 agent
-    独立 runner 与跨线程 steer/interrupt 已落地（2026-12-30）。**余项**：HN1.5.5 的
-    subagent registry/inbox/pool 并发锁仍待（归 HN1 任务页）；HA1.4 在那一项落地后按
-    HN1.5 完整验收收口。
+    独立 runner 与跨线程 steer/interrupt 已落地（2026-12-30）。当时余下的 HN1.5.5
+    subagent/agent registry 并发锁已在同页后续记录收口。
   - 验证：`sbcl --non-interactive --disable-debugger --load
     dev/probes/check-chat-stream-cancel.lisp` **16/16**；手动探针，未加入 `make test`；
     `make doc-refs` 通过。
+
+- 2026-12-30：**HA1.4 收口 / HA1 完成**：
+  - HN1.5.5 第三段完成（subagent 与 agent registry 并发锁、`agent-send` 调用方评估；
+    见 HN1 任务页 2026-12-30 收口记录），HN1.5 验收完成。eikonal 侧流式/取消离屏
+    frame 证据（`dev/probes/check-chat-stream-cancel.lisp` 16/16）与 HN1.5 的
+    runner/跨线程用例齐备，HA1.4 按 HN1.5 完整验收收口。
+  - 验证：全量 harness 120/120；eikonal `make test` 388/0、`make smoke` 25/0；
+    受影响 harness 套件（subagent 3/3、`native.agent/tests` 128 checks、
+    `native.agent-loop/tests` 2680 checks）通过；文档引用与 doc-drift 通过。OTel
+    服务化后端与进一步 A/B 改进按计划留作后续，不影响 HA1.0–HA1.6 的收口。
+  - 收口：HA1.4 完成，HA1 全部子项完成。
 
 ## 6. 验证与证据
 

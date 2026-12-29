@@ -1,35 +1,13 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
-> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.4
-> 完成，HN1.5 进行中：HN1.5.1–HN1.5.4 完成（agent 线程与命令邮箱、同步
-> run-turn/取消/eikonal 流式接入、run-turn 自动建 runner、有 runner 的 agent
-> 跨线程 send/维护任务走邮箱）；HN1.7 完成（原生不变量审计口径、退役 RH3.5
-> 预算棘轮）；HN1.6.1–HN1.6.3 完成（会话格式设计决定、已知事件词表修复、原生
-> v5 codec / v4→v5 migration / catalog，persistence 写 v5，以及 dsh v4 显式
-> 导入/导出与迁移探针）；HN1.5.5 进行中（第二段：continuable 子 agent 独立
-> runner、跨线程 steer/interrupt 与线程共享测试夹具已落地；余 subagent
-> registry 的并发锁）；HN1.4 的依赖顺序已从行注入移到
-> 服务实例元数据；
-> 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
-> 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
-> 依赖聚合、host face 节点依赖已改为服务类元数据，standard driver 行树已无
-> `:inject`；HN1.3 完成
-> event 单一表示、`handle-event` 分派、runtime-context 对象化与 getf 收口；模块配置已
-> 从 schema 迁到 `defconfig`（shell-env、session-log-deepseek、tool-bash、
-> subagent spawn/fork、storage-json、skill-registry、spill-local、tool-skill、
-> tool-present、persona、tool-subagent-control、spill-policy、working-directory、
-> tool-workflow、web、credentials-local、storage-domain、
-> tool-workflow-sequential、user-approval、sandbox-policy、workflow-ptc、
-> sandbox-policy-local、bash-sandbox、bash-local、session-projection-cache、web-fetch-http、
-> attachment-local、tool-fs、tool-web、tool-fs-search、tool-bash-persistent、
-> tool-result-pruner、tool-jobs、skill-filesystem、token-meter、system-prompt、
-> tools、fs-local、permission-presets、agent-instructions、tool-subagent、
-> web-search-deepseek、llm-deepseek、session-title、jobs-local、tool-goal、
-> session-persistence-jsonl、tool-subagent-model-selection、subagent、agent-loop、
-> terminal-bash、goal、agent-preset-registry）。
-> 配置视图已公开返回 CLOS 实例；`defharness`/`defpreset` 组合宏已覆盖 minimal、
-> standard host/agent face 与 preset 包装。HN1.5 执行模型余项（subagent
-> registry 并发锁）待续；HN1.6 会话格式完成。
+> 状态：`completed（待效果确认）`（2026-12-28 立案；2026-12-29 作者确认全部建议；
+> HN1.0–HN1.7 已实现。HN1.3 完成 event 单一表示与 getf 收口；HN1.4 的 driver
+> 行树与配置视图迁到服务类元数据和 `defconfig`；HN1.6 完成原生会话格式、
+> persistence v5 与 dsh v4 导入/导出；HN1.7 完成原生审计口径；HN1.5 完成
+> agent 线程/命令邮箱、跨线程取消与流式、run-turn 自动建 runner、子 agent 独立
+> runner 与跨线程 steering；HN1.5.5 最后一段补齐 subagent 与 agent registry 的
+> 并发锁和 `agent-send` 调用方评估。验证：全量 harness 120/120、eikonal
+> `make test` 388/0、`make smoke` 25/0，详见下方实施记录。）
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -1447,6 +1425,40 @@ HN1 补的是后者，不回头重写前者。
     同步等待契约）。one-shot 子回合不继承 recovery handler / turn wrapper；
     其余 `agent-send` 空闲唤醒调用方尚未逐一评估。
   - 下一步：HN1.5.5 线程安全收口（registry 元数据/池/关闭事务锁）与全量验收。
+
+- 2026-12-30：**HN1.5.5（第三段 / 收口）**（subagent 与 agent registry 并发锁、调用方评估）：
+  - subagent 共享状态加锁：`subagent-inbox` 的关闭事务用锁记忆化（并发 close 只跑一次
+    teardown）；`activation-pool` 的槽位表与 `child-lock` 的深度表各自加短临界区锁；
+    `continuable-activation-registry` 增加递归 `state-lock`，保护 resident/root-pools/
+    closing-scopes/owned-children/announced/settlement-requested/busy/recheck/draining/
+    disposed-p。`request-settlement`/`%settlement-drive` 的领取与退出放在同一临界区，
+    空队列时清 busy 与清 recheck 原子，避免丢通知。所有权 releaser 与 `%finish-disposal`
+    先在锁内改状态/取快照，再在锁外请求结算。
+  - agent registry 的 `%store`/`%order` 与 announce/detach 的 flag 检查加递归
+    `store-lock`；监听器派发与 `%emit-disposed` 都在锁外，修复其“并发创建同 ID 只有
+    一个条目能发布”的既有承诺。
+  - `child-lock-run` 经评估保留“递归深度标记”语义并保护其深度表：阻塞互斥会与子
+    runner 上的同步投递/结算互相等待而死锁；同一 agent 的 inbox/会话写仍由 runner
+    线程串行化（见 `eikonal.harness/docs/agent-thread.md`）。
+  - 新增并发用例：agent registry 同 ID 两线程竞争只发布一个、24 个不同 ID 并发
+    enter/detach 不丢条目或顺序成员；subagent 4 个子 agent 并发启动/结算后 resident
+    清空、槽位归零；同一子 agent 两线程并发 close 只 teardown 一次。并发用例重复
+    多轮通过。
+  - `agent-send` 调用方评估：`boot/turn` 与 one-shot `drive-published-run` 依赖同步
+    唤醒（投递返回即回合完成）；`working-directory`/`user-approval`/`plan-mode` 只用
+    `agent-inject`（不唤醒、不等待）；`goal-round-driver` 通常运行在目标 runner 的
+    status/inbox 监听器内（同线程直接执行）；`command-goal` 附件提交与 `tool-jobs`
+    的唤醒路径在目标空闲时会等回合，但调用方是命令/通知线程且目标空闲，无环，维持
+    契约；eikonal 侧不直接调用这些泛型。不引入非阻塞唤醒 API，保留 HN1.5.4 的同步
+    契约。
+  - 验证：subagent 3/3（seam **1109 checks**、control 66、delegation 250）；
+    `native.agent/tests` **128 checks**；`native.agent-loop/tests` **2680 checks**；
+    全量 harness **120/120**；`check-warnings project=0 errors=0`；doc-drift/
+    asd-coverage/umbrellas/port-shape 通过；eikonal `make test` **388/0**、`make smoke`
+    **25/0**、`make doc-refs` 通过；audit 58 systems / 736 files / 170,825 lines，
+    I1 getf=5,959（outside 4,362 sites / 703 files）；stats 780 prod files / 172,914
+    prod lines / getf 6,026 / plist 2,306 / json-object-field 283。
+  - 收口：HN1.5.5 完成，HN1 全部子项完成。
 
 ## 6. 验证与证据
 
