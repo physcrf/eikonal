@@ -4,7 +4,8 @@
 > 完成，HN1.4 进行中：minimal driver 的依赖顺序已从行注入移到服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
-> 依赖聚合已改为服务类/节点元数据，standard driver 行树已无 `:inject`；HN1.3 完成
+> 依赖聚合、host face 节点依赖已改为服务类元数据，standard driver 行树已无
+> `:inject`；HN1.3 完成
 > event 单一表示、`handle-event` 分派、runtime-context 对象化与 getf 收口；模块配置已
 > 从 schema 迁到 `defconfig`（shell-env、session-log-deepseek、tool-bash、
 > subagent spawn/fork、storage-json、skill-registry、spill-local、tool-skill、
@@ -1124,6 +1125,19 @@ HN1 补的是后者，不回头重写前者。
   - HN1.4 余项：host face 的 hosted-rule `:dependencies` 仍内联（依赖声明尚未统一到
     服务类 `:requires`）；共享 settings/policy schema 保留；公开配置对象边界；组合宏；
     动态加载/reload 树层。
+- 2026-12-29：HN1.4 把 host face 节点依赖收进服务类元数据：35 个 host 节点构造器
+  不再内联依赖列表，改为读取对应服务类的 `:requires`；33 个 `define-service` 类
+  声明依赖，`local-job-registry` 与 `agent-presets-service` 两个 `defclass` 服务补
+  `service-dependency-names` 方法；standard driver 新增 `service-class-dependencies`
+  组合辅助函数。`native.commands` 为 `checkpoint-policy` 的类元数据补上
+  `session-persistence` 系统依赖。standard-driver 测试断言根上下文中带类元数据的
+  服务实例依赖与类声明一致，并覆盖 `defclass` 与字符串服务名。全量 harness
+  `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0 通过。audit 57
+  systems / 726 files / 168,503 lines，I1 getf 5,891（outside 4,295 sites / 693
+  files）；stats 770 prod files / 170,589 prod lines / getf 5,958 / plist 2,390 /
+  json-object-field 285。
+  - HN1.4 余项：共享 settings/policy schema 保留；公开配置对象边界；组合宏；动态
+    加载/reload 树层。
 
 ## 6. 验证与证据
 
