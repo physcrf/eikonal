@@ -8,7 +8,7 @@
 > 单一表示、`handle-event` 分派、runtime-context 对象化与 getf 收口；模块配置
 > 开始从 schema 迁到 `defconfig`（shell-env、session-log-deepseek、tool-bash、
 > subagent spawn/fork、storage-json、skill-registry、spill-local、tool-skill、
-> tool-present）。
+> tool-present、persona）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -454,6 +454,17 @@ HN1 补的是后者，不回头重写前者。
     `boot.standard-driver` 与全量 harness `119/119` 系统通过；audit 57 systems /
     726 files / 168,096 lines，I1 getf 5,979（outside 4,381 sites / 693 files）；
     stats 770 prod files / 170,148 prod lines / getf 6,046 / plist 2,394。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`persona` 的 `:prefix`/`:suffix`/`:complete`/
+  `:include-runtime-context` 改由 `defconfig` 生成 `persona-config` 校验；服务与
+  `register-persona` 读配置对象，runtime-context 的 presence 回退改为配置默认值；
+  删除旧的 `+config-schema+`/`check-config`；standard driver 的 hosted 与显式节点
+  在组合层把行 plist 转成对象，persona 测试 mount helper 与直接 register 用例改传
+  对象。顺带移除 `persona-index.lisp` 生产代码中每注册一次就向 `*error-output*`
+  打印 `PERSONA prompts=...` 的遗留调试输出；全量 harness `119/119` 系统通过。
+  audit 57 systems / 726 files / 167,913 lines，I1 getf 5,964（outside 4,366 sites /
+  693 files）；stats 770 prod files / 169,968 prod lines / getf 6,031 / plist 2,383。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 - 2026-12-29：HN1.4 继续迁模块配置：`tool-present` 的 `:max-files` 改由
