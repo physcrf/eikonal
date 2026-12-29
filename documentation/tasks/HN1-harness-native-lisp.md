@@ -19,6 +19,7 @@
 > web-search-deepseek、llm-deepseek、session-title、jobs-local、tool-goal、
 > session-persistence-jsonl、tool-subagent-model-selection、subagent、agent-loop、
 > terminal-bash、goal、agent-preset-registry）。
+> 配置视图已公开返回 CLOS 实例；`defharness` 组合宏已用于 minimal 与 agent face。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -1151,6 +1152,22 @@ HN1 补的是后者，不回头重写前者。
   770 prod files / 170,716 prod lines / getf 5,957 / plist 2,394 /
   json-object-field 283。
   - HN1.4 余项：共享 settings/policy schema 保留；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 组合宏：`native.host` 新增 `defharness`，在宏展开期校验
+  行 id（非空字符串且唯一）、构造器（非关键字符号）、选项与 group 结构；支持
+  `:bind`、`:row`（`:service-config`/`:provide`/`:publishes`）、`:group`
+  （`:isolate` 与嵌套行），展开为返回 loader 行树的函数。行树仍保留给动态行、
+  patch 与 reload，依赖继续由服务类元数据提供。minimal driver 的 `%tree-rows` 与
+  standard driver 的 `agent-rows` 迁移到 `defharness`，standard 删除
+  `native-todo-row` 与不再使用的 `group` 辅助函数；host face 与 preset 包装仍用
+  `row`。native.host 参考文档重新生成，测试覆盖宏展开反例、group 行和可挂载
+  组合；audit I5 的 driver rows 改为统计两个 driver 的 `(row ...)`/`(:row ...)`
+  服务包行（不计 group 容器），现为 91。全量 harness `119/119` 系统通过，
+  eikonal `make test` 388/0、`make smoke` 25/0 通过，标准树探针
+  `check-chat-service-preflight` 10/0。audit 57 systems / 727 files / 168,761
+  lines，I1 getf 5,890（outside 4,293 sites / 694 files）；stats 771 prod files /
+  170,847 prod lines / getf 5,957 / plist 2,343 / json-object-field 283。
+  - HN1.4 余项：共享 settings/policy schema 保留；standard host face/preset 包装
+    仍用 `row` 辅助函数；动态加载/reload 树层。
 
 ## 6. 验证与证据
 
