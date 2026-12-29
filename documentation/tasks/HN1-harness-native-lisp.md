@@ -15,7 +15,7 @@
 > attachment-local、tool-fs、tool-web、tool-fs-search、tool-bash-persistent、
 > tool-result-pruner、tool-jobs、skill-filesystem、token-meter、system-prompt、
 > tools、fs-local、permission-presets、agent-instructions、tool-subagent、
-> web-search-deepseek、llm-deepseek）。
+> web-search-deepseek、llm-deepseek、session-title）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -961,6 +961,22 @@ HN1 补的是后者，不回头重写前者。
     agent-preset-registry、session-title、session-persistence-jsonl、
     tool-subagent-model-selection、tool-goal）继续迁 `defconfig`；公开配置对象边界；
     组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`session-title` 的基础标题服务与 `first-prompt`
+  标题提供者配置改由 `defconfig` 生成 `session-title-config` 与 `first-prompt-config`
+  校验；基础服务的三个标题界限在类型化配置中成为必填，保留自定义 resolver 的文案，
+  `first-prompt` 的五个上限必填、路由对可选，生成的 native schema 与旧字段一致；
+  两者都通过 `%config-plist` 把配置对象转成 resolver 读取的 plist。standard driver 的
+  session-title 与 first-prompt 节点、测试夹具在组合层构造对象；删除旧的
+  `+session-title-config-schema+`、`+first-prompt-config-schema+` 与
+  `validate-first-prompt-config`。新增配置对象缺字段与默认值测试；全量 harness
+  `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0 通过。audit
+  57 systems / 726 files / 168,177 lines，I1 getf 5,894（outside 4,296 sites /
+  693 files）；stats 770 prod files / 170,256 prod lines / getf 5,961 / plist 2,375 /
+  json-object-field 285。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余仍直接或以 `defconfig-view`
+    声明配置 schema 的模块（agent-loop、subagent、terminal-bash、jobs-local、
+    agent-preset-registry、session-persistence-jsonl、tool-subagent-model-selection、
+    tool-goal）继续迁 `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 
 ## 6. 验证与证据
 
