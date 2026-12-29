@@ -1,8 +1,8 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.2
-> 完成，HN1.3 进行中：runtime-context 对象化与 typed event reader 的 cons 回退移除
-> 已完成，`handle-event` 分派与 getf 收口待续）。
+> 完成，HN1.3 进行中：runtime-context 对象化、typed event reader 的 cons 回退移除
+> 与 `handle-event` 分派已完成，getf 收口待续）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -273,6 +273,19 @@ HN1 补的是后者，不回头重写前者。
     `docs/reference/eikonal.harness.native.session.md` 已重生成。
   - HN1.3 余项：`handle-event` 分派特化与其余 getf 收口；envelope 访问器仍可在
     codec 边界读 wire plist。
+- 2026-12-29：完成 HN1.3 的 `handle-event` 分派：
+  - `define-event` 为每个事件类生成 `handle-event` 方法；`handle-event` 新增
+    `cons` 方法，在 decode 边界先 `decode-event` 再交给 handler，handler 总是
+    拿到 typed event；message 类与未知事件由 `session-event` 默认方法覆盖。
+    `native/session/tests/event.lisp` 增加 raw plist 入口用例。
+  - session projection、runtime-context、goal-round-driver、shell fence 的
+    `session/event` listener 改用 `handle-event`，不再各自 `decode-event`；
+    inbox/repair/store 等本地边界仍显式 decode。
+  - 验证：全量 harness `119/119` 系统通过；audit 57 systems / 724 files /
+    167,499 lines，I1 getf 6,148（outside 4,550 sites / 691 files），其余不变；
+    stats 768 prod files / 169,551 prod lines / getf 6,215 / plist 2,433。
+  - HN1.3 余项：优先降低 `agent-preset-registry`/`agent-loop`/`commands`/`skill`
+    的 getf。类级 `handle-event` 方法目前统一调用 handler，类特定行为需要时再加。
 
 ## 6. 验证与证据
 
