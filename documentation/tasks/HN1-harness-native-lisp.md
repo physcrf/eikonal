@@ -1,7 +1,7 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
-> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0 与 HN1.1
-> 完成，HN1.2 起待续）。
+> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0、HN1.1
+> 与 HN1.2 完成，HN1.3 起待续）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -197,6 +197,42 @@ HN1 补的是后者，不回头重写前者。
     57 systems / 724 files / 167,089 lines；I1 getf 6,156（outside 4,558 sites /
     691 files），I2–I7 与 HN1.0 复跑一致；`tools/stats.py`：768 prod files /
     169,141 prod lines / getf 6,223。
+- 2026-12-29：完成 **HN1.2**（条件/restart 控制平面，先做模型请求失败与 turn 预算耗尽）：
+  - harness：`native/agent-loop` 新增 `turn-budget-exhausted` condition 与
+    `continue-turn` restart（可抬高 step/token/cost/wall 上限，无 handler 时仍以
+    `:kind :budget` 收尾）；`provider-request-failed` 增加 `:attempt` 计数。
+    `native/tools` 新增 `decide-model-request-recovery` /
+    `decide-turn-budget-recovery`，`retry-transient-policy` 只自动重试 transient
+    模型失败，`interactive-policy` 进 debugger，默认 fail-fast。
+  - `boot/turn` 的 turn wrapper 对两种条件安装 `handler-bind`：调用策略、执行所选
+    restart，并在执行前把决定写成 typed `:turn/recovery` session 事件（kind、
+    decision、attempt、detail；decline 记 `FAIL-FAST`）。默认无 policy 时不安装
+    handler，行为与事件都不变。
+  - `api.values` 导出条件类/槽、restart 名、policy 类与 decision 泛型、事件构造器；
+    eikonal 新 `code/chat/harness/harness-recovery.lisp` 提供聊天策略：用
+    `compute-restarts` 取真实 restart 及 report，经既有提问面板让用户选，再交回
+    harness 执行并记账。自动续跑额度（`EIKONAL_BUDGET_CONTINUE`）保留优先：额度
+    内先 decline 以让 `RUN-TURN` 续段，额度用尽才提问；模型失败总是提问，无界面时
+    按 fail-fast。改 `harness-live-stream` 的两处 `:recovery-policy` 接入。
+  - 测试：harness 新增失败注入用例（无 policy 默认不变且无事件、transient 模型失败
+    重试且记录、fail-fast 记录、policy 抬高预算续跑、host 直接 handler-bind 续跑）；
+    `native.agent-loop` 2585 项、`native.tools` 主套件 2,285 项、LLM/session/title/boot 三档
+    系统全通过。eikonal 新增 `check-recovery-policy` 14/0、`check-recovery-send`
+    12/0（真实聊天后端：模型失败重试、预算续跑、决策进 session，并用 GUI 的
+    `question-card-text` / `option-labels` 确认恢复请求画得出卡片与选项）；`make test`
+    388/0、`make smoke` 25/0、`check-mode-prompt` 65/0、`check-mode-switch` 9/0、
+    `check-session-owned` 6/0、`check-merged-approval` OK。
+  - 文档与审计：`docs/recovery-policies.md`、`docs/condition-outcome.md`、
+    `docs/native-architecture.md`、`docs/native-roadmap.md` 的 restart 口径更新为
+    22 条唯一 restart / 27 个 clause / 12 个 `restart-case`；复跑 audit：
+    57 systems / 724 files / 167,413 lines，I1 getf 6,162（outside 4,564 sites /
+    691 files），I2–I7 其余不变；stats：768 prod files / 169,465 prod lines /
+    getf 6,229。
+  - 顺带修复 `native/tools/tests/recovery-policy.lisp`：补 `(in-suite tools-suite)`
+    让它真正运行（此前缺 `in-suite`，恢复策略用例一直在套件外）；更新其过期审批
+    夹具（调用必须带 agent）与 `let*` 作用域、restart 参数，并补上
+    `call-with-tool-recovery` 审批 `:continue` 路径缺失的 `request-approval`
+    包装函数。该文件现有用例全部通过，`native.tools/tests` 主套件 2,285 项。
 
 ## 6. 验证与证据
 

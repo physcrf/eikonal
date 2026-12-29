@@ -50,6 +50,8 @@
                (:file "harness-context-providers")
                (:file "harness-surface")
                (:file "harness-interaction")
+               ;; HN1.2：把 harness 的模型失败/回合预算 restart 变成提问面板的选择。
+               (:file "harness-recovery")
                (:file "harness-editor-tools")
                (:file "harness-platform-query")
                ;; LV1 V1：eval-batch 工具单独一片，避免 TOOL-REGISTRATION 越过

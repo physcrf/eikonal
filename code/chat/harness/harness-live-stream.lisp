@@ -63,7 +63,8 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
                        :budget-continue-limit continue-limit
                        :budget-continue-prompt +budget-continue-prompt+
                        :recovery-policy
-                       (eikonal.harness.api:default-recovery-policy))
+                       (make-chat-recovery-policy
+                        session :auto-continue-limit continue-limit))
                              nil nil))))
             (error (condition)
               ;; 回合线程里抛错时也要收口两件事：已经产生的事件里的用量（下一次启动/
@@ -444,7 +445,8 @@ lisp-eval 的 form 等）。"
                        :budget-continue-limit budget-continue-limit
                        :budget-continue-prompt budget-continue-prompt
                        :recovery-policy
-                       (eikonal.harness.api:default-recovery-policy)))
+                       (make-chat-recovery-policy
+                        session :auto-continue-limit budget-continue-limit)))
              ; swallow-ok: 实时流刷新/回调的降级；回合结果已记录，失败最多少一次实时更新
              (when watch (ignore-errors (funcall watch)))
              (setf done t)

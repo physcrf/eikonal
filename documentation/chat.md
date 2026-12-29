@@ -367,7 +367,11 @@
   120 步）、`EIKONAL_REPAIR_MAX_WALL_MS`（默认 300000 = 5 分钟）、
   `EIKONAL_REPAIR_MAX_TOKENS`（默认 0 = 关闭；token cap 记累计 prompt+completion
   含 cache read）；到顶以 `:budget` 收尾，续跑由 harness `RUN-TURN` 管理，eikonal 读
-  `EIKONAL_BUDGET_CONTINUE`（默认最多 2 次，0 = 关）。
+  `EIKONAL_BUDGET_CONTINUE`（默认最多 2 次，0 = 关）。预算耗尽与模型请求失败在
+  harness 侧是可恢复 signal；eikonal 用 `compute-restarts` 把真实 restart（重试模型
+  请求、继续本回合）经既有提问面板交给用户选择，决定写入 harness session 的
+  `:turn/recovery` 事件。自动续跑额度内仍先走续段，额度用完（或 `=0` 关闭）才问；
+  没有聊天界面时按 harness 默认的 fail-fast 收尾。
 - **身份（persona）**：默认注册 `eikonal-engineer` / `lisp-master` /
   `eikon-document-expert` / `general`（状态栏标签 assistant）；`M-x chat-persona` 还可选 `auto`，显式选择
   落盘并优先于 `auto`，`auto` 当前统一用 `eikonal-engineer`。身份是**已注册项的闭集**，
