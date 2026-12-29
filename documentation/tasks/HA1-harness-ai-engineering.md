@@ -1,7 +1,8 @@
 # HA1 eikonal.harness AI 工程化与评测
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HA1.0；
-> HA1.1 的重复试验、报告统计与 67 条任务集已落地，真实模型 A/B 重跑待补）。
+> HA1.1 的重复试验、报告统计与 67 条任务集已落地，真实模型 A/B 重跑待补；
+> HA1.3 以 DeepSeek-only 决策收口，HA1.5 以外部知识/记忆方案记录收口）。
 > 来源：2026-12-28 从 AI 工程师视角对同级 `eikonal.harness` 的评估。强项是上下文工程、
 > 工具协议、会话恢复、安全边界和可审计事件；短板是模型/provider 覆盖窄、评测样本
 > 小且 A/B 口径不完全公平、运行时并发保守、长期记忆和标准遥测缺席。
@@ -186,6 +187,29 @@ DeepSeek-only；并发与 HN1.5 同选 agent 线程 + 命令邮箱；长期记�
     `:configuration nil`，defconfig 对象化后服务激活失败；现传
     `make-subagent-spawn-in-process-config`。该修复恢复了上面的 scenario/turn-bench
     基线。
+- 2026-12-29：**HA1.3**（provider 策略，DeepSeek-only 决策收口）：
+  - 作者已决定 DeepSeek-only。新增 `eikonal.harness/docs/provider-policy.md`：标准树
+    只挂 `llm-deepseek`（默认 `deepseek-official` / `deepseek-flash`），上游
+    `llm-pi-ai` 被明确省略；`native/llm` 的 adapter seam 保持泛型，但不承诺第二个
+    provider；改变决定需要 adapter、一致性 fixture、路由/降级策略、真实 smoke 与
+    A/B 重跑。
+  - `docs/README.md` 已索引，`docs/native-contract.md` §6 的 provider 行指向该文档。
+  - 回归：`boot/standard-driver/tests/tree.lisp` 新增
+    `the-shipped-llm-route-is-deepseek-only`，断言 host face 的 `llm-*` 行恰为
+    `llm-retry` 与 `llm-deepseek`，且 `llm-pi-ai` 在 omitted 表。
+  - 未做 multi-provider adapter、路由/降级或跨 provider fixture；未改变默认模型，
+    因此不重跑 A/B/真实 smoke；现有证据是 2026-12-29 A/B 62/62 与
+    `eval/README.md` §0.3 的历史真实 smoke。
+  - 验证：定向 `standard-driver` 套件通过；`tools/check-doc-drift.py` 通过。
+- 2026-12-29：**HA1.5**（长期记忆与检索，外部方案记录）：
+  - 按决定保持在 harness 外。新增 `documentation/knowledge-memory.md`：归属
+    （harness 无状态；`eikonal.knowledge` 的 wiki/RAG/ingest/ebib 承载存储与检索；
+    eikonal 显式工具层是唯一入口）、最小接口（search/read/write/delete/purge、
+    scope 与权限）、隐私/清理（local-first、脱敏、删除覆盖 chunk/向量、不默认
+    索引会话）、评测与不做范围；`documentation/README.md` 已索引。
+  - 未在 harness 新增 memory seam，未默认注入会话，未修改 `eikonal.knowledge`；
+    方案实现留待后续决定。
+  - 验证：`make doc-refs` 通过（扫描 1712 个文件，0 失败）。
 
 ## 6. 验证与证据
 

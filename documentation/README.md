@@ -1,6 +1,6 @@
 # eikonal 文档索引
 
-> 状态：current；最后核对：2026-12-27。当前有效的设计/使用文档；归档、历史、变更记录、
+> 状态：current；最后核对：2026-12-29。当前有效的设计/使用文档；归档、历史、变更记录、
 > 迁移说明与旧状态页不再保留，需要时查 git 提交历史。易变事实（API 数、检查数、导出
 > 面、工具数）以源码、`eikonal-package.sexp`、`code/api/api-manifest.sexp` 与
 > `make test` 的实际输出为准，本文不抄写数字。
@@ -19,6 +19,7 @@
 | 想改导言展示函数 / 展示槽 | [display-functions.md](display-functions.md) | — |
 | 想改列表下方的详情宿主 / 选择协议 | [detail-pane.md](detail-pane.md) | [dired.md](dired.md)、[chat.md](chat.md) |
 | 想改聊天 / agent | [chat.md](chat.md) | [help-system.md](help-system.md)、[debugging.md](debugging.md) |
+| 想加跨会话记忆 / 检索 | [knowledge-memory.md](knowledge-memory.md) | [chat.md](chat.md)、[HA1](tasks/HA1-harness-ai-engineering.md) |
 | 想改 GUI / 主题 / 图片 | [clim-foundation.md](clim-foundation.md)、[theme.md](theme.md) | [gui-packages.md](gui-packages.md)、[image.md](image.md)、[hidpi.md](hidpi.md) |
 | 想调试 / 跑检查 | [debugging.md](debugging.md) | [no-gates.md](no-gates.md)、[runbook.md](runbook.md)、`Makefile` |
 | 想查 SBCL 扩展依赖边界 | [sbcl-boundaries.md](sbcl-boundaries.md) | 运行 `python3 dev/tools/sbcl-boundary-inventory.py` 重新生成 |
