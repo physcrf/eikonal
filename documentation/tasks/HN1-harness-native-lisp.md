@@ -4,9 +4,9 @@
 > 完成，HN1.4 进行中：minimal driver 的依赖顺序已从行注入移到服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
-> 依赖聚合已改为节点表，standard driver 行树已无 `:inject`；HN1.3 完成 event
-> 单一表示、`handle-event` 分派、runtime-context 对象化与 getf 收口；模块配置
-> 开始从 schema 迁到 `defconfig`（shell-env、session-log-deepseek、tool-bash、
+> 依赖聚合已改为服务类/节点元数据，standard driver 行树已无 `:inject`；HN1.3 完成
+> event 单一表示、`handle-event` 分派、runtime-context 对象化与 getf 收口；模块配置已
+> 从 schema 迁到 `defconfig`（shell-env、session-log-deepseek、tool-bash、
 > subagent spawn/fork、storage-json、skill-registry、spill-local、tool-skill、
 > tool-present、persona、tool-subagent-control、spill-policy、working-directory、
 > tool-workflow、web、credentials-local、storage-domain、
@@ -1108,6 +1108,21 @@ HN1 补的是后者，不回头重写前者。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；各模块部署/服务配置 schema 已迁完
     `defconfig`（session-title 的共享 provider 字段 schema 与 agent-loop/
     agent-preset-registry 的 settings 子集 schema 保留）；公开配置对象边界；组合宏；
+    动态加载/reload 树层。
+- 2026-12-29：HN1.4 把 agent 节点依赖表收进服务类/组合元数据：`define-service`
+  新增 `:requires`（类定义加载时求值并校验的服务名列表），生成
+  `service-dependency-names` 类元数据；18 个 agent 服务类声明各自依赖（含字符串
+  服务名 `"fs"`），tool-result-pruner 因 compaction-basic 包加载顺序把元数据方法
+  放在包建立后的 index 中。standard driver 删除 `+agent-node-dependencies+` 表，
+  新增 `define-agent-node`/`agent-node-service-class` 组合元数据，节点构造器与
+  `agent-face-dependencies` 通过服务类元数据推导依赖。native.service 增加元数据
+  测试，standard-driver 增加依赖来源断言；reference 文档重新生成（`define-service`
+  lambda list 与旧的 tools 配置导出）。全量 harness `119/119` 系统通过，eikonal
+  `make test` 388/0、`make smoke` 25/0 通过。audit 57 systems / 726 files /
+  168,423 lines，I1 getf 5,891（outside 4,295 sites / 693 files）；stats 770 prod
+  files / 170,509 prod lines / getf 5,958 / plist 2,390 / json-object-field 285。
+  - HN1.4 余项：host face 的 hosted-rule `:dependencies` 仍内联（依赖声明尚未统一到
+    服务类 `:requires`）；共享 settings/policy schema 保留；公开配置对象边界；组合宏；
     动态加载/reload 树层。
 
 ## 6. 验证与证据
