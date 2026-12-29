@@ -11,7 +11,7 @@
 > tool-present、persona、tool-subagent-control、spill-policy、working-directory、
 > tool-workflow、web、credentials-local、storage-domain、
 > tool-workflow-sequential、user-approval、sandbox-policy、workflow-ptc、
-> sandbox-policy-local、bash-sandbox、session-projection-cache、web-fetch-http、
+> sandbox-policy-local、bash-sandbox、bash-local、session-projection-cache、web-fetch-http、
 > attachment-local、tool-fs、tool-web、tool-fs-search、tool-bash-persistent、
 > tool-result-pruner、tool-jobs、skill-filesystem、token-meter、system-prompt、
 > tools、fs-local、permission-presets、agent-instructions、tool-subagent、
@@ -922,6 +922,21 @@ HN1 补的是后者，不回头重写前者。
   388/0、`make smoke` 25/0 通过。audit 57 systems / 726 files / 167,884 lines，I1 getf
   5,894（outside 4,296 sites / 693 files）；stats 770 prod files / 169,963 prod lines /
   getf 5,961 / plist 2,365 / json-object-field 285。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置并补上 settings 需要的 schema 投影：`native/config`
+  新增 `config-schema->schema`，把 `defconfig` 的类型化字段（类型、默认值、必填、
+  `(:member ...)` 联合）转成原生 schema 对象，供 settings 这类只收原生 schema 的消费方
+  使用；`config-field` 记录默认值是否显式给出。`bash-local` 的
+  `:cwd`/`:timeout-ms`/`:max-timeout-ms`/`:max-output-bytes`/`:max-spill-bytes`/
+  `:grace-ms` 改由 `defconfig` 生成 `bash-local-config` 校验，`resolve-configuration`
+  读对象并返回现有入口读取的 plist（`:cwd` 缺席时省略），删除旧的
+  `+config-schema+`/`validate-config`；`bash` settings section 改注册从同一声明派生的
+  原生 schema。bash-local 与 tool-bash 测试夹具在组合层构造对象；全量 harness
+  `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0 通过。audit
+  57 systems / 726 files / 167,953 lines，I1 getf 5,894（outside 4,296 sites /
+  693 files）；stats 770 prod files / 170,032 prod lines / getf 5,961 / plist 2,366 /
+  json-object-field 285。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 
