@@ -14,7 +14,7 @@
 > sandbox-policy-local、bash-sandbox、session-projection-cache、web-fetch-http、
 > attachment-local、tool-fs、tool-web、tool-fs-search、tool-bash-persistent、
 > tool-result-pruner、tool-jobs、skill-filesystem、token-meter、system-prompt、
-> tools、fs-local、permission-presets、agent-instructions）。
+> tools、fs-local、permission-presets、agent-instructions、tool-subagent）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -896,6 +896,19 @@ HN1 补的是后者，不回头重写前者。
   `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0 通过。audit
   57 systems / 726 files / 167,804 lines，I1 getf 5,890（outside 4,292 sites /
   693 files）；stats 770 prod files / 169,881 prod lines / getf 5,957 / plist 2,362。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`tool-subagent` 的
+  `:provider`/`:tool-name`/`:model-selection`/`:enable-run-in-background`/
+  `:background-mode`/`:agent-options`/`:agent-preset`/`:allowed-agent-presets`/
+  `:max-depth` 改由 `defconfig` 生成 `tool-subagent-config` 校验（provider 非空，
+  agent-options/深度/预设 ID 的嵌套约束由本包谓词检查）；新增
+  `resolve-tool-subagent-config` 把配置对象转成现有入口读取的 plist 并省略缺席的可选
+  成员，删除旧的 `+config-schema+`/`validate-config`。standard driver 的 agent 节点与
+  subagent testkit 在组合层构造对象，配置测试改为 maker + accessor；全量 harness
+  `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0 通过。audit
+  57 systems / 726 files / 167,866 lines，I1 getf 5,894（outside 4,296 sites /
+  693 files）；stats 770 prod files / 169,945 prod lines / getf 5,961 / plist 2,365。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 
