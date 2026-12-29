@@ -10,7 +10,7 @@
 > subagent spawn/fork、storage-json、skill-registry、spill-local、tool-skill、
 > tool-present、persona、tool-subagent-control、spill-policy、working-directory、
 > tool-workflow、web、credentials-local、storage-domain、
-> tool-workflow-sequential、user-approval）。
+> tool-workflow-sequential、user-approval、sandbox-policy）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -456,6 +456,17 @@ HN1 补的是后者，不回头重写前者。
     `boot.standard-driver` 与全量 harness `119/119` 系统通过；audit 57 systems /
     726 files / 168,096 lines，I1 getf 5,979（outside 4,381 sites / 693 files）；
     stats 770 prod files / 170,148 prod lines / getf 6,046 / plist 2,394。
+  - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
+    `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
+- 2026-12-29：HN1.4 继续迁模块配置：`sandbox-policy` 的 `:mode`/
+  `:workspace-root`/`:extra-roots` 改由 `defconfig` 生成 `sandbox-policy-config`
+  校验（mode 关键字闭集、workspace-root 可选字符串、extra-roots 接受 list 或
+  vector）；服务构造读配置对象并强制 workspace root 绝对；删除旧的
+  `+mode-schema+`/`+config-schema+`/`validate-config`/`resolve-configuration`。
+  standard 与 minimal driver 的节点、sandbox-policy testkit 在组合层把行 plist
+  转成对象；全量 harness `119/119` 系统通过。audit 57 systems / 726 files /
+  167,818 lines，I1 getf 5,933（outside 4,335 sites / 693 files）；stats 770 prod
+  files / 169,887 prod lines / getf 6,000 / plist 2,367。
   - HN1.4 余项：节点依赖表收进服务类/组合元数据；其余模块配置继续迁
     `defconfig`；公开配置对象边界；组合宏；动态加载/reload 树层。
 - 2026-12-29：HN1.4 继续迁模块配置：`user-approval` 的 `:policy`
