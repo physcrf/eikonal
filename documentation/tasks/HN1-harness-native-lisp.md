@@ -4,8 +4,9 @@
 > 完成，HN1.5 进行中：HN1.5.1–HN1.5.4 完成（agent 线程与命令邮箱、同步
 > run-turn/取消/eikonal 流式接入、run-turn 自动建 runner、有 runner 的 agent
 > 跨线程 send/维护任务走邮箱）；HN1.7 完成（原生不变量审计口径、退役 RH3.5
-> 预算棘轮）；HN1.5.5 subagent 投递/结算异步化与 HN1.6 会话格式待续；HN1.4 的
-> 依赖顺序已从行注入移到服务实例元数据；
+> 预算棘轮）；HN1.6.1 已开始（会话格式设计决定、已知事件词表修复）；HN1.5.5
+> subagent 投递/结算异步化与 HN1.6 余项待续；HN1.4 的依赖顺序已从行注入移到
+> 服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
 > 依赖聚合、host face 节点依赖已改为服务类元数据，standard driver 行树已无
@@ -1332,6 +1333,27 @@ HN1 补的是后者，不回头重写前者。
     matrix rows=18、smoke-reload=present；本切片只改工具与文档，Lisp 代码未动，
     复跑全量 harness `119/119`、eikonal `make test` 388/0。
   - 余：HN1.5.5 subagent 异步化；HN1.6 会话格式。
+- 2026-12-29：**HN1.6.1**（会话格式设计决定与已知事件词表）：
+  - 新增 `docs/session-format.md`（harness 侧）：原生会话格式定为版本化 JSONL
+    （首个原生版本 v5，dsh 停在 v4）；头沿用现有字段、事件行沿用 typed event 的
+    wire 行，恢复/审批决策是普通 typed event；dsh v0–v4 迁移链只做导入，v4 导出
+    是显式操作；s-expr 因不可信内容与受限 reader 的成本被否。文档记录 HN1.6.2
+    （v5 codec/migration/catalog 与 persistence 切换）和 HN1.6.3（显式
+    importer/exporter）。
+  - 修复已知事件词表：`:turn/recovery` 已由 `define-event` 定义并被 boot/turn
+    写入，但不在 `+known-session-event-types+` 中；带恢复决策的会话在持久化读回时
+    会被拒为 “unknown event type”。补入词表。
+  - 回归测试：`native/session` 增加“每个有 decoder 的事件类型都在已知词表里”；
+    session-format catalog 增加恢复 `:turn/recovery` 事件的 restore 用例；
+    session-persistence-jsonl 增加持久化后读回恢复决策事件的 roundtrip 用例。
+  - 验证：定向 `session-persistence-jsonl session-format` 2/2、
+    `session-format session` 11/11；全量 harness `119/119`；eikonal `make test`
+    388/0、`make smoke` 25/0、标准树探针 10/0；audit 57 systems / 728 files /
+    169,421 lines，I1 getf 5,890（outside 4,293 sites / 695 files），I2 的
+    `:turn/recovery` 站点=2；stats 772 prod files / 171,507 prod lines / getf
+    5,957 / plist 2,282 / json-object-field 283。
+  - 余：HN1.6.2 原生 v5 与 persistence 切换；HN1.6.3 dsh 导出；HN1.5.5 subagent
+    异步化。
 
 ## 6. 验证与证据
 
