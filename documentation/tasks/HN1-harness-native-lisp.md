@@ -1,9 +1,9 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.4
-> 完成，HN1.5 进行中：HN1.5.1 已落地 agent 线程与命令邮箱，HN1.5.2 已把同步
-> run-turn、取消与 eikonal 流式接入邮箱；HN1.5.3 收口待续；HN1.4 的依赖顺序
-> 已从行注入移到服务实例元数据；
+> 完成，HN1.5 进行中：HN1.5.1–HN1.5.3 完成（agent 线程与命令邮箱、同步
+> run-turn/取消/eikonal 流式接入、run-turn 自动建 runner）；HN1.5.4 subagent
+> 子树待续；HN1.4 的依赖顺序已从行注入移到服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
 > 依赖聚合、host face 节点依赖已改为服务类元数据，standard driver 行树已无
@@ -1266,6 +1266,24 @@ HN1 补的是后者，不回头重写前者。
     json-object-field 283。
   - 余：让 `run-turn` 对所有 agent 自动建 runner（过渡路径退场）；eikonal 非流式
     路径与多会话继续收口；subagent 子树与 UI 跨线程协议的余项。
+- 2026-12-29：**HN1.5.3**（run-turn 自动建 runner）：
+  - `run-turn` 对真实 agent 先 `ensure-agent-runner` 再提交（在 runner 线程上仍
+    直接 inline）；非 agent 参数（`nil` 等参数校验探针）留在调用线程并按原样
+    失败。预算仍在提交前同步校验。
+  - recovery-turn 的 host-handler 用例改为经 `:turn-wrapper` 装
+    `turn-budget-exhausted` handler；新增
+    `run-turn-starts-a-runner-when-missing` 用例（不预建 runner，断言 turn 在
+    agent 线程上跑且 runner 随后存在）。
+  - eikonal 非流式路径因此也进入 agent 线程（调用点无需改动）；新增验证
+    `check-gtempo-persona` 10/0、`check-agent-context-budget` 8/0。
+  - 验证：全量 harness `119/119`；eikonal `make test` 388/0、`make smoke` 25/0、
+    标准树探针 10/0；audit 57 systems / 728 files / 169,351 lines，I1 getf 5,890
+    （outside 4,293 sites / 695 files），I5 native systems 38 / driver rows 91；
+    stats 772 prod files / 171,437 prod lines / getf 5,957 / plist 2,282 /
+    json-object-field 283。
+  - 余：subagent 子 agent 仍由 run 线程同步驱动（无独立 runner；parent/子跨线程
+    steering 与子 agent 接入 runner 是 HN1.5.4）；`agent-followup`/`steer`/`inject`
+    的跨线程路由评估。
 
 ## 6. 验证与证据
 
