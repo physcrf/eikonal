@@ -1,7 +1,8 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.4
-> 完成；HN1.4 的依赖顺序已从行注入移到服务实例元数据；
+> 完成，HN1.5 进行中：HN1.5.1 已落地 agent 线程与命令邮箱；HN1.5.2 同步入口与
+> eikonal 迁移待续；HN1.4 的依赖顺序已从行注入移到服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
 > 依赖聚合、host face 节点依赖已改为服务类元数据，standard driver 行树已无
@@ -1212,6 +1213,30 @@ HN1 补的是后者，不回头重写前者。
     694 files），I5 driver rows 91；stats 771 prod files / 170,884 prod lines / getf
     5,957 / plist 2,283 / json-object-field 283。
   - 下一步：HN1.5 执行模型、HN1.6 会话格式；HN1.7 审计口径随切片更新。
+- 2026-12-29：**HN1.5.1**（agent 线程与命令邮箱）：
+  - `native/agent-loop` 新增 `runner.lisp`：每 agent 一个 runner 线程与一条 FIFO
+    命令邮箱（`:call` 运行 turn 驱动工作，`:steer`/`:inject` 是输入命令）；提交
+    返回 ticket，可带超时等待，拒绝在等待线程上重新抛出；`ensure-agent-runner`
+    惰性建线程，agent 销毁时停止 runner（不等待、丢弃未开始命令并拒绝其 ticket）。
+  - `%turn` 在每一步开始前与步结束后都调用 `agent-pump-commands`：只有当前线程
+    就是 runner 线程时，输入命令才会被取出并在本线程应用，因此 steering 能进入
+    正在跑的回合（步结束后那次让它赶在本回合收尾判定之前），非 runner 线程调用
+    不会抢走命令。
+  - `boot/turn` 的 `start-turn` 改为向 agent 线程提交 `:call`，不再每次起新线程；
+    `turn-job` 保留原有访问器，等待走 ticket，`turn-job-cancel` 行为不变。同步
+    `run-turn` 仍直接执行，作为过渡入口。
+  - 新增 `docs/agent-thread.md`（线程所有权、命令、取消、流式、subagent、条件与
+    关闭协议），并在 native-contract、concurrency-contract 与 docs 索引登记。
+  - 测试：agent-loop 新增 7 个 runner 用例（顺序、失败回传、超时、停止丢弃、
+    线程身份、输入命令优先取出、mailbox steer 进入 agent 线程上运行的回合）；
+    boot.turn 的 start-turn 对角改为“非 agent 同步拒绝”。全量 harness `119/119`
+    系统通过；eikonal `make test` 388/0、`make smoke` 25/0、标准树探针 10/0。
+    audit 57 systems / 728 files / 169,139 lines，I1 getf
+    5,890（outside 4,293 sites / 695 files），I5 native systems 38 / driver rows 91；
+    stats 772 prod files / 171,225 prod lines / getf 5,957 / plist 2,282 /
+    json-object-field 283。
+  - 余：同步 `run-turn` 走 runner；取消的 inbox 清理与排队 `:call` 的丢弃入邮箱；
+    eikonal 回合线程改为提交与事件泵（流式所有权）。
 
 ## 6. 验证与证据
 
