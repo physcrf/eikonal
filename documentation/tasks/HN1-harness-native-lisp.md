@@ -1138,6 +1138,19 @@ HN1 补的是后者，不回头重写前者。
   json-object-field 285。
   - HN1.4 余项：共享 settings/policy schema 保留；公开配置对象边界；组合宏；动态
     加载/reload 树层。
+- 2026-12-29：HN1.4 完成公开配置对象边界：两个 driver 的 `resolve-config` 返回
+  `DRIVER-CONFIG`/`MINIMAL-CONFIG` 对象，并在 `COMPOSITION` 槽保留 extra rows、
+  patches 与部署策略；`native.config` 新增 `config-option` 协议，API 新增
+  `configuration-option`。`boot.turn`、`boot-tree` 与 eikonal 聊天后端改用配置
+  对象读取字段和组合项；eikonal 的委派行改为在解析前并入 `:config-overrides`，
+  extra-roots 的 vector 归一化移回 standard driver。配置对象补 `print-object`。
+  测试覆盖配置对象类型、组合项保留、API 导出，以及 minimal 树的配置对象启动。
+  全量 harness `119/119` 系统通过，eikonal `make test` 388/0、`make smoke` 25/0
+  通过，标准树探针 `check-chat-service-preflight` 10/0。audit 57 systems / 726
+  files / 168,630 lines，I1 getf 5,890（outside 4,293 sites / 693 files）；stats
+  770 prod files / 170,716 prod lines / getf 5,957 / plist 2,394 /
+  json-object-field 283。
+  - HN1.4 余项：共享 settings/policy schema 保留；组合宏；动态加载/reload 树层。
 
 ## 6. 验证与证据
 
