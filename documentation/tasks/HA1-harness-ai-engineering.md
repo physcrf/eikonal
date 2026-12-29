@@ -3,7 +3,8 @@
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HA1.0；
 > HA1.1 的重复试验、报告统计、67 条任务集与 2026-12-30 真实模型 A/B 重跑
 > （67 条 × 3 次，双方 201/201）已收口；HA1.2 第一段效率分析、第二段工具面匹配
-> 实验已落地并收口；HA1.4 的 eikonal 侧流式/取消离屏 frame 证据已落地，HN1.5.5 仍待；
+> 实验已落地并收口；HA1.4 的 eikonal 侧流式/取消离屏 frame 证据已落地，HN1.5.5
+> 线程安全收口仍待；
 > HA1.3 以 DeepSeek-only 决策收口，HA1.5 以外部知识/记忆方案记录收口；
 > HA1.6 第一段日志 sink/脱敏、第二段结构化 metrics sink、第三段 prompt/tool/model
 > 版本标签、第四段工具体计时已落地并收口；OTel 等服务化后端留待后续）。
@@ -355,8 +356,9 @@ DeepSeek-only；并发与 HN1.5 同选 agent 线程 + 命令邮箱；长期记�
     的“尚未配置 DeepSeek API key”是输入卡在没有 `DEEPSEEK_API_KEY` 时的正常提示；本
     探针用 `scenario` 脚本 adapter，没有真实模型调用。
   - 这满足 HA1.4 验证里的“涉及 GUI 流式/取消要有真实窗口或离屏 frame 证据”；运行时
-    并发模型本身已在 HN1.5.1–HN1.5.4 落地。**余项**：HN1.5.5 的 continuable 子 agent
-    异步投递/结算与跨线程 steering 仍待（归 HN1 任务页）；HA1.4 在那一项落地后按
+    并发模型本身已在 HN1.5.1–HN1.5.4 落地；HN1.5.5 第二段的 continuable 子 agent
+    独立 runner 与跨线程 steer/interrupt 已落地（2026-12-30）。**余项**：HN1.5.5 的
+    subagent registry/inbox/pool 并发锁仍待（归 HN1 任务页）；HA1.4 在那一项落地后按
     HN1.5 完整验收收口。
   - 验证：`sbcl --non-interactive --disable-debugger --load
     dev/probes/check-chat-stream-cancel.lisp` **16/16**；手动探针，未加入 `make test`；
