@@ -4,8 +4,9 @@
 > 完成，HN1.5 进行中：HN1.5.1–HN1.5.4 完成（agent 线程与命令邮箱、同步
 > run-turn/取消/eikonal 流式接入、run-turn 自动建 runner、有 runner 的 agent
 > 跨线程 send/维护任务走邮箱）；HN1.7 完成（原生不变量审计口径、退役 RH3.5
-> 预算棘轮）；HN1.6.1 已开始（会话格式设计决定、已知事件词表修复）；HN1.5.5
-> subagent 投递/结算异步化与 HN1.6 余项待续；HN1.4 的依赖顺序已从行注入移到
+> 预算棘轮）；HN1.6.1–HN1.6.2 完成（会话格式设计决定、已知事件词表修复、原生
+> v5 codec / v4→v5 migration / catalog，persistence 写 v5）；HN1.5.5
+> subagent 投递/结算异步化与 HN1.6.3 dsh 导出待续；HN1.4 的依赖顺序已从行注入移到
 > 服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
@@ -1354,6 +1355,25 @@ HN1 补的是后者，不回头重写前者。
     5,957 / plist 2,282 / json-object-field 283。
   - 余：HN1.6.2 原生 v5 与 persistence 切换；HN1.6.3 dsh 导出；HN1.5.5 subagent
     异步化。
+- 2026-12-29：**HN1.6.2**（原生 v5 会话格式落地）：
+  - `+session-format-version+` 升到 5；新增原生 v4→v5 edge、v5 codec 与 v5 校验。
+    v5 沿用 v4 的头/事件形状，codec 改写版本后委托 v4；v4→v5 事件行透传、继承
+    cut 保持源位置；v4 输入中声称 v5 的 delivery marker 被拒绝，v4 标记经源代校验
+    并保留到 v5 artifact（在 v5 中不再活跃）。
+  - v5 头/artifact/relationship 校验与 v4 共用实现，delivery 归属按代参数化；
+    catalog 现在组合 v0–v5 codec 与 v0→v5 链，current version 直接取
+    `+session-format-version+`。persistence 写入 v5；读取 v4 日志经链导入后，
+    续写时发布 v5 successor。
+  - 测试：catalog 当前版本期望与 v0–v4 fixture 头版本升到 5；native session 的
+    无效版本用例改用 6；新增 v5 header/artifact/delivery 校验、v4→v5 迁移
+    roundtrip/拒绝 v5 marker/保留 v4 marker、persistence 读取 v4 与写 v5 successor
+    用例。
+  - 验证：全量 harness `119/119`；eikonal `make test` 388/0、`make smoke` 25/0、
+    标准树探针 10/0；audit 57 systems / 730 files / 169,697 lines，I1 getf 5,894
+    （outside 4,297 sites / 697 files）；stats 774 prod files / 171,783 prod lines /
+    getf 5,961 / plist 2,282 / json-object-field 283；doc-drift、asd-coverage、
+    umbrellas、reference、port-shape 与 eikonal doc-refs 均通过。
+  - 余：HN1.6.3 dsh v4 显式 importer/exporter；HN1.5.5 subagent 异步化。
 
 ## 6. 验证与证据
 
