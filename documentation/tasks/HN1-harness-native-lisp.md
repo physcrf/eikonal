@@ -1,8 +1,8 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.2
-> 完成，HN1.3 进行中：runtime-context 的 commit/decision input 已对象化，event
-> reader 的 cons 回退待续）。
+> 完成，HN1.3 进行中：runtime-context 对象化与 typed event reader 的 cons 回退移除
+> 已完成，`handle-event` 分派与 getf 收口待续）。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -252,6 +252,27 @@ HN1 补的是后者，不回头重写前者。
     files / 169,542 prod lines / getf 6,215 / plist 2,433。
   - 这是 HN1.3 的第一段：`event.lisp` 中 typed reader 的 `cons` 回退、
     `handle-event` 分派特化、其余 getf 收口仍待继续。
+- 2026-12-29：完成 HN1.3 第二段（typed event reader 单一表示）：
+  - `native/session/src/event.lisp` 移除 `define-event` 生成的 slot/presence
+    reader 的 `cons` 回退及 message reader 的 `cons` 回退；typed reader 只读
+    `decode-event` 解出的对象。新增 `assistant-attempt` typed event
+    （`assistant/attempt` 的 turn/step/stream），`message-event-turn` /
+    `-step` / `-stream` 对它生效，subagent 与 token-meter 的 attempt 流读取走
+    对象。
+  - 内部 raw 边界收紧：session projection 的 listener 边界先 `decode-event`
+    再 fold（`%drive`、`%build-cell`、`%advance-cell`），各 projection unit
+    收到对象；inbox splice 对 `session-append` 返回的 wire event decode 后再读
+    inserted；subagent activation/lifecycle 的 epoch 事件、session repair 的
+    loaded log、goal-round-driver/shell-fence/runtime-context listener、compaction
+    region、deepseek acceptance scan、session store fork 检查都在读 typed 字段前
+    decode。对应测试夹具改成 decoded events，并修了 `fold-request-header`、
+    `assistant-output`、consumed-work 与直接 projection apply 的夹具。
+  - 验证：全量 harness `119/119` 系统通过；audit 57 systems / 724 files /
+    167,480 lines，I1 getf 6,148（outside 4,550 sites / 691 files），I2–I7 不变；
+    stats 768 prod files / 169,532 prod lines / getf 6,215 / plist 2,433；
+    `docs/reference/eikonal.harness.native.session.md` 已重生成。
+  - HN1.3 余项：`handle-event` 分派特化与其余 getf 收口；envelope 访问器仍可在
+    codec 边界读 wire plist。
 
 ## 6. 验证与证据
 

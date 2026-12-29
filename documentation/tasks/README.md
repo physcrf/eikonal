@@ -14,7 +14,7 @@
 | [CR1 条件恢复债务与吞错审计收口](CR1-condition-restart-debt.md) | completed（待效果确认） | 2026-12-28 实现：审计脚本分生产/测试口径；A 组权限/保护路径/证据 fail-closed 或报告，B 组回滚失败收集到 `:failed`/`:partial`，C 组公式与编辑主路径失败上抛/回滚，D 组派生显示报告并重试；生产 `SWALLOWS 849/849 debt=0 unannotated=0`、`TESTS 35/35`，探针 8/10/2/21/24/42 件全绿，`make test` 388/0。 |
 | [RG1 自修改注册表的快照与回滚](RG1-registry-state-rollback.md) | completed（待效果确认） | 2026-12-28 实现：selfmod state provider 框架（顺序快照/逆序恢复/失败聚合）+ 7 个真实注册表 provider（mode/hook/file-type/document-format/page/document-object/command-keybinding），repair-attempt 失败时独立恢复并报告 REGISTRY COVERAGE；探针 23/0、既有 repair/self-mod 探针通过、`make test` 388/0。 |
 | [PD1 泛型协议与多参数方法发现](PD1-protocol-method-discovery.md) | completed（待效果确认） | 2026-12-28 实现：`lisp-methods` 改为 class-compatible 候选（`specializers`/`class`，eql 为 unknown），补泛型 lambda list/文档/方法组合，新增 17 项 core 协议目录与 `extension-points :protocols`；探针 29/0、`make test` 388/0、`make tool-surface-check` 通过。 |
-| [HN1 eikonal.harness 原生 Lisp 演进](HN1-harness-native-lisp.md) | in-progress | 2026-12-28 立案，2026-12-29 完成 HN1.0–HN1.2：新增 `docs/native-contract.md`、冻结 dsh 上游一致性、复跑 audit 与 stats；API 增加 driver/turn/session 入口并补齐 values；eikonal 聊天后端去掉 boot/native 直接依赖。HN1.2 新增 `turn-budget-exhausted`/`continue-turn`、模型/预算 recovery policy、turn wrapper 的 `handler-bind` 与 typed `:turn/recovery` 决策事件；eikonal 用 `compute-restarts` 经提问面板选择 restart，保留自动续跑额度。验证 harness 模块与 eikonal `make test` 388/0、`make smoke` 25/0，新探针 `check-recovery-policy` 14/0、`check-recovery-send` 12/0。HN1.3 进行中：runtime-context 的 commit/decision input 与节点/保留快照已对象化（agent-loop 2,592 项、全量 119/119 系统通过），event reader 的 cons 回退待续。余 HN1.3–HN1.7。 |
+| [HN1 eikonal.harness 原生 Lisp 演进](HN1-harness-native-lisp.md) | in-progress | 2026-12-28 立案，2026-12-29 完成 HN1.0–HN1.2：新增 `docs/native-contract.md`、冻结 dsh 上游一致性、复跑 audit 与 stats；API 增加 driver/turn/session 入口并补齐 values；eikonal 聊天后端去掉 boot/native 直接依赖。HN1.2 新增 `turn-budget-exhausted`/`continue-turn`、模型/预算 recovery policy、turn wrapper 的 `handler-bind` 与 typed `:turn/recovery` 决策事件；eikonal 用 `compute-restarts` 经提问面板选择 restart，保留自动续跑额度。验证 harness 模块与 eikonal `make test` 388/0、`make smoke` 25/0，新探针 `check-recovery-policy` 14/0、`check-recovery-send` 12/0。HN1.3 进行中：runtime-context 对象化与 typed event reader 的 cons 回退移除已完成，新增 `assistant/attempt` typed event，全量 119/119 系统通过，getf outside allowlist 4,550 sites；handle-event 分派与 getf 收口待续。余 HN1.3–HN1.7。 |
 | [HA1 eikonal.harness AI 工程化与评测](HA1-harness-ai-engineering.md) | in-progress | 2026-12-28 立案，2026-12-29 作者确认全部建议并完成 HA1.0：A/B 去掉 eikonal 写死的 max-steps 12，双方都不设 step/token 上限、每 prompt 墙钟 300s 对齐，meta 记录权限/预算，报告单列 sandbox；62 条重跑双方 62/62，`no-bash-multi-edit` 双方通过（eikonal 18 步/DSH 31 步），场景 27/27、turn-bench 0 失败。余：HA1.1–HA1.6。 |
 | [IO1 行内对象内部端点的裁剪协议](IO1-inline-object-internal-trim.md) | completed（待效果确认） | 2026-12-28 实现：document 层 `INLINE-OBJECT-SLICE`、唯一 internal resolver 与同事务端点片段收口；同容器/同块跨子容器/跨块删除替换接入，同对象闭合范围 fail-closed；公式字符/复合 slice 与 copy 适配。新探针 22/0、`make test` 388/0、`make smoke` 25/0；真实窗口手试待作者确认，详见任务页 §11。 |
 | [CF1 聊天失败面与工具反馈优化](CF1-chat-failure-feedback.md) | completed（待效果确认） | 2026-12-28 CF1.0–CF1.9 实现完成：source-outline/editor-state、page-set-node 页面块、命令/按键发现、读桥 FIFO/BUSY trace、符号/包失败下一步、相对源码路径与未打开缓冲、RESTART_REQUIRED 工具结果、中断回合黄色恢复与副作用结果即落盘、委派服务注入与能力预检；各探针通过（16/10/17/13/8/4/14/8/10 等），`make test` 388/0、`make smoke` 25/0；真实聊天快照与真窗/真模型手试待作者确认。 |
@@ -273,6 +273,11 @@ restart 选项，经既有提问面板让用户选择，保留 `EIKONAL_BUDGET_C
 节点、保留快照状态改为对象，driver 改读 accessor；`native.agent-loop` 2,592 项、
 全量 harness 119/119 系统通过。event reader 的 `cons` 回退与 `handle-event` 分派
 特化待续。
+
+同日 HN1.3 第二段完成：typed event reader 的 `cons` 回退移除，新增
+`assistant/attempt` typed event；session projection、event listener 与各事件分析
+函数在边界 `decode-event`。全量 harness 119/119 系统通过；余 `handle-event` 分派
+与 getf 收口。
 
 ## 规则
 
