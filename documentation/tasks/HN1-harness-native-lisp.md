@@ -6,8 +6,9 @@
 > 跨线程 send/维护任务走邮箱）；HN1.7 完成（原生不变量审计口径、退役 RH3.5
 > 预算棘轮）；HN1.6.1–HN1.6.3 完成（会话格式设计决定、已知事件词表修复、原生
 > v5 codec / v4→v5 migration / catalog，persistence 写 v5，以及 dsh v4 显式
-> 导入/导出与迁移探针）；HN1.5.5 进行中（one-shot 子 agent 独立 runner 已落地，
-> continuable 异步投递/结算待续）；HN1.4 的依赖顺序已从行注入移到
+> 导入/导出与迁移探针）；HN1.5.5 进行中（第二段：continuable 子 agent 独立
+> runner、跨线程 steer/interrupt 与线程共享测试夹具已落地；余 subagent
+> registry 的并发锁）；HN1.4 的依赖顺序已从行注入移到
 > 服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
@@ -27,8 +28,8 @@
 > session-persistence-jsonl、tool-subagent-model-selection、subagent、agent-loop、
 > terminal-bash、goal、agent-preset-registry）。
 > 配置视图已公开返回 CLOS 实例；`defharness`/`defpreset` 组合宏已覆盖 minimal、
-> standard host/agent face 与 preset 包装。HN1.5 执行模型余项（continuable
-> subagent 异步化）待续；HN1.6 会话格式完成。
+> standard host/agent face 与 preset 包装。HN1.5 执行模型余项（subagent
+> registry 并发锁）待续；HN1.6 会话格式完成。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -1422,6 +1423,30 @@ HN1 补的是后者，不回头重写前者。
     prod files / 172,169 prod lines / getf 5,976 / plist 2,286 /
     json-object-field 283；doc-drift、asd-coverage、umbrellas、port-shape 通过。
   - 下一步：HN1.5.5 余项（continuable 异步投递/结算与跨线程 steering）。
+- 2026-12-30：**HN1.5.5（第二段）**（continuable 子 agent 独立 runner 与跨线程
+  steering）：
+  - `materialize-tracked` 在 observer start 后为每个 continuable 子 agent 调用
+    `ensure-agent-runner`；子回合、取消与 inbox 写都在它自己的 runner 线程上。
+    `agent-send` 保持 HN1.5.4 的同步驱动契约：目标空闲且唤醒时等待回合完成，目标
+    忙时排 `:send` 命令。
+  - `agent-pump-commands` 改为一次取一条输入命令再应用；`%agent-run-maintenance-direct`
+    结束时也应用维护期间排队的输入命令。维护期间到达的通知因此会逐条进入 inbox，
+    并在维护调用返回前跑完（保持同步驱动的“返回即稳定”），而不是留在邮箱里等下一轮。
+  - 测试夹具改为线程共享：`*cancel-trace*`/`*warnings*` 加递归锁并改为全局安装，
+    `*inbox-interceptor*` 新增 `with-inbox-interceptor` 全局安装（`agent-followup`/
+    `agent-steer` 仍兼容线程内动态绑定）。新增用例：continuable 子回合在自身 runner
+    线程、从另一线程 steer 运行中的子回合、从另一线程 interrupt 运行中的子回合。
+  - 验证：`./run-tests.sh subagent` 3/3（seam **1101 checks**、control 66、
+    delegation 250）；`native.agent-loop/tests` 通过；全量 harness **120/120**；
+    `check-warnings project=0 errors=0`；doc-drift/asd-coverage/umbrellas/port-shape
+    通过；audit 58 systems / 736 files / 170,688 lines，I1 getf=5,959（outside
+    4,362 sites / 703 files）；stats 780 prod files / 172,777 prod lines /
+    getf 6,026 / plist 2,306 / json-object-field 283。
+  - 余：subagent registry/inbox/pool 的并发锁，以及 `child-lock-run` 从“深度标记”
+    到真正互斥的边界（多子 runner 并发结算的临界区尚未加锁；当前仍靠单驱动标记与
+    同步等待契约）。one-shot 子回合不继承 recovery handler / turn wrapper；
+    其余 `agent-send` 空闲唤醒调用方尚未逐一评估。
+  - 下一步：HN1.5.5 线程安全收口（registry 元数据/池/关闭事务锁）与全量验收。
 
 ## 6. 验证与证据
 
