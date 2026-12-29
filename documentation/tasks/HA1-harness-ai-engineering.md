@@ -3,7 +3,7 @@
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议并开工 HA1.0；
 > HA1.1 的重复试验、报告统计、67 条任务集与 2026-12-30 真实模型 A/B 重跑
 > （67 条 × 3 次，双方 201/201）已收口；HA1.2 第一段效率分析、第二段工具面匹配
-> 实验已落地并收口；
+> 实验已落地并收口；HA1.4 的 eikonal 侧流式/取消离屏 frame 证据已落地，HN1.5.5 仍待；
 > HA1.3 以 DeepSeek-only 决策收口，HA1.5 以外部知识/记忆方案记录收口；
 > HA1.6 第一段日志 sink/脱敏、第二段结构化 metrics sink、第三段 prompt/tool/model
 > 版本标签、第四段工具体计时已落地并收口；OTel 等服务化后端留待后续）。
@@ -341,6 +341,26 @@ DeepSeek-only；并发与 HN1.5 同选 agent 线程 + 命令邮箱；长期记�
   - 验证：`eval/ab/check-tasks.py`；`python3 -m py_compile eval/ab/report.py
     eval/ab/run-dsh.py`；`tools/check-doc-drift.py` 通过；eikonal `make doc-refs`
     通过。匹配报告与 `report.py` 重新生成后包含 `A/B 配置` 和工具使用节。
+
+- 2026-12-30：**HA1.4 第一段**（运行时并发：eikonal 聊天的流式/取消离屏 frame 证据）：
+  - 新增 `dev/probes/check-chat-stream-cancel.lisp`：离屏 editor frame + 真实 harness
+    chat backend + 脚本化 `scenario` adapter（无模型/网络）；从聊天 GUI 发一条 prompt，
+    adapter 流式输出部分回答后等待 abort。**16/16 通过**：live answer 在回合中可见、
+    live pane 展开且非零高度、`com-chat-interrupt` 被接受、会话回到 idle、有
+    `:interrupt` 消息、harness 回合以 `:aborted`（`:user`）结束、adapter 在 agent
+    自己的 runner 线程上（`find-agent-runner`）、取消后 live pane 收起，并写出流式与
+    取消两张离屏截图。
+  - 离屏证据：[streaming](../assets/screenshots/ha14-chat-stream-live.png)、
+    [cancelled](../assets/screenshots/ha14-chat-stream-interrupted.png)。截图里 composer
+    的“尚未配置 DeepSeek API key”是输入卡在没有 `DEEPSEEK_API_KEY` 时的正常提示；本
+    探针用 `scenario` 脚本 adapter，没有真实模型调用。
+  - 这满足 HA1.4 验证里的“涉及 GUI 流式/取消要有真实窗口或离屏 frame 证据”；运行时
+    并发模型本身已在 HN1.5.1–HN1.5.4 落地。**余项**：HN1.5.5 的 continuable 子 agent
+    异步投递/结算与跨线程 steering 仍待（归 HN1 任务页）；HA1.4 在那一项落地后按
+    HN1.5 完整验收收口。
+  - 验证：`sbcl --non-interactive --disable-debugger --load
+    dev/probes/check-chat-stream-cancel.lisp` **16/16**；手动探针，未加入 `make test`；
+    `make doc-refs` 通过。
 
 ## 6. 验证与证据
 
