@@ -1,7 +1,7 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
-> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.3
-> 完成，HN1.4 进行中：minimal driver 的依赖顺序已从行注入移到服务实例元数据；
+> 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.4
+> 完成；HN1.4 的依赖顺序已从行注入移到服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
 > 依赖聚合、host face 节点依赖已改为服务类元数据，standard driver 行树已无
@@ -20,7 +20,7 @@
 > session-persistence-jsonl、tool-subagent-model-selection、subagent、agent-loop、
 > terminal-bash、goal、agent-preset-registry）。
 > 配置视图已公开返回 CLOS 实例；`defharness`/`defpreset` 组合宏已覆盖 minimal、
-> standard host/agent face 与 preset 包装。
+> standard host/agent face 与 preset 包装。HN1.5 执行模型与 HN1.6 会话格式待续。
 > 来源：2026-12-28 对同级 `eikonal.harness` 的 Lisp 特性利用审查。结论是：按 harness
 > 自己的 I1–I7，`Lisp 化`已经完成并有可观察面；但既然目标只是从移植 dsh 起步，
 > 下一步应把内部仍保留的上游形状（每个错误一个条件类、内部 plist、上游行树与 schema、
@@ -1195,6 +1195,23 @@ HN1 补的是后者，不回头重写前者。
   files），I5 driver rows 91；stats 771 prod files / 170,884 prod lines / getf
   5,957 / plist 2,283 / json-object-field 283。
   - HN1.4 余项：共享 settings/policy schema 保留；动态加载/reload 树层。
+- 2026-12-29：**HN1.4 完成**：
+  - 组合：minimal 与 standard 的上游行树已全部由 `defharness`/`defpreset` 源码级
+    组合宏生成；依赖顺序来自服务类元数据；`row`/`group` 辅助函数已删除；preset
+    包装由 `defpreset` 生成。
+  - 配置：两个 driver 的 `resolve-config` 返回 CLOS 配置对象；模块部署配置已迁到
+    `defconfig`；共享 settings/policy schema 有意保留（session-title 共享 provider
+    字段、agent-loop/agent-preset-registry 的 settings 子集）。
+  - 树层：loader 的 host-tree/entry 行树保留为动态行、patch、诊断与 reload 的
+    运行时层；行内只保留 loader 需要的字段（`:id`/`:name`/`:config`/`:provide`/
+    `:publishes`，group 行另有 `:group`/`:isolate`），不再重复服务依赖或 `:inject`。
+  - 验证：全量 harness `119/119` 系统通过（含 standard/minimal 启动、reload 与
+    native.tools 的 JSON Schema 测试）；以 tools/delivery/minimal/standard-driver/host
+    定向复跑 `11/11`；eikonal `make test` 388/0、`make smoke` 25/0；标准树探针 10/0；
+    audit 57 systems / 727 files / 168,798 lines，I1 getf 5,890（outside 4,293 sites /
+    694 files），I5 driver rows 91；stats 771 prod files / 170,884 prod lines / getf
+    5,957 / plist 2,283 / json-object-field 283。
+  - 下一步：HN1.5 执行模型、HN1.6 会话格式；HN1.7 审计口径随切片更新。
 
 ## 6. 验证与证据
 
