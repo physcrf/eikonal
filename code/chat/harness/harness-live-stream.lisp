@@ -45,27 +45,26 @@ RUN-TURN-STREAMING 交回，这里按同一顺序补。
       (multiple-value-bind (after streamed streamed-messages)
           (handler-case
               (if on-message
-                  (call-with-approval-retry
-                   (lambda ()
-                     (run-turn-streaming agent session prompt since on-message
-                                         :max-steps (getf budgets :max-steps)
-                                         :max-tokens (getf budgets :max-tokens)
-                                         :max-wall-ms (getf budgets :max-wall-ms)
-                                         :budget-continue-limit continue-limit
-                                         :budget-continue-prompt +budget-continue-prompt+)))
-                  (call-with-approval-retry
-                   (lambda ()
-                     (values (eikonal.harness.api:run-turn
-                       agent prompt
-                       :max-steps (getf budgets :max-steps)
-                       :max-tokens (getf budgets :max-tokens)
-                       :max-wall-ms (getf budgets :max-wall-ms)
-                       :budget-continue-limit continue-limit
-                       :budget-continue-prompt +budget-continue-prompt+
-                       :recovery-policy
-                       (make-chat-recovery-policy
-                        session :auto-continue-limit continue-limit))
-                             nil nil))))
+                  (run-turn-streaming agent session prompt since on-message
+                                      :max-steps (getf budgets :max-steps)
+                                      :max-tokens (getf budgets :max-tokens)
+                                      :max-wall-ms (getf budgets :max-wall-ms)
+                                      :budget-continue-limit continue-limit
+                                      :budget-continue-prompt +budget-continue-prompt+)
+                  (values (eikonal.harness.api:run-turn
+                    agent prompt
+                    :max-steps (getf budgets :max-steps)
+                    :max-tokens (getf budgets :max-tokens)
+                    :max-wall-ms (getf budgets :max-wall-ms)
+                    :budget-continue-limit continue-limit
+                    :budget-continue-prompt +budget-continue-prompt+
+                    ;; 回合可能在 agent 线程上跑；审批重试的 handler-bind 必须跟着
+                    ;; 回合走，不能留在本线程外面的 binding 里。
+                    :turn-wrapper (approval-retry-turn-wrapper)
+                    :recovery-policy
+                    (make-chat-recovery-policy
+                     session :auto-continue-limit continue-limit))
+                    nil nil))
             (error (condition)
               ;; 回合线程里抛错时也要收口两件事：已经产生的事件里的用量（下一次启动/
               ;; 面板要显示），和「请求过打断」那张表里的记号（不收的话下一回合会被
@@ -333,19 +332,21 @@ FORCE-EVENT-P 给了就先把 EVENT 交给它；返回真时这次 FLUSH 不走 
   "跑回合，同时把新行实时交给 ON-MESSAGE；返回（会话，交出去的行数，那些消息）三个值。
 
 **主路是 `session/event` 订阅**（见 WATCH-TURN-EVENTS）：harness 每追加一条已提交事件就
-叫一次，不再起 0.3 秒的轮询线程。事件只当信号用，按 +TURN-EVENT-FLUSH-INTERVAL+ 合并，
-收尾无条件补一次 —— 所以既有实时性，也不会每条事件都重算行投影。
+叫一次，事件只当信号用，按 +TURN-EVENT-FLUSH-INTERVAL+ 合并，收尾无条件补一次 —— 所以
+既有实时性，也不会每条事件都重算行投影。
 
-挂不上订阅时（没有 agent-loop 的树、scope 已不在）回落到原来的 0.3 秒轮询，行为不变。
-两条路都只碰 EMITTED / MESSAGES 这两个词法量。
+**回合在 agent 线程上跑**（HN1.5.2）：本函数用 `START-TURN` 把回合提交到 agent 自己的
+线程，随后在回合线程（本函数调用者）上等 `TURN-JOB-WAIT`。行投影因此在两处发生：
+回合进行中的 `session/event` 回调在 agent 线程上投影（读写会话派生缓存的仍是推进回合的
+那个线程）；回合结束后由本线程收尾补拍。后台 job 的生产线程也会 append，它们的回调
+在别的线程上只能当信号丢掉。挂不上订阅时（没有 agent-loop 的树、scope 已不在）就没有
+实时行，只有收尾那次补拍。
 
-**订阅回调不一定在回合线程上**：harness 的 `session/event` 观察者是在**追加事件的那个
-线程**上同步跑的，后台 job 的生产线程也会 append。`TURN-ROWS-NOW` 会改 harness 的派生
-消息缓存，不是线程安全的读，所以 FLUSH 只允许回合线程（以及回落时的轮询线程）真正投影；
-别的线程来的事件只当信号丢掉，回合线程下一次自己的事件/收尾会一并带出来（实时性略降，
-但不会在别人的线程上动派生缓存）。
+`APPROVAL-RETRY-TURN-WRAPPER` 通过 `START-TURN` 的 `:TURN-WRAPPER` 跟着回合走：
+它把用户提问回答器从本线程带到 agent 线程，并在那里装审批重试的 handler-bind；
+回合已经不在本线程执行，这些动态绑定不能留在外面。
 
-**收尾那一次仍要和订阅回调串起来**：回合线程走到 `funcall flush t` 时，回落轮询线程上
+**收尾那一次仍要和订阅回调串起来**：回合线程走到 `funcall flush t` 时，agent 线程上
 可能还有一次 FLUSH 没跑完，两边都读到旧的 EMITTED 就会把最后一批行交两遍（2026-10-23
 那次面板上重复的「Need head of error.」+ 工具调用就是这么来的）。所以 FLUSH 自己拿一把
 可重入锁，`emitted` 的读—发—写整段在锁里。
@@ -368,22 +369,23 @@ lisp-eval 的 form 等）。"
          (messages '())
          ;; 工具名要跨拍保留：调用在这一拍、结果在下一拍是常态（见 EMIT-TURN-ROWS）。
          (last-tool-name nil)
-         (done nil)
          (result nil)
          (last-flush 0)
          (flush-error-reported nil)
-         ;; 谁有资格做行投影：回合线程，以及回落时自己起的轮询线程。
+         ;; 谁有资格做行投影：回合线程（收尾补拍）与 agent 线程（回合进行中的
+         ;; 事件回调）。事件来自哪里就在哪里投影，会话派生缓存的读写因此仍与
+         ;; 回合推进同线程；其它线程（后台 job 的 producer）来的事件只当信号丢掉。
          (owner (bt:current-thread))
-         (poller-thread nil)
+         (job-thread nil)
          (flush-lock (bt:make-recursive-lock "eikonal harness turn flush"))
          (live-watch (watch-live-reasoning agent session))
          (tool-wait-tracker (make-tool-wait-tracker session))
          (flush (lambda (&optional force)
                   (let ((thread (bt:current-thread)))
-                    ;; 只在回合线程/回落轮询线程上做投影（见本函数文档字符串）。
+                    ;; 只在回合线程 / agent 线程上做投影（见本函数文档字符串）。
                     (unless (and (not force)
                                  (not (eq thread owner))
-                                 (not (eq thread poller-thread)))
+                                 (not (eq thread job-thread)))
                       (bt:with-recursive-lock-held (flush-lock)
                         (let ((now (get-internal-real-time)))
                           (when (or force
@@ -423,34 +425,29 @@ lisp-eval 的 form 等）。"
                        :force-event-p
                        (lambda (event)
                          (eq (eikonal.harness.api.values:event-type event)
-                             :tool/call))))
-               (poller nil))
-           (unless watch
-             (setf poller
-                   (bt:make-thread
-                    (lambda ()
-                      (loop until done
-                            do (funcall flush)
-                               (sleep +turn-poll-interval+))
-                      (funcall flush t))
-                    :name "harness turn stream fallback")
-                   ;; FLUSH 的线程白名单：回落路径由这个线程做投影。
-                   poller-thread poller))
+                             :tool/call)))))
            (unwind-protect
-                (setf result (eikonal.harness.api:run-turn
-                       agent prompt
-                       :max-steps max-steps
-                       :max-tokens max-tokens
-                       :max-wall-ms max-wall-ms
-                       :budget-continue-limit budget-continue-limit
-                       :budget-continue-prompt budget-continue-prompt
-                       :recovery-policy
-                       (make-chat-recovery-policy
-                        session :auto-continue-limit budget-continue-limit)))
+                (let ((job (eikonal.harness.api:start-turn
+                            agent prompt
+                            :max-steps max-steps
+                            :max-tokens max-tokens
+                            :max-wall-ms max-wall-ms
+                            :budget-continue-limit budget-continue-limit
+                            :budget-continue-prompt budget-continue-prompt
+                            ;; 审批重试的 handler-bind 得装在真正跑回合的线程上：
+                            ;; 回合在 agent 线程上跑，外面这层 binding 看不见。
+                            :turn-wrapper (approval-retry-turn-wrapper)
+                            :recovery-policy
+                            (make-chat-recovery-policy
+                             session :auto-continue-limit budget-continue-limit))))
+                  ;; 记住 agent 线程：回合进行中的事件回调就在它上面做行投影。
+                  (setf job-thread (eikonal.harness.api:turn-job-thread job))
+                  (multiple-value-bind (session-after reason metrics)
+                      (eikonal.harness.api:turn-job-wait job)
+                    (declare (ignore reason metrics))
+                    (setf result session-after)))
              ; swallow-ok: 实时流刷新/回调的降级；回合结果已记录，失败最多少一次实时更新
              (when watch (ignore-errors (funcall watch)))
-             (setf done t)
-             (when poller (bt:join-thread poller))
              ;; 收尾：把最后一拍之后再长出来的补交给面板。
              (funcall flush t)))
       ; swallow-ok: 实时流刷新/回调的降级；回合结果已记录，失败最多少一次实时更新

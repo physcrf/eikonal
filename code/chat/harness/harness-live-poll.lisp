@@ -10,13 +10,10 @@
 ;;; 可**事件本来就是边跑边记的**：harness 把 step/assistant/tool 实时追加进会话，只是没人去
 ;;; 读（实测：卡住的那一趟里三条 tool/call 的时间戳是 14:40:27/29/32，面板却一片空白）。
 ;;;
-;;; 所以这里在跑回合的同时另起一个线程，每隔 +TURN-POLL-INTERVAL+ 把「这一轮新长出来的
-;;; 行」读出来交给 ON-MESSAGE；面板因此能边跑边画思考、工具调用与工具结果。回合结束时
-;;; 再收一次尾，把轮询没来得及交出去的那些**当返回值**交回（见 CHAT-BACKEND-SEND 的约定：
+;;; 所以这里订阅 session/event（见 HARNESS-LIVE-STREAM.LISP），事件一来就把「这一轮新长
+;;; 出来的行」读出来交给 ON-MESSAGE；面板因此能边跑边画思考、工具调用与工具结果。回合
+;;; 结束时再收一次尾，把订阅没来得及交出去的那些**当返回值**交回（见 CHAT-BACKEND-SEND 的约定：
 ;;; 交出去的不能再返回，否则会记两遍）。
-
-(defparameter +turn-poll-interval+ 0.3
-  "实时投影的间隔（秒）。0.3 够跟上模型与工具，也不会让读会话这件事变成负担。")
 
 (defun turn-rows-now (agent since-seq)
   "此刻 AGENT 那本会话里、事件序号 SINCE-SEQ 之后的行（回合没跑完也读得到）。

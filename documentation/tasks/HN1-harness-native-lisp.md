@@ -1,8 +1,9 @@
 # HN1 eikonal.harness 原生 Lisp 演进
 
 > 状态：`in-progress`（2026-12-28 立案；2026-12-29 作者确认全部建议，HN1.0–HN1.4
-> 完成，HN1.5 进行中：HN1.5.1 已落地 agent 线程与命令邮箱；HN1.5.2 同步入口与
-> eikonal 迁移待续；HN1.4 的依赖顺序已从行注入移到服务实例元数据；
+> 完成，HN1.5 进行中：HN1.5.1 已落地 agent 线程与命令邮箱，HN1.5.2 已把同步
+> run-turn、取消与 eikonal 流式接入邮箱；HN1.5.3 收口待续；HN1.4 的依赖顺序
+> 已从行注入移到服务实例元数据；
 > 两个 driver 的配置视图已迁到 `defconfig`；standard driver 的 host face 首批行
 > 已迁移、其余 host 行也已迁移并去掉 `permission` 例外，agent face 行与 preset
 > 依赖聚合、host face 节点依赖已改为服务类元数据，standard driver 行树已无
@@ -1237,6 +1238,34 @@ HN1 补的是后者，不回头重写前者。
     json-object-field 283。
   - 余：同步 `run-turn` 走 runner；取消的 inbox 清理与排队 `:call` 的丢弃入邮箱；
     eikonal 回合线程改为提交与事件泵（流式所有权）。
+- 2026-12-29：**HN1.5.2**（同步入口、取消与 eikonal 流式接入邮箱）：
+  - `run-turn` 在 `agent` 已有 runner 且当前线程不是它时，把整段
+    `%run-turn-inline` 作为 `:call` 提交并等待结果；没有 runner 时留在调用线程
+    （过渡路径），在 runner 线程上直接 inline，避免自提交死锁。预算在提交前同步
+    校验。
+  - runner 恢复 `:cancel` 输入命令；新增 `agent-runner-cancel`：先在调用线程立即
+    abort 当前活动信号，再在邮箱锁下丢弃已排队命令（ticket 以拒绝结算），最后排
+    `:cancel` 给 agent 线程做 inbox 清理。`agent-cancel` 方法在“有 runner 且不在
+    其线程”时走这条路径，否则 inline；`:keep-inbox` 经一个读取点保持语义。
+  - `run-turn`/`start-turn` 新增 `:turn-wrapper`：宿主的 `handler-bind` 通过它装到
+    真正跑回合的 agent 线程上；`%compose-turn-wrapper` 把 recovery policy 放内层、
+    宿主 wrapper 放外层。API 导出 `start-turn` 与 `turn-job*` 访问器。
+  - eikonal：`run-turn-streaming` 改用 `api:start-turn`，回合进行中的
+    `session/event` 回调在 agent 线程上做行投影（会话派生缓存的读写与推进回合
+    同线程），回合线程等 `turn-job-wait` 并做收尾补拍；去掉 0.3 秒回落轮询线程。
+    审批重试改由 `approval-retry-turn-wrapper` 作为 `:turn-wrapper`，并把动态绑定
+    的用户提问回答器带到 agent 线程；非流式路径同样传 `:turn-wrapper`。
+  - 测试：runner 套件新增 3 个用例（run-turn 走已有 runner、`:turn-wrapper` 在
+    agent 线程上装 handler、取消丢弃排队命令并中止当前回合），共 10 个；API 导出
+    面更新到新入口。全量 harness `119/119` 通过；eikonal `make test` 388/0、
+    `make smoke` 25/0、标准树探针 10/0、`check-recovery-send` 12/0；
+    `check-approval-surface` 25 项 1 失败，仍是既有的 `repair-verify` 覆盖缺口，
+    与本切片无关。audit 57 systems / 728 files / 169,350 lines，I1 getf 5,890
+    （outside 4,293 sites / 695 files），I5 native systems 38 / driver rows 91；
+    stats 772 prod files / 171,436 prod lines / getf 5,957 / plist 2,282 /
+    json-object-field 283。
+  - 余：让 `run-turn` 对所有 agent 自动建 runner（过渡路径退场）；eikonal 非流式
+    路径与多会话继续收口；subagent 子树与 UI 跨线程协议的余项。
 
 ## 6. 验证与证据
 

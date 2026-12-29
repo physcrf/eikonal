@@ -210,6 +210,19 @@ asks for several approvals retries each one at most once."
                (eikonal.harness.api.values:retry-approval)))))
       (funcall thunk))))
 
+(defun approval-retry-turn-wrapper ()
+  "The turn wrapper the chat backend hands to the harness.
+
+Captures the user-question answerer on the calling thread and rebinds it where
+the turn actually runs (the agent thread), then installs the approval retry
+handler there.  A dynamic binding around CHAT-BACKEND-SEND does not cross
+threads; this is the channel for the answerer the recovery and approval paths
+read."
+  (let ((answerer eikonal.chat:*user-question-answerer*))
+    (lambda (thunk)
+      (let ((eikonal.chat:*user-question-answerer* answerer))
+        (call-with-approval-retry thunk)))))
+
 (defun register-approval-answerer (backend ctx)
   "在树的上下文 CTX 上挂 approval answerer，返回它的 disposer（挂不上就给 NIL）。"
   (eikonal.harness.api:on-event
