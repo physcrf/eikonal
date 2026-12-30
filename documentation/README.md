@@ -21,7 +21,7 @@
 | 想改导言展示函数 / 展示槽 | [display-functions.md](display-functions.md) | — |
 | 想改列表下方的详情宿主 / 选择协议 | [detail-pane.md](detail-pane.md) | [dired.md](dired.md)、[chat.md](chat.md) |
 | 想改聊天 / agent | [chat.md](chat.md) | [help-system.md](help-system.md)、[debugging.md](debugging.md) |
-| 想加跨会话记忆 / 检索 | [knowledge-memory.md](knowledge-memory.md) | [chat.md](chat.md)、[HA1](tasks/HA1-harness-ai-engineering.md) |
+| 想加跨会话记忆 / 检索 | [knowledge-memory.md](knowledge-memory.md) | [chat.md](chat.md) |
 | 想改 GUI / 主题 / 图片 | [clim-foundation.md](clim-foundation.md)、[theme.md](theme.md) | [gui-packages.md](gui-packages.md)、[image.md](image.md)、[hidpi.md](hidpi.md) |
 | 想调试 / 跑检查 | [debugging.md](debugging.md) | [no-gates.md](no-gates.md)、[runbook.md](runbook.md)、`Makefile` |
 | 想查非日常的手动/内部 Make 目标 | [make-targets.md](make-targets.md) | [runbook.md](runbook.md)、`Makefile` |

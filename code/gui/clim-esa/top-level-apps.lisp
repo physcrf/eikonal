@@ -1,6 +1,6 @@
 ;;; 顶层 app：frame 内恰有一个 Chat app 与一个 Editor app。
 ;;;
-;;; APP1（见 documentation/tasks/APP1-chat-editor-apps.md）：聊天列和编辑区不是两个互斥
+;;; APP1（任务已归档，历史见 git 提交历史）：聊天列和编辑区不是两个互斥
 ;;; 的视图，而是两个可以同时显示的单例 app。这里只做逻辑对象与所有权收口，不新增
 ;;; CLIM frame、不拆进程，也不引入 `frame-active-app` 那种二选一状态。
 ;;;

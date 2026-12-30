@@ -107,5 +107,4 @@ CR1 审计把吞错点归成四组（历史记录）：
   键绑定失败改用 `with-noted-errors` 或上抛；测试范围的临时清理单独标注。
 
 CR1 探针（`check-error-policy` 等）与 `make test` 的通过/失败数以实际命令输出为准，
-本文不抄写；详细逐点记录见
-[tasks/CR1-condition-restart-debt.md](tasks/CR1-condition-restart-debt.md) §5。
+本文不抄写；详细逐点记录见 git 提交历史（CR1 已归档）。

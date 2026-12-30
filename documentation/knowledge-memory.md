@@ -64,4 +64,4 @@ ingest / 书目资产承载，eikonal 通过显式的 memory 工具或命令读�
 
 若以后决定实现：先在 `eikonal.knowledge` 提供显式 API，再在 eikonal 写 memory
 工具/命令与权限配置；用结构化探针验证，模型质量评测另开切片。相关归属决定见
-[HA1](tasks/HA1-harness-ai-engineering.md) 与 [chat.md](chat.md)。
+[chat.md](chat.md)。

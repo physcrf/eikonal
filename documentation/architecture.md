@@ -166,8 +166,7 @@ sp 定点几何、SVG）；工具（`eikonal.project`，首次查询才加载）
   始终显示 / 自动（≥2 张）/ 始终隐藏之间切换。后台 tree 页面由自动保存按标签表遍历；
   聊天仍只随回合发送活动页正文。
   实现见 [tabs.lisp](../code/gui/clim-esa/tabs.lisp)、
-  [tab-bar.lisp](../code/gui/clim-esa/tab-bar.lisp)，设计与验证记录见
-  [tasks/TB1-tab-system.md](tasks/TB1-tab-system.md)。
+  [tab-bar.lisp](../code/gui/clim-esa/tab-bar.lisp)。
 
 ### 3.1.2 顶层 app：Chat / Editor
 
@@ -183,8 +182,7 @@ sp 定点几何、SVG）；工具（`eikonal.project`，首次查询才加载）
 - 标签、分窗、聊天会话都是 app 内部对象；隐藏 app 只改可见性，不销毁实例，页面/标签/
   分窗/会话/草稿/根窗格继续留在原 app。帮助、dired、buffer list、`*Chats*` 等仍是辅助
   页，不是第三个 app。
-- 实现见 [top-level-apps.lisp](../code/gui/clim-esa/top-level-apps.lisp)，设计与探针记录见
-  [tasks/APP1-chat-editor-apps.md](tasks/APP1-chat-editor-apps.md)。
+- 实现见 [top-level-apps.lisp](../code/gui/clim-esa/top-level-apps.lisp)。
 
 ### 3.2 文档对象
 
