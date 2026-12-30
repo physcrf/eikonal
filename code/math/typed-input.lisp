@@ -124,7 +124,12 @@ longer renders as lower-case `x`.  Longer names stay ordinary symbols."
       (if (and (= (length name) 1)
                (upper-case-p (char name 0)))
           (intern (string-upcase name) :keyword)
-          (intern (string-upcase name) package))))
+          (if (and (> (length name) 1) (some #'lower-case-p name))
+              ;; 多字母名字按字母逐个排：这里必须保留键入时的大小写，
+              ;; 否则 `xN` 被 upcase 成 `XN`，渲染时又降成小写 `xn`
+              ;; （在已有大写变量旁键入字母时 N 变成 n）。
+              (intern name package)
+              (intern (string-upcase name) package)))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 自动配对

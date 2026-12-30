@@ -49,7 +49,12 @@ it to the box the script/fraction/accent code builds from the field."
      (symbol-noads (symbol-name-of-code (char-code (char name 0)))))
     ((and (= (length name) 1) (alpha-char-p (char name 0)))
      (text-noads name))
-    (t (symbol-noads (string-downcase name)))))
+    (t (let ((lower (string-downcase name)))
+         ;; 保留键入时的拼写大小写（`xN` 排成 x、N 两个数学变量）；全大写的
+         ;; 老名字仍按小写查表，旧文档的渲染不变。
+         (if (and (some #'lower-case-p name) (not (known-symbol-p lower)))
+             (text-noads name)
+             (symbol-noads lower))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Atoms
