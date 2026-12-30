@@ -84,7 +84,8 @@ minimal 档没有 user-questions 服务，事件不会触发；订阅本身无�
 ;;; lisp-load-file 与 editor-call-command 的 revert-buffer 实际都用不了
 ;;; （文档却写着「逐次审批」）。
 ;;;
-;;; 这里把它接到同一块问答面板上：允许一次 / 拒绝；live 写多一个「本会话内允许」。
+;;; 这里把它接到同一块问答面板上：允许一次 / 本会话内允许 / 拒绝。live 写工具
+;;; 选会话项覆盖整族，其他工具选会话项只覆盖当前工具名。
 ;;; 没有界面函数时交回 NEXT（服务自己给
 ;;; :UNAVAILABLE，fail closed）；界面取消给 :CANCELLED —— 让模型分得清「人拒绝了」和
 ;;; 「没人可问」。等多久、什么时候中止都沿用 QUESTIONS.LISP 那一套。
@@ -92,8 +93,9 @@ minimal 档没有 user-questions 服务，事件不会触发；订阅本身无�
 (defun approval-question (request)
   "把一条 approval 请求写成界面能问的一份 user-questions 请求。
 
-live 写工具多一个「本会话内允许」：选了它，本会话的同类工具不再逐次问（见
-HARNESS-LIVE-GRANT）。其他审批仍然只有「允许一次 / 拒绝」。
+所有审批都多一个「本会话内允许」：live 写工具选它覆盖整个 live 写族，其他
+工具选它只覆盖当前工具名（见 HARNESS-LIVE-GRANT）。guarded 下的 live 写不
+提供该选项，保持逐次确认。
 
 合并工具（`lisp-load' / `lisp-source' 等）按**原工具名**判：请求里只有执行名，
 op 从 gate 记下的策略里读（见 HARNESS-LIVE-GRANT 的 %MERGED-LIVE-TOOL-POLICY），
@@ -109,11 +111,14 @@ op 从 gate 记下的策略里读（见 HARNESS-LIVE-GRANT 的 %MERGED-LIVE-TOOL
          (options (append
                    (list (list :label "允许一次"
                                :description "只放行这一次调用"))
-                   (when (and (live-write-tool-p effective)
-                              (not (guarded-agent-trust-p)))
+                   (unless (and (live-write-tool-p effective)
+                                (guarded-agent-trust-p))
                      (list (list :label +live-grant-label+
                                  :description
-                                 "本会话的 eval/compile/load 不再询问；关会话、撤销或重启后失效")))
+                                 (if (live-write-tool-p effective)
+                                     "本会话的 eval/compile/load 不再询问；关会话、撤销或重启后失效"
+                                     (format nil "本会话的 ~a 不再询问；关会话、撤销或重启后失效"
+                                             (or effective "这个工具"))))))
                    (list (list :label "拒绝"
                                :description "拒绝这次调用，模型会收到拒绝原因")))))
     (list :questions
@@ -153,12 +158,15 @@ op 从 gate 记下的策略里读（见 HARNESS-LIVE-GRANT 的 %MERGED-LIVE-TOOL
 打断整条工具调用链好。
 
 选「本会话内允许」时先记 grant，再按 harness 的封闭词表返回 :allowed-once；harness
-不知道 grant 的存在，下一次同会话的 live 写由 gate 直接放行（见 HARNESS-LIVE-GRANT）。
+不知道 grant 的存在，下一次同会话的同名工具由 gate 直接放行（见 HARNESS-LIVE-GRANT）。
+live 写工具记整族授权，其他工具记当前工具名的授权。已经记过授权的请求直接放行，
+连面板都不弹（工具内部再发起的 escalation 也走这条兜底）。
 
 合并工具必须按**原工具名**判：gate 在 :ask 之前把 `lisp-load {op:\"compile\"}`
 记成 `lisp-compile`（%MERGED-LIVE-TOOL-POLICY），这里读回来才认得出免审与 grant。"
   (let* ((policy (%merged-live-tool-policy (getf request :call-id)))
          (effective (or (getf policy :effective) (getf request :tool-name)))
+         (agent (getf request :agent))
          (answerer chat:*user-question-answerer*))
     (cond
       ;; Eval, lisp-load-system and lisp-load-file are deliberately exempt from
@@ -166,7 +174,18 @@ op 从 gate 记下的策略里读（见 HARNESS-LIVE-GRANT 的 %MERGED-LIVE-TOOL
       ;; lets the rest of this conversation through, and let the eval log record
       ;; :SESSION rather than a prompt that never happened.
       ((auto-allowed-live-eval-tool-p effective)
-       (grant-live-write (getf request :agent))
+       (grant-live-write agent)
+       :allowed-once)
+      ;; The panel already offered the session grant (or auto-granted a live
+      ;; write); a repeated question for the same conversation must not ask
+      ;; again.  This also covers approvals a tool raises from inside its own
+      ;; execution, which the pre-execute gate cannot see.
+      ((and agent
+            (or (and (live-write-tool-p effective)
+                     (not (guarded-agent-trust-p))
+                     (live-write-granted-p agent))
+                (and (not (live-write-tool-p effective))
+                     (session-tool-granted-p agent effective))))
        :allowed-once)
       ((null answerer)
        (funcall next request))
@@ -184,7 +203,11 @@ op 从 gate 记下的策略里读（见 HARNESS-LIVE-GRANT 的 %MERGED-LIVE-TOOL
                ((and (live-write-tool-p effective)
                      (not (guarded-agent-trust-p))
                      (%answer-selected-p answer +live-grant-label+))
-                (grant-live-write (getf request :agent))
+                (grant-live-write agent)
+                :allowed-once)
+               ((and (not (live-write-tool-p effective))
+                     (%answer-selected-p answer +live-grant-label+))
+                (grant-session-tool agent effective)
                 :allowed-once)
                (t
                 (approval-answer-outcome answer))))

@@ -894,6 +894,9 @@ pinned by `check-action-space`."
           ;; 能力闸排在后面（默认追加）：上面那些显式拒绝/提问先说话，到这里还没被
           ;; 拦下的沙箱内调用直接放行（见 HARNESS-CAPABILITY.LISP）。
           (eikonal.harness.api:on-event ctx 'tools/pre-execute '%capability-gate)
+          ;; 通用工具的会话授权排在能力闸之后：边界、动作空间、live 写门都先判，
+          ;; 到这儿还没被拦下的调用若已被「本会话内允许」，不再落到安全表的 :ask。
+          (eikonal.harness.api:on-event ctx 'tools/pre-execute '%session-tool-grant-gate)
           ;; EM3 S3: :repair 的 bash 巡检门。默认关（实测它把 calls 从 103 降到 60，
           ;; 但 tokens 从 131k 升到 314k，仍未修好）；EIKONAL_REPAIR_BASH_GATE=1 打开。
           (when (repair-bash-gate-enabled-p)

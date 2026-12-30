@@ -254,31 +254,36 @@
 (bind-key 'global-table '(#\: :meta) 'eval-expression)
 
 ;;; ---------------------------------------------------------------------------
-;;; LV1：撤销会话级 live 写授权
+;;; LV1：撤销会话级授权（live 写族 + 通用工具审批）
 ;;; ---------------------------------------------------------------------------
 
 (defun %revoke-live-write-grants ()
-  "Clear every live-write session grant; NIL when the chat backend is not loaded.
+  "Clear every session-level approval grant; NIL when the chat backend is not loaded.
 
 The chat backend is optional (`EIKONAL_CHAT=0` skips it), so the command looks the
-symbol up at call time instead of making the editor depend on harness."
+symbol up at call time instead of making the editor depend on harness.  Newer
+backends clear live-write grants and per-tool session grants together; the old
+symbol is kept as a fallback for an image that still has the previous backend."
   (let* ((package (find-package "EIKONAL.CHAT.HARNESS"))
-         (symbol (and package (find-symbol "REVOKE-ALL-LIVE-WRITES" package))))
+         (symbol (and package
+                      (or (find-symbol "REVOKE-ALL-SESSION-APPROVALS" package)
+                          (find-symbol "REVOKE-ALL-LIVE-WRITES" package)))))
     (when (and symbol (fboundp symbol))
       (funcall symbol))))
 
 (eikonal.editor.base:define-user-command
-    (live-write-revoke :name "Revoke live write grants"
+    (live-write-revoke :name "Revoke session approvals"
                        :command-table global-table
                        :safety :write
                        :approval :never
                        :undo-group nil
                        :agent-callable :no)
     ()
-  "Revoke every session's live-write grant (LV1).
+  "Revoke every session's approval grants (LV1 + per-tool approvals).
 
-The next `lisp-eval` / `eval-batch` / `lisp-compile` / `lisp-load-*` asks again.
+The next `lisp-eval` / `lisp-load` / `lisp-source` or approved tool (for example
+`web_fetch`) asks again.
 "
   (if (%revoke-live-write-grants)
-      (display-message "已撤销 live 写授权；下一次 eval/compile/load 会重新询问。")
-      (display-message "聊天后端未加载，没有可撤销的 live 写授权。")))
+      (display-message "已撤销会话级审批授权；下一次工具调用会重新询问。")
+      (display-message "聊天后端未加载，没有可撤销的会话级审批授权。")))

@@ -57,8 +57,10 @@ OS 用户权限执行；child 也只是 image 边界。
 
 - 审批：`tools/pre-execute` 先看部署闸；trusted 下 `lisp-eval` / `lisp-load` /
   `lisp-source` 族的 live 写由 `*AUTO-ALLOW-LIVE-EVAL-P*` 自动放行并自动授予会话级
-  grant（不弹面板），`M-x live-write-revoke` 可撤销；编辑器工具族（含 `call-command`
-  与 `revert-buffer`）也免逐次审批。分权只决定**默认开/关**，不改变部署闸的存在；
+  grant（不弹面板）；编辑器工具族（含 `call-command` 与 `revert-buffer`）也免逐次
+  审批。其余会判 `:ask` 的工具（如 `web_fetch` / `web_search`）的面板多一个
+  「本会话内允许」，按 `(agent, 工具名)` 记在当前对话上；`M-x live-write-revoke`
+  撤销所有会话级审批授权（live 写族与按工具授权）。分权只决定**默认开/关**，不改变部署闸的存在；
   「默认打开」指 `run.sh` 默认 dev 回路，代码里的闸默认仍关。
 - agent 的 worker eval 可退出/重启镜像、起子进程、改全局状态；兜底是**重启 image**（没有
   in-image 回滚）。shell/包安装仍依赖各自审批与沙箱配置，不能拿运行时写闸代替；签名/来源

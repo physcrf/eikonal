@@ -198,14 +198,18 @@
   高亮项作答），点「取消」等同 `Esc`；列表里不再放确认、取消行。
 - **工具调用审批走同一块面板**：harness 的 approval 服务在工具被判 `:ask` 时派发
   `approval/request`；eikonal 把请求折成同一份问答（「允许执行 X 吗？」+「允许一次 /
-  拒绝」）。默认 `trusted` 下 `lisp-eval` / `lisp-load` / `lisp-source` 的 live 写
+  本会话内允许 / 拒绝」）。`本会话内允许` 对 live 写工具覆盖整族，对其他工具按
+  `(agent, 工具名)` 记在当前对话上（例如 `web_fetch` / `web_search`）；下一次同名
+  工具不再问，换工具或换对话仍会问。默认 `trusted` 下 `lisp-eval` / `lisp-load` /
+  `lisp-source` 的 live 写
   整族由 `*AUTO-ALLOW-LIVE-EVAL-P*` 自动放行并自动授予本会话 grant，不弹面板
   （[HARNESS-LIVE-GRANT](../code/chat/harness/harness-live-grant.lisp)）；编辑器
   工具族（`editor` / `editor-act` / `editor-present` / `editor-*`，含 `call-command`
   与 `revert-buffer`）也免逐次审批。合并后的工具按**原工具名**审批
   （`%MERGED-LIVE-TOOL-POLICY`）；其它按 harness safety/approval 判 `:ask` 的工具
-  （如 `bash` / `write` / `edit`）仍走这块面板。顶栏不再画 `live` 标签，授权状态由
-  后端 `:live-write` 报告，`M-x live-write-revoke` 撤销。等待/超时/中止与模型提问
+  （如 `web_fetch` / `web_search`）仍走这块面板。顶栏不再画 `live` 标签，授权状态由
+  后端 `:live-write` 报告，`M-x live-write-revoke` 撤销所有会话级审批授权（live 写
+  族与按工具授权）。等待/超时/中止与模型提问
   一致；无人可问时交回 `:unavailable`（fail closed），取消交 `:cancelled`；等待上限
   `EIKONAL_ANSWER_TIMEOUT`（秒；`0` = 立刻拒绝，缺省 3600）。
 

@@ -1,4 +1,4 @@
-;;;; harness-live-grant.lisp --- 会话级 live 写授权（LV1 V0）
+;;;; harness-live-grant.lisp --- 会话级授权（LV1 V0 + 通用工具审批）
 ;;;;
 ;;;; 一次批准覆盖一个 agent（一条对话）的 live 写工具，直到会话关闭、显式撤销
 ;;;; 或进程重启。授权表只在这里；审批面板与 gate 都调这里的函数，harness 的
@@ -7,6 +7,11 @@
 ;;;; 为什么按 agent 而不是工作区或会话 id：一个工作目录一棵树，多个对话共享树，授权
 ;;;; 必须止于对话；gate 从 exec 里能直接拿到 agent，而反查 chat session 要走 backend。
 ;;;; 续聊会建新 agent，授权因此不会跨重启或续聊泄漏，重连后第一次写会再问。
+;;;;
+;;;; 通用工具（web_fetch / web_search / MCP 等）的会话授权也在这张表旁边：按
+;;;; (agent, 工具名) 记，选中审批面板的「本会话内允许」后，本对话里同名工具的
+;;;; safety 审批不再弹面板。它不覆盖部署闸、自修改边界、动作空间与 guarded
+;;;; 下的 live 写逐次审批——那条路仍由 %EDITOR-COMMAND-GATE 先判。
 
 (in-package #:eikonal.chat.harness)
 
@@ -31,7 +36,10 @@
 *auto-allow-live-eval-p* 直接放行；部署闸关闭时仍被 gate 拒绝，不进入本授权表。")
 
 (defparameter +live-grant-label+ "本会话内允许"
-  "审批面板的第三个选项；只有 live 写工具的请求才出现。")
+  "审批面板的第三个选项；所有需要审批的工具都出现。
+
+live 写工具选它覆盖整个 live 写工具族（见 +LIVE-WRITE-TOOLS+）；其他工具选它
+只覆盖当前工具名（见 GRANT-SESSION-TOOL）。")
 
 (defparameter *auto-allow-live-eval-p* t
   "When true, LISP-EVAL / EVAL-BATCH, the whole LISP-LOAD family, the child
@@ -46,15 +54,26 @@ image has no host side effects, and source writes sit on the same boundary as
 outside the sandbox.  Bind this to NIL to restore the old per-session approval
 panel for all of them.")
 
+(defun %editor-platform-symbol (name)
+  "Find the editor platform function NAME, or NIL when no editor is loaded.
+
+GP1.1 moved the platform functions from EIKONAL.EDITOR.BASE into
+EIKONAL.EDITOR.PLATFORM; BASE stays as a fallback for an old image.  The harness
+also loads in a bare image without the editor, where no platform answers NIL."
+  (dolist (package-name '("EIKONAL.EDITOR.PLATFORM" "EIKONAL.EDITOR.BASE"))
+    (let* ((package (find-package package-name))
+           (symbol (and package (find-symbol name package))))
+      (when (and symbol (fboundp symbol))
+        (return symbol)))))
+
 (defun guarded-agent-trust-p ()
   "True when the deployment runs EIKONAL_AGENT_TRUST=guarded.
 
-Read through EIKONAL.EDITOR.BASE on purpose: the harness also loads in a bare
-image with no editor.  A missing platform answers NIL (trusted), because there
-is no live image to guard in that image."
-  (let* ((package (find-package "EIKONAL.EDITOR.BASE"))
-         (symbol (and package (find-symbol "PLATFORM-AGENT-GUARDED-P" package))))
-    (and symbol (fboundp symbol) (funcall symbol))))
+Read through the editor's platform package on purpose: the harness also loads
+in a bare image with no editor.  A missing platform answers NIL (trusted),
+because there is no live image to guard in that image."
+  (let ((symbol (%editor-platform-symbol "PLATFORM-AGENT-GUARDED-P")))
+    (and symbol (funcall symbol))))
 
 (defun auto-allowed-live-eval-tool-p (name)
   "NAME 是自动放行的 live 工具吗？
@@ -100,9 +119,8 @@ this check)."
 
 编辑器没加载时（headless audit、没有桥）按开着算：这道判断只用于少弹一次无用的审批，
 真正的闸在工具自己身上（`platform-lisp-write-enabled-p`），不在这里替它拒绝。"
-  (let* ((package (find-package "EIKONAL.EDITOR.BASE"))
-         (symbol (and package (find-symbol "PLATFORM-LISP-WRITE-ENABLED-P" package))))
-    (if (and symbol (fboundp symbol))
+  (let ((symbol (%editor-platform-symbol "PLATFORM-LISP-WRITE-ENABLED-P")))
+    (if symbol
         (funcall symbol)
         t)))
 
@@ -225,3 +243,73 @@ answerer falls back to it.  Answers EFFECTIVE for convenience at the call site."
   (bt:with-lock-held (*live-write-grants-lock*)
     (clrhash *live-write-grants*))
   t)
+
+;;; ---------------------------------------------------------------------------
+;;; 通用工具（安全表里 :ask 的工具）的会话授权
+;;; ---------------------------------------------------------------------------
+;;;
+;;; `web_fetch' / `web_search' 这类工具不归 live 写族，但每次调用都从 harness
+;;; 的 safety 表问一次。选中「本会话内允许」时按 (agent, 工具名) 记在这里；
+;;; 下次同一对话调用同名工具，%SESSION-TOOL-GRANT-GATE 直接给 :allow，安全表
+;;; 不再把它升级成 :ask。工具自身内部再发起的 escalation 审批由回答者那条
+;;; 兜底检查放行（见 HARNESS-INTERACTION 的 ANSWER-APPROVAL-REQUEST）。
+;;;
+;;; 表仍按 agent 对象而不是会话 id：授权止于一条对话，续聊会建新 agent。
+
+(defvar *session-tool-grants* (make-hash-table :test #'eq)
+  "agent 对象 → 工具名 → T。通用工具的会话授权。")
+
+(defvar *session-tool-grants-lock*
+  (bt:make-lock "eikonal session tool grants")
+  "审批 answerer 与工具 gate 在不同线程上读写这张表，用一把自己的锁。")
+
+(defun session-tool-granted-p (agent tool)
+  "AGENT 在本会话内是否已被允许使用 TOOL（按工具名）。"
+  (and agent
+       (stringp tool)
+       (plusp (length tool))
+       (bt:with-lock-held (*session-tool-grants-lock*)
+         (let ((tools (gethash agent *session-tool-grants*)))
+           (and tools (gethash tool tools))))))
+
+(defun grant-session-tool (agent tool)
+  "给 AGENT 记一个 TOOL 的会话授权；AGENT 或 TOOL 缺失时什么都不做。"
+  (when (and agent (stringp tool) (plusp (length tool)))
+    (bt:with-lock-held (*session-tool-grants-lock*)
+      (let ((tools (or (gethash agent *session-tool-grants*)
+                       (setf (gethash agent *session-tool-grants*)
+                             (make-hash-table :test #'equal)))))
+        (setf (gethash tool tools) t))))
+  agent)
+
+(defun revoke-session-tool-grants (agent)
+  "撤销 AGENT 的全部通用工具会话授权，返回它之前是否有授权。"
+  (and agent
+       (bt:with-lock-held (*session-tool-grants-lock*)
+         (prog1 (gethash agent *session-tool-grants*)
+           (remhash agent *session-tool-grants*)))))
+
+(defun revoke-all-session-tool-grants ()
+  "撤销所有通用工具会话授权（关闭窗口/显式全局撤销用）。"
+  (bt:with-lock-held (*session-tool-grants-lock*)
+    (clrhash *session-tool-grants*))
+  t)
+
+(defun revoke-all-session-approvals ()
+  "撤销所有会话级审批授权（live 写族 + 通用工具）。"
+  (revoke-all-live-writes)
+  (revoke-all-session-tool-grants)
+  t)
+
+(defun %session-tool-grant-gate (exec next)
+  "tools/pre-execute listener: allow a tool the human already granted this session.
+
+排在 capability-gate 之后：部署闸、自修改边界、动作空间与编辑器/live 写门先
+说话；到这里还没被拦下的调用，如果本对话已选过「本会话内允许」，直接放行，
+harness 的安全表就不会再把它升级成 :ask。返回 :allow 的来源显式写成
+:session-grant，%SAFETY-DECISION 只重读 :source :default 的回退答案。"
+  (let ((tool (eikonal.harness.api.values:execution-name exec))
+        (agent (eikonal.harness.api.values:execution-agent exec)))
+    (if (session-tool-granted-p agent tool)
+        (list :kind :allow :source :session-grant)
+        (funcall next))))

@@ -322,8 +322,8 @@ without an explicit close from pinning its chat session.")
 只摘对象不拆 agent 会留下会话的写句柄：同一个 id 再续聊会被持久化层拒绝（见
 CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界面弄崩。
 
-会话级 live 写授权绑定在 agent 对象上，所以摘对象时一并撤销：这条对话已经结束，
-它的 grant 不能留给下一条（LV1）。"
+会话级审批授权（live 写族与通用工具）绑定在 agent 对象上，所以摘对象时一并撤销：
+这条对话已经结束，它的 grant 不能留给下一条（LV1 / 通用审批）。"
   (let ((agent nil)
         (dispose nil))
     (setf dispose
@@ -335,7 +335,8 @@ CHAT-BACKEND-CLOSE）。拆解失败只吞掉 —— 关一条会话不该把界
               (remhash session (harness.chat.backend.interrupts backend)))))
     (when agent
       (setf (chat-session-of-agent agent) nil)
-      (revoke-live-write agent))
+      (revoke-live-write agent)
+      (revoke-session-tool-grants agent))
     ; swallow-ok: disposer 可选；失败不改变 agent 已被移除
     (when dispose (ignore-errors (funcall dispose))))
   t)
