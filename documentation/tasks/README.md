@@ -10,6 +10,7 @@
 
 | 任务 | 状态 | 说明 |
 | :--- | :--- | :--- |
+| [KN2 knowledge 语料页头迁移与 real-corpus](KN2-knowledge-page-preamble.md) | completed（待效果确认） | knowledge 的 894 个受版本控制 `.eikon` 已迁到 `(preamble …)`，同步 wiki 读写/生成器/测试；`make real-corpus` 通过，待作者确认。 |
 | [ME3 数学输入的光标单值与叶内编辑地址](ME3-math-input-caret-edit-address.md) | completed（待效果确认） | 实现与验证见任务页 §5；真实窗口手试与效果确认待作者。 |
 | [CR1 条件恢复债务与吞错审计收口](CR1-condition-restart-debt.md) | completed（待效果确认） | 审计收口与验证见任务页 §5；待作者确认效果。 |
 | [RG1 自修改注册表的快照与回滚](RG1-registry-state-rollback.md) | completed（待效果确认） | 实现与验证见任务页 §5；真实自开发会话手试与效果确认待作者。 |
