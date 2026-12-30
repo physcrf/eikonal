@@ -8,6 +8,8 @@
 
 ## 当前队列
 
+RD10 输入响应：光标滚动与编辑的分配/GC 优化（completed，待效果确认，见 [RD10](RD10-input-response-allocation.md)）。
+
 2026-12-30：全部已完成任务（KN2、ME3、CR1、RG1、PD1、HN1、HA1、IO1、CF1、APP1、ME2、TB1、RD8）已按规则归档：
 任务页从本目录删除、从索引移除；历史见 git 提交历史。当前没有未完成任务。
 同日 10 条 bug ledger 已按确认收口删除；历史见 git 提交历史。

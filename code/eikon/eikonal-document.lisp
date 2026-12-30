@@ -62,15 +62,17 @@
     ;; 标题字段的真相是树里第一个顶层节点（带 :title t 的标题块）：光标能进去改字，
     ;; 字段跟着节点走（用户 2026-12-24「标题应该和 sec 一样是个块」）。
     (when (and (string= bare "title") (typep document 'eikon-document))
-      (let ((nodes (eikonal.document:document-nodes document)))
-        (when (plusp (length nodes))
-          (let ((first (elt nodes 0)))
-            (when (and (eq (eikonal.document:node-kind first) :block)
-                       (eq (eikonal.document:node-block-kind first) :heading)
-                       (getf (eikonal.document:node-attributes first) :title))
-              (return-from eikon-document-field
-                (string-trim '(#\Space #\Tab #\Newline)
-                             (eikonal.document:node-plain-text first))))))))
+      ;; 只取第一个顶层节点。DOCUMENT-NODES 在 SIMPLE-DOCUMENT 上会把整份节点
+      ;; 表复制成 list；标题带每次布局/滚动都会查一次标题字段，这个复制会随文档
+      ;; 规模线性放大（2026-12-30 RD10：1629 节点文档每步因此多分配约 1.5MB）。
+      (when (plusp (eikonal.document:document-node-count document))
+        (let ((first (eikonal.document:document-node-at document 0)))
+          (when (and (eq (eikonal.document:node-kind first) :block)
+                     (eq (eikonal.document:node-block-kind first) :heading)
+                     (getf (eikonal.document:node-attributes first) :title))
+            (return-from eikon-document-field
+              (string-trim '(#\Space #\Tab #\Newline)
+                           (eikonal.document:node-plain-text first)))))))
     (let* ((fields (eikon-document-header-fields document))
            (entry (or (assoc key fields :test #'string=)
                       (assoc bare fields :test #'string=)

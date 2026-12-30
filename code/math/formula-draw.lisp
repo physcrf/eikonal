@@ -629,7 +629,7 @@ the caller falls back to DRAW-DESIGN on the region."
 ;;; records the contour list in one output record and, on the render medium,
 ;;; fills all contours in one AA pass (the font's nonzero winding rule).
 
-(defgeneric medium-draw-polygon-contours* (medium polygon-seqs))
+(defgeneric medium-draw-polygon-contours* (medium polygon-seqs &key cache-key))
 
 (defclass outline-contours-output-record
     (eikonal.clim:standard-displayed-output-record
@@ -645,7 +645,12 @@ the caller falls back to DRAW-DESIGN on the region."
    (initial-bounds-x :initarg :initial-bounds-x :initform 0.0d0
                      :accessor outline-contours-output-record-initial-x)
    (initial-bounds-y :initarg :initial-bounds-y :initform 0.0d0
-                     :accessor outline-contours-output-record-initial-y)))
+                     :accessor outline-contours-output-record-initial-y)
+   ;; RD10: optional glyph-shape key.  The renderer uses it, together with the
+   ;; device transformation and subpixel phase, to reuse a rasterized alpha
+   ;; mask instead of re-running the AA path rasterizer for every repaint.
+   (cache-key :initarg :cache-key :initform nil
+              :reader outline-contours-output-record-cache-key)))
 
 (eikonal.clim.internals::defrecord-predicate outline-contours-output-record (contours)
   (if-supplied (contours)
@@ -670,12 +675,13 @@ the caller falls back to DRAW-DESIGN on the region."
           contours))
 
 (defmethod medium-draw-polygon-contours* :around
-    ((medium eikonal.clim.backend:transform-coordinates-mixin) polygon-seqs)
+    ((medium eikonal.clim.backend:transform-coordinates-mixin) polygon-seqs
+     &key cache-key)
   (let* ((transform (eikonal.clim:medium-transformation medium))
          (identity (eikonal.clim:identity-transformation-p transform))
          (contours (outline-coerce-contours polygon-seqs)))
     (if identity
-        (call-next-method medium contours)
+        (call-next-method medium contours :cache-key cache-key)
         (let* ((transformed
                  (mapcar (lambda (seq)
                            (eikonal.clim.internals::transform-positions transform seq))
@@ -684,11 +690,11 @@ the caller falls back to DRAW-DESIGN on the region."
           (setf (eikonal.clim:medium-transformation medium)
                 eikonal.clim:+identity-transformation+)
           (unwind-protect
-               (call-next-method medium transformed)
+               (call-next-method medium transformed :cache-key cache-key)
             (setf (eikonal.clim:medium-transformation medium) old))))))
 
 (defmethod medium-draw-polygon-contours* :around
-    ((stream eikonal.clim:output-recording-stream) polygon-seqs)
+    ((stream eikonal.clim:output-recording-stream) polygon-seqs &key cache-key)
   (cond
     ((eikonal.clim:stream-recording-p stream)
      (let* ((transform (eikonal.clim:medium-transformation stream))
@@ -701,7 +707,8 @@ the caller falls back to DRAW-DESIGN on the region."
                           contours)))
             (record (make-instance 'outline-contours-output-record
                                    :stream stream
-                                   :contours transformed)))
+                                   :contours transformed
+                                   :cache-key cache-key)))
        (multiple-value-bind (x1 y1 x2 y2) (outline-contours-bounds transformed)
          (setf (outline-contours-output-record-initial-x record) x1
                (outline-contours-output-record-initial-y record) y1
@@ -709,7 +716,7 @@ the caller falls back to DRAW-DESIGN on the region."
                (values x1 y1 x2 y2)))
        (eikonal.clim:stream-add-output-record stream record)))
     ((eikonal.clim:stream-drawing-p stream)
-     (call-next-method))))
+     (call-next-method stream polygon-seqs :cache-key cache-key))))
 
 (defmethod eikonal.clim:replay-output-record
     ((record outline-contours-output-record) stream
@@ -721,34 +728,194 @@ the caller falls back to DRAW-DESIGN on the region."
         (dy (- position-y (outline-contours-output-record-initial-y record))))
     (eikonal.clim:with-drawing-options
         (stream :transformation
-         (eikonal.clim:make-translation-transformation
+      (eikonal.clim:make-translation-transformation
           (+ x-offset dx) (+ y-offset dy)))
       (medium-draw-polygon-contours*
-       stream (outline-contours-output-record-contours record))))))
+       stream (outline-contours-output-record-contours record)
+       :cache-key (outline-contours-output-record-cache-key record))))))
 
 (defmethod medium-draw-polygon-contours*
-    ((sheet eikonal.clim:sheet) polygon-seqs)
+    ((sheet eikonal.clim:sheet) polygon-seqs &key cache-key)
   (let ((medium (eikonal.clim:sheet-medium sheet)))
     (when medium
-      (medium-draw-polygon-contours* medium polygon-seqs))))
+      (medium-draw-polygon-contours* medium polygon-seqs :cache-key cache-key))))
+
+;;; RD10: reuse rasterized outline masks.
+;;;
+;;; Each formula glyph is an outline filled through the AA path rasterizer.
+;;; Scrolling a formula-heavy page repaints a few glyphs at a time, but the same
+;;; glyph shapes/subpixel phases recur heavily: a 120-step scroll of
+;;; derivations.eikon made 4531 outline draws from 159 glyph shapes and 1798
+;;; shape+phase combinations.  Re-running AA for every one of those was 49% of
+;;; the CPU samples and most of the 13MB/step allocation.  Cache the alpha mask
+;;; (ink-independent) and fill it with FILL-IMAGE-MASK on later paints.
+(defparameter *outline-mask-cache* (make-hash-table :test #'equal)
+  "glyph-shape + transform + subpixel phase -> 8-bit alpha mask.")
+(defparameter *outline-mask-cache-lock*
+  (bt:make-lock "eikonal outline mask cache"))
+(defparameter *outline-mask-cache-limit* 8192
+  "Bound the outline mask cache; a huge corpus should not retain masks forever.")
+(defparameter *outline-mask-cache-enabled-p* t
+  "Bind to NIL to force the direct AA path (pixel-equivalence probes).")
+
+(defun %outline-contours-device-bounds (contours transformation)
+  "Bounding box of CONTOURS after the device TRANSFORMATION.
+
+Iterates the coordinate lists without materializing transformed copies; this is
+the hot path for cache hits."
+  (declare (optimize (speed 3) (safety 1)))
+  (multiple-value-bind (mxx mxy myx myy tx ty)
+      (eikonal.clim.internals::get-transformation transformation)
+    (let ((mxx (float mxx 1.0d0))
+          (mxy (float mxy 1.0d0))
+          (myx (float myx 1.0d0))
+          (myy (float myy 1.0d0))
+          (tx (float tx 1.0d0))
+          (ty (float ty 1.0d0))
+          (x1 nil) (y1 nil) (x2 nil) (y2 nil))
+      (declare (type double-float mxx mxy myx myy tx ty))
+      (dolist (seq contours)
+        (loop for index from 0 below (length seq) by 2
+              for x = (the double-float (aref seq index))
+              for y = (the double-float (aref seq (1+ index)))
+              do (let ((px (+ (* mxx x) (* mxy y) tx))
+                       (py (+ (* myx x) (* myy y) ty)))
+                   (declare (type double-float px py))
+                   (setf x1 (if (or (null x1) (< px x1)) px x1)
+                         x2 (if (or (null x2) (> px x2)) px x2)
+                         y1 (if (or (null y1) (< py y1)) py y1)
+                         y2 (if (or (null y2) (> py y2)) py y2)))))
+      (values (or x1 0) (or y1 0) (or x2 0) (or y2 0)))))
+
+(defun %outline-contours-mask-paths (contours transformation left top)
+  "CONTOURS as render paths shifted so their device origin is (LEFT, TOP)."
+  (declare (optimize (speed 3) (safety 1)))
+  (multiple-value-bind (mxx mxy myx myy tx ty)
+      (eikonal.clim.internals::get-transformation transformation)
+    (let ((mxx (float mxx 1.0d0))
+          (mxy (float mxy 1.0d0))
+          (myx (float myx 1.0d0))
+          (myy (float myy 1.0d0))
+          (tx (float tx 1.0d0))
+          (ty (float ty 1.0d0))
+          (left (float left 1.0d0))
+          (top (float top 1.0d0))
+          (paths '()))
+      (declare (type double-float mxx mxy myx myy tx ty left top))
+      (dolist (seq contours (nreverse paths))
+        (when (>= (length seq) 4)
+          (let* ((x (the double-float (aref seq 0)))
+                 (y (the double-float (aref seq 1)))
+                 (path (eikonal.clim.render::make-path
+                        (- (+ (* mxx x) (* mxy y) tx) left)
+                        (- (+ (* myx x) (* myy y) ty) top))))
+            (loop for index from 2 below (length seq) by 2
+                  for x = (the double-float (aref seq index))
+                  for y = (the double-float (aref seq (1+ index)))
+                  do (eikonal.clim.render::line-to
+                      path
+                      (- (+ (* mxx x) (* mxy y) tx) left)
+                      (- (+ (* myx x) (* myy y) ty) top)))
+            (eikonal.clim.render::close-path path)
+            (push path paths)))))))
+
+(defun %make-outline-contours-mask (contours transformation left top width height)
+  "Rasterize CONTOURS into an 8-bit alpha mask of WIDTH x HEIGHT."
+  (let* ((image (eikonal.clim.render::make-image width height))
+         (array (eikonal.clim.render::pattern-array image))
+         (state (net.tuxee.aa:make-state))
+         (mask (make-array (list height width)
+                           :element-type '(unsigned-byte 8))))
+    ;; FILL is for 1-D sequences; clear the ARGB image row by row.
+    (dotimes (y height)
+      (dotimes (x width)
+        (setf (aref array y x) 0)))
+    (eikonal.clim.render::aa-fill-paths
+     image
+     (eikonal.clim:make-rgb-color 1 1 1)
+     (%outline-contours-mask-paths contours transformation left top)
+     state
+     eikonal.clim:+identity-transformation+
+     eikonal.clim:+everywhere+)
+    (dotimes (y height mask)
+      (dotimes (x width)
+        (setf (aref mask y x) (ldb (byte 8 24) (aref array y x)))))))
+
+(defun %fill-outline-contours-mask (medium mask left top right bottom)
+  "Fill MASK on MEDIUM at device rectangle LEFT/TOP/RIGHT/BOTTOM."
+  (let ((mirror (eikonal.clim.render::medium-drawable medium)))
+    (when mirror
+      (eikonal.clim.render::with-image-locked (mirror)
+        (let* ((image (eikonal.clim.render::image-mirror-image mirror))
+               (array (and image (eikonal.clim.render::pattern-array image)))
+               (ink (eikonal.clim:transform-region
+                     (eikonal.clim.backend:medium-native-transformation medium)
+                     (eikonal.clim:medium-ink medium)))
+               (clip (eikonal.clim.backend:medium-device-region medium)))
+          (when array
+            (let ((region (eikonal.clim.render::fill-image-mask
+                           array ink left top right bottom clip mask
+                           (- left) (- top))))
+              (eikonal.clim.render::%notify-image-updated mirror region))))))))
+
+(defun %draw-cached-outline-contours (medium contours cache-key)
+  "Draw CONTOURS through the outline mask cache, or rasterize and cache it."
+  (let ((contours (outline-coerce-contours contours)))
+    (when contours
+      (let ((transformation
+              (eikonal.clim.backend:medium-device-transformation medium)))
+        (multiple-value-bind (x1 y1 x2 y2)
+            (%outline-contours-device-bounds contours transformation)
+          (let* ((left (floor x1))
+                 (top (floor y1))
+                 (right (ceiling x2))
+                 (bottom (ceiling y2))
+                 (width (- right left))
+                 (height (- bottom top)))
+            (when (and (plusp width) (plusp height))
+              (let* ((phase-x (mod x1 1.0))
+                     (phase-y (mod y1 1.0))
+                     (linear (multiple-value-bind (a b c d)
+                                 (eikonal.clim.internals::get-transformation
+                                  transformation)
+                               (list a b c d)))
+                     (key (list cache-key linear phase-x phase-y
+                                width height))
+                     (mask nil))
+                (bt:with-lock-held (*outline-mask-cache-lock*)
+                  (setf mask (gethash key *outline-mask-cache*)))
+                (unless mask
+                  (setf mask (%make-outline-contours-mask
+                              contours transformation left top width height))
+                  (bt:with-lock-held (*outline-mask-cache-lock*)
+                    (when (> (hash-table-count *outline-mask-cache*)
+                             *outline-mask-cache-limit*)
+                      (clrhash *outline-mask-cache*))
+                    (setf (gethash key *outline-mask-cache*) mask)))
+                (%fill-outline-contours-mask
+                 medium mask left top right bottom)))))))))
 
 (defmethod medium-draw-polygon-contours*
-    ((medium eikonal.clim.render:render-medium-mixin) polygon-seqs)
-  (let ((paths
-          (loop for seq in polygon-seqs
-                for path = (eikonal.clim.render::make-path
-                            (aref seq 0) (aref seq 1))
-                do (loop for index from 2 below (length seq) by 2
-                         do (eikonal.clim.render::line-to path
-                                                          (aref seq index)
-                                                          (aref seq (1+ index))))
-                   (eikonal.clim.render::close-path path)
-                collect path)))
-    (eikonal.clim.render::%medium-fill-paths medium paths)))
+    ((medium eikonal.clim.render:render-medium-mixin) polygon-seqs
+     &key cache-key)
+  (if (and cache-key *outline-mask-cache-enabled-p*)
+      (%draw-cached-outline-contours medium polygon-seqs cache-key)
+      (let ((paths
+              (loop for seq in polygon-seqs
+                    for path = (eikonal.clim.render::make-path
+                                (aref seq 0) (aref seq 1))
+                    do (loop for index from 2 below (length seq) by 2
+                             do (eikonal.clim.render::line-to path
+                                                              (aref seq index)
+                                                              (aref seq (1+ index))))
+                       (eikonal.clim.render::close-path path)
+                    collect path)))
+        (eikonal.clim.render::%medium-fill-paths medium paths))))
 
 (defmethod medium-draw-polygon-contours*
-    ((medium eikonal.clim:medium) polygon-seqs)
+    ((medium eikonal.clim:medium) polygon-seqs &key cache-key)
   "Even-odd fallback for a medium without a multi-contour fill primitive."
+  (declare (ignore cache-key))
   (let* ((polygons
            (mapcar (lambda (seq)
                      (eikonal.clim:make-polygon*
@@ -883,7 +1050,13 @@ ink top/bottom=~a/~a~%"
             (eikonal.clim:with-translation (stream x origin-y)
               (if (outline-render-target-p stream)
                   (medium-draw-polygon-contours*
-                   stream (outline-design-polygons design))
+                   stream (outline-design-polygons design)
+                   :cache-key
+                   (list name pixel-x pixel-y
+                         (multiple-value-bind (mxx mxy myx myy)
+                             (eikonal.clim.internals::get-transformation
+                              (eikonal.clim:medium-transformation stream))
+                           (list mxx mxy myx myy))))
                   (let ((pieces (outline-design-pieces design)))
                     (if pieces
                         (dolist (piece pieces)
