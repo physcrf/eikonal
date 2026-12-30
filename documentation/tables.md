@@ -1,6 +1,6 @@
 # 表格（Tables）
 
-> 状态：current。本文是表格的可写真相：节点形态、单元格规则、列宽/折行、路径与
+> 状态：current；最后核对：2026-12-30。本文是表格的可写真相：节点形态、单元格规则、列宽/折行、路径与
 > 光标导航。跨主题词汇见 [model-and-interaction.md](model-and-interaction.md)；
 > 位置语义见 [document-model.md](document-model.md)。
 

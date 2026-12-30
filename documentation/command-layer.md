@@ -1,6 +1,6 @@
 # 命令层：用户命令、内部命令与公共函数
 
-> 状态：current；最后核对：2026-12-27。核心命令迁移完成（`DEFINE-COMMAND` 默认
+> 状态：current；最后核对：2026-12-30。核心命令迁移完成（`DEFINE-COMMAND` 默认
 > `:internal`）；其余包按同一约定迁移。相关实现：
 > [command-source.lisp](../code/gui/clim-esa/base/command-source.lisp)、
 > [smex.lisp](../code/smex/smex.lisp)、[help.lisp](../code/gui/clim-esa/help.lisp)。
@@ -139,7 +139,7 @@ document / buffer 的只读标志。旧 `com-*` 仍在镜像里但标为 `:inter
 ## 5. 还没做
 
 - 其余包仍按同一约定迁移；其余用户命令保持 fail-closed，要放开就在命令定义处加声明。
-- `DEFINE-MODE :keys` 还没有强制用户命令校验；`eikonal.api` 已导出
+- `DEFINE-MODE :keys` 还没有强制用户命令校验；`eikonal.editor.api` 已导出
   `define-user-command` / `bind-user-key` / `user-command-p`，
   `register-command-metadata` / `command-metadata` 仍在 `eikonal.editor.base`。
 - `USER-COMMAND-P` 只是可见性/契约，不是 Lisp 访问控制；用户仍可用 `::` 调内部符号。

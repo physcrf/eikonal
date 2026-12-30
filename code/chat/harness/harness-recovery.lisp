@@ -61,6 +61,7 @@ chat UI can ask; without an answerer the policy declines (fail-fast)."))
 
 (defun recovery-restart-description (restart)
   "The restart's own report, as the choice's description."
+  ;; swallow-ok: restart 的 :report 只是选项说明；它自己出错时退回空描述，不能盖掉原始失败
   (let ((report (ignore-errors (princ-to-string restart))))
     (if (and (stringp report) (plusp (length report)))
         report

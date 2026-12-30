@@ -1,6 +1,6 @@
 # 包与运行时扩展指南
 
-> 状态：current；最后核对：2026-12-21。给「加语言 / 加对象 / 打一个包」看。API 只引用
+> 状态：current；最后核对：2026-12-30。给「加语言 / 加对象 / 打一个包」看。API 只引用
 > `:stable`（见 api-stability.md）；架构见 [architecture.md](architecture.md)，节点协议见
 > extension-protocol.md。
 
@@ -15,9 +15,10 @@
 必载核心只带 fundamental（纯文本）、宿主 Lisp 模式（`eikonal.lisp-mode`）与通用命令表；
 `.eikon`/Markdown 是随 core 分发的内容子系统（`code/eikon/`、`code/markdown/`）；其他
 语言支持走包。包是分发单位（名字、版本、依赖、归档、安装目录），加载后注册模式、命令、
-钩子。语言包与 `eikonal/` 同级 checkout（`../eikonal.<名字>/`，默认不加载）；安装的放
-`~/.eikonal.d/packages/<名字>-<版本>/`；`EIKONAL_PACKAGE_PATH` 可追加目录。现有四包一览
-见 package-index.md。
+钩子。语言包通常是 `eikonal/` 同级 checkout（`../eikonal.<名字>/`）或
+`../eikonal.knowledge/eikonal.<名字>/` 下的子包（默认不加载）；安装的放
+`~/.eikonal.d/packages/<名字>-<版本>/`；`EIKONAL_PACKAGE_PATH` 可追加目录。当前运行时包
+清单见 [package-index.md](package-index.md)。
 
 ## 1. 加一门语言
 
@@ -54,10 +55,11 @@
   nil)
 ```
 
-选项：`:parent`（变量继承；字面模式名时同时是生成类超类）、`:command-table`（表指称）、
-`:state-class`（`mode-state` 子类）、`:comment-syntax`（供 `M-;`）、`:keys`（声明式绑键）、
-`:priority` / `:lighter`、`:depends-on`（仅 minor，同作用域，开启前先开）。`define-minor-mode`
-参数相同（另有 `:enable-hook` / `:disable-hook`）；视图/分析器选项已删除。`define-global-minor-mode`
+选项（major）：`:parent`（变量继承；字面模式名时同时是生成类超类）、`:command-table`
+（表指称）、`:state-class`（`mode-state` 子类）、`:comment-syntax`（供 `M-;`）、`:keys`
+（声明式绑键）、`:priority` / `:lighter`。`define-minor-mode` **不**接收 `:comment-syntax`
+/ `:leave-hook`，另有 `:enable-hook` / `:disable-hook` / `:global` / `:depends-on`
+（仅 minor，同作用域，开启前先开）；视图/分析器选项已删除。`define-global-minor-mode`
 对所有缓冲区生效。`:depends-on` 跨作用域/依赖 major/自依赖/环在定义或注册时报错；开启先
 开依赖，关闭先关依赖它的活跃模式，自动带起且无开启原因的依赖也关闭。`:parent` 是定义继承、
 不是运行时依赖；`describe-mode` 显示依赖。
@@ -121,10 +123,9 @@ integer) ...)`；签名项可写参数名或 `(参数名 类型)`，`run-hook` /
 - 新包依赖 `eikonal.api`；节点协议可直接依赖 `eikonal.document`；不要依赖
   `eikonal.editor.base` / `eikonal.base` 内部符号；CLIM 公开绘图/文本样式 API 可用。
 - `eikonal.api` 当前 **v15**；清单 `:api-version` 大于当前值会被拒绝，低版本照旧加载。
-- `eikonal.math` / `eikonal.image` / `eikonal.markdown` 都声明 `eikonal.api`；四个可安装
+- `eikonal.math` / `eikonal.image` / `eikonal.markdown` 都声明 `eikonal.api`；所有运行时
   包与 core Markdown 的生产代码里 `eikonal.base::` / `eikonal.editor.base::` 为 0（测试里
-  另有 1 处
-  `eikonal.editor.base::` 已知债，见 [package-index.md](package-index.md)），单冒号只剩
+  另有 `eikonal.editor.base::` 已知债，见 [package-index.md](package-index.md)），单冒号只剩
   3 处 `eikonal.base:make-empty-text-buffer`。`eikonal.document` 是协议层，不算内部边界。
 - `eikonal.rich-text`、`eikonal.fold`、`eikonal.hyperlink` 是核心系统/组件，不是可安装包；
   `eikonal.fold` 只依赖 CL，提供 `fold-state` 与 `fold-group-adjacent`。
@@ -179,11 +180,15 @@ eikonal.my-lang.asd,...}`，放 `~/.eikonal.d/archives/my-archive/` 或设
 与运行时清单，**不加载**；删除拒绝有依赖者；主题包把 `:systems` 换成 `:themes`。详见
 package-system.md。
 
-四个可安装包与 `eikonal/` 并列（eikonal.markdown/eikon/math/image/sketch 已在 core 仓内）：
-`../eikonal.pdf/`、`../eikonal.ebib/`、`../eikonal.latex/`、`../eikonal.loom/`。开发时不必安装：
+当前运行时包与 `eikonal/` 并列或位于 `eikonal.knowledge` 子目录
+（eikonal.markdown/eikon/math/image/sketch 已在 core 仓内）：`../eikonal.pdf/`、
+`../eikonal.latex/`、`../eikonal.loom/`、`../eikonal.knowledge/eikonal.ebib/`、
+`../eikonal.knowledge/eikonal.wiki/`、`../eikonal.knowledge/eikonal.rag/`。清单见
+[package-index.md](package-index.md)。开发时不必安装：
 
 ```sh
-dev/probes/check-package-repos.sh   # 逐个跑同级包的 make test（手动探针）
+dev/probes/check-package-repos.sh   # 六个运行时包（含 knowledge 子包的 ebib/wiki/rag）的 make test
+make -C ../eikonal.knowledge test   # knowledge 子包（wiki/rag/ebib）的测试入口
 ./dev/build-package-archive.sh      # 结果：dist/archive/ + archive-contents.sexp
 ```
 

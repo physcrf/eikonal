@@ -308,7 +308,8 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
           (let* ((entry (eikon-export-entry-for-node node))
                  (number (and entry (cross-reference-entry-number entry)))
                  (label (eikon-export-target-label entry))
-                 (fragment (eikonal.math:formula->latex object))
+                 (fragment (eikon-latex-apply-page-commands
+                            (eikonal.math:formula->latex object)))
                  (effective
                    (and number
                         *eikon-export-document*
@@ -359,7 +360,9 @@ pdflatex fallback; non-ASCII characters become U<hex> so Chinese style prefixes
                  (exporter (find-eikon-inline-object-exporter :latex kind)))
             (if exporter
                 (funcall exporter object)
-                (format nil "%% [object ~a]" kind)))))))
+                ;; 注释必须在本行结束：它出现在行内时，吞掉行尾的 \end{itemize}
+                ;; 之类的环境结束符，LaTeX 会报环境未闭合。
+                (format nil "%% [object ~a]~%" kind)))))))
     (t "")))
 
 (defun eikon-latex-squash-whitespace (text)
@@ -524,6 +527,7 @@ ITEMS 里缩进更深的项是前一项的子列表（EIKONAL.DOCUMENT:LIST-RUN 
 "
   (with-output-to-string (out)
     (let ((first-heading-skipped nil)
+          (emitted nil)
           (rest (coerce nodes 'list)))
       (loop while rest
             do (multiple-value-bind (items remaining)
@@ -535,17 +539,24 @@ ITEMS 里缩进更深的项是前一项的子列表（EIKONAL.DOCUMENT:LIST-RUN 
                      (let ((node (pop rest)))
                        (case (eikonal.document:node-kind node)
                          (:text
-                          (write-string (eikon-latex-inline-text node) out))
+                          (write-string (eikon-latex-inline-text node) out)
+                          (setf emitted t))
                          (:line-break
-                          (write-string "\\\\" out) (terpri out))
+                          ;; 行首/段首没有行可断：LaTeX 在垂直模式遇到 \\ 报
+                          ;; "There's no line here to end."（顶层单独一个
+                          ;; line-break 节点就是这样）。
+                          (when emitted
+                            (write-string "\\\\" out) (terpri out)))
                          (:inline-object
                           ;; 不在这里换行：公式后紧跟的标点/文字必须留在同一行，否则
                           ;; TeX 会在公式与逗号之间找断点，出现「, …」单独起行（EX4.4）。
-                          (write-string (eikon-latex-inline-text node) out))
+                          (write-string (eikon-latex-inline-text node) out)
+                          (setf emitted t))
                          (:block
                           ;; 块（尤其以 % 注释开头的退化块）必须从新行开始，避免被
                           ;; 前一行的注释吃掉；inline object 之后的文本仍保持紧贴。
                           (terpri out)
+                          (setf emitted nil)
                           (eikon-latex-block
                            out node book-p
                            (lambda () (and skip-first-heading
@@ -810,6 +821,83 @@ between columns, :all also boxes the table."
     (when bottom-p (format out "\\hline~%"))
     (format out "\\end{tabular}~%\\end{table}~%~%")))
 
+;;; 页面导言 :COMMANDS 的投影：导出后仍保留用户自己的 \hop / \himp 等命令。
+;;; 页面求值会把命令就地展开（formula 里只剩展开后的节点），所以这里从文档的
+;;; :COMMANDS 字段重建 \newcommand 定义，并把正文里展开后的片段换回命令名。
+
+(defvar *eikon-latex-page-commands* nil
+  "本次导出的页面命令表；元素是 (NAME LATEX)。")
+
+(defun eikon-latex-page-command-body-latex (body)
+  "把页面命令体 BODY（读入后的页面形式）渲染成 LaTeX；失败返回 NIL。"
+  (handler-case
+      (let ((eikonal.math:*latex-ascii-symbol-warnings* '()))
+        (eikonal.math:formula->latex
+         (eikonal.math:make-math-formula (eval body))))
+    (error () nil)))
+
+(defun eikon-latex-page-command-name-p (name)
+  "NAME 能否当 LaTeX 控制字（只允许 ASCII 字母）。"
+  (and (plusp (length name))
+       (every (lambda (char) (or (char<= #\a char #\z) (char<= #\A char #\Z)))
+              name)))
+
+(defun eikon-latex-page-command-table (document)
+  "页面上 :COMMANDS 的 (NAME LATEX) 列表；带参或渲染不出的命令跳过。"
+  (let* ((raw (and document
+                   (ignore-errors (eikon-document-field document "commands"))))
+         (commands (and raw
+                        (ignore-errors (eikonal.page:parse-page-commands raw)))))
+    (loop for command in commands
+          for name = (string-downcase
+                      (symbol-name (eikonal.page:page-command-name command)))
+          for latex = (and (null (eikonal.page:page-command-parameters command))
+                           (eikon-latex-page-command-body-latex
+                            (eikonal.page:page-command-body command)))
+          when (and latex (eikon-latex-page-command-name-p name))
+            collect (list name latex))))
+
+(defun eikon-latex-page-command-definitions (commands)
+  "把命令表写成导言区的 \\newcommand 定义。"
+  (with-output-to-string (out)
+    (when commands
+      (format out "~%% 页面导言 :commands 定义~%")
+      (dolist (entry commands)
+        (format out "\\newcommand{\\~a}{~a}~%" (first entry) (second entry))))))
+
+(defun eikon-latex-page-command-boundary-p (text start end)
+  "TEXT 的 [START,END) 是不是独立片段，而不是别的控制序列/词的一部分。"
+  (and (or (zerop start)
+           (let ((before (char text (1- start))))
+             (and (not (alphanumericp before))
+                  (not (member before '(#\\ #\@ #\_ #\^))))))
+       (or (= end (length text))
+           (not (alphanumericp (char text end))))))
+
+(defun eikon-latex-apply-page-commands (text)
+  "把 TEXT 里展开后的命令体换回 \\name{}，让导出正文用页面自己的命令。"
+  (if (or (null text) (null *eikon-latex-page-commands*))
+      text
+      (let ((table (stable-sort (copy-list *eikon-latex-page-commands*)
+                                #'> :key (lambda (entry) (length (second entry))))))
+        (dolist (entry table text)
+          (let ((body (second entry))
+                (replacement (format nil "\\~a{}" (first entry)))
+                (from 0))
+            (when (>= (length body) 2)
+              (loop
+                (let ((start (search body text :start2 from)))
+                  (unless start (return))
+                  (if (eikon-latex-page-command-boundary-p
+                       text start (+ start (length body)))
+                      (progn
+                        (setf text (concatenate 'string
+                                                (subseq text 0 start)
+                                                replacement
+                                                (subseq text (+ start (length body)))))
+                        (setf from (+ start (length replacement))))
+                      (setf from (1+ start)))))))))))
+
 (defun eikon-latex-style-class (document)
   (let* ((style (eikon-document-style document))
          (export (and style (assoc :latex (eikon-style-exports style)))))
@@ -860,16 +948,26 @@ ASCII 通道）。CITATIONS 是 :HYPERLINK（XR1 默认）或 :CITE。
          (eikonal.math:*latex-symbol-style*
            (if (eq engine :pdflatex) :ascii :unicode))
          (eikonal.math:*latex-ascii-symbol-warnings* '())
+         (*eikon-latex-page-commands* (eikon-latex-page-command-table document))
          (written '())
          (parts '()))
     (ensure-directories-exist directory)
     ;; IMG-R5：先把所有图片资源写进 assets/；失败就在这里中止，不写半坏 .tex。
     (setf *eikon-latex-assets* (eikon-latex-prepare-assets document directory))
-    (loop for node in (coerce (eikonal.document:document-nodes document) 'list)
-          for index from 0
-          do (if (and (eikon-include-block-p node)
-                      (eq (eikon-include-status node) :loaded))
-                 (let* ((children (coerce (eikonal.document:node-children node) 'list))
+    (let ((run '()))
+      (flet ((flush-run ()
+               ;; 连续普通节点一次渲染：列表段（LIST-RUN）与 itemize/enumerate 的
+               ;; 开合依赖相邻节点；逐个渲染会切碎列表并留下未闭合的环境。
+               (when run
+                 (push (eikon-latex-blocks (nreverse run) book-p) parts)
+                 (setf run '()))))
+        (loop for node in (coerce (eikonal.document:document-nodes document) 'list)
+              for index from 0
+              do (if (and (eikon-include-block-p node)
+                          (eq (eikon-include-status node) :loaded))
+                     (progn
+                       (flush-run)
+                       (let* ((children (coerce (eikonal.document:node-children node) 'list))
                         (chapter (format nil "~a-ch~2,'0d" basename (1+ index)))
                         (path (merge-pathnames (format nil "~a.tex" chapter) directory))
                         (first-heading
@@ -901,9 +999,10 @@ ASCII 通道）。CITATIONS 是 :HYPERLINK（XR1 默认）或 :CITE。
                        (write-string (eikon-latex-blocks children book-p
                                                          :skip-first-heading t)
                                      out)))
-                   (push path written)
-                   (push (format nil "\\include{~a}~%" chapter) parts))
-                 (push (eikon-latex-blocks (list node) book-p) parts)))
+                    (push path written)
+                       (push (format nil "\\include{~a}~%" chapter) parts)))
+                   (push node run)))
+        (flush-run)))
     (let* ((main (merge-pathnames (format nil "~a.tex" basename) directory))
            (title (or (eikon-document-field document "eikonal-title")
                       basename))
@@ -913,6 +1012,9 @@ ASCII 通道）。CITATIONS 是 :HYPERLINK（XR1 默认）或 :CITE。
       (with-open-file (out main :direction :output :if-exists :supersede
                                 :external-format :utf-8)
         (write-string (eikon-latex-preamble engine class) out)
+        (write-string (eikon-latex-page-command-definitions
+                       *eikon-latex-page-commands*)
+                      out)
         (format out "\\title{~a}~%" (eikon-latex-escape title))
         (format out "\\author{~a}~%" (eikon-latex-escape (or author "")))
         (format out "\\date{}~%\\begin{document}~%\\maketitle~%")

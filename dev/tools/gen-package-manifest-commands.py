@@ -7,10 +7,11 @@ diagnostic; a missing entry leaks a command into the image after unload, and an
 entry that names a plain function is a silent no-op.  It has to match the
 commands the package actually defines.
 
-This tool derives the list from the source of each sibling `eikonal.<name>`
-checkout and either reports a drift (`--check`, default) or rewrites the
-manifest (`--write`).  It recognises the three definition macros the runtime
-uses: `define-user-command`, `define-internal-command`, and `define-command`.
+This tool derives the list from the source of each archived package checkout
+(locations in `dev/package-locations.tsv`; ebib lives under eikonal.knowledge)
+and either reports a drift (`--check`, default) or rewrites the manifest
+(`--write`).  It recognises the three definition macros the runtime uses:
+`define-user-command`, `define-internal-command`, and `define-command`.
 
     dev/tools/gen-package-manifest-commands.py           # report drift only
     dev/tools/gen-package-manifest-commands.py --write   # rewrite manifests
@@ -23,11 +24,29 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKSPACE = ROOT.parent
-PACKAGES = ("math", "eikon", "pdf", "ebib", "latex")
+LOCATIONS = ROOT / "dev" / "package-locations.tsv"
 COMMAND = re.compile(
     r"\((?:[\w.-]+:)?define-(?:user-command|internal-command|command)(?![-\w])\s+"
     r"\(?([a-zA-Z0-9*+!?<>=/_-]+)")
+# Loom defines one macro that expands NAME into NAME, NAME-INSERT, NAME-SHOW.
+LOOM_OPERATION = re.compile(
+    r"\(define-loom-operation-commands\s+([a-zA-Z0-9*+!?<>=/_-]+)")
 SKIP_DIRS = {"tests", "dist", "_test-state", "_test-tmp", "_fasl", ".git"}
+
+
+def archived_locations() -> list[tuple[str, Path]]:
+    """(name, directory) for the archive/installable packages, in table order."""
+    packages: list[tuple[str, Path]] = []
+    for raw in LOCATIONS.read_text(encoding="utf-8").splitlines():
+        if not raw.strip() or raw.startswith("#"):
+            continue
+        fields = raw.split("\t")
+        if len(fields) < 3:
+            raise SystemExit(f"bad line in {LOCATIONS}: {raw!r}")
+        name, relative, role = fields[:3]
+        if role == "archive":
+            packages.append((name, WORKSPACE / relative))
+    return packages
 
 
 def source_commands(package_dir: Path) -> list[str]:
@@ -35,7 +54,10 @@ def source_commands(package_dir: Path) -> list[str]:
     for path in package_dir.rglob("*.lisp"):
         if not path.is_file() or any(part in SKIP_DIRS for part in path.parts):
             continue
-        names.update(COMMAND.findall(path.read_text(encoding="utf-8", errors="ignore")))
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        names.update(COMMAND.findall(text))
+        for base in LOOM_OPERATION.findall(text):
+            names.update((base, f"{base}-insert", f"{base}-show"))
     return sorted(names)
 
 
@@ -119,10 +141,9 @@ def rewrite(package_dir: Path, names: list[str]) -> None:
 def main() -> int:
     write = "--write" in sys.argv[1:]
     failures = 0
-    for name in PACKAGES:
-        package_dir = WORKSPACE / f"eikonal.{name}"
+    for name, package_dir in archived_locations():
         if not package_dir.is_dir():
-            print(f"{name:9} SKIP (checkout absent)")
+            print(f"{name:9} SKIP (checkout absent: {package_dir})")
             continue
         source = source_commands(package_dir)
         manifest = manifest_commands(package_dir)

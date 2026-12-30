@@ -1,6 +1,6 @@
 # 模式系统（mode）
 
-> 状态：current；最后核对：2026-12-21。只讲模式系统：对象模型、定义形式、每缓冲区
+> 状态：current；最后核对：2026-12-30。只讲模式系统：对象模型、定义形式、每缓冲区
 > 状态、组合、生命周期、自省；加语言流程见 [extending.md](extending.md)。mode 只决定
 > capabilities/commands，视图由 document surface 承担。
 
@@ -37,8 +37,10 @@
 | `:keys` | nil | `((命令 手势表) ...)`，写进 `:command-table` |
 | `:slots` | nil | 模式级全局槽：**未实现**，传了报未知关键字 |
 
-`define-minor-mode` 参数相同（另有 `:enable-hook` / `:disable-hook` / `:depends-on`）；
-视图/分析器选项已从 lambda list 删除；`define-global-minor-mode` 对所有缓冲区生效。命名
+`define-minor-mode` **不**接收 `:comment-syntax` / `:leave-hook`（也不接收 `:slots`），
+另有 `:enable-hook` / `:disable-hook` / `:global`；`:depends-on` 只属于
+minor/global-minor。视图/分析器选项已从 lambda list 删除；`define-global-minor-mode`
+对所有缓冲区生效。命名
 约定：类名=模式名；状态类 `<mode>-state`（`:state-class` 仍要显式给）；钩子
 `<mode>-hook`、`-leave-hook`、`-enable-hook`、`-disable-hook`。模式宏在登记后执行 body；
 这时 NAME 已是模式对象，命令表要写符号；`:keys` 没给 `:command-table` 时宏展开期报错；

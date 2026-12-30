@@ -1,6 +1,6 @@
 # 聊天
 
-> 状态：current；最后核对：2026-12-26。会话文件后缀 `.sexp`，按工作区分层落盘；`C-x l` 列出本工作区全部
+> 状态：current；最后核对：2026-12-30。会话文件后缀 `.sexp`，按工作区分层落盘；`C-x l` 列出本工作区全部
 > 对话与其他工作区正在跑的会话；上下文占用 ≥20% 标黄、≥80% 标红；身份 persona
 > 可按会话选；`run.sh` 默认 `runtime-dev`（`--lite` 回 `runtime-dev-lite`）；自开发
 > 档顶栏显示「自开发模式」，`standard` 档可点击切换；聊天走 document 视图与块节点。
@@ -180,19 +180,22 @@
 就是用户说了一句**：答完 `QUESTION-ANSWER-TEXT` 把选中项写成一条用户消息（多选
 「、」连，自定义接后面，多问按 `1)` `2)` 分行）。
 
-- 主面板是 document surface 时，`CHAT-QUESTION-CHOICE-NODES`（`questions.lisp`）把
-  行做成 `text-run` + `line-break`，作为 `EXTRA-NODES` 接在
-  `CHAT-SESSION-DOCUMENT` 末尾；不进会话、不进消息缓存，答完 `CHOICE` 清掉。
-  `REFRESH-QUESTION-CHOICE` 在 surface 模式下直接重建 surface。没有旧窗格分支。
-- 按键从标准输入窗格读（`READ-QUESTION-CHOICE`）：`↑`/`↓` 移动、空格多选打勾、回车
-  确认、`Esc` 取消；`1..n` 直接挪高亮。`C-c C-c` 在框里自己认
-  （`QUESTION-INTERRUPT-GESTURE-P`）：请后端打断回合并取消这一问。用法提示在框最后
-  一行（`QUESTION-CHOICE-HINT`）。
-- 鼠标：指针在选项卡上显示手指，滑过行时**不改变高亮**（悬停只给可点反馈）；
-  左键点击选项行才移动高亮（多选的选项行顺带切换勾选），不直接作答。卡片页脚有
-  「提交」「取消」两颗按钮，鼠标点「提交」等同
-  回车（多选按勾选、单选按当前高亮项作答），点「取消」等同 `Esc`；列表里不再
-  放确认、取消行。
+- 有选项的提问由 `questions-ask.lisp` 的选择框覆层呈现（`%open-question-overlay` →
+  `%question-overlay-draw-card`）：卡片画在聊天转录 surface 视口底部，是
+  `document-surface-overlay-painter` 的一部分，与正文同一次绘制，不是独立 pane；
+  也不往 `CHAT-SESSION-DOCUMENT` 拼节点，行/cursor/picker/勾选只活在
+  `question-overlay-state` 与 `eikonal.focus` 的 list cursor/picker 里。
+- 按键不靠 port focus：`document-surface-pane`（含输入框）的 `key-press-event` 先转发
+  给 `%question-overlay-key`：`↑`/`↓` 移动、空格多选打勾、回车确认、`Esc` 取消；`1..n`
+  在单选直接作答、多选挪到该项并切换勾选。没有选项的提问和单选里的「自己写…」走迷你
+  缓冲 `ASK-PANE`（`%open-question-pane` / `%open-custom-question-pane`），不画这张卡。
+  `READ-QUESTION-CHOICE` 只剩离屏探针 `dev/probes/check-question-choice.lisp` 在用；
+  `QUESTION-INTERRUPT-GESTURE-P` 也没有生产调用点，界面生产路径不要调。
+- 鼠标：指针在卡片上显示手指，滑过行时**不改变高亮**（`%question-overlay-hover` 只给
+  可点反馈）；左键点击选项行才移动高亮（多选的选项行顺带切换勾选，
+  `%question-overlay-click`），不直接作答。卡片页脚有「提交」「取消」两颗按钮
+  （`%question-overlay-footer-buttons`），点「提交」等同回车（多选按勾选、单选按当前
+  高亮项作答），点「取消」等同 `Esc`；列表里不再放确认、取消行。
 - **工具调用审批走同一块面板**：harness 的 approval 服务在工具被判 `:ask` 时派发
   `approval/request`；eikonal 把请求折成同一份问答（「允许执行 X 吗？」+「允许一次 /
   拒绝」）。默认 `trusted` 下 `lisp-eval` / `lisp-load` / `lisp-source` 的 live 写
@@ -210,7 +213,9 @@
 
 对话走摊平投影（每条消息的显示行是顶层节点，带 `:MESSAGE`）：`←`/`→` 逐字符、
 `↑`/`↓` 逐行、`C-a`/`C-e` 行首行尾、`C-左`/`C-右` 逐词、`C-上`/`C-下` 逐段（段 =
-空行隔开，即一条消息）；`C-空格` 设 mark、`C-x h` 全选；`C-c C-w` 复制光标所在
+空行隔开，即一条消息）；`Shift+方向键` 扩展选区（没有锚点时先在光标处补锚点）、
+`C-x h` 全选；`C-空格` 在全局表绑成 `toggle-input-method`（输入法切换），不设 mark；
+`C-c C-w` 复制光标所在
 消息；`Tab` 折叠/展开；`C-c C-f` 跟到底。移动走 `DOCUMENT-SURFACE-MOVE` 的单位，
 帮助/document 窗口也可用；块内 C-a/C-e 用 `LAYOUT-LINE-EDGE-PATH-AT`。软换行断点
 上 `←`/`→` 各停一站（同一 offset 先上一行行尾、再下一行行首），`↑`/`↓` 按目标行

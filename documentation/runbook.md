@@ -1,6 +1,6 @@
 # 从零重建 runbook
 
-> 状态：current；最后核对：2026-12-21。换一台 Linux 机器（或三个月后的自己）照着能重建、
+> 状态：current；最后核对：2026-12-30。换一台 Linux 机器（或三个月后的自己）照着能重建、
 > 启动、验证、恢复。命令都在本 checkout 里；不是门禁，是顺序。后端为 SDL3
 > （>= 3.4.2）。锁点见 `dev/deps.sexp`。
 
@@ -14,12 +14,13 @@
 | SDL3 运行/开发库（>= 3.4.2） | 开窗失败；Debian/Ubuntu 装 `libsdl3-dev` |
 | 同级 `eikonal.clim/` | 必需（CLIM fork + vendored SDL3） |
 | 同级 `eikonal.harness/` | 默认聊天后端；`EIKONAL_CHAT=0` 可缺席 |
-| 四个包 checkout（可选） | latex/pdf/ebib/loom 对应格式不可用（Markdown 随 core） |
-| 同级 `eikonal.knowledge/`（可选） | `make real-corpus` 需要 20 个真实 `.eikon`；缺了该目标会失败 |
+| 可选运行时包（`eikonal.pdf/`、`eikonal.latex/`、`eikonal.loom/` 与 `eikonal.knowledge/` 下的 `eikonal.ebib/`、`eikonal.wiki/`、`eikonal.rag/`） | 对应格式/功能不可用（Markdown 随 core）；清单见 [package-index.md](package-index.md) |
+| 同级 `eikonal.knowledge/`（可选；同时提供 ebib/wiki/rag 运行时包） | `make real-corpus` 需要 20 个真实 `.eikon`；缺了该目标会失败，ebib/wiki/rag 不可用 |
 
 目录形状（`quicklisp/local-projects/` 下）：`eikonal/`（本仓）、`eikonal.clim/`（必需）、
-`eikonal.harness/`（聊天必需）、`eikonal.latex/ eikonal.pdf/ eikonal.ebib/
-eikonal.loom/`（可选包）、`eikonal.knowledge/`（`make real-corpus` 语料，可选）。
+`eikonal.harness/`（聊天必需）、`eikonal.latex/ eikonal.pdf/ eikonal.loom/`（顶层可选包）、
+`eikonal.knowledge/`（可选：`eikonal.ebib/`、`eikonal.wiki/`、`eikonal.rag/` 三个运行时包，
+以及 `make real-corpus` 的语料）。
 
 ## 2. 首次构建
 
@@ -74,7 +75,7 @@ make test            # 4 个核心检查文件 + document/typesetting/chat/focus
 make test-markdown   # Markdown 内容子系统的逐文件检查
 make smoke           # 离屏 frame：开/插入/撤销/存盘
 make normal-check    # 三仓 pin/工作树 + make test + markdown + tool-surface-check + smoke + 关键离屏探针；非门禁
-make real-corpus     # 20 个 knowledge .eikon + 四包与 core eikonal/markdown 各一页（headless）
+make real-corpus     # 20 个 knowledge .eikon + 各运行时包与 core eikonal/markdown 各一页（headless）；knowledge 的 wiki 语料多为旧 `;;;` 页头，当前会在页面解析处失败
 make stop-paths      # child + worker 两种 (loop) 的 Stop
 make open-latency    # 5MB 文本打开路径（读入/fragment/of-buffer <2s）
 make typing-latency  # 200k 行键入基准
@@ -84,7 +85,9 @@ make restart-lifecycle  # ready 握手/TERM 落盘/续验/默认 supervisor 接�
 sbcl --non-interactive --load dev/probes/check-api-counts.lisp  # API 数字生成物
 ```
 
-包侧（可选）：`make packages`；harness：`cd ../eikonal.harness && ./run-tests.sh`。
+包侧（可选）：`make packages`（六个运行时包，含 knowledge 子包）；也可用
+`make -C ../eikonal.knowledge test`；harness：
+`cd ../eikonal.harness && ./run-tests.sh`。
 
 ## 5. 恢复（crash-only）
 

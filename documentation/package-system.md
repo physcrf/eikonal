@@ -1,8 +1,10 @@
 # 包系统（eikonal.package）
 
-> 状态：current；最后核对：2026-12-21。实现：`code/package/`（系统
+> 状态：current；最后核对：2026-12-30。实现：`code/package/`（系统
 > `eikonal.package`）；界面在 `code/gui/clim-esa/` 的 `packages*.lisp`。包测试用
-> `make packages`。清单版本见 [package-index.md](package-index.md)；主题见
+> `make packages`（六个运行时包，含 knowledge 子包）与
+> `make -C ../eikonal.knowledge test`（knowledge 子包）。清单版本见
+> [package-index.md](package-index.md)；主题见
 > [theme.md](theme.md)，运行时扩展见 [extending.md](extending.md)。
 
 ## 0. 一句话
@@ -77,7 +79,8 @@ ASDF 管编译与系统依赖；`eikonal.package` 管哪些版本存在、装哪
 默认归档：`builtin` = `code/themes/`（优先级 0），用户归档
 `~/.eikonal.d/archives/<name>/`（10），环境 `EIKONAL_PACKAGE_ARCHIVE_PATH`（冒号分隔，20）。
 内置归档只扫 `code/themes/`，不维护第二份索引；内置主题在列表里标 `builtin`，不会安装到
-用户目录。运行时包来自同级 checkout、安装目录或 `EIKONAL_PACKAGE_PATH`。`code/fold/` 是
+用户目录。运行时包来自同级 checkout、`eikonal.knowledge` 子包、安装目录或
+`EIKONAL_PACKAGE_PATH`。`code/fold/` 是
 核心系统源码目录，不是归档：没有 `eikonal-package.sexp`，不注册到包系统。
 
 ## 3. 版本与依赖
@@ -141,7 +144,14 @@ central registry）与扩展清单 → 重扫安装目录 → 成功后才删旧
    `all` 递归加载 `EIKONAL_DIRECTORY` / `EIKONAL_PACKAGE_PATH` 下所有运行时包（冷启动多
    几十秒）；每个包先递归加载其 `:requires`。`EIKONAL_PACKAGE_PATH` 默认是**工作区根**
    （`run.sh` 的 checkout 上一级）；默认目录与它不同时，`run.sh` 把默认目录也加进该路径；
-4. 被禁用的包（`runtime-packages.sexp`）永远跳过；单包失败只 warn。
+   另外（仅在 `EIKONAL_PACKAGE_PATH` 没有显式设置时）`run.sh` 会把存在的
+   `$workspace_root/eikonal.knowledge` 与 `$EIKONAL_DIRECTORY/eikonal.knowledge` 也加进
+   该路径：`eikonal.knowledge` 是 monorepo，ebib/wiki/rag 的清单在 checkout 根下一层，
+   而 `discover-packages` 只扫目录自身及直接子目录
+   （`code/package/manifest.lisp:116-129`）；
+4. 被禁用的包（`runtime-packages.sexp`）永远跳过。单个包加载失败会中止本次自动加载，
+   由启动边界 `run-package-startup` 记录一条用户可见 `:package/load`（见
+   [error-surface.md](error-surface.md)），编辑器继续启动。
 
 `M-x set-package-auto-load-mode` 修改并落盘。退出开关：`EIKONAL_PACKAGES=0` 跳过包启动
 （不自动加载运行时包；包系统代码仍经 `eikonal.api` 在 core 闭包里）；
@@ -172,5 +182,7 @@ central registry）与扩展清单 → 重扫安装目录 → 成功后才删旧
 
 ## 8. 测试
 
-`dev/probes/check-package-repos.sh` 逐个跑同级包的 `make test`（手动）。锁文件的
+`dev/probes/check-package-repos.sh` 逐个跑六个运行时包的 `make test`（顶层
+pdf/latex/loom 与 `eikonal.knowledge` 的 ebib/wiki/rag；手动，包位置来自
+`dev/package-locations.tsv`）；也可用 `make -C ../eikonal.knowledge test`。锁文件的
 round-trip、漂移与原子写未纳入 `make test`，改锁相关代码时按 §4 手工验。

@@ -1,6 +1,6 @@
 # 详情宿主与协议（上列表、下详情）
 
-> 状态：current；最后核对：2026-12-21。相关：[dired.md](dired.md)、[chat.md](chat.md)、
+> 状态：current；最后核对：2026-12-30。相关：[dired.md](dired.md)、[chat.md](chat.md)、
 > [gui-packages.md](gui-packages.md)。实现见
 > [detail-pane.lisp](../code/gui/clim-esa/detail-pane.lisp)、
 > [dired-info.lisp](../code/gui/clim-esa/dired-info.lisp)、
@@ -41,7 +41,7 @@ dired 的 document surface、`*Chats*` 缓冲区、聊天转录投影保持各�
 - 宿主本身是 `detail-pane` 窗格，frame 槽是 `frame-detail-pane` / `frame-detail-source`；
   焦点仍是列表，详情窗格不接键、不进焦点管理器。
 
-高度策略集中在 `default-detail-height`：沿用 dired 的 0.40 比例与 180–300@26px 上下限（缩放
+高度策略集中在 `default-detail-height`：沿用 dired 的 0.40 比例与 180–460@26px 上下限（缩放
 后取整），只有一个地方计算；无源或无 pane 时高度为 0。尺寸预摆、空间要求和放置只在
 `windows-layout` 问 `frame-detail-pane` 与 `detail-pane-height-for`，不再有 dired 特判。
 

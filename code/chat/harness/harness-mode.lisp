@@ -2,7 +2,7 @@
 ;;; 以及装树时挂在树根 `agent/created` 上、逐个 agent 生效的限制。
 ;;;
 ;;; 各档工具数量与名字以 documentation/generated/tool-surface.md 为准（`make
-;;; tool-surface` 从 +ACTION-SPACE-* 生成）；这里只记设计理由：
+;;; tool-surface` 从 +ACTION-SPACES+ 生成）；这里只记设计理由：
 ;;;
 ;;;   :editor-read   只读编辑器工具：`editor` 的 op 面 + `editor-present`
 ;;;                  （2026-12-05 由多个只读编辑器工具合并）。

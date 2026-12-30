@@ -3,9 +3,10 @@
 ;;;   sbcl --non-interactive --load dev/probes/check-user-error-sites.lisp
 ;;;
 ;;; Unlike check-user-errors (contract only), this drives real failure sites:
-;;; theme load, chat store write, image decode, eval failure.  Autosave and
-;;; package are seeded because their failure paths need a writable state tree or
-;;; a package archive; the inbox/action shape is the same contract.
+;;; theme load, chat store write, image decode, eval failure, autosave write and
+;;; package startup.  Package startup goes through RUN-PACKAGE-STARTUP (the
+;;; production boundary) with one fake runtime descriptor, so no archive or
+;;; network is needed.
 (cl:in-package #:cl-user)
 
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
@@ -81,7 +82,6 @@
     (eikonal.editor.platform:%eval-failure condition :source :command))))
 (check "failed eval records :eval" (inbox-has-p :eval))
 
-;; package: seeded contract path; still checks the first line/action/category.
 ;; 5. autosave: a real modified tree document, writing under /proc (unwritable).
 (let* ((path #p"/proc/eikonal-t4-drill.eikon")
        (document (eikonal.file-io:make-tree-document
@@ -103,22 +103,35 @@
     (sb-posix:unsetenv "EIKONAL_AUTOSAVE_DIR")))
 (check "autosave write failure records :autosave" (inbox-has-p :autosave))
 
-;; 6. package: a real auto-load failure.  Register a runtime descriptor whose
-;; ASDF system does not exist, select it, and let PACKAGE-AUTO-LOAD catch the
-;; load error (the production path; no archive/network needed).
+;; 6. package: a real auto-load failure through the production startup path.
+;; Register a runtime descriptor whose ASDF system does not exist, select it,
+;; and call RUN-PACKAGE-STARTUP; PACKAGE-STARTUP calls PACKAGE-AUTO-LOAD, whose
+;; failure is recorded once as the user-visible :package/load by the boundary.
 (let* ((name "t4-drill")
        (descriptor (eikonal.package::%make-package-desc
                     :name name
                     :systems (list "t4-drill-system")
-                    :enabled-p t)))
+                    :enabled-p t))
+       (previous-auto-load (uiop:getenv "EIKONAL_PACKAGE_AUTO_LOAD")))
   (setf (gethash name eikonal.package::*runtime-packages*) descriptor)
-  (let ((eikonal.package::*package-selected-packages* (list name))
-        (eikonal.package::*package-initialized-p* t))
-    (handler-case (eikonal.package:package-auto-load :mode :selected)
-      (error () nil)))
-  (remhash name eikonal.package::*runtime-packages*))
-(check "package auto-load failure records :package/load"
-       (inbox-has-p :package/load))
+  (unwind-protect
+       (let ((eikonal.package::*package-selected-packages* (list name))
+             (eikonal.package::*package-initialized-p* t)
+             (eikonal.package::*package-auto-load-mode* :selected)
+             (eikonal.package::*package-auto-load-state-loaded-p* t)
+             (eikonal.package::*package-startup-done-p* nil))
+         (if previous-auto-load
+             (sb-posix:setenv "EIKONAL_PACKAGE_AUTO_LOAD" "selected" 1)
+             (sb-posix:unsetenv "EIKONAL_PACKAGE_AUTO_LOAD"))
+         (eikonal.editor.base::run-package-startup))
+    (if previous-auto-load
+        (sb-posix:setenv "EIKONAL_PACKAGE_AUTO_LOAD" previous-auto-load 1)
+        (sb-posix:unsetenv "EIKONAL_PACKAGE_AUTO_LOAD"))
+    (remhash name eikonal.package::*runtime-packages*)))
+(check "package startup failure records exactly one :package/load"
+       (and (inbox-has-p :package/load)
+            (= 1 (count :package/load (eikonal.base:user-error-inbox)
+                        :key #'eikonal.base:user-error-id))))
 
 ;; 30-minute simulation: one error every second for 1800s.  The inbox must stay
 ;; bounded and keep the newest first; this is the no-backlog invariant, not a

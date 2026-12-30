@@ -292,6 +292,11 @@
     (otherwise
      (error "unexpected fake platform op: ~s" op))))
 
+;; The fake platform query reports a source form for this symbol; the
+;; definition snapshot resolves it by name, so the probe image must intern (and
+;; define) it just like a real live form would.
+(defun rg1-attempt-sample () 1)
+
 (let* ((before (rg1-injected-state))
        (outer-snapshot (eikonal.selfmod:selfmod-snapshot-live-state))
        (original (symbol-function 'eikonal.chat.harness::%platform-query)))

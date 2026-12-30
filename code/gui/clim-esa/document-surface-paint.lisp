@@ -990,7 +990,7 @@ origin 与包围盒顶的差补偿，保证 painter 的 y=0 正好落在 ORIGIN-
       (eikonal.clim:output-record-position record)
     (declare (ignore bbox-x0))
     (multiple-value-bind (origin-x origin-y0)
-        (eikonal.clim.internals::output-record-origin record)
+        (eikonal.clim:output-record-origin record)
       (declare (ignore origin-x))
       ;; 只补偿 Y；X 维持调用方原来的写法，避免改变水平像素位置。
       (setf (eikonal.clim:output-record-position record)

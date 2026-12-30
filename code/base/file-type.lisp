@@ -27,6 +27,13 @@
 (defvar *interpreter-associations* '()
   "shebang 程序名（字符串，不分大小写）→ 模式指称。")
 
+(defvar *file-opener-associations* '()
+  "后缀（不带点，字符串，不分大小写）→ 打开该文件的函数。
+
+文件类型关联决定「读进来之后进哪个 mode」；这张表决定「这种后缀不按文本读进来」，
+由插件自己的界面负责（例如 PDF 页查看器）。函数接收一个路径，返回非 NIL 表示已经
+打开；核心不再为它建普通文本缓冲区。")
+
 (defun %normalize-type (type)
   "把后缀写成不带点的字符串。"
   (string-downcase (string-left-trim "." (string type))))
@@ -61,6 +68,18 @@
                    (remove key *interpreter-associations* :key #'car :test #'equal)))))
   mode)
 
+(defun register-file-opener (types function)
+  "登记一组后缀 TYPES（字符串或列表）由 FUNCTION 打开，返回 FUNCTION。
+
+FUNCTION 接一个路径；它自己负责显示（例如打开 PDF 页缓冲区）。同一个后缀后登记的
+覆盖前者；`unregister-file-opener` 可以撤回。"
+  (dolist (type (if (listp types) types (list types)) function)
+    (let ((key (%normalize-type type)))
+      (setf *file-opener-associations*
+            (acons key function
+                   (remove key *file-opener-associations* :key #'car :test #'equal)))))
+  function)
+
 (defun unregister-file-type (types)
   "摘掉后缀 TYPES（字符串或列表）的关联，返回摘掉的条数。
 
@@ -73,6 +92,16 @@
           (remove-if (lambda (pair) (member (car pair) keys :test #'equal))
                      *file-type-associations*))
     (- before (length *file-type-associations*))))
+
+(defun unregister-file-opener (types)
+  "摘掉后缀 TYPES（字符串或列表）的文件打开器，返回摘掉的条数。"
+  (let ((keys (mapcar #'%normalize-type
+                      (if (listp types) types (list types))))
+        (before (length *file-opener-associations*)))
+    (setf *file-opener-associations*
+          (remove-if (lambda (pair) (member (car pair) keys :test #'equal))
+                     *file-opener-associations*))
+    (- before (length *file-opener-associations*))))
 
 (defun unregister-file-name-association (names)
   "摘掉精确文件名 NAMES 的关联，返回摘掉的条数。"
@@ -231,3 +260,19 @@
 (defun all-file-type-associations ()
   "所有后缀关联的副本，按后缀排序；给 `M-x describe`/审计用。"
   (sort (copy-list *file-type-associations*) #'string< :key #'car))
+
+(defun find-file-opener-for-pathname (pathname)
+  "PATHNAME 最长后缀对应的文件打开器；没有就给 NIL。
+
+与文件类型关联一样按最长后缀匹配；这个查找只看名字，不碰磁盘。"
+  (let* ((name (%normalize-name (file-namestring pathname)))
+         (best nil)
+         (best-length -1))
+    (dolist (pair *file-opener-associations* (cdr best))
+      (let ((suffix (concatenate 'string "." (car pair))))
+        (when (and (> (length suffix) best-length)
+                   (<= (length suffix) (length name))
+                   (string= name suffix
+                            :start1 (- (length name) (length suffix))))
+          (setf best pair
+                best-length (length suffix)))))))

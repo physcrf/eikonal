@@ -1,6 +1,6 @@
 # 帮助系统（仿 Emacs 的 C-h）
 
-> 状态：current；最后核对：2026-12-21。这套 `C-h` 命令同时是运行时的**人类侧自省
+> 状态：current；最后核对：2026-12-30。这套 `C-h` 命令同时是运行时的**人类侧自省
 > 面**；命令系统、模式系统的文档见 mode-system.md 等。
 
 ## 0. 一句话
@@ -87,8 +87,10 @@ presentation 类型，`help-link->com-help-follow-link-at` 把它接到鼠标左
 - 帮助链接是缓冲区装饰 + CLIM presentation，不是 text properties；帮助缓冲区只读，链接
   坐标不会因编辑漂移；
 - 源码行号依赖 SBCL `sb-introspect`，拿不到时只报文件名或「没有记录来源」；
-- 引用扫当前 image 已加载系统的源文件（ASDF 组件）加同级 checkout 目录（四包 +
-  `eikonal.clim` + `eikonal.harness`；core Markdown 作为已加载系统参与）：
+- 引用扫当前 image 已加载系统的源文件（ASDF 组件）加同级 checkout 目录（表在
+  `code/gui/clim-esa/xref-data.lisp` 的 `*help-xref-sibling-repos*`；表含
+  pdf/ebib/latex/loom 与 `eikonal.knowledge` 的 ebib/wiki/rag（嵌套路径）、
+  `eikonal.clim`、`eikonal.harness`；core Markdown 作为已加载系统参与）：
   `_reference/`、`dist/`、`_eikonal-fasl/`、`.git/`
   不在内；一次最多 400 条（`*help-xref-limit*`）。
 

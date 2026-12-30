@@ -1,6 +1,6 @@
 # 错误策略：条件、restart 与吞错边界
 
-> 状态：current；最后核对：2026-12-21。与 [error-surface.md](error-surface.md) 的
+> 状态：current；最后核对：2026-12-30。与 [error-surface.md](error-surface.md) 的
 > 「用户看到什么」配套：本文定义错误在哪一层被处理、哪一层可以选 restart、什么
 > 错误可以吞。条件根在 [conditions.lisp](../code/conditions/conditions.lisp)，命令
 > 结果的线格式在 [command-layer.md](command-layer.md) §4.1。
@@ -74,22 +74,24 @@ triage，能换成带 `:report` 的 `handler-case` 或 restart 的就换，不�
 - 命令结果与恢复项：[command-layer.md](command-layer.md) §4.1
 - 内部不变量与开发期条件：`eikonal.conditions` / [debugging.md](debugging.md)
 
-## 6. CR1 吞错审计口径（已完成）
+## 6. 吞错审计口径
 
-`dev/tools/count-swallows.py` 现在把路径中含 `test`/`tests` 的部件单独归入测试范围，
-同时输出两组数字。2026-12-28 修改前（旧脚本、未分测试）为
-`total=953 approved=832 debt=51 unannotated=70`；CR1 收口后为：
+`dev/tools/count-swallows.py` 把路径中含 `test`/`tests` 的部件单独归入测试范围，
+同时输出两组数字。**计数是易变事实，以命令输出为准，本文不抄写**：
 
-```text
-SWALLOWS total=849 approved=849 debt=0 unannotated=0
-TESTS total=35 approved=35 debt=0 unannotated=0
+```sh
+python3 dev/tools/count-swallows.py            # 生产 / 测试两组汇总
+python3 dev/tools/count-swallows.py --list     # 未标注点（生产）
+python3 dev/tools/count-swallows.py --debt-list
+python3 dev/tools/count-swallows.py --test-list
+python3 dev/tools/count-swallows.py --test-debt-list
 ```
 
-测试范围的 5 个未标注点都是测试自身临时目录/文件清理，已补 `swallow-ok` 理由；
-生产债务没有靠过滤规则减少。精确位置用 `python3 dev/tools/count-swallows.py
---debt-list` / `--list`（生产）与 `--test-debt-list` / `--test-list`（测试）列出。
+测试范围的临时清理点已补 `swallow-ok` 理由；生产债务没有靠过滤规则减少。
+`--list` 有输出就说明还有没理由的吞错，按 §3 的约定补 `swallow-ok` / `swallow-debt`
+或改成带 report 的处理；它仍是待清理项，不能当作「已归属」。
 
-CR1 四组与未标注点全部有明确归属：
+CR1 审计把吞错点归成四组（历史记录）：
 
 - **A 自修改/安全/证据**：权限收敛 fail-closed，保护路径识别上抛，修复的定义快照/
   pending-restart/loop-log/finish 证据失败不再静默，`eval-child` provenance 与 worker
@@ -102,10 +104,8 @@ CR1 四组与未标注点全部有明确归属：
 - **D 派生显示数据**：生成块/绘图刷新失败用 `with-noted-errors` 报告，绘图数据失败时
   清除文件缓存让下一轮 sweep 重试。
 - **未标注点**：可选 UI/主题/焦点/清理/回退补 `swallow-ok` 理由；关键生命周期和
-  键绑定失败改 `with-noted-errors` 或上抛；测试范围的临时清理单独标注。
+  键绑定失败改用 `with-noted-errors` 或上抛；测试范围的临时清理单独标注。
 
-CR1 探针：`check-error-policy` 8/0、`check-source-checkpoint` 10/0、
-`check-package-checkpoint` 2/0、`check-repair-attempt` 21/0、
-`check-registry-state` 24/0、`check-self-modification` 42/0；`make test` 388/0。
-详细逐点记录见
+CR1 探针（`check-error-policy` 等）与 `make test` 的通过/失败数以实际命令输出为准，
+本文不抄写；详细逐点记录见
 [tasks/CR1-condition-restart-debt.md](tasks/CR1-condition-restart-debt.md) §5。

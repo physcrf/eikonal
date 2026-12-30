@@ -335,6 +335,19 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
     (when (and (typep frame 'eikonal)
                (not (frame-editor-visible-p frame)))
       (set-editor-visible frame t))
+    ;; 包登记了这种后缀的打开器（例如 PDF 页查看器）：交给它，不把二进制当文本读。
+    ;; 打不开只报在迷你缓冲里，和普通文件同一套收尾。
+    (let ((opener (and (not (base:directory-pathname-p path))
+                       (base:find-file-opener-for-pathname path))))
+      (when opener
+        (handler-case
+            (let ((result (funcall opener path)))
+              (when result
+                (refresh-info-panes frame)
+                (return-from %open-path result)))
+          (error (condition)
+            (display-message "打不开 ~a：~a" (namestring path) condition)
+            (return-from %open-path nil)))))
     ;; G6e：格式声明“非规范内容按纯文本 source 打开”时，先于 tree 分支。
     (let ((format (and (not (base:directory-pathname-p path))
                        (base:document-format-for-path path))))
@@ -420,27 +433,32 @@ MAX-CHARACTERS 限制读入字符数（NIL 整份）；NOTE 是给用户的附�
 (defun open-startup-file (frame)
   "打开 EIKONAL_OPEN_FILE；文件由 run.sh 解析成绝对路径。"
   (unless *startup-file-opened-p*
-    (setf *startup-file-opened-p* t)
-    (let ((file (uiop:getenv "EIKONAL_OPEN_FILE")))
-      (when (and file (plusp (length file)))
-        (handler-case
-            (let ((result (if (probe-file file)
-                              (open-path file)
-                              (open-new-startup-file file frame))))
-              (unless result
-                (let ((path (pathname file)))
-                  (when (probe-file path)
-                    (let ((format (base:document-format-for-path path)))
-                      (setf result
-                            (if (and format
-                                     (plusp (with-open-file (in path
-                                                                :element-type
-                                                                '(unsigned-byte 8))
-                                              (file-length in))))
-                                (open-source-text-file path format frame)
-                                (open-new-startup-file file frame)))))))
-              result)
-          (error (condition)
-            (display-message "启动时打开 ~a 失败：~a" file condition))))))
+    ;; 第一次重画可能早于 ADOPT-FRAME 装好主窗格。此时包打开器（PDF）会建出
+    ;; 缓冲区却找不到可显示它的 frame，而打开标记又挡住了下一次重画。等主窗格
+    ;; 就位再开；之后的重画会再来一次。
+    (when (and frame (frame-main-surface-pane frame))
+      (setf *startup-file-opened-p* t)
+      (let ((file (uiop:getenv "EIKONAL_OPEN_FILE"))
+            (eikonal.clim:*application-frame* frame))
+        (when (and file (plusp (length file)))
+          (handler-case
+              (let ((result (if (probe-file file)
+                                (open-path file)
+                                (open-new-startup-file file frame))))
+                (unless result
+                  (let ((path (pathname file)))
+                    (when (probe-file path)
+                      (let ((format (base:document-format-for-path path)))
+                        (setf result
+                              (if (and format
+                                       (plusp (with-open-file (in path
+                                                                  :element-type
+                                                                  '(unsigned-byte 8))
+                                                (file-length in))))
+                                  (open-source-text-file path format frame)
+                                  (open-new-startup-file file frame)))))))
+                result)
+            (error (condition)
+              (display-message "启动时打开 ~a 失败：~a" file condition)))))))
   frame)
 ;;; FM1-LEGACY: direct caret/point writes remain; see dev/cursor-writes.json.

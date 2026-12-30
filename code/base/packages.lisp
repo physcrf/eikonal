@@ -808,6 +808,10 @@
    #:unregister-interpreter-mode
    #:find-mode-for-pathname
    #:all-file-type-associations
+   ;; File openers: packages whose files are not text (e.g. PDF pages).
+   #:register-file-opener
+   #:unregister-file-opener
+   #:find-file-opener-for-pathname
    ;; Directory-local mode overrides: `.eikonal-modes` in a project directory
    ;; (see DIRECTORY-MODES.LISP).
    #:+directory-modes-filename+

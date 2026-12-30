@@ -1,6 +1,6 @@
 # eikon 模式（`.eikon` 全量文档）
 
-> 状态：current；最后核对：2026-12-23。实现：`../code/eikon/`（core，系统名
+> 状态：current；最后核对：2026-12-30。实现：`../code/eikon/`（core，系统名
 > `eikonal.eikon` 保留）；核心只提供 document / session / 页面 codec 框架与文档格式注册表。
 
 ## 0. 一句话
@@ -120,8 +120,10 @@ LaTeX 的 `\appendix`）。从它起，该级标题改用字母编号（A、B、
 带该属性的标题前写一次 `\appendix`。附录不改变公式/图/表的编号（与 LaTeX 默认一致）。
 
 `C-m` / `C-M` 是同一插入路径（`EIKONAL.MATH:INSERT-FORMULA-AT-CARET`）的两个样式：
-`:inline` / `:display`；都是 `inline-object` 节点并直接进入输入，只在 eikon 模式的
-document surface 生效。公式里定界符默认自动配对（`(` `[` `{` `|`，含全角）；`/` 与 `\`
+`:inline` / `:display`；都是 `inline-object` 节点并直接进入输入。是否允许插入按
+session 模式声明的 `:inline.object` 能力判断（`EIKONAL.MATH::EIKON-FORMULA-SURFACE-P`），
+不是按模式类硬判：eikon 页面与聊天输入框都开了该能力，纯文本/日志这类模式没有。
+公式里定界符默认自动配对（`(` `[` `{` `|`，含全角）；`/` 与 `\`
 是字面字符。方向键按子盒中心在子式间走（到边退出；分式分母先回到分式）；`(TEXT "...")`
 叶内左右按字符走；连续插入合并成一条 undo；`C-m` 退出并落到公式末尾；`Enter` 是「打完
 这块公式、在它**后面**换行」。不在公式里时 `C-c C-q` 插入引用块；`C-c C-e` 在公式上进入
@@ -242,7 +244,7 @@ style 的 `:page` 是页面级排版属性表。目前支持 `:paragraph-first-i
 相关：[document-model.md](document-model.md)（节点/事务/位置）、
 [document-contract.md](document-contract.md)（写路径与唯一真相）、
 [mode-system.md](mode-system.md)（mode / capabilities / session）、
-[package-index.md](package-index.md)（四个可安装包）。
+[package-index.md](package-index.md)（当前运行时包清单）。
 
 ## 10. 引用、图与文献
 
@@ -263,8 +265,15 @@ label 是保存句柄（保存前按目标种类物化为 `auto/<kind>-N`）；�
 未命名目标先物化 auto label；打开页面先建书级 bibliography database 再生成块、relink，
 生成块在 layout 前由 `typeset-document-prepare` 按文本差异刷新。numeric 显示 `[1]`/
 `[1, 2]`，缺 key 保留 `[key?]` 且不分配号；切回 author-year 清 numeric 缓存。
-`M-x eikon-export-book-pdf` 默认跑 XeLaTeX（ctex，导言区 `amsmath`/`caption`，图表题注
-`\caption*`，citation 用 `\hyperlink` 对齐 `\hypertarget`，label ASCII 化）。
+`M-x eikon-export-book-latex`（显示名 "Export LaTeX"）把当前书导出成 LaTeX 结构
+（book 类 + `\include` 每章），只写 `.tex`、不跑 TeX；加载了 `eikonal.export` 时经
+`eikonal.export:export-document` 的 `:format :latex`，否则退回 `eikon-export-latex`。
+真正产出 PDF 的入口是 Lisp 函数 `eikonal.eikon:eikon-export-pdf`（默认引擎
+`*eikon-latex-engine*` = XeLaTeX，跑两遍；ctex，导言区 `amsmath`/`caption`，图表题注
+`\caption*`，citation 用 `\hyperlink` 对齐 `\hypertarget`，label ASCII 化），不是用户
+命令。命令与函数都由可选系统 `eikonal.export/latex` 提供，用前需先
+`(asdf:load-system "eikonal.export/latex")`；
+`eikonal.eikon` 里的 `eikon-export-book-pdf` 只有导出声明、没有定义，不可调用。
 `M-x eikon-goto-bibliography-entry` 跳到 `:bibliography` 块首；无编号行内对象不建索引条目。
 
 ## 11. Sketch 演示动画

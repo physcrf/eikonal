@@ -15,16 +15,23 @@
 (load (merge-pathnames "../bootstrap.lisp" *load-truename*))
 (handler-bind ((warning #'muffle-warning))
   (ql:quickload "eikonal.editor" :silent t)
-  (asdf:load-asd (merge-pathnames "../../../eikonal.ebib/eikonal.ebib.page.asd"
-                                  *load-truename*))
+  (ql:quickload "eikonal.package" :silent t))
+
+(load (merge-pathnames "../package-workspace.lisp" *load-truename*))
+(defparameter *ebib-checkout* (workspace-package-checkout "ebib")
+  "eikonal.ebib checkout（位置来自 dev/package-locations.tsv）。")
+(unless *ebib-checkout*
+  (error "缺少 eikonal.ebib checkout：~a" (workspace-root)))
+
+(handler-bind ((warning #'muffle-warning))
+  (asdf:load-asd (merge-pathnames "eikonal.ebib.page.asd" *ebib-checkout*))
   (asdf:load-system "eikonal.ebib.page")
   (ql:quickload "eikonal.eikon" :silent t)
   (asdf:load-system "eikonal.eikon.generic"))
 
 (setf ebib:*default-database*
       (ebib:load-database
-       (list (merge-pathnames "../../../eikonal.ebib/tests/fixtures/simple.bib"
-                              *load-truename*))))
+       (list (merge-pathnames "tests/fixtures/simple.bib" *ebib-checkout*))))
 
 (eikonal.base:define-mode probe-citation-caret-mode
     (:description "Probe citation caret" :lighter "PCC"))

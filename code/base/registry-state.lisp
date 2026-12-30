@@ -79,12 +79,14 @@
 (defun %file-type-registry-snapshot ()
   (list :file-names (copy-tree *file-name-associations*)
         :file-types (copy-tree *file-type-associations*)
-        :interpreters (copy-tree *interpreter-associations*)))
+        :interpreters (copy-tree *interpreter-associations*)
+        :file-openers (copy-tree *file-opener-associations*)))
 
 (defun %file-type-registry-restore (state)
   (setf *file-name-associations* (getf state :file-names)
         *file-type-associations* (getf state :file-types)
-        *interpreter-associations* (getf state :interpreters))
+        *interpreter-associations* (getf state :interpreters)
+        *file-opener-associations* (getf state :file-openers))
   (values))
 
 ;;; ---------------------------------------------------------------------------

@@ -1,6 +1,6 @@
 # CF1 聊天失败面与工具反馈优化
 
-> 状态：`completed（待效果确认）`（CF1.0–CF1.9 已实现，2026-12-28）。
+> 状态：`completed（待效果确认）`（CF1.0–CF1.9 已实现，2026-12-28；2026-12-30 核对 §6）。
 > 来源：作者 2026-12-28 要求查看 eikonal 最近几天的 chat 内容、找出 failed 的地方，并把优化
 > 规划写进 eikonal tasks。
 > 取证：`~/.eikonal.d/chats/` 中 2026-12-24 之后修改的 12 个聊天文件（11 个非空，1 个空）；
@@ -686,13 +686,17 @@ CF1.x（YYYY-MM-DD）
 2. **读超时的根因未知**：45 条只是症状。应先加 trace；若 trace 指向长命令/渲染/加载，
    可能要跨到 [gui-frame.lisp](../../code/gui/clim-esa/gui-frame.lisp)/命令循环改，任务页
    应据实扩展文件边界，不要仅增大 5 秒。
-3. **agent-callable 的开放范围需作者确认**：推荐先开放 `eikon-insert-toc`；交互式
-   `eikon-insert-formula` 是否开放、审批是 `:ask` 还是 `:never`、`eikon-save`/
-   `eikon-save-as` 是否也开放，需要逐条定。保持缺省 fail-closed。
-4. **导出稳定符号还是只加提示**：`SESSION-DOCUMENT` 8 次未导出，可以导出，也可以只
-   改进报错。导出会增加 API 面，需作者选择；建议先做预检提示，再按真实需求开窄 API。
-5. **自动打开缓冲区会改变标签/焦点**：CF1.6 建议默认只改提示；若要做自动打开，需要
-   确认是否新建 tag、是否只读、是否会抢焦点。
+3. **agent-callable 的开放范围（部分已决，审批策略仍待作者确认）**：已按 §5 CF1.3
+   实现——开放 `eikon-insert-toc`；交互式 `eikon-insert-formula` 保持不可调用；
+   `eikon-save`/`eikon-save-as` 保持 fail-closed，保存 prompt 走 `save-buffer`。
+   仍待作者确认：`eikon-insert-toc` 的审批策略是 `:never` 还是 `:ask`；若以后要开放
+   `eikon-insert-formula` 或 `eikon-save`/`eikon-save-as`，逐条另行确认。缺省仍
+   fail-closed。
+4. **导出稳定符号还是只加提示（已决）**：CF1.5 选择只加提示、不扩大 API；没有新增
+   导出 `SESSION-DOCUMENT`（它已在 `EIKONAL.BASE` 导出，失败是猜错包），见 §5
+   CF1.5。
+5. **自动打开缓冲区**：CF1.6 已按默认选择只改提示、不自动打开（§5 CF1.6）；若以后
+   要做只读打开，仍需确认是否新建 tag、是否只读、是否会抢焦点。
 6. **`RESTART_REQUIRED` 非红显示的边界**：不能把真正的装载失败也一起降级为提示；只有
    “写入/结构改动已完成、只差重启加载”的确定路径才算，并保留待验证证据。
 7. **不自动重启**：延续既往约定；若后续用户明确允许自动重启，再单独评审，不在 CF1

@@ -1,6 +1,6 @@
 # 2026-12-25 M-backspace 跨过章节/公式后显示错位（旧内容残影）
 
-- 状态：fixed（离屏探针已验证；活窗口待重载/重启后确认）
+- 状态：verified（离屏探针已验证；活窗口待重载/重启后确认）
 - 用户报告：「eikonal按M-backspace连续删除，跨过章节和数学公式之后，显示有错位，已经截图」。截图：`~/Pictures/Screenshots/Screenshot From 2026-12-25 09-12-29.png`；删除后的正文里旧行残留在新显示行上方/下方。
 - 目标运行态：默认 editor frame 主编辑区的 `.eikon` tree 文档；连续 M-backspace / 普通删除；有 retained page、局部行带重画已接管。
 - 复现：`dev/probes/check-cross-block-edit-repaint.lisp`。文档为「段落 P → 标题 H → 显示公式 F → 段落」；先做一次小编辑让局部重画接管，再删掉 H 到 F 开头之间的整段。新版只剩 P 和 F，旧版 F 在新版末尾之下。

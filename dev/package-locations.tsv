@@ -1,0 +1,14 @@
+# 运行时包位置表：name<TAB>相对 workspace 根的目录<TAB>角色
+#
+# archive = 归档/可安装集合（维持 pdf/ebib/latex/loom 四个）；
+# runtime = 只作为运行时包的 wiki/rag（暂不归档）。
+# shell / python / lisp 工具都读这份表；包目录迁移时只改这里和
+# documentation/package-index.md 与各清单，不要在各工具里另写路径。
+# （help xref 的生产代码不加载 dev 表，其同级 checkout 列表在
+# code/gui/clim-esa/xref-data.lisp。）
+latex	eikonal.latex	archive
+ebib	eikonal.knowledge/eikonal.ebib	archive
+pdf	eikonal.pdf	archive
+loom	eikonal.loom	archive
+wiki	eikonal.knowledge/eikonal.wiki	runtime
+rag	eikonal.knowledge/eikonal.rag	runtime

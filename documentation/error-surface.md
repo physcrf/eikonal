@@ -1,6 +1,6 @@
 # 用户可见错误契约
 
-> 状态：current；最后核对：2026-12-28。契约与六个已知面已落地；error inbox 已把
+> 状态：current；最后核对：2026-12-30。契约与六个已知面已落地；error inbox 已把
 > noted/user 两张表合成一页，状态栏只显示用户可见错误数且可点开，`M-x copy-error-inbox` /
 > `copy-user-error` 可复制；按 category 过滤 UI 还没做。本文只定义“用户看到什么”。
 
@@ -20,16 +20,21 @@
 `present-user-error` 记录到进程内 inbox，并（在 GUI 里）通过 `display-message` 显示；
 headless 时只记录，不报错。`user-error-plist` 是工具/帮助消费的稳定形状。
 
-## 2. 六个已知面
+## 2. 已知面
 
 | id | 第一行 | 接入点 |
 | --- | --- | --- |
 | `:chat/save` | 聊天记录没能保存 | `code/chat/store.lisp` 落盘失败（经 frame hook 显示） |
 | `:autosave` | 自动保存失败 | `code/gui/clim-esa/autosave.lisp` |
-| `:package/load` | 扩展包没能加载 | `code/package/auto-load.lisp` |
+| `:package/load` | 扩展包没能加载 | `code/gui/clim-esa/gui-commands.lisp` 的 `run-package-startup`：包启动/自动加载失败在启动边界记录一次 |
 | `:theme/load` | 主题没能加载 | `code/gui/clim-esa/theme.lisp` |
 | `:eval` | 这段代码没有跑完 | `code/gui/clim-esa/eval-results.lisp` 的 failed result |
 | `:image/load` | 图片资源没能加载 | `code/gui/clim-esa/chat/chat-whale-apng.lisp` 解码/资源失败 |
+
+`:package/load` 只在启动边界记录：`package-auto-load` 的失败冒到
+`run-package-startup` 的 `handler-case` 后，调 `present-user-error :package/load`
+（不再调 `note-error-once`），所以同一次失败在合并内部/用户两张表的 error inbox 里
+只有一条。直接调用 `package-auto-load` 的编程入口不呈现用户错误。
 
 ## 3. 错误收件箱与剩余项
 
@@ -42,8 +47,10 @@ headless 时只记录，不报错。`user-error-plist` 是工具/帮助消费的
   `present-user-error` 的用户可见错误。
 - 还没做：按 category 过滤 UI。error inbox 的复制走 M-x 命令，不是每行按钮；没有
   逐条「debug-report」按钮。
-- 六个 seed 场景有契约层探针（`check-user-errors`）与 headless 真站点探针
-  （`dev/probes/check-user-error-sites.lisp`），但没有逐个在真窗口里制造失败并点按钮。
+- 六个 seed 场景有契约层探针（`check-user-errors`）；headless 真站点探针
+  （`dev/probes/check-user-error-sites.lisp`）驱动已接入的站点，包加载失败走
+  `run-package-startup` 生产路径并断言只记录一条 `:package/load`。还没有逐个在真窗口里
+  制造失败并点按钮。
 
 ## 4. 开发期条件（不进用户错误面）
 

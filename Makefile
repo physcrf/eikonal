@@ -139,7 +139,7 @@ visuals-baseline:
 visual-belt:
 	./dev/visual-belt.sh
 
-# 七个同级包的统一测试入口（手动探针，不是核心回归测试）：逐个跑 make test。
+# 六个运行时包的统一测试入口（手动探针，不是核心回归测试）：逐个跑 make test。
 packages:
 	dev/probes/check-package-repos.sh
 
@@ -350,6 +350,7 @@ large-edit-latency:
 api-only:
 	./dev/probes/check-api-only.py
 
+# 运行 context provider 检查（手动探针，不是门禁）。
 context-providers:
 	sbcl --noinform --non-interactive --load dev/checks/check-context-providers.lisp
 

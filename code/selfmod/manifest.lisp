@@ -448,8 +448,8 @@ do.  Its purpose is to stop the ordinary paths and leave a visible denial.
                                                     (getf entry :packages))
                                             :test #'string=))))
                          (selfmod-boundary-entries))
-                        (first (selfmod-boundary-entries))))
-        (%violation target entry operation (getf hit :kind)))))
+                        (first (selfmod-boundary-entries)))))
+        (%violation target entry operation (getf hit :kind))))
   form))
 
 (defun selfmod-check-form-string (text &key (package "*PACKAGE*")

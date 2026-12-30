@@ -1,6 +1,6 @@
 # 焦点模型：可导航指针 + 焦点上下文图 + 投影
 
-> 状态：current；最后核对：2026-12-21。**本文拥有** L0–L4 焦点模型与 `eikonal.focus` 协议形态（类型、
+> 状态：current；最后核对：2026-12-30。**本文拥有** L0–L4 焦点模型与 `eikonal.focus` 协议形态（类型、
 > 条件、事务、投影接口）、焦点上下文图（scope 树 / active path / modal layer）、
 > GUI 运行时合同（OS/frame 焦点、事件路由、damage 代数、IME、异步、布局突变、
 > 覆盖层、picker、可观测/视觉 QA）。**不拥有**：[caret.md](caret.md) 的 document
@@ -150,15 +150,16 @@ pane 矩形。不要造一个通用布局引擎。
 | `focus-plan` | immutable struct | 纯值：from/to path + damage + effect 描述 |
 | `marker` | immutable struct | location + 编辑映射 |
 | `binding-snapshot` | immutable struct，`:copier nil` | 叶子投影快照，避免 alias |
-| `focus-context` | `defclass`（registry 里的 live 对象） | 有身份/生命周期；挂起时存 state 快照 |
+| `focus-context` | `defstruct`（registry 按 id 持有） | 有身份/生命周期（身份由 id 与 registry 绑定决定）；槽是保存快照，`focus-context-state` 投影成 `focus-state` |
 | `cursor` | `defclass` + `text-cursor` / `list-cursor` / `form-cursor` | 有身份/可变状态，按类型分派 |
 | `binding` | `defclass`（叶子投影） | 字段由 active path 解算；不是独立状态栈 |
 | `view` | `defclass` | 每个 view 自己的投影/滚动状态 |
 | `focus-transition` | `defclass` | `:pending/:committed/:aborted` 状态与 journal |
 
 `deftype` 覆盖 `revision`、`generation`、`space`、`role`、`unit`、`reason`。值类型
-slot 只读或构造后不暴露 setf；所有值类型有 `print-object`。`location=` / `damage=` /
-`cursor=` 的相等语义写死；`defstruct` 重定义/加槽按重启处理。
+slot 只读或构造后不暴露 setf；所有值类型有 `print-object`。`location=` / `damage=` 的
+相等语义写死；`cursor` 没有 `cursor=` 函数，按对象身份或 `cursor-id` 区分；`defstruct`
+重定义/加槽按重启处理。
 
 ### 2.2 协议形态
 
@@ -179,9 +180,12 @@ selection-active-p/goal/marks/capabilities/command-table/event-target/ime-policy
 revision/projection-state）、`focus-path`（context-ids/active-id/generation/states）、
 `focus-plan`（from-path/to-path/reason/generation/projection-status/stack-operation/
 cursor-change/damage/effects/scroll/ime/overlays）、`marker`（location）、
-`binding-snapshot`（叶子投影快照）。
-类：`focus-context`（id/kind/parent/state/key/modal-anchor/base-path/generation/
-lifetime）、`cursor`（id/location/anchor/selection-active-p/marks；`text-cursor` 加
+`binding-snapshot`（叶子投影快照）、`focus-context`（id/kind/parent-id/children/key/
+modal-anchor/base-path/lifetime/generation，以及旧快照槽
+cursor-id/location/selection/selection-active-p/focus-state/event-target/command-table/
+binding-kind/owner/goal/capabilities/ime-policy/pointer-policy；`focus-context-state`
+把旧快照投影成 `focus-state`）。
+类：`cursor`（id/location/anchor/selection-active-p/marks；`text-cursor` 加
 `goal`）、`binding`（kind/cursor/pane/context-id/event-target/command-table/
 generation/anchor/selection-active-p/goal/marks）、`view`、`focus-transition`
 （status/plan/journal/generation）。
@@ -223,8 +227,12 @@ view-ensure-visible / view-scroll / view-preferred-cell / damage-between
   context 只存快照；不是第二份内容/位置真相。`focus-path` 是 root→leaf 的
   context-id 链 + active-id + generation；`binding` 是它的叶子投影。
 - 相等：`location=` 用 `navigable=`（稳定 key，不是 wrapper `EQ`）+ `position=` +
-  revision；`damage=` 比较 geometry（含 space/clip/role）+ revision；`cursor=`
-  比较身份（`eq`）；`context=` 比较 id；`path=` 比较 context-id 链。
+  revision；`damage=` 比较 geometry（含 space/clip/role）+ revision；`focus-state=`
+  比较 cursor-id/location/anchor/selection-active-p/goal/marks/capabilities/
+  command-table/event-target/ime-policy/revision/projection-state；`focus-context=`
+  比较 id/kind/key 且 `focus-state=` 快照相等（不是对象 `EQ`）；`focus-path=` 比较
+  context-ids/active-id/generation。`cursor` 没有 `cursor=` 函数，按对象身份或
+  `cursor-id` 区分。
 - `owner` 不是 `binding` 的槽：`focus-target` 从 active path 上最近的
   `:pane`/`:modal` context 派生 owner；`binding` 只持解算后的 event-target/
   command-table。

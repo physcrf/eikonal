@@ -1,6 +1,6 @@
 ;;; G3 真实语料 smoke（headless，不开窗）：
 ;;;   * eikonal.knowledge 的 20 个真实 .eikon 页面；
-;;;   * 四个同级包、core eikonal 与 core markdown 各一个真实页面（README 或包内 .eikon）。
+;;;   * 各运行时包、core eikonal 与 core markdown 各一个真实页面（README 或包内 .eikon）。
 ;;;
 ;;;   sbcl --non-interactive --load dev/probes/check-real-corpus.lisp
 ;;;
@@ -16,16 +16,7 @@
   (ql:quickload "eikonal.image" :silent t)
   (ql:quickload "eikonal.markdown" :silent t))
 
-(defun checkout-root ()
-  ;; *LOAD-TRUENAME* = <checkout>/dev/probes/check-real-corpus.lisp：
-  ;; 目录是 dev/probes/，上两级是 checkout。
-  (uiop:pathname-parent-directory-pathname
-   (uiop:pathname-parent-directory-pathname
-    (uiop:pathname-directory-pathname *load-truename*))))
-
-(defun workspace-root ()
-  "The parent of the checkout: sibling repos live there."
-  (uiop:pathname-parent-directory-pathname (checkout-root)))
+(load (merge-pathnames "../package-workspace.lisp" *load-truename*))
 
 (defun collect-files (directory)
   "Recursively collect every regular file under DIRECTORY."
@@ -75,11 +66,10 @@
   (dolist (path (subseq pages 0 20))
     (check-page path)))
 
-;; 四个同级包、core eikonal 与 core markdown 各一个真实页面。README.md 是各仓入口简报；
-;; ebib 有真正的 .eikon 快照页，优先用它。
+;; 各运行时包、core eikonal 与 core markdown 各一个真实页面。README.md 是各仓入口简报；
+;; ebib 有真正的 .eikon 快照页，优先用它（位置来自 dev/package-locations.tsv）。
 (dolist (relative '("eikonal/README.md"
                     "eikonal.pdf/README.md"
-                    "eikonal.ebib/_test-state/citation-roundtrip.eikon"
                     "eikonal.latex/README.md"
                     "eikonal/code/markdown/README.md"
                     "eikonal.loom/README.md"))
@@ -87,5 +77,12 @@
     (unless (probe-file path)
       (error "缺少真实语料文件：~a" path))
     (check-page path :allow-placeholders t)))
+
+(let* ((ebib (workspace-package-checkout "ebib"))
+       (path (and ebib (merge-pathnames "_test-state/citation-roundtrip.eikon"
+                                        ebib))))
+  (unless (and path (probe-file path))
+    (error "缺少真实语料文件：~a" path))
+  (check-page path :allow-placeholders t))
 
 (format t "~&@@@ G3-REAL-CORPUS-OK~%")

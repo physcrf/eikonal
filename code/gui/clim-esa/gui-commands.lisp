@@ -19,10 +19,11 @@ FIND-PACKAGE 兜住 —— 否则启动第一下就崩（用户 2026-10-26 报
                            (member (string-downcase mode)
                                    '("0" "no" "off" "false")
                                    :test #'string=))))
-        ;; 启动边界：不静默、也不让编辑器打不开；错误进 error inbox。
+        ;; 启动边界：包启动（含自动加载）失败只记一条用户可见的 :package/load，
+        ;; 不让编辑器打不开；不再另记 note-error-once，避免同一失败在收件箱里出现两次。
         (handler-case (funcall startup)
           (error (condition)
-            (eikonal.conditions:note-error-once "包启动初始化" condition)))))
+            (eikonal.base:present-user-error :package/load :detail condition)))))
     t))
 
 (defun eikonal (&key new-process (process-name "Eikonal"))

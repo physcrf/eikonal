@@ -1,6 +1,6 @@
 # 模型与交互：统一口径
 
-> 状态：current。**每个主题仍只有一篇可写真相**；本文只定义共享词汇、所有权和
+> 状态：current；最后核对：2026-12-30。**每个主题仍只有一篇可写真相**；本文只定义共享词汇、所有权和
 > 跨主题不变量。细节各自回主题文档：[document-model](document-model.md)、
 > [document-contract](document-contract.md)、[tables](tables.md)、
 > [math-mode](math-mode.md)、[caret](caret.md)、[focus-model](focus-model.md)、

@@ -30,7 +30,23 @@
                (#\_ (write-string "\\_" out))
                (#\^ (write-string "\\^{}" out))
                (#\~ (write-string "\\~{}" out))
-               (t (write-char char out))))))
+               ;; 排版标点：pdflatex + T1/inputenc 不认 Unicode 破折号/引号。
+               (#\– (write-string "--" out))
+               (#\— (write-string "---" out))
+               (#\‘ (write-string "`" out))
+               (#\’ (write-string "'" out))
+               (#\“ (write-string "``" out))
+               (#\” (write-string "''" out))
+               (#\… (write-string "\\ldots{}" out))
+               ;; :ASCII 通道（pdflatex）里，文本节点里的 Unicode 数学字符同样要
+               ;; 落成命令；\ensuremath 让它在文本与数学模式里都成立。
+               (t
+                (let ((command (and (eq *latex-symbol-style* :ascii)
+                                    (> (char-code char) 127)
+                                    (gethash char +latex-unicode-ascii-symbols+))))
+                  (if command
+                      (format out "\\ensuremath{~a}" command)
+                      (write-char char out))))))))
 
 (defun latex-text (string)
   "文本原子：\\text{...}（amsmath）。"
@@ -239,7 +255,14 @@ EX4.5 的审计读它，确保新符号不会静默变成 pdflatex 的编译错�
             (#\∪ . "\\cup") (#\∩ . "\\cap")
             (#\∧ . "\\wedge") (#\∨ . "\\vee") (#\¬ . "\\neg")
             (#\∀ . "\\forall") (#\∃ . "\\exists") (#\∅ . "\\emptyset")
-            (#\… . "\\ldots"))
+            (#\… . "\\ldots") (#\⋯ . "\\cdots")
+            ;; 变体字母、算符与关系符（pdflatex 没有 Unicode 字体，必须成命令）
+            (#\ℓ . "\\ell") (#\ℏ . "\\hbar") (#\∘ . "\\circ")
+            (#\⊗ . "\\otimes") (#\⊕ . "\\oplus") (#\⊙ . "\\odot")
+            (#\⋆ . "\\star") (#\≃ . "\\simeq") (#\≺ . "\\prec")
+            (#\≻ . "\\succ") (#\⪯ . "\\preceq") (#\⪰ . "\\succeq")
+            (#\⟺ . "\\Longleftrightarrow") (#\⟹ . "\\Longrightarrow")
+            (#\⟸ . "\\Longleftarrow") (#\⊥ . "\\perp") (#\∥ . "\\parallel"))
           do (setf (gethash character table) command))
     table)
   "Unicode 数学字符 -> 传统 LaTeX 命令（EX4.2 的 :ASCII 通道）。")

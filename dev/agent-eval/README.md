@@ -32,8 +32,8 @@ fixture 的 `check.sh`。结果 JSON 在 `.scratch/em1/results-*.json`（未入�
 
 - 目录：`dev/agent-eval/bugfix/fixtures/<id>/`（control、repo 回归、restart）与
   `dev/agent-eval/document/<id>/`（document 模式）；`meta.json` 含 `id`、`mode`
-  （`repair` / `document`）、`check`、可选 `page`、`answer_contains`、`timeout`、`kind`、
-  `note`。
+  （`repair` / `document`），以及可选的 `check`（可省略，默认 `check.sh`）、`page`、
+  `answer_contains`、`timeout`、`kind`、`note`。
 - `prompt.txt`（单回合）；跨 image 重启用 `turns.json`（JSON 字符串数组，每个元素在**新的
   image** 里跑，`EM1_RESUME=1` 续同一条 chat session）。`check.sh` 退出 0 即通过，可用
   `check_args` 的 `{result}` 传结果 JSON。

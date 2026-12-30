@@ -36,6 +36,11 @@
                (buffer-filepath buffer) path
                *startup-file-opened-p* t)
          (base:make-buffer-document-session buffer)))
+      ((base:find-file-opener-for-pathname path)
+       ;; 这种后缀由包的打开器负责（如 PDF 查看器）；它要等窗格建好才能显示，
+       ;; 所以先给空白 session，首帧后由 OPEN-STARTUP-FILE 走 OPEN-PATH 打开。
+       (base:make-buffer-document-session
+        (base:make-scratch-buffer :mode (default-scratch-mode))))
       (t
        (handler-case
            (let ((format (base:document-format-for-path path)))

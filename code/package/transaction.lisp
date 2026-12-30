@@ -147,7 +147,10 @@ installed copy, not the editable one.  LOAD T loads the installed package.
         ;; Promote must not leave the dev directory and installed copy in an
         ;; unexplained split; report rename failure to the command boundary.
         (handler-case
-            (uiop:rename-file-overwriting-target source-directory promoted)
+            ;; UIOP's rename helper only accepts file pathnames; promote moves a
+            ;; directory, which SBCL's RENAME-FILE handles (including replacing
+            ;; the empty target directory created above).
+            (rename-file source-directory promoted)
           (error (condition)
             (error "PACKAGE_PROMOTE_FAILED: rename ~a -> ~a failed: ~a"
                    source-directory promoted condition))))

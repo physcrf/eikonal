@@ -198,6 +198,12 @@ load recipe（文件、包目录等），不是活镜像完整快照；`revert-l
 | 线程 / 定时器 / 子进程 | 无 | 不可回滚 |
 | 源文件 / buffer / 包目录 | source checkpoint、`replace-form`、`revert-last-turn` | 文件级恢复；图像状态按 §2 的 `reload-required` / `restart-required` 报告 |
 
+命令表部分的快照/恢复走 CLIM 公开接口
+（`snapshot-command-table`/`restore-command-table-snapshot`、
+`snapshot-command-tables`/`restore-command-tables`），覆盖 `*command-tables*` 注册表
+与每张表的 commands/command-line-names/menu/inherit-from/inherit-menu/keystrokes；
+eikonal 的 provider 不再直接访问 CLIM 内部槽位。
+
 负例与探针：`selfmod-definition-coverage` 对未覆盖的表单返回 `:NONE` / `:PARTIAL`；
 `repair-attempt` 对真实 `defparameter` 类补丁的失败回滚会报 `:PARTIAL` 而不是
 `:COMPLETE`。`dev/probes/check-repair-attempt.lisp` 覆盖了状态分类、未覆盖 special 的

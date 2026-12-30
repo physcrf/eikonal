@@ -1,6 +1,6 @@
 # RG1 自修改注册表的快照与回滚
 
-> 状态：`completed`（待效果确认）（2026-12-28 立案，同日实现）。
+> 状态：`completed`（待效果确认）（2026-12-28 立案，同日实现；2026-12-30 核对 §7）。
 > 来源：2026-12-28 对 eikonal 的 Lisp 特性利用审查。live image 的函数定义和泛型方法
 > 已经能回滚，但 mode、command、hook、file-type 等注册副作用仍被文档标为“需重启”。
 > 范围：给 selfmod 增加注册表状态快照；把若干权威注册表纳入 repair-attempt 的失败
@@ -296,12 +296,16 @@ REGISTRY PROVIDERS: command-registry :restored, document-object-registry :restor
 - `make test` 和相关探针通过；真实集成路径按项目规则做离屏或真实窗口证据；
 - self-modification 文档与实际覆盖一致，明确写出哪些状态仍需 restart。
 
-## 7. 待确认
+## 7. 已决与剩余待确认
 
-- provider 的公共接口用函数登记还是 CLOS 泛型？本页倾向轻量结构 + 回调；无论哪种，
-  selfmod 不得依赖上层系统。
-- 普通 `lisp-load` 是否也需要可选的“成功保留、失败恢复”模式，还是只做 repair-attempt？
-- command table 的 snapshot 是浅拷贝还是按表重建？CLIM 命令表的对象身份和键位表示
-  需要实现前先做一次探针。
-- 已打开缓冲区仍持有旧 mode 对象时，是否只报告“需要重启/重开关缓冲区”，还是增加
-  一个显式的下游修复协议？第一批建议只报告，不扩展成 unload。
+实施前的四个问题已按 §5 实施记录收口，当前无新增待作者确认的设计项：
+
+- provider 公共接口用轻量结构与函数登记（`selfmod-register-state-provider` 等），
+  不引入 CLOS 泛型；selfmod 不依赖上层系统（§5.1）。
+- 普通 `lisp-load` / `compile-load` 不默认抓快照，也不在本任务增加可选回滚模式；
+  只把 snapshot 接到 `repair-attempt`（§3.5、§5.5）。
+- command table 不按表重建：保留表对象身份，commands/line-names 条目复制后回填，
+  menu/inherit 列表拷贝，keystroke 按菜单项身份恢复（§5.2；实现见
+  `code/gui/clim-esa/base/command-state.lisp`）。
+- 已打开缓冲区和旧 mode 实例不卸载，也不增加下游修复协议；只恢复表状态与已登记
+  mode 对象槽位，保持 restart 边界（§2.2、§5.5）。

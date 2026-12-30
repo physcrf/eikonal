@@ -1,6 +1,6 @@
 # 架构与决策
 
-> 状态：current；最后核对：2026-12-27。只写**当前架构、边界与取舍**。能力状态见
+> 状态：current；最后核对：2026-12-30。只写**当前架构、边界与取舍**。能力状态见
 > README.md，document 模型见 [document-model.md](document-model.md)，扩展做法见
 > [extending.md](extending.md)，验证口径见 [no-gates.md](no-gates.md)（不设门禁）。
 
@@ -28,8 +28,9 @@ command；运行中的定义、文档、缓冲区、模式、键位、会话都�
    image 里求值。`.eikon` 与 Markdown 作为内容子系统随 core 仓分发，由内容闭包按需加载。
 2. **公共 API 是包契约**：新包依赖 `eikonal.api`，节点协议可直接依赖
    `eikonal.document`；不碰 `eikonal.editor.base::` / `eikonal.base::` 等内部符号；清单
-   `:API-VERSION` 高于运行时版本就拒绝加载。可安装包（pdf/ebib/latex/loom）都声明
-   `eikonal.api`；eikonal.markdown、eikonal.eikon、math、image、sketch、rich-text、
+   `:API-VERSION` 高于运行时版本就拒绝加载。运行时包（当前清单见
+   [package-index.md](package-index.md)）多数声明 `eikonal.api`（`rag` 只依赖 `uiop`）；
+   eikonal.markdown、eikonal.eikon、math、image、sketch、rich-text、
    hyperlink、smex、lisp-mode 已随 core 仓分发。
 3. **Document 是唯一编辑契约与语义真相**：内容修改走 document 事务；view 只持有光标/
    选区/滚动/折叠等 view state；格式是 codec，mode 只决定能力/命令；显示走 document
@@ -84,7 +85,7 @@ broker/OS 只读部署与独立 supervisor 按作者 2026-12-21 决定不做，�
   eikonal.theme                         命名 face 与可加载主题
   eikonal.markdown / eikonal.eikon / math / image / sketch  core 内容子系统
   eikonal.rich-text                     核心内容样式系统
-  eikonal.math.typesetting              math 子系统私有的 TeX 数学排版引擎
+  eikonal.math/typesetting/（包 eikonal.math.typesetting）  math 子系统私有的 TeX 数学排版引擎
   eikonal.project                       ASDF 图/文件元数据查询（开发工具，按需加载）
 ```
 
@@ -279,7 +280,9 @@ kind 由对应子系统加载时登记。
 | **package** | 安装/分发单位：归档、版本、依赖、安装目录 | install / delete / upgrade |
 | **runtime** | 包激活后注册进镜像的模式、命令、钩子 | load / unload |
 
-语言包是 `eikonal/` 同级 checkout（`../eikonal.<name>/`），默认不加载；非同级 checkout 的
+语言包是 `eikonal/` 同级 checkout（`../eikonal.<name>/`），或
+`../eikonal.knowledge/eikonal.<name>/` 下的子包（`run.sh` 会把 `eikonal.knowledge` 根加进
+`EIKONAL_PACKAGE_PATH`），默认不加载；非同级 checkout 的
 包放 `~/.eikonal.d/packages/<name>-<version>/`。启动/按需扫描：`EIKONAL_PACKAGE_PATH` 与同级
 checkout、安装目录、内置主题 `code/themes/*/`；后扫到的同名包覆盖先扫到的。发现只登记
 元数据，`load-package` 才 `asdf:load-system`。`M-x list-packages` / `load-package` /

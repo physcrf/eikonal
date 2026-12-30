@@ -6,7 +6,7 @@
 ;;;   1. 分层表与 `EIKONAL.API` 的实际导出**一一对应**（多/少/重复都红）；
 ;;;   2. 每个导出符号都有层级，0 个未分类；稳定面非空；
 ;;;   3. 稳定面的每个符号都有文档字符串（承诺要写清楚）；
-;;;   4. 四个同级包与 core markdown 只引用 :STABLE 或单包私有的 :INTERNAL；两个使用方共用一个
+;;;   4. 运行时包与 core markdown 只引用 :STABLE 或单包私有的 :INTERNAL；两个使用方共用一个
 ;;;      :INTERNAL 即失败（要么升 :STABLE，要么拆开）。README
 ;;;      仍只许引用 :STABLE；引用 :EXPERIMENTAL 一律失败；
 ;;;   5. **稳定面签名冻结**：整个导出面的 (层级, 名字, 种类, 参数表) 摘要与
@@ -24,11 +24,13 @@
   (ql:quickload "eikonal.api" :silent t)
   (ql:quickload "eikonal.editor.api" :silent t))
 
+(load (merge-pathnames "../package-workspace.lisp" *load-truename*))
+
 (defparameter *workspace-root*
   (uiop:ensure-directory-pathname
    (truename (merge-pathnames "../../.." (uiop:pathname-directory-pathname
                                            *load-truename*))))
-  "四个同级包所在的父目录（eikonal.markdown/eikon/math/image/sketch 已在 core 仓内）。")
+  "运行时包所在的父目录（eikonal.markdown/eikon/math/image/sketch 已在 core 仓内）。")
 
 (defparameter *checkout-root*
   (uiop:ensure-directory-pathname
@@ -37,7 +39,9 @@
   "本 checkout（文档与 asd 在这里）。")
 
 (defparameter *package-directories*
-  '("eikonal.pdf" "eikonal.ebib" "eikonal.latex" "eikonal.loom"))
+  (mapcar #'second *workspace-package-locations*)
+  "参与 API 分层审计的六个运行时包目录（相对 workspace 根，含 knowledge 子包）。
+表在 dev/package-locations.tsv，与 shell/python 工具共用。")
 
 ;;; ---------------------------------------------------------------------------
 ;;; 1. 表 ↔ 导出
@@ -181,7 +185,7 @@
                  (mapcar #'symbol-name (subseq undocumented 0 (min 10 (length undocumented)))))))
 
 ;;; ---------------------------------------------------------------------------
-;;; 3. 四个同级包与 core markdown 只引用稳定面（HX1：link 并入 core；SM1：smex 并入 core）
+;;; 3. 运行时包与 core markdown 只引用稳定面（HX1：link 并入 core；SM1：smex 并入 core）
 ;;; ---------------------------------------------------------------------------
 
 (defun code-only (line)
@@ -272,11 +276,11 @@
     (scan "eikonal.markdown"
           (uiop:ensure-directory-pathname
            (merge-pathnames "code/markdown/" *checkout-root*))))
-  ;; The four sibling packages are optional developer checkouts and are not
-  ;; part of the public release.  Scan every one that is present, but only
-  ;; require core markdown so a public three-repository checkout can run the
-  ;; core checks without unpublished packages.
-  (check "扫描到 core markdown（可选同级包按存在扫描）"
+  ;; The runtime packages are optional developer checkouts and are not part of
+  ;; the public release.  Scan every one that is present, but only require core
+  ;; markdown so a public three-repository checkout can run the core checks
+  ;; without unpublished packages.
+  (check "扫描到 core markdown（可选运行时包按存在扫描）"
          (>= scanned 1)
          (format nil "~d" scanned))
   ;; 个人工作室口径：stable 只承诺共享面（>=2 包或 README）。
@@ -297,7 +301,7 @@
                (t
                 (push (list reference layer package-names) offenders)))))))
      use)
-    (check "四个同级包与 core markdown 只引用 :STABLE 或单包私有的 :INTERNAL"
+    (check "运行时包与 core markdown 只引用 :STABLE 或单包私有的 :INTERNAL"
            (null offenders)
            (format nil "~d 处：~s" (length offenders)
                    (subseq offenders 0 (min 8 (length offenders)))))
