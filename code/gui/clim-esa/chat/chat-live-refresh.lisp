@@ -90,15 +90,12 @@ frame 线程占满，普通字符输入也在重排后面排队。编辑区优�
 (defvar *chat-live-refresh-times* (make-hash-table :test #'eq)
   "FRAME -> (上次刷新时刻 . 是否已经排了补拍)。")
 
-(defun chat-live-schedule-hide-check (frame deadline)
-  "在实时小窗格的宽限期 DEADLINE 到点时排一拍刷新，让空窗格收起。
+(defun chat-live-schedule-state-check (frame)
+  "用户还在操作时，过一会儿再判断实时窗格该展开还是收起。
 
-不另起一套定时器：复用实时刷新的补拍链，人还在动时它会继续让路，停手后再收起。"
-  (let* ((now (get-internal-real-time))
-         (seconds (max 0.01 (/ (- deadline now)
-                               (float internal-time-units-per-second))))
-         (state (gethash frame *chat-live-refresh-times*)))
-    (%chat-live-refresh-defer frame seconds state)))
+复用实时刷新的补拍链：到点仍在操作就继续让路，安静后再真正改高度。"
+  (let ((state (gethash frame *chat-live-refresh-times*)))
+    (%chat-live-refresh-defer frame +chat-live-refresh-caret-busy-interval+ state)))
 
 (defun chat-live-refresh-due-p (frame now)
   "现在允许整段重画吗；不允许就把补拍排上。"

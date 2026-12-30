@@ -32,18 +32,8 @@
 只做提示，不中断请求：模型偶尔会停顿几十秒才继续吐字；这个提示让人分得清
 「模型没发新内容」和「eikonal 没刷新」。")
 
-(defparameter +chat-live-hide-grace-seconds+ 6.0
-  "实时正文清空后，小窗格先保留多久（秒）再收起。
-
-回合里每完成一步都会先清空实时正文，下一步思考很快又填回来。若每次都立刻收起、
-再展开，聊天列高度会反复变化，转录区每步都要整块重排/重画（2600 条消息实测
-显示 ~430ms、隐藏 ~260ms，用户 2026-12-17 报「思考时依然卡顿」）。留一个宽限期
-让相邻步骤的思考共用同一个展开状态；长工具调用超过宽限期后仍把空间还给转录区。")
-
-(defvar *chat-live-hide-at* (make-hash-table :test #'eq)
-  "FRAME -> 实时小窗格保留到什么时候（内部时间单位）；最后一个实时正文清空后计时。")
-
-(declaim (ftype (function (t t) t) chat-live-schedule-hide-check))
+(declaim (ftype (function (t) t) chat-caret-busy-p
+                                  chat-live-schedule-state-check))
 (declaim (ftype (function () t) chat-warning-ink))
 
 ;;; ---------------------------------------------------------------------------
@@ -68,12 +58,13 @@
   (:documentation
    "聊天列里实时思考/回答的那块小窗格：固定四行，显示最新几行，不参与转录区的版面。
 
-有内容时展开成 +CHAT-LIVE-HEIGHT+；回合没在跑时 COMPOSE-SPACE 报 0 高，整块从
-聊天列里消失，空间还给转录区。实时正文刚清空时还会保留
-+CHAT-LIVE-HIDE-GRACE-SECONDS+ 秒，避免相邻步骤反复收起/展开导致转录区每步重排。"))
+回合跑着时固定占 +CHAT-LIVE-HEIGHT+ 高（没有正文时是空窗格）；回合不在跑时
+COMPOSE-SPACE 报 0 高，整块从聊天列里消失，空间还给转录区。回合内不再改高度，
+只在开始/结束时切换（忙碌时等手停），避免步骤之间收起/展开反复 resize 转录 scroller
+（每次都要重录整段，见 2026-12-30 的 bug ledger）。"))
 
 (defmethod eikonal.clim:compose-space ((pane chat-live-pane) &key width height)
-  "展开着就报固定高度，否则 0 —— 空窗格（过了宽限期）不占地方。"
+  "展开着就报固定高度，否则 0 —— 回合没跑时不占地方。"
   (declare (ignore width height))
   (multiple-value-bind (current-width)
       (eikonal.clim:bounding-rectangle-size pane)
@@ -147,36 +138,27 @@
         (format nil "模型已 ~a无新输出" (chat-live-format-silence tick))))))
 
 (defun chat-live-active-p (frame)
-  "现在是不是该展开实时小窗格：回合跑着，而且确实有实时正文。
+  "现在是不是该展开实时小窗格：回合跑着就展开；用户正在操作时保持现状。
 
-正文刚清空时在 `+CHAT-LIVE-HIDE-GRACE-SECONDS+` 内仍算展开，并把收起检查排在
-宽限期到点；这样工具步骤之间的空档不会反复改变聊天列高度。"
-  (let ((session (and (typep frame 'eikonal) (frame-chat-session frame))))
-    (if (and session
-             (eq (eikonal.chat:chat-session-state session) :running))
-        (multiple-value-bind (text kind)
-            (chat-live-text session)
-          (declare (ignore kind))
-          (if (and text (plusp (length text)))
-              (progn
-                (setf (gethash frame *chat-live-hide-at*)
-                      (+ (get-internal-real-time)
-                         (round (* +chat-live-hide-grace-seconds+
-                                   internal-time-units-per-second))))
-                t)
-              (let ((deadline (gethash frame *chat-live-hide-at*)))
-                (if (and deadline (< (get-internal-real-time) deadline))
-                    (progn
-                      (when (fboundp 'chat-live-schedule-hide-check)
-                        (with-noted-errors ()
-                          (chat-live-schedule-hide-check frame deadline)))
-                      t)
-                    (progn
-                      (remhash frame *chat-live-hide-at*)
-                      nil)))))
+**整个回合固定占四行**。回合里每完成一步都会清空实时正文；以前正文清了就收起、
+下一步再展开，聊天列高度反复变化，转录 scroller 每次 resize 都要重录整段
+（100 条消息实测 allocate-space 约 113ms/89MB）。现在只在回合开始/结束时切换
+高度，思考期间转录区保持不动；没有实时正文时窗格是空的。
+
+**用户正在打字/移光标/滚动时不切换展开状态**：要等手停（0.25s 补拍）才显示或收起，
+免得转录 scroller 的 resize 正好撞在按键后面。补拍由 `CHAT-LIVE-REFRESH-TICK`
+接手，忙时继续让路，安静后状态自然跟上。"
+  (let* ((session (and (typep frame 'eikonal) (frame-chat-session frame)))
+         (running (and session
+                       (eq (eikonal.chat:chat-session-state session) :running)))
+         (shown (frame-chat-live-shown-p frame)))
+    (if (chat-caret-busy-p frame)
         (progn
-          (remhash frame *chat-live-hide-at*)
-          nil))))
+          (when (and (not (eq shown running))
+                     (fboundp 'chat-live-schedule-state-check))
+            (with-noted-errors () (chat-live-schedule-state-check frame)))
+          shown)
+        running)))
 
 ;;; ---------------------------------------------------------------------------
 ;;; 显示：把最新的几行折好、贴着底边画
