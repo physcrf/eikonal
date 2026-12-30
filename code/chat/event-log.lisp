@@ -32,26 +32,65 @@ SEQ 从 1 开始、连续、只增。"
   (type :message :type keyword :read-only t)
   (payload nil :read-only t))
 
+(defun %make-chat-live-chunks ()
+  "实时正文的块列表。存分片引用而不是拼好的整串：追加是 O(1)，读时再按需取快照/尾巴。"
+  (make-array 16 :adjustable t :fill-pointer 0))
+
 (defstruct (chat-event-log (:constructor %make-chat-event-log))
   "一条会话的追加日志：可调向量 + 下一个序号 + 实时正文的投影。
 
-`LIVE-REASONING` / `LIVE-ANSWER` 是**投影缓存**，不是第二份真相：它们由
+`LIVE-REASONING-CHUNKS` / `LIVE-ANSWER-CHUNKS` 是**投影缓存**，不是第二份真相：它们由
 `:reasoning-delta` / `:answer-delta` 与 `:…-end` 事件增量维护，`CHAT-LOG-RESET-FROM-MESSAGES`
-会一并清空。读实时正文因此不用重放整条日志。"
+会一并清空。读实时正文因此不用重放整条日志。
+
+**分片列表而不是拼好的字符串**：旧实现每来一片就 `concatenate` 一次整串，长思考累计
+分配是 O(字符数²)（20k 字分 5k 片约 200MB、10k 片约 400MB），这些垃圾会触发进程级
+GC，连编辑器的按键也一起停。现在追加只 push 一个分片引用，长度 O(1)；`CHAT-SESSION-
+LIVE-*-SUFFIX` 只在显示需要的最后一段上分配。"
   (vector (make-array 16 :adjustable t :fill-pointer 0))
   (next-seq 1 :type fixnum)
-  (live-reasoning "" :type string)
-  (live-answer "" :type string))
+  (live-reasoning-chunks (%make-chat-live-chunks))
+  (live-reasoning-length 0 :type fixnum)
+  (live-answer-chunks (%make-chat-live-chunks))
+  (live-answer-length 0 :type fixnum))
 
-(defun %chat-live-concat (current delta)
-  "把 DELTA 接到 CURRENT 后面；只有空白的分片不接（保留 2026-11-03 的修法）。"
-  (if (and (stringp delta) (plusp (length delta))
-           (find-if-not (lambda (character)
-                          (member character '(#\Space #\Tab #\Newline #\Return)))
-                        delta))
-      (string-left-trim '(#\Newline #\Return)
-                        (concatenate 'string current delta))
-      current))
+(defun %chat-live-delta (delta empty-p)
+  "DELTA 里真正该进实时投影的那一段；只有空白的分片不接（保留 2026-11-03 的修法）。
+
+投影还是空的时候把开头的换行去掉；已有内容时不 trim（旧实现是对整串
+`STRING-LEFT-TRIM`，而整串一旦非空就不会以换行开头）。"
+  (when (and (stringp delta) (plusp (length delta))
+             (find-if-not (lambda (character)
+                            (member character '(#\Space #\Tab #\Newline #\Return)))
+                          delta))
+    (if empty-p
+        (string-left-trim '(#\Newline #\Return) delta)
+        delta)))
+
+(defun %chat-live-snapshot (chunks length)
+  "把实时投影的 CHUNKS 拼成一份新的完整快照；总长必须是 LENGTH。"
+  (let ((result (make-string length)))
+    (loop with position = 0
+          for chunk across chunks
+          do (replace result chunk :start1 position)
+             (incf position (length chunk)))
+    result))
+
+(defun %chat-live-suffix (chunks total limit)
+  "实时投影最后 LIMIT 个字符的新字符串；TOTAL 是投影总长。"
+  (let* ((take (max 0 (min total limit)))
+         (result (make-string take))
+         (position take))
+    (when (plusp take)
+      (loop for index from (1- (fill-pointer chunks)) downto 0
+            while (plusp position)
+            for chunk = (aref chunks index)
+            for chunk-length = (length chunk)
+            do (let ((n (min position chunk-length)))
+                 (decf position n)
+                 (replace result chunk :start1 position
+                          :start2 (- chunk-length n)))))
+    result))
 
 (defun make-chat-event-log ()
   (%make-chat-event-log))
@@ -63,22 +102,59 @@ SEQ 从 1 开始、连续、只增。"
     (incf (chat-event-log-next-seq log))
     (case type
       (:reasoning-delta
-       (setf (chat-event-log-live-reasoning log)
-             (%chat-live-concat (chat-event-log-live-reasoning log) payload)))
+       (let ((chunk (%chat-live-delta
+                     payload
+                     (zerop (chat-event-log-live-reasoning-length log)))))
+         (when chunk
+           (vector-push-extend chunk (chat-event-log-live-reasoning-chunks log))
+           (incf (chat-event-log-live-reasoning-length log) (length chunk)))))
       (:answer-delta
-       (setf (chat-event-log-live-answer log)
-             (%chat-live-concat (chat-event-log-live-answer log) payload)))
-      (:reasoning-end (setf (chat-event-log-live-reasoning log) ""))
-      (:answer-end (setf (chat-event-log-live-answer log) "")))
+       (let ((chunk (%chat-live-delta
+                     payload
+                     (zerop (chat-event-log-live-answer-length log)))))
+         (when chunk
+           (vector-push-extend chunk (chat-event-log-live-answer-chunks log))
+           (incf (chat-event-log-live-answer-length log) (length chunk)))))
+      (:reasoning-end
+       (setf (fill-pointer (chat-event-log-live-reasoning-chunks log)) 0
+             (chat-event-log-live-reasoning-length log) 0))
+      (:answer-end
+       (setf (fill-pointer (chat-event-log-live-answer-chunks log)) 0
+             (chat-event-log-live-answer-length log) 0)))
     event))
 
 (defun chat-log-live-reasoning (log)
-  "LOG 投影出来的实时思考正文；没有就是空串。"
-  (chat-event-log-live-reasoning log))
+  "LOG 投影出来的实时思考正文**完整快照**；没有就是空串。
+
+热路径别调它：每次读都按总长分配。界面看长度用 `CHAT-LOG-LIVE-REASONING-LENGTH`，
+看末尾用 `CHAT-LOG-LIVE-REASONING-SUFFIX`。"
+  (%chat-live-snapshot (chat-event-log-live-reasoning-chunks log)
+                       (chat-event-log-live-reasoning-length log)))
 
 (defun chat-log-live-answer (log)
-  "LOG 投影出来的实时回答正文；没有就是空串。"
-  (chat-event-log-live-answer log))
+  "LOG 投影出来的实时回答正文完整快照；没有就是空串。"
+  (%chat-live-snapshot (chat-event-log-live-answer-chunks log)
+                       (chat-event-log-live-answer-length log)))
+
+(defun chat-log-live-reasoning-length (log)
+  "LOG 投影出来的实时思考正文总长；O(1)。"
+  (chat-event-log-live-reasoning-length log))
+
+(defun chat-log-live-reasoning-suffix (log limit)
+  "LOG 投影出来的实时思考正文最后 LIMIT 个字符（新字符串）。"
+  (%chat-live-suffix (chat-event-log-live-reasoning-chunks log)
+                     (chat-event-log-live-reasoning-length log)
+                     limit))
+
+(defun chat-log-live-answer-length (log)
+  "LOG 投影出来的实时回答正文总长；O(1)。"
+  (chat-event-log-live-answer-length log))
+
+(defun chat-log-live-answer-suffix (log limit)
+  "LOG 投影出来的实时回答正文最后 LIMIT 个字符（新字符串）。"
+  (%chat-live-suffix (chat-event-log-live-answer-chunks log)
+                     (chat-event-log-live-answer-length log)
+                     limit))
 
 (defun chat-log-events (log)
   "LOG 里的事件，从最早到最新（副本，调用方可以随便遍历）。"
@@ -105,8 +181,10 @@ SEQ 从 1 开始、连续、只增。"
   (let ((vector (chat-event-log-vector log)))
     (setf (fill-pointer vector) 0)
     (setf (chat-event-log-next-seq log) 1)
-    (setf (chat-event-log-live-reasoning log) "")
-    (setf (chat-event-log-live-answer log) "")
+    (setf (fill-pointer (chat-event-log-live-reasoning-chunks log)) 0)
+    (setf (chat-event-log-live-reasoning-length log) 0)
+    (setf (fill-pointer (chat-event-log-live-answer-chunks log)) 0)
+    (setf (chat-event-log-live-answer-length log) 0)
     (dolist (message messages)
       (chat-log-append log :message message))
     log))

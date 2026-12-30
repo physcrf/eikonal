@@ -463,7 +463,11 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
    (let ((frame (eikonal.clim.sys:with-lock-held (eikonal.editor.chat:*chat-registry-lock*)
                   (gethash session eikonal.editor.chat:*chat-session-frames*))))
      (when (and frame (typep frame 'eikonal)
-                (eq (frame-chat-session frame) session))
+                (eq (frame-chat-session frame) session)
+                ;; 人正在编辑/移光标时不再每片排一条 frame 命令：50ms 那口钟还在，
+                ;; 它会照常看到长度变化并走 REFRESH-CHAT-LIVE 的让路/补拍。
+                ;; 不挡掉的话，快模型每秒几百片就能往 frame 线程塞几百条短命令。
+                (not (chat-caret-busy-p frame)))
        (queue-chat-live-refresh frame)))))
 
 (defun start-chat-clock (frame session)
@@ -474,6 +478,9 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
 +CHAT-WHALE-CLOCK-INTERVAL+ 一拍，见 REFRESH-LIVE-REASONING 的 60ms 限流）。状态行与
 用量仍按 +CHAT-CLOCK-INTERVAL+ 刷。回合结束（状态不再是 :RUNNING）或窗口关掉就自己停，
 并补最后一拍 —— 用量与总时间到那时才定下来。
+
+用户正在打字/移光标/滚动时，鲸鱼帧和状态行计时先让路（`CHAT-CARET-BUSY-P`），
+实时槽长度仍每一拍核对，安静 0.4 秒后恢复；这样编辑区不会和 20fps 动画抢 frame 线程。
 
 每次启动都递增 FRAME 的 CHAT-CLOCK-TOKEN；旧回合留下的线程看到代次变了就退出，
 不会在新回合状态又变成 :RUNNING 之后接着跑。"
@@ -493,46 +500,56 @@ ANIMATE-CHAT-STATUS-WHALE）；实时槽只在长度变了的那一拍排重画�
                       ;; 没了，事后只剩聊天里一条「上一次回合被打断」）。这口钟是装饰性的，
                       ;; 坏了顶多状态行不跳：同一处只记一次，然后接着跑。
                       (with-noted-errors ()
-                        ;; 鲸鱼每一拍都推一帧；只有 frame 线程能碰输出记录，所以排成命令。
-                        (eikonal.clim:execute-frame-command
-                          frame '(com-chat-animate-whale))
-                        ;; 实时正文**每一拍都看**：流式分片只追加，长度变了就是有新字。
-                        ;; 重画本身由 REFRESH-LIVE-REASONING 按 +CHAT-LIVE-REFRESH-INTERVAL+
-                        ;; 限流，所以这里排得勤只会让字更连贯，不会把 frame 线程压满。
-                        (let* ((reasoning-start
-                                 (eikonal.chat:chat-session-live-reasoning-start
-                                  session))
-                               (reasoning
-                                 (eikonal.chat:chat-session-live-reasoning session))
-                               (answer
-                                 (eikonal.chat:chat-session-live-answer session))
-                               ;; 第四个元素只在提示阈值到达后才出现；它每秒变一次，
-                               ;; 让「模型已 N 秒无新输出」在停顿时也跟着走。
-                               (silence
-                                 (and (or (plusp (length reasoning))
-                                          (plusp (length answer)))
-                                      (null (eikonal.chat:chat-session-waiting-tool
-                                             session))
-                                      (not (eikonal.chat:chat-session-awaiting-user-p
-                                            session))
-                                      (chat-live-silence-tick session)))
-                               (live (list
-                                      (length reasoning)
-                                      (length answer)
-                                      reasoning-start
-                                      silence))
-                               (old (frame-chat-live-reasoning-seen frame)))
-                          (unless (equal live old)
-                            (setf (frame-chat-live-reasoning-seen frame) live)
-                            (queue-chat-live-refresh frame)
-                            ;; 实时思考一开始/一结束，转录末尾要加/去掉那条带实时计时的
-                            ;; “思考”占位行；内容每来一片由思考框自己滚，这里不整段重排。
-                            (when (not (equal (and old (third old)) reasoning-start))
-                              (eikonal.clim:execute-frame-command
-                               frame '(com-chat-refresh)))))
-                        (when (zerop (mod tick status-every))
-                          (eikonal.clim:execute-frame-command
-                            frame '(com-chat-refresh-status)))))
+                        ;; 人正在打字/移光标/滚动时，鲸鱼动画和状态行计时都先让路：
+                        ;; 20fps 的鲸鱼每帧都要重画并 present，抢的是同一个 frame 线程和
+                        ;; 同一扇窗口。安静 0.4 秒后自然恢复；状态行下一次刷新会补上时间。
+                        (let ((busy (chat-caret-busy-p frame)))
+                          (unless busy
+                            ;; 鲸鱼每一拍都推一帧；只有 frame 线程能碰输出记录，所以排成命令。
+                            (eikonal.clim:execute-frame-command
+                              frame '(com-chat-animate-whale)))
+                          ;; 实时正文**每一拍都看**：流式分片只追加，长度变了就是有新字。
+                          ;; 重画本身由 REFRESH-LIVE-REASONING 按 +CHAT-LIVE-REFRESH-INTERVAL+
+                          ;; 限流，所以这里排得勤只会让字更连贯，不会把 frame 线程压满。
+                          (let* ((reasoning-start
+                                   (eikonal.chat:chat-session-live-reasoning-start
+                                    session))
+                                 ;; 只读长度：整串在长思考里每片复制一次就是 O(n²)
+                                 ;; （见 CHAT 的 EVENT-LOG 实时投影）。
+                                 (reasoning-length
+                                   (eikonal.chat:chat-session-live-reasoning-length
+                                    session))
+                                 (answer-length
+                                   (eikonal.chat:chat-session-live-answer-length
+                                    session))
+                                 ;; 第四个元素只在提示阈值到达后才出现；它每秒变一次，
+                                 ;; 让「模型已 N 秒无新输出」在停顿时也跟着走。
+                                 (silence
+                                   (and (or (plusp reasoning-length)
+                                            (plusp answer-length))
+                                        (null (eikonal.chat:chat-session-waiting-tool
+                                               session))
+                                        (not (eikonal.chat:chat-session-awaiting-user-p
+                                              session))
+                                        (chat-live-silence-tick session)))
+                                 (live (list
+                                        reasoning-length
+                                        answer-length
+                                        reasoning-start
+                                        silence))
+                                 (old (frame-chat-live-reasoning-seen frame)))
+                            (unless (equal live old)
+                              (setf (frame-chat-live-reasoning-seen frame) live)
+                              (queue-chat-live-refresh frame)
+                              ;; 实时思考一开始/一结束，转录末尾要加/去掉那条带实时计时的
+                              ;; “思考”占位行；内容每来一片由思考框自己滚，这里不整段重排。
+                              (when (not (equal (and old (third old)) reasoning-start))
+                                (eikonal.clim:execute-frame-command
+                                 frame '(com-chat-refresh)))))
+                          (when (and (not busy)
+                                     (zerop (mod tick status-every)))
+                            (eikonal.clim:execute-frame-command
+                              frame '(com-chat-refresh-status))))))
              ;; 只让当前代次补最后一拍，避免旧线程覆盖新回合的状态。
              (when (eq token (frame-chat-clock-token frame))
                (with-noted-errors ()

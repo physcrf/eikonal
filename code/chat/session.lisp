@@ -296,30 +296,50 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
                     delta)))
 
 (defun chat-session-live-reasoning (session)
-  "SESSION 此刻正在生成的思考正文；没有就是空串（不是 NIL）。"
+  "SESSION 此刻正在生成的思考正文快照；没有就是空串（不是 NIL）。
+
+这里返回的是一份新串快照，调用方可以长期持有；热点读路径（实时框/状态行）
+用 `CHAT-SESSION-LIVE-REASONING-LENGTH` / `-SUFFIX`，不要每片都拿整串。"
   (if session
       (bt:with-lock-held ((chat-session-message-lock session))
         (chat-log-live-reasoning (chat-session-event-log session)))
       ""))
 
+(defun chat-session-live-reasoning-length (session)
+  "SESSION 实时思考正文的总长；O(1)。没有会话/没有内容就是 0。"
+  (if session
+      (bt:with-lock-held ((chat-session-message-lock session))
+        (chat-log-live-reasoning-length (chat-session-event-log session)))
+      0))
+
+(defun chat-session-live-reasoning-suffix (session limit)
+  "SESSION 实时思考正文最后 LIMIT 个字符（新字符串）；没有就是空串。"
+  (if session
+      (bt:with-lock-held ((chat-session-message-lock session))
+        (chat-log-live-reasoning-suffix (chat-session-event-log session) limit))
+      ""))
+
 (defun chat-session-note-live-reasoning (session delta)
-  "把流式分片 DELTA 记进日志，返回追加后的实时思考正文。"
+  "把流式分片 DELTA 记进日志，返回追加后的实时思考正文**长度**。
+
+返回长度而不是整串：分片回调只看变化，拿整串会让每片都复制一次当前全文（O(n²)）。"
   (if (and session (%chat-visible-delta-p delta))
       (progn
         (bt:with-lock-held ((chat-session-message-lock session))
-          (let ((before (chat-log-live-reasoning (chat-session-event-log session))))
+          (let ((before (chat-log-live-reasoning-length
+                         (chat-session-event-log session))))
             (chat-log-append (chat-session-event-log session) :reasoning-delta delta)
             (setf (%chat-session-live-output-at session)
                   (get-internal-real-time))
-            (when (and (zerop (length before))
-                       (zerop (length (chat-log-live-answer
-                                       (chat-session-event-log session)))))
+            (when (and (zerop before)
+                       (zerop (chat-log-live-answer-length
+                               (chat-session-event-log session))))
               (setf (%chat-session-live-reasoning-start session)
                     (get-internal-real-time)))))
         (chat-session-note-activity session)
         (%chat-note-live-updated session :reasoning)
-        (chat-session-live-reasoning session))
-      (chat-session-live-reasoning session)))
+        (chat-session-live-reasoning-length session))
+      (chat-session-live-reasoning-length session)))
 
 (defun chat-session-live-reasoning-start (session)
   "SESSION 当前这段实时思考开始的内核时间；没在思考就是 NIL。"
@@ -347,14 +367,28 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
       ""))
 
 (defun chat-session-live-answer (session)
-  "SESSION 此刻正在生成的回答正文；没有就是空串（不是 NIL）。"
+  "SESSION 此刻正在生成的回答正文快照；没有就是空串（不是 NIL）。"
   (if session
       (bt:with-lock-held ((chat-session-message-lock session))
         (chat-log-live-answer (chat-session-event-log session)))
       ""))
 
+(defun chat-session-live-answer-length (session)
+  "SESSION 实时回答正文的总长；O(1)。没有会话/没有内容就是 0。"
+  (if session
+      (bt:with-lock-held ((chat-session-message-lock session))
+        (chat-log-live-answer-length (chat-session-event-log session)))
+      0))
+
+(defun chat-session-live-answer-suffix (session limit)
+  "SESSION 实时回答正文最后 LIMIT 个字符（新字符串）；没有就是空串。"
+  (if session
+      (bt:with-lock-held ((chat-session-message-lock session))
+        (chat-log-live-answer-suffix (chat-session-event-log session) limit))
+      ""))
+
 (defun chat-session-note-live-answer (session delta)
-  "把流式分片 DELTA 记进日志，返回追加后的实时回答正文。"
+  "把流式分片 DELTA 记进日志，返回追加后的实时回答正文**长度**。"
   (if (and session (%chat-visible-delta-p delta))
       (progn
         (bt:with-lock-held ((chat-session-message-lock session))
@@ -366,8 +400,8 @@ FINAL-P 不传就按 MAKE-CHAT-MESSAGE 的默认（助手 `:text` 算正式回�
           (setf (%chat-session-live-reasoning-start session) nil))
         (chat-session-note-activity session)
         (%chat-note-live-updated session :answer)
-        (chat-session-live-answer session))
-      (chat-session-live-answer session)))
+        (chat-session-live-answer-length session))
+      (chat-session-live-answer-length session)))
 
 (defun chat-session-clear-live-answer (session)
   "清空实时回答（那一步落成消息/回合收尾）：追加一条 `:answer-end` 事件。"

@@ -186,6 +186,8 @@
    ;; 模型**此刻正在生成**的思考（还没落成一条消息）：后端边收流式分片边追加，界面画一个
    ;; 固定高度的实时框（见 CHAT.LISP 与 GUI 的 CHAT-DRAW-LIVE-REASONING）。
    #:chat-session-live-reasoning
+   #:chat-session-live-reasoning-length
+   #:chat-session-live-reasoning-suffix
    #:chat-session-note-live-reasoning
    #:chat-session-clear-live-reasoning
    #:chat-session-live-reasoning-start
@@ -193,6 +195,8 @@
    #:chat-register-live-updated-hook
    ;; 模型此刻正在生成的回答正文（`:text-delta`；与思考对称，见 CHAT.LISP）。
    #:chat-session-live-answer
+   #:chat-session-live-answer-length
+   #:chat-session-live-answer-suffix
    #:chat-session-note-live-answer
    #:chat-session-clear-live-answer
    ;; 正在执行的工具名与参数预览（`:tool/call` 起、`:tool/result` 止）：实时思考框

@@ -96,15 +96,24 @@
   "小窗格该显示的内容；返回 (VALUES 文本 :TOOL / :ANSWER / :REASONING)，都没有给 NIL。
 
 工具执行期间先显示工具名和参数预览（bash 就是命令），这样长 bash 的时候思考框
-不是在等一段思考，而是直接交代现在跑的哪条命令。"
+不是在等一段思考，而是直接交代现在跑的哪条命令。
+
+只取实时槽的尾巴（比 +CHAT-LIVE-MAX-CHARS+ 多一个字符，让 `CHAT-LIVE-TAIL` 仍能
+按换行切掉半行）。不读整串：长思考时每拍都拼整串会把 frame 线程拖进 O(n²)。"
   (let ((tool (eikonal.chat:chat-session-waiting-tool session))
         (preview (eikonal.chat:chat-session-waiting-tool-preview session))
-        (answer (eikonal.chat:chat-session-live-answer session))
-        (reasoning (eikonal.chat:chat-session-live-reasoning session)))
+        (answer-length (eikonal.chat:chat-session-live-answer-length session))
+        (reasoning-length (eikonal.chat:chat-session-live-reasoning-length session)))
     (cond
       (tool (values (if preview (format nil "~a · ~a" tool preview) tool) :tool))
-      ((and answer (plusp (length answer))) (values answer :answer))
-      ((and reasoning (plusp (length reasoning))) (values reasoning :reasoning))
+      ((plusp answer-length)
+       (values (eikonal.chat:chat-session-live-answer-suffix
+                session (1+ +chat-live-max-chars+))
+               :answer))
+      ((plusp reasoning-length)
+       (values (eikonal.chat:chat-session-live-reasoning-suffix
+                session (1+ +chat-live-max-chars+))
+               :reasoning))
       (t (values nil nil)))))
 
 (defun chat-live-format-silence (seconds)
@@ -298,9 +307,12 @@ CACHE 是字符宽度缓存（见 CHAT-LIVE-CHAR-WIDTH）；不给就为这一�
                 (when (or warning (plusp count))
                   ;; CG1.4：实时窗格用 updating-output；内容/宽度/字体没变时
                   ;; CLIM 选旧记录，不重画这四行。
+                  ;; 缓存键按内容比（EQUAL）：实时文本现在每次都是新的尾巴串，
+                  ;; 用默认的 EQL 会每帧都 miss；KIND 决定思考灰/回答黑，也要进键。
                   (eikonal.clim:updating-output
                       (pane :unique-id :chat-live
-                            :cache-value (list text width count style-key warning))
+                            :cache-value (list text width count style-key warning kind)
+                            :cache-test #'equal)
                     (eikonal.clim:with-drawing-options
                         (pane :text-style style)
                       (when warning

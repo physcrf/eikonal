@@ -253,6 +253,48 @@ see the test sessions under the real state directory."
       (eikonal.chat:chat-session-note-live-answer session "answer")
       (is (> (eikonal.chat:chat-session-live-output-at session) before)))))
 
+(test live-projection-length-suffix-and-snapshot
+  "实时投影按分片存；读长度 O(1)、读尾巴只复制需要的部分、整串是独立快照。"
+  (let ((session (make-chat-session :anchor (uiop:temporary-directory))))
+    (is (zerop (eikonal.chat:chat-session-live-reasoning-length session)))
+    (is (string= "" (eikonal.chat:chat-session-live-reasoning-suffix session 8)))
+    ;; 追加返回新长度，不再返回整串。
+    (is (= 8 (eikonal.chat:chat-session-note-live-reasoning session "thinking")))
+    (is (= 13 (eikonal.chat:chat-session-note-live-reasoning session " more")))
+    (is (string= "thinking more"
+                 (eikonal.chat:chat-session-live-reasoning session)))
+    (is (string= " more"
+                 (eikonal.chat:chat-session-live-reasoning-suffix session 5)))
+    (is (string= "ing more"
+                 (eikonal.chat:chat-session-live-reasoning-suffix session 8)))
+    (is (string= "thinking more"
+                 (eikonal.chat:chat-session-live-reasoning-suffix session 99)))
+    ;; 整串是快照，之后的追加不会改它。
+    (let ((snapshot (eikonal.chat:chat-session-live-reasoning session)))
+      (is (= 14 (eikonal.chat:chat-session-note-live-reasoning session "!")))
+      (is (string= "thinking more" snapshot))
+      (is (string= "thinking more!"
+                   (eikonal.chat:chat-session-live-reasoning session))))
+    ;; 空白分片不接。
+    (is (= 14 (eikonal.chat:chat-session-note-live-reasoning session "   ")))
+    (is (= 14 (eikonal.chat:chat-session-live-reasoning-length session)))
+    ;; 结束清空投影。
+    (eikonal.chat:chat-session-clear-live-reasoning session)
+    (is (zerop (eikonal.chat:chat-session-live-reasoning-length session)))
+    (is (string= "" (eikonal.chat:chat-session-live-reasoning-suffix session 8))))
+  ;; 回答走同一条长度/尾巴接口；第一片开头换行沿用旧行为去掉。
+  (let ((session (make-chat-session :anchor (uiop:temporary-directory))))
+    (is (zerop (eikonal.chat:chat-session-live-answer-length session)))
+    (is (= 5 (eikonal.chat:chat-session-note-live-answer session (format nil "~2%alpha"))))
+    (is (= 10 (eikonal.chat:chat-session-note-live-answer session " beta")))
+    (is (string= "alpha beta" (eikonal.chat:chat-session-live-answer session)))
+    (is (string= "beta"
+                 (eikonal.chat:chat-session-live-answer-suffix session 4)))
+    (is (string= "alpha beta"
+                 (eikonal.chat:chat-session-live-answer-suffix session 99)))
+    (eikonal.chat:chat-session-clear-live-answer session)
+    (is (zerop (eikonal.chat:chat-session-live-answer-length session)))))
+
 (test tool-argument-preview-covers-lisp-tools
   (is (equal "(+ 1 2)"
              (eikonal.chat:chat-tool-arguments-preview
